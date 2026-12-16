@@ -1,0 +1,23 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+
+/root/shen_xingzhou/AnimationPlayer["Dodge", "DoubleJump", "Fish", "Glide", "Guard", "Heavy", "Hurt", "Idle", "Jump", "Land", "Light1", "Light2", "Light3", "Parry", "Run", "Sneak", "Ultimate", "Walk", "Wind"]
+/root/shen_xingzhou/ShenRig/Skeleton3D bones 36
+CollarScarf 3 skinned true
+CrossCollar 6 skinned true
+Face 8 skinned true
+FistL 2 skinned true
+FistR 2 skinned true
+Hair 2 skinned true
+LegL 4 skinned true
+LegR 4 skinned true
+Mantle 3 skinned true
+Pendant 4 skinned true
+Qingfeng 9 skinned true
+RainHat 4 skinned true
+Scarf 2 skinned true
+SleeveL 6 skinned true
+SleeveR 6 skinned true
+SplitRobe 4 skinned true
+Topknot 4 skinned true
+Waistband 6 skinned true
+triangles 78472

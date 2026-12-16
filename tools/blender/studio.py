@@ -76,7 +76,7 @@ class Form:
             a=1+f*(sin(t*folds+2*y)+.34*cos((folds+3)*t-y*4))
             return x+sin(t)*w*a,y,z+cos(t)*d*a
         return self.grid(m,n,len(rows)-1,fn,bone,uv=lambda u,v:(u,v))
-    def orb(self,m,c,size,n=14,k=9,bone=None,rot=None):
+    def orb(self,m,c,size,n=10,k=7,bone=None,rot=None):
         if type(size)!=tuple:size=(size,size,size)
         q=Euler(rot,'XYZ').to_quaternion() if rot else Quaternion()
         def fn(u,v):
@@ -102,9 +102,9 @@ class Form:
         if caps:
             self.face(list(reversed(range(start,start+n))),m,False)
             self.face(list(range(len(self.v)-n,len(self.v))),m,False)
-    def hoop(self,m,c,r,t,n=48,axes=(1,1),bone=None,vertical=False):
+    def hoop(self,m,c,r,t,n=36,axes=(1,1),bone=None,vertical=False):
         p=[(r*axes[0]*sin(tau*i/n),0,r*axes[1]*cos(tau*i/n)) for i in range(n+1)]
-        self.line(m,[V(c)+V((x,z,0) if vertical else (x,0,z)) for x,y,z in p],t,6,bone,False)
+        self.line(m,[V(c)+V((x,z,0) if vertical else (x,0,z)) for x,y,z in p],t,5,bone,False)
     def block(self,m,c,size,rot=None,bone=None,tile=1):
         q=Euler(rot,'XYZ').to_quaternion() if rot else Quaternion()
         for i in range(3):

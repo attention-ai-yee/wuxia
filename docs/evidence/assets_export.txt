@@ -1,0 +1,107 @@
+00:00.329  blend            | Read blend: "G:\repo\wuxia\art\blender\props\lantern.blend"
+INFO Draco is available, use library at G:\soft\blender\blender.shared\bf_intern_draco_bridge.dll
+INFO MeshOptimizer is available, use library at G:\soft\blender\blender.shared\bf_intern_meshopt_bridge.dll
+18:59:50 | INFO: Starting glTF 2.0 export
+18:59:50 | INFO: Extracting primitive: FrameMesh
+18:59:50 | INFO: Primitives created: 3
+18:59:50 | INFO: Extracting primitive: SilkMesh
+18:59:50 | INFO: Primitives created: 2
+18:59:50 | INFO: Extracting primitive: TasselMesh
+18:59:50 | INFO: Primitives created: 2
+18:59:50 | INFO: Finished glTF 2.0 export in 0.035245418548583984 s
+00:00.500  blend            | Read blend: "G:\repo\wuxia\art\blender\hero\shen_xingzhou.blend"
+
+EXPORTED lantern G:\repo\wuxia\game\assets\props\lantern.glb 631008 afb38f9e1d6a499d98f4ce6a0aab041b9b10b07239c58c4ed332916ec0292cc0
+18:59:50 | INFO: Starting glTF 2.0 export
+18:59:50 | INFO: Extracting primitive: CollarScarfMesh
+18:59:50 | INFO: Primitives created: 3
+18:59:50 | INFO: Extracting primitive: CrossCollarMesh
+18:59:50 | INFO: Primitives created: 6
+18:59:50 | INFO: Extracting primitive: FaceMesh
+18:59:50 | INFO: Primitives created: 8
+18:59:50 | INFO: Extracting primitive: FistLMesh
+18:59:50 | INFO: Primitives created: 2
+18:59:50 | INFO: Extracting primitive: FistRMesh
+18:59:50 | INFO: Primitives created: 2
+18:59:50 | INFO: Extracting primitive: HairMesh
+18:59:50 | INFO: Primitives created: 2
+18:59:50 | INFO: Extracting primitive: LegLMesh
+18:59:50 | INFO: Primitives created: 4
+18:59:50 | INFO: Extracting primitive: LegRMesh
+18:59:50 | INFO: Primitives created: 4
+18:59:50 | INFO: Extracting primitive: MantleMesh
+18:59:50 | INFO: Primitives created: 3
+18:59:50 | INFO: Extracting primitive: PendantMesh
+18:59:50 | INFO: Primitives created: 4
+18:59:50 | INFO: Extracting primitive: QingfengMesh
+18:59:50 | INFO: Primitives created: 9
+18:59:50 | INFO: Extracting primitive: RainHatMesh
+18:59:50 | INFO: Primitives created: 4
+18:59:50 | INFO: Extracting primitive: ScarfMesh
+18:59:50 | INFO: Primitives created: 2
+18:59:50 | INFO: Extracting primitive: SleeveLMesh
+18:59:50 | INFO: Primitives created: 6
+18:59:50 | INFO: Extracting primitive: SleeveRMesh
+18:59:50 | INFO: Primitives created: 6
+18:59:50 | INFO: Extracting primitive: SplitRobeMesh
+18:59:50 | INFO: Primitives created: 4
+18:59:50 | INFO: Extracting primitive: TopknotMesh
+18:59:50 | INFO: Primitives created: 4
+18:59:50 | INFO: Extracting primitive: WaistbandMesh
+18:59:50 | INFO: Primitives created: 6
+18:59:52 | INFO: Finished glTF 2.0 export in 1.9765570163726807 s
+00:02.563  blend            | Read blend: "G:\repo\wuxia\art\blender\qingxi\gate.blend"
+
+EXPORTED hero G:\repo\wuxia\game\assets\characters\shen_xingzhou.glb 5224768 da57e28e7534b68517634b2d3789ce4121d6c9a98a9c5b575319d9ef2652b0b4
+18:59:52 | INFO: Starting glTF 2.0 export
+18:59:52 | INFO: Extracting primitive: Canopy0Mesh
+18:59:52 | INFO: Primitives created: 5
+18:59:52 | INFO: Extracting primitive: Canopy1Mesh
+18:59:52 | INFO: Primitives created: 5
+18:59:52 | INFO: Extracting primitive: Canopy-1Mesh
+18:59:52 | INFO: Primitives created: 5
+18:59:52 | INFO: Extracting primitive: StoneGateMesh
+18:59:52 | INFO: Primitives created: 6
+18:59:52 | INFO: Finished glTF 2.0 export in 0.06571388244628906 s
+00:02.672  blend            | Read blend: "G:\repo\wuxia\art\blender\qingxi\inn.blend"
+
+EXPORTED gate G:\repo\wuxia\game\assets\environment\gate.glb 1995236 358c6b33393e451c9f25c8d01301417be29d7236e8552767c07661f2598643c8
+18:59:52 | INFO: Starting glTF 2.0 export
+18:59:52 | INFO: Extracting primitive: GlazedRoof0Mesh
+18:59:52 | INFO: Primitives created: 5
+18:59:52 | INFO: Extracting primitive: GlazedRoof1Mesh
+18:59:52 | INFO: Primitives created: 5
+18:59:52 | INFO: Extracting primitive: Hall0Mesh
+18:59:52 | INFO: Primitives created: 8
+18:59:52 | INFO: Extracting primitive: Hall1Mesh
+18:59:52 | INFO: Primitives created: 8
+18:59:52 | INFO: Extracting primitive: MasonryMesh
+18:59:52 | INFO: Primitives created: 1
+18:59:52 | INFO: Finished glTF 2.0 export in 0.0829155445098877 s
+00:02.782  blend            | Read blend: "G:\repo\wuxia\art\blender\qingxi\shop.blend"
+
+EXPORTED inn G:\repo\wuxia\game\assets\environment\inn.glb 2509556 6143ff33c12396a45d06308a837b09754ff938ae6887d9507adf4fd230e452a0
+18:59:52 | INFO: Starting glTF 2.0 export
+18:59:52 | INFO: Extracting primitive: GlazedRoof0Mesh
+18:59:52 | INFO: Primitives created: 5
+18:59:52 | INFO: Extracting primitive: Hall0Mesh
+18:59:52 | INFO: Primitives created: 8
+18:59:52 | INFO: Extracting primitive: MasonryMesh
+18:59:52 | INFO: Primitives created: 1
+18:59:52 | INFO: Finished glTF 2.0 export in 0.04754900932312012 s
+00:02.860  blend            | Read blend: "G:\repo\wuxia\art\blender\qingxi\bridge.blend"
+
+EXPORTED shop G:\repo\wuxia\game\assets\environment\shop.glb 1550984 9f0e3ded0308786a270f374ee1cd00e6bb3c8615551cc3c73ab2f6e95ba39afc
+18:59:52 | INFO: Starting glTF 2.0 export
+18:59:52 | INFO: Extracting primitive: Balustrade1Mesh
+18:59:52 | INFO: Primitives created: 5
+18:59:52 | INFO: Extracting primitive: Balustrade-1Mesh
+18:59:52 | INFO: Primitives created: 5
+18:59:52 | INFO: Extracting primitive: BridgeDeckMesh
+18:59:52 | INFO: Primitives created: 3
+18:59:52 | INFO: Finished glTF 2.0 export in 0.026053905487060547 s
+
+EXPORTED bridge G:\repo\wuxia\game\assets\environment\bridge.glb 875992 0d479d3ed5f614f248a7694d70187086617a054b97fb7b7f8cd1cecbb9ea68d0
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 02:50:58)
+
+Blender quit

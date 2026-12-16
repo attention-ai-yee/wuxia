@@ -1,0 +1,135 @@
+[gd_resource type="Resource" script_class="JYCatalog" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/catalog.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+places = [
+{"legacy_index": 0, "name": "青溪镇", "x": -10, "z": 42, "note": "沿街有客栈、药铺。出北门可往白云寺。", "h": 2.2, "r": 20, "uid": "place.qingxi", "at": [-10, 42]},
+{"legacy_index": 1, "name": "听竹坞", "x": -92, "z": 8, "note": "竹影扶疏，山涧边住着一位采药人。", "h": 4, "r": 14, "uid": "place.tingzhu", "at": [-92, 8]},
+{"legacy_index": 2, "name": "悬泉谷", "x": -125, "z": -82, "note": "隐在山崖下的水帘，潭边刻着旧剑诀。", "h": 5, "r": 15, "uid": "place.xuanquan", "at": [-125, -82]},
+{"legacy_index": 3, "name": "白云寺", "x": -48, "z": -118, "note": "晨钟暮鼓，松下有一位看守古碑的僧人。", "h": 16, "r": 18, "uid": "place.baiyun", "at": [-48, -118]},
+{"legacy_index": 4, "name": "问雪峰", "x": 78, "z": -129, "note": "终年积雪的山巅，白衣剑客在此等候知音。", "h": 31, "r": 16, "uid": "place.wenxue", "at": [78, -129]},
+{"legacy_index": 5, "name": "长乐集", "x": 93, "z": 25, "note": "过了拱桥便是茶市，货郎走南闯北，见多识广。", "h": 2.5, "r": 22, "uid": "place.changle", "at": [93, 25]},
+{"legacy_index": 6, "name": "赤霞寨", "x": 143, "z": -36, "note": "寨中有劫道的赤衣客，绕开岗哨也能进山。", "h": 10, "r": 15, "uid": "place.chixia", "at": [143, -36]},
+{"legacy_index": 7, "name": "南浦渡", "x": 44, "z": 108, "note": "渔船停靠的河湾，日暮时分有灯火明灭。", "h": 1.6, "r": 10, "uid": "place.nanpu", "at": [44, 108]},
+{"legacy_index": 8, "name": "桃花坳", "x": -101, "z": 110, "note": "落英满地，酿酒人守着一株老桃树。", "h": 3.6, "r": 17, "uid": "place.taohua", "at": [-101, 110]},
+{"legacy_index": 9, "name": "残月庄", "x": -145, "z": 46, "note": "旧时山庄已无人居住，碑文还留在断墙后。", "h": 7, "r": 13, "uid": "place.canyue", "at": [-145, 46]},
+{"legacy_index": 10, "name": "风铃亭", "x": -10, "z": -21, "note": "青溪古道上的歇脚亭，一路向北便能听见寺钟。", "h": 4.3, "r": 9, "uid": "place.fengling", "at": [-10, -21]},
+{"legacy_index": 11, "name": "归雁滩", "x": 128, "z": 119, "note": "雁群南归时经过的浅滩，常有渔家来垂钓。", "h": 1.4, "r": 12, "uid": "place.guiyan", "at": [128, 119]}
+]
+skills = [
+{"legacy_pair": [0, 0], "name": "长春诀", "glyph": "生", "note": "气血深厚，命中时回复 2 点气血。", "gain": "每层增加 12 气血", "uid": "inner.changchun"},
+{"legacy_pair": [0, 1], "name": "凌虚经", "glyph": "风", "note": "回气加快，施展轻功只需 15 真气。", "gain": "每层增加 4 点每秒回气", "uid": "inner.lingxu"},
+{"legacy_pair": [0, 2], "name": "赤阳功", "glyph": "阳", "note": "剑招威力提升 15%，弹反额外积攒 12 剑意。", "gain": "每层增加 5% 剑招威力", "uid": "inner.chiyang"},
+{"legacy_pair": [1, 0], "name": "流云剑法", "glyph": "云", "note": "疾势三连更快，第三剑多积攒 10 剑意。", "gain": "每层提升 6% 威力、3% 攻速", "uid": "sword.liuyun"},
+{"legacy_pair": [1, 1], "name": "听雨剑法", "glyph": "雨", "note": "守势弹反时机延长，反击造成额外伤害。", "gain": "每层提升 6% 威力、8 点反击伤害", "uid": "sword.tingyu"},
+{"legacy_pair": [1, 2], "name": "断岳剑法", "glyph": "岳", "note": "破势剑伤害提升 40%，额外削减 25 架势。", "gain": "每层提升 6% 威力、6 点破势伤害", "uid": "sword.duanyue"}
+]
+npcs = [
+{"key": "inn", "name": "顾掌柜", "x": -12.5, "z": 44, "role": "青溪客栈", "look": 0, "words": "山水有相逢。往东一路过桥，长乐集的茶是极好的。若是累了，在这里歇脚便是。", "type": "npc", "uid": "npc.inn", "at": [-12.5, 44]},
+{"key": "doctor", "name": "叶青禾", "x": -6.6, "z": 36, "role": "青囊药铺", "look": 2, "words": "病人多，药草少。竹坞和镇外溪边都有碧心草，认准那几簇发着青光的花就成。", "type": "npc", "uid": "npc.doctor", "at": [-6.6, 36]},
+{"key": "scribe", "name": "陆书生", "x": -13.6, "z": 31, "role": "落第书生", "look": 3, "words": "我那封寄不出去的信，想请你捎到南浦渡，交给老艄公。就说，我已决定留在这里教书。", "type": "npc", "uid": "npc.scribe", "at": [-13.6, 31]},
+{"key": "hermit", "name": "竹翁", "x": -94, "z": 7, "role": "采药人", "look": 2, "words": "轻功走的是一口气。试试沿河踏水，再借力凌空。西北的悬泉谷，石上还刻着我师兄的剑意。", "type": "npc", "uid": "npc.hermit", "at": [-94, 7]},
+{"key": "monk", "name": "无尘", "x": -51, "z": -117, "role": "守碑人", "look": 3, "words": "三处碑分别留在悬泉、残月、问雪。碑上三句话，藏了一个并不高明的道理。", "type": "npc", "uid": "npc.monk", "at": [-51, -117]},
+{"key": "master", "name": "谢孤鸿", "x": 78, "z": -131, "role": "白衣剑客", "look": 3, "words": "十年之约，今日可算见面了。风雪正好，随时可与我试剑。你若只想赏雪，我也乐意作陪。", "type": "npc", "uid": "npc.master", "at": [78, -131]},
+{"key": "shop", "name": "何九", "x": 90, "z": 28, "role": "行脚货郎", "look": 0, "words": "茶先喝一碗，再谈买卖。赤霞寨那帮人截走我一只漆盒，若能原样取回，重金酬谢。", "type": "npc", "uid": "npc.shop", "at": [90, 28]},
+{"key": "boat", "name": "鲁伯", "x": 43, "z": 109, "role": "南浦艄公", "look": 0, "words": "老了，走不远了。日日在此摆渡，只盼渡来一位故人。过桥往西，桃花酒已开坛了吧。", "type": "npc", "uid": "npc.boat", "at": [43, 109]},
+{"key": "brewer", "name": "桃娘", "x": -99, "z": 110, "role": "酿酒人", "look": 3, "words": "今年的桃花酿要配归雁滩的银鳞鱼。去水边等一等，浮标一动可就得提竿。", "type": "npc", "uid": "npc.brewer", "at": [-99, 110]},
+{"key": "guide", "name": "唐七", "x": 97, "z": 22, "role": "说书人", "look": 1, "words": "赤霞寨北有条小路通往雪峰。听雨使常在那边游荡，绕山脚走更清静。", "type": "npc", "uid": "npc.guide", "at": [97, 22]},
+{"key": "angler", "name": "阿渔", "x": 126, "z": 118, "role": "渔家女", "look": 2, "words": "水面有金光处就能下竿。等浮标沉下，立刻提竿，别心急。", "type": "npc", "uid": "npc.angler", "at": [126, 118]}
+]
+quests = [
+{"id": "herbs", "name": "一味春", "giver": "doctor", "ask": "带回 3 株碧心草，交给叶青禾。", "done": "正是它。待我把药煎好，这里有两瓶回春散，你路上带着。", "xp": 80, "money": 35, "uid": "quest.herbs"},
+{"id": "letter", "name": "南浦家书", "giver": "scribe", "end": "boat", "ask": "把陆书生的家书带给南浦渡的鲁伯。", "done": "这字是我儿写的！教书好。守住那间学堂，也算有出息了。", "xp": 85, "money": 44, "uid": "quest.letter"},
+{"id": "runes", "name": "石上三言", "giver": "monk", "ask": "参悟悬泉谷、问雪峰、残月庄的三块剑碑，再回白云寺。", "done": "听水，问心，忘剑。行过这些路，你已经知道答案了。", "xp": 240, "money": 90, "uid": "quest.runes"},
+{"id": "case", "name": "失镖", "giver": "shop", "ask": "取回赤霞寨东侧的漆盒，交还何九。", "done": "盒里是商队众人的工钱，一文也没少。多谢！", "xp": 150, "money": 120, "uid": "quest.case"},
+{"id": "wine", "name": "桃花佐酒", "giver": "brewer", "ask": "在归雁滩或南浦渡钓一条银鳞鱼，送回桃花坳。", "done": "有酒有鱼，正好趁这月色。送你一坛陈酿，饮后自能振作。", "xp": 105, "money": 50, "uid": "quest.wine"}
+]
+objects = [
+{"key": "herb0", "type": "herb", "x": -4, "z": 51, "name": "碧心草", "uid": "object.herb0", "at": [-4, 51]},
+{"key": "herb1", "type": "herb", "x": -18, "z": 25, "name": "碧心草", "uid": "object.herb1", "at": [-18, 25]},
+{"key": "herb2", "type": "herb", "x": -3, "z": 23, "name": "碧心草", "uid": "object.herb2", "at": [-3, 23]},
+{"key": "herb3", "type": "herb", "x": -31, "z": 38, "name": "碧心草", "uid": "object.herb3", "at": [-31, 38]},
+{"key": "herb4", "type": "herb", "x": -55, "z": 22, "name": "碧心草", "uid": "object.herb4", "at": [-55, 22]},
+{"key": "herb5", "type": "herb", "x": -92, "z": 15, "name": "碧心草", "uid": "object.herb5", "at": [-92, 15]},
+{"key": "herb6", "type": "herb", "x": -81, "z": 1, "name": "碧心草", "uid": "object.herb6", "at": [-81, 1]},
+{"key": "herb7", "type": "herb", "x": -105, "z": 5, "name": "碧心草", "uid": "object.herb7", "at": [-105, 5]},
+{"key": "herb8", "type": "herb", "x": -118, "z": -43, "name": "碧心草", "uid": "object.herb8", "at": [-118, -43]},
+{"key": "herb9", "type": "herb", "x": -55, "z": -98, "name": "碧心草", "uid": "object.herb9", "at": [-55, -98]},
+{"key": "herb10", "type": "herb", "x": 56, "z": 19, "name": "碧心草", "uid": "object.herb10", "at": [56, 19]},
+{"key": "herb11", "type": "herb", "x": 83, "z": -4, "name": "碧心草", "uid": "object.herb11", "at": [83, -4]},
+{"key": "herb12", "type": "herb", "x": 99, "z": 67, "name": "碧心草", "uid": "object.herb12", "at": [99, 67]},
+{"key": "herb13", "type": "herb", "x": -87, "z": 109, "name": "碧心草", "uid": "object.herb13", "at": [-87, 109]},
+{"key": "herb14", "type": "herb", "x": -115, "z": 97, "name": "碧心草", "uid": "object.herb14", "at": [-115, 97]},
+{"key": "herb15", "type": "herb", "x": 43, "z": 101, "name": "碧心草", "uid": "object.herb15", "at": [43, 101]},
+{"key": "herb16", "type": "herb", "x": -11, "z": 98, "name": "碧心草", "uid": "object.herb16", "at": [-11, 98]},
+{"key": "herb17", "type": "herb", "x": 115, "z": 115, "name": "碧心草", "uid": "object.herb17", "at": [115, 115]},
+{"key": "chest0", "type": "chest", "x": 0, "z": 57, "name": "旧木匣", "uid": "object.chest0", "at": [0, 57]},
+{"key": "chest1", "type": "chest", "x": -104, "z": -3, "name": "竹编箱", "uid": "object.chest1", "at": [-104, -3]},
+{"key": "chest2", "type": "chest", "x": -143, "z": 38, "name": "雕花妆奁", "uid": "object.chest2", "at": [-143, 38]},
+{"key": "chest3", "type": "chest", "x": -131, "z": -78, "name": "水边行囊", "uid": "object.chest3", "at": [-131, -78]},
+{"key": "chest4", "type": "chest", "x": -35, "z": -125, "name": "香客遗匣", "uid": "object.chest4", "at": [-35, -125]},
+{"key": "chest5", "type": "chest", "x": 64, "z": -130, "name": "覆雪剑匣", "uid": "object.chest5", "at": [64, -130]},
+{"key": "chest6", "type": "chest", "x": 111, "z": 37, "name": "行商的箱子", "uid": "object.chest6", "at": [111, 37]},
+{"key": "chest7", "type": "chest", "x": 119, "z": 125, "name": "漂来的木箱", "uid": "object.chest7", "at": [119, 125]},
+{"key": "chest8", "type": "chest", "x": -112, "z": 114, "name": "酒坛下的暗格", "uid": "object.chest8", "at": [-112, 114]},
+{"key": "chest9", "type": "chest", "x": 5, "z": -66, "name": "桥头行囊", "uid": "object.chest9", "at": [5, -66]},
+{"key": "chest10", "type": "chest", "x": 151, "z": -26, "name": "山贼藏银", "uid": "object.chest10", "at": [151, -26]},
+{"key": "chest11", "type": "chest", "x": -65, "z": 119, "name": "树下旧箱", "uid": "object.chest11", "at": [-65, 119]},
+{"key": "tablet0", "type": "tablet", "x": -127, "z": -86, "name": "悬泉剑碑", "text": "听水。水无定形，顺石而转。", "uid": "object.tablet0", "at": [-127, -86]},
+{"key": "tablet1", "type": "tablet", "x": 83, "z": -127, "name": "问雪剑碑", "text": "问心。满山皆白，唯心可辨来路。", "uid": "object.tablet1", "at": [83, -127]},
+{"key": "tablet2", "type": "tablet", "x": -145, "z": 41, "name": "残月剑碑", "text": "忘剑。月缺时，光仍落在每个人肩头。", "uid": "object.tablet2", "at": [-145, 41]},
+{"key": "box0", "type": "box", "x": 150, "z": -39, "name": "镖局漆盒", "uid": "object.box0", "at": [150, -39]},
+{"key": "fish0", "type": "fish", "x": 127, "z": 126, "name": "归雁钓点", "uid": "object.fish0", "at": [127, 126]},
+{"key": "fish1", "type": "fish", "x": 39, "z": 115, "name": "南浦钓点", "uid": "object.fish1", "at": [39, 115]},
+{"key": "rest0", "type": "rest", "x": -8, "z": 40, "name": "驿站 · 休息", "uid": "object.rest0", "at": [-8, 40]},
+{"key": "rest1", "type": "rest", "x": 96, "z": 28, "name": "茶棚 · 休息", "uid": "object.rest1", "at": [96, 28]},
+{"key": "rest2", "type": "rest", "x": -10, "z": -20, "name": "风铃亭 · 休息", "uid": "object.rest2", "at": [-10, -20]},
+{"key": "rest3", "type": "rest", "x": -50, "z": -122, "name": "蒲团 · 休息", "uid": "object.rest3", "at": [-50, -122]},
+{"key": "lore0", "type": "lore", "x": -16, "z": 48, "name": "镇口告示", "text": "西行经竹坞入深山，东行过桥去长乐集。南浦渡有钓竿，残月庄夜里偶有琴声。", "uid": "object.lore0", "at": [-16, 48]},
+{"key": "lore1", "type": "lore", "x": -71, "z": -8, "name": "树下残笺", "text": "竹叶沾墨，上有一行细字。「入夜后，过断墙，残月庄中拾旧梦。」", "uid": "object.lore1", "at": [-71, -8]},
+{"key": "lore2", "type": "lore", "x": -10, "z": -23, "name": "亭柱题字", "text": "负剑离乡，原是为寻一个能放下剑的地方。", "uid": "object.lore2", "at": [-10, -23]},
+{"key": "lore3", "type": "lore", "x": 145, "z": 126, "name": "江边漂流瓶", "text": "致捡到这只瓶子的人，愿你自选归处。", "uid": "object.lore3", "at": [145, 126]},
+{"key": "relic0", "type": "relic", "x": -148, "z": 48, "name": "半面铜镜", "text": "墙下有半面旧镜。镜背一行小字，「夜深时，借月光一照。」", "uid": "object.relic0", "at": [-148, 48]},
+{"key": "relic1", "type": "relic", "x": 62, "z": 22, "name": "散落的行李", "text": "路边散落着几串铜钱和一块写着「长乐何记」的木牌。行囊尚有余温。", "uid": "object.relic1", "at": [62, 22]},
+{"key": "relic2", "type": "relic", "x": -83, "z": 4, "name": "竹间琴案", "text": "案上只有三根弦，一张旧谱写着「流水先低，山岚次高，月落居中」。", "uid": "object.relic2", "at": [-83, 4]}
+]
+camps = [
+{"name": "南山小径", "x": -57, "z": 78, "ids": [1], "key": "camp0", "uid": "camp.nanshan", "at": [-57, 78]},
+{"name": "青溪古道", "x": -28, "z": -63, "ids": [1, 1], "key": "camp1", "uid": "camp.qingxi_road", "at": [-28, -63]},
+{"name": "断墙外", "x": -134, "z": 54, "ids": [1, 2], "key": "camp2", "uid": "camp.old_wall", "at": [-134, 54]},
+{"name": "伏虎坡", "x": 110, "z": -86, "ids": [2], "key": "camp3", "uid": "camp.fuhu", "at": [110, -86]},
+{"name": "赤霞寨", "x": 142, "z": -32, "ids": [1, 1, 2], "key": "camp4", "uid": "camp.chixia", "at": [142, -32]},
+{"name": "东岸茶道", "x": 90, "z": 81, "ids": [1, 1], "key": "camp5", "uid": "camp.east_road", "at": [90, 81]},
+{"name": "落雁坡", "x": -100, "z": -49, "ids": [2], "key": "camp6", "uid": "camp.luoyan", "at": [-100, -49]}
+]
+houses = [
+{"x": -20, "z": 42, "quarter_turns": 1, "floors": 2, "label": "青溪客栈"},
+{"x": 0, "z": 36, "quarter_turns": -1, "floors": 1, "label": "百草堂"},
+{"x": -20, "z": 31, "quarter_turns": 1, "floors": 1, "label": "墨香斋"},
+{"x": 0, "z": 48, "quarter_turns": -1, "floors": 2, "label": "茶"},
+{"x": -22, "z": 55, "quarter_turns": 1, "floors": 1, "label": "布"},
+{"x": 0, "z": 17, "quarter_turns": -1, "floors": 1, "label": "酒"},
+{"x": 82, "z": 34, "quarter_turns": 1, "floors": 2, "label": "春风楼"},
+{"x": 104, "z": 17, "quarter_turns": -1, "floors": 2, "label": "听雨阁"},
+{"x": 82, "z": 16, "quarter_turns": 1, "floors": 1, "label": "茶庄"},
+{"x": 105, "z": 36, "quarter_turns": -1, "floors": 1, "label": "镖"},
+{"x": 100, "z": 4, "quarter_turns": 0, "floors": 1, "label": "钱庄"},
+{"x": -101, "z": 3, "quarter_turns": 1, "floors": 1, "label": "竹舍"},
+{"x": -107, "z": 104, "quarter_turns": 0, "floors": 1, "label": "桃花酿"},
+{"x": 49, "z": 101, "quarter_turns": 0, "floors": 1, "label": "渡"},
+{"x": -48, "z": -130, "quarter_turns": 0, "floors": 2, "label": "白云寺"},
+{"x": 141, "z": -45, "quarter_turns": 0, "floors": 1, "label": "赤霞寨"}
+]
+roads_xz = [
+[[-10, 67], [-10, 42], [-10, 25], [-10, -21], [-19, -50], [-31, -72], [-48, -100], [-48, -118]],
+[[-10, 25], [93, 25], [112, 25], [116, 15], [143, -20], [143, -36]],
+[[-10, 42], [-10, 36.5], [-33, 36.5], [-42, 42], [-63, 20], [-92, 8], [-125, 20], [-145, 46], [-129, 84], [-124, 109], [-101, 110], [-59, 101], [-10, 67]],
+[[-92, 8], [-95, -27], [-125, -60], [-125, -82], [-90, -94], [-48, -118]],
+[[-92, 8], [-60, -11], [-10, -21]],
+[[-31, -72], [58, -72], [70, -101], [78, -129], [111, -111], [138, -75], [148, -56], [149, -37], [143, -36]],
+[[58, -72], [80, -30], [93, 0], [93, 25], [93, 74], [67, 108], [44, 108], [-17, 108], [-59, 101]],
+[[93, 74], [128, 119], [95, 133], [67, 108]],
+[[-10, 67], [-17, 108]]
+]

@@ -1,1 +1,39 @@
-{"lantern":{"source":"props/lantern.blend","asset":"props/lantern.glb","required":["Silk","Frame","Tassel"]}}
+{
+  "lantern": {
+    "source": "props/lantern.blend",
+    "asset": "props/lantern.glb",
+    "required": [
+      "Silk",
+      "Frame",
+      "Tassel"
+    ]
+  },
+  "hero": {
+    "source": "hero/shen_xingzhou.blend",
+    "asset": "characters/shen_xingzhou.glb",
+    "required": [
+      "Face",
+      "RainHat",
+      "Topknot",
+      "Mantle",
+      "Qingfeng"
+    ],
+    "rig": true
+  },
+  "gate": {
+    "source": "qingxi/gate.blend",
+    "asset": "environment/gate.glb"
+  },
+  "inn": {
+    "source": "qingxi/inn.blend",
+    "asset": "environment/inn.glb"
+  },
+  "shop": {
+    "source": "qingxi/shop.blend",
+    "asset": "environment/shop.glb"
+  },
+  "bridge": {
+    "source": "qingxi/bridge.blend",
+    "asset": "environment/bridge.glb"
+  }
+}

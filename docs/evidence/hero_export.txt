@@ -1,0 +1,46 @@
+00:00.297  blend            | Read blend: "G:\repo\wuxia\art\blender\hero\shen_xingzhou.blend"
+INFO Draco is available, use library at G:\soft\blender\blender.shared\bf_intern_draco_bridge.dll
+INFO MeshOptimizer is available, use library at G:\soft\blender\blender.shared\bf_intern_meshopt_bridge.dll
+18:57:12 | INFO: Starting glTF 2.0 export
+18:57:12 | INFO: Extracting primitive: CollarScarfMesh
+18:57:12 | INFO: Primitives created: 3
+18:57:12 | INFO: Extracting primitive: CrossCollarMesh
+18:57:12 | INFO: Primitives created: 6
+18:57:12 | INFO: Extracting primitive: FaceMesh
+18:57:12 | INFO: Primitives created: 8
+18:57:12 | INFO: Extracting primitive: FistLMesh
+18:57:12 | INFO: Primitives created: 2
+18:57:12 | INFO: Extracting primitive: FistRMesh
+18:57:12 | INFO: Primitives created: 2
+18:57:12 | INFO: Extracting primitive: HairMesh
+18:57:12 | INFO: Primitives created: 2
+18:57:12 | INFO: Extracting primitive: LegLMesh
+18:57:12 | INFO: Primitives created: 4
+18:57:12 | INFO: Extracting primitive: LegRMesh
+18:57:12 | INFO: Primitives created: 4
+18:57:12 | INFO: Extracting primitive: MantleMesh
+18:57:12 | INFO: Primitives created: 3
+18:57:12 | INFO: Extracting primitive: PendantMesh
+18:57:12 | INFO: Primitives created: 4
+18:57:12 | INFO: Extracting primitive: QingfengMesh
+18:57:12 | INFO: Primitives created: 9
+18:57:12 | INFO: Extracting primitive: RainHatMesh
+18:57:12 | INFO: Primitives created: 4
+18:57:12 | INFO: Extracting primitive: ScarfMesh
+18:57:12 | INFO: Primitives created: 2
+18:57:12 | INFO: Extracting primitive: SleeveLMesh
+18:57:12 | INFO: Primitives created: 6
+18:57:12 | INFO: Extracting primitive: SleeveRMesh
+18:57:12 | INFO: Primitives created: 6
+18:57:12 | INFO: Extracting primitive: SplitRobeMesh
+18:57:12 | INFO: Primitives created: 4
+18:57:12 | INFO: Extracting primitive: TopknotMesh
+18:57:12 | INFO: Primitives created: 4
+18:57:12 | INFO: Extracting primitive: WaistbandMesh
+18:57:12 | INFO: Primitives created: 6
+18:57:13 | INFO: Finished glTF 2.0 export in 1.770233392715454 s
+
+EXPORTED hero G:\repo\wuxia\game\assets\characters\shen_xingzhou.glb 5224768 da57e28e7534b68517634b2d3789ce4121d6c9a98a9c5b575319d9ef2652b0b4
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 02:50:58)
+
+Blender quit

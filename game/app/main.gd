@@ -1,72 +1,472 @@
 extends Node
-const DISPLAY := preload("res://assets/fonts/brush.ttf")
-const BODY := preload("res://assets/fonts/noto.ttf")
-const LAMP := preload("res://assets/props/lantern.glb")
-var item: Node3D
-var elapsed := 0.0
-func _ready() -> void:
-    InputMap.add_action("interact")
-    var key:=InputEventKey.new()
-    key.physical_keycode=KEY_E
-    InputMap.action_add_event("interact",key)
-    var world:=WorldEnvironment.new()
-    var env:=Environment.new()
-    env.background_mode=Environment.BG_COLOR
-    env.background_color=Color("#0c202b")
-    env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-    env.ambient_light_color=Color("#ffdfb3")
-    env.ambient_light_energy=0.87
-    env.glow_enabled=true
-    world.environment=env
-    add_child(world)
-    var cam:=Camera3D.new()
-    add_child(cam)
-    cam.position=Vector3(0,1.57,3.42)
-    cam.look_at(Vector3(-.59,1.52,0))
-    cam.fov=39
-    var sun:=DirectionalLight3D.new()
-    sun.rotation_degrees=Vector3(-28,26,0)
-    sun.light_energy=1.12
-    sun.shadow_enabled=true
-    add_child(sun)
-    var floor_body:=StaticBody3D.new()
-    var floor_shape:=CollisionShape3D.new()
-    floor_shape.shape=BoxShape3D.new()
-    floor_body.add_child(floor_shape)
-    add_child(floor_body)
-    floor_body.position.y=-.5
-    var floor_mesh:=MeshInstance3D.new()
-    floor_mesh.mesh=PlaneMesh.new()
-    floor_mesh.scale=Vector3(18,1,16)
-    floor_mesh.material_override=StandardMaterial3D.new()
-    floor_mesh.material_override.albedo_color=Color("#29434c")
-    add_child(floor_mesh)
-    item=LAMP.instantiate()
-    item.position=Vector3(.38,1.72,0)
-    add_child(item)
-    var light:=OmniLight3D.new()
-    light.light_color=Color("ff832e")
-    light.light_energy=2.3
-    light.omni_range=3.4
-    item.add_child(light)
-    for line in [["剑隐千山",110,210,306],["青溪镇    /    灯市初明",32,225,457],["按 E 转动花灯",23,225,546]]:
-        var label=Label.new()
-        label.text=line[0]
-        label.add_theme_font_override("font", DISPLAY if line[1]>50 else BODY)
-        label.add_theme_font_size_override("font_size",line[1])
-        label.position=Vector2(line[2],line[3])
-        label.modulate=Color("ffdd9b")
-        add_child(label)
-    var tassel:MeshInstance3D=item.find_child("Tassel",true,false)
-    assert(tassel!=null)
-    print("NATIVE P0 ",RenderingServer.get_video_adapter_name()," tassel: ",tassel.get_aabb())
-    if OS.get_cmdline_user_args().size():
-        await get_tree().create_timer(1.0).timeout
-        await RenderingServer.frame_post_draw
-        var im:=get_viewport().get_texture().get_image()
-        print("CAPTURE ",im.save_png(OS.get_cmdline_user_args()[0]))
-        get_tree().quit()
+const Bindings=preload("res://app/bindings.gd")
+const Title=preload("res://app/title.gd")
+const UI=preload("res://ui/interface.gd")
+const Store=preload("res://systems/save_store.gd")
+const Session=preload("res://systems/session.gd")
+const Skills=preload("res://systems/skills.gd")
+const Land=preload("res://world/valley.gd")
+const Life=preload("res://world/life.gd")
+const Agent=preload("res://actors/agent.gd")
+const Fight=preload("res://combat/encounter.gd")
+var db:JYCatalog=preload("res://data/catalog.tres")
+var store:JYSave
+var ui:JYInterface
+var settings:Dictionary
+var s:JYSession
+var title:JYTitle
+var valley:JYValley
+var life:JYLife
+var hero:JYAgent
+var fight:JYEncounter
+var camera:Camera3D
+var boom:SpringArm3D
+var pivot:Node3D
+var fish_cam:Camera3D
+var mode:="loading"
+var previous:="title"
+var yaw:=0.
+var pitch:=.239
+var zoom:=5.46
+var free_look:=0.
+var dragging:=false
+var guard_mouse:=false
+var auto_save:=0.
+var shake:=0.
+var held:=false
+var test_mode:=false
+var entering:=false
+var pending_save:=false
+var qa:Node
+var atmosphere:=0.
+var active_slot:="journey"
+var launch_args:=OS.get_cmdline_user_args()
+
+func _ready()->void:
+    get_tree().auto_accept_quit=false
+    Bindings.setup()
+    db.prepare()
+    test_mode=launch_args.has("--qa")
+    store=Store.new("user://qa/test_session" if test_mode else "user://saves")
+    settings=store.options()
+    active_slot=settings.slot
+    if test_mode:
+        active_slot="journey"
+        settings={"volume":0.,"quality":2,"shake":true,"aid":true,"slot":active_slot}
+    var layer:=CanvasLayer.new()
+    add_child(layer)
+    ui=UI.new()
+    layer.add_child(ui)
+    ui.options=settings
+    ui.command.connect(command)
+    print("Jianyin native / ",RenderingServer.get_video_adapter_name()," / ",RenderingServer.get_current_rendering_method()," / ",DisplayServer.get_name())
+    menu()
+    if test_mode:
+        var test_script:Script=load("res://tests/play.gd")
+        if test_script:
+            qa=test_script.new()
+            add_child(qa)
+            qa.call_deferred("run",self,launch_args)
+
+func summary(d:Dictionary)->Dictionary:
+    if d.is_empty():return {}
+    var site:=db.closest(Vector2(d.x,d.z),db.places)
+    return {"area":site.name,"day":d.day,"xp":d.xp}
+func list_saves()->void:
+    ui.reserve.clear()
+    for slot in ["journey","second","third"]:
+        ui.reserve[slot]=summary(store.read(slot))
+    ui.save_info=ui.reserve.get(active_slot,{})
+func save_options()->void:
+    settings.slot=active_slot
+    if not store.atomic(store.filename("settings"),JSON.stringify(settings)):
+        ui.notify("偏好设置未保存")
+func save_game()->void:
+    if entering or not s or not is_instance_valid(hero) or not is_instance_valid(fight) or fight.dying>0:return
+    s.move(hero.pos(),yaw)
+    if not store.store(active_slot,s.data):ui.notify("保存失败 · "+store.error,4)
+    auto_save=0
+    pending_save=false
+func mark_save()->void:pending_save=true
+
+func menu()->void:
+    if valley:
+        save_game()
+        valley.queue_free()
+        valley=null
+        s=null
+        ui.game=null
+        ui.cam=null
+        ui.fight=null
+    list_saves()
+    if not title:
+        title=Title.new()
+        add_child(title)
+    title.inspect=false
+    title.switch(0)
+    title.actor.put_hat(true)
+    title.camera.make_current()
+    show_screen("title")
+func show_screen(which:String)->void:
+    if mode=="fish" and which!="fish":
+        life.end_fishing(hero)
+        camera.make_current()
+    mode=which
+    dragging=false
+    guard_mouse=false
+    ui.set_screen(which)
+    if s and mode!="play" and not entering:save_game()
+    if valley:valley.process_mode=PROCESS_MODE_INHERIT if mode=="play" or mode=="fish" else PROCESS_MODE_DISABLED
+    if mode=="play":
+        ui.subject={}
+        ui.cam=camera
+        camera.make_current()
+        held=Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+        life.refresh(hero.pos(),fight)
+        if hero:hero.view.sword_visible(true)
+
+func start(resume:=true)->void:
+    if entering:return
+    var d:=store.read(active_slot) if resume else {}
+    var backup:=store.recovered
+    if d.is_empty() and FileAccess.file_exists(store.filename(active_slot)) and resume:
+        ui.notify("该行迹无法读取，原文件保留。请选另一空位。",3.)
+        return
+    entering=true
+    show_screen("loading")
+    await get_tree().process_frame
+    await get_tree().process_frame
+    if title:
+        title.queue_free()
+        title=null
+    if valley:valley.queue_free()
+    var first:=d.is_empty()
+    s=Session.new(store.fresh() if first else d)
+    ui.game=s
+    valley=Land.new()
+    add_child(valley)
+    var started:=Time.get_ticks_msec()
+    valley.build()
+    valley.set_quality(settings.quality)
+    life=Life.new()
+    valley.add_child(life)
+    life.setup(valley,s)
+    hero=Agent.new()
+    valley.add_child(hero)
+    yaw=s.data.yaw
+    pitch=.237
+    zoom=5.39
+    var origin:=valley.safe_point(s.pos())
+    hero.locate(origin,yaw)
+    s.move(origin,yaw)
+    fight=Fight.new()
+    valley.add_child(fight)
+    fight.setup(s,hero,valley)
+    ui.fight=fight
+    fight.effect.connect(effect)
+    fight.announcement.connect(ui.notify)
+    fight.stopped.connect(outcome)
+    s.changed.connect(mark_save)
+    s.notice.connect(ui.notify)
+    pivot=Node3D.new()
+    valley.add_child(pivot)
+    boom=SpringArm3D.new()
+    pivot.add_child(boom)
+    boom.collision_mask=1
+    boom.margin=.11
+    boom.spring_length=zoom
+    boom.add_excluded_object(hero.get_rid())
+    var probe:=SphereShape3D.new()
+    probe.radius=.177
+    boom.shape=probe
+    camera=Camera3D.new()
+    camera.fov=53.5
+    camera.near=.071
+    boom.add_child(camera)
+    camera.position.z=zoom
+    camera.make_current()
+    ui.cam=camera
+    fish_cam=Camera3D.new()
+    fish_cam.fov=51.
+    valley.add_child(fish_cam)
+    valley.tick(.0,hero.position,s.data.hour)
+    set_camera(.1,true)
+    pivot.reset_physics_interpolation()
+    entering=false
+    show_screen("play")
+    save_options()
+    save_game()
+    print("World ready in ",Time.get_ticks_msec()-started," ms · ",active_slot)
+    if backup:ui.notify("已从上一份有效备份恢复")
+    elif first:ui.notify("靠近行人按 E 交谈    ·    按 M 查看舆图",3.3)
+    elif origin!=Vector2(d.x,d.z):ui.notify("原落点受阻，已移动至附近安全位置")
+    else:ui.notify("重回 "+s.area(),1.42)
+
+func outcome(which:String)->void:
+    if which=="loss":
+        yaw=0.
+        set_camera(.05,true)
+        pivot.reset_physics_interpolation()
+    life.refresh(hero.pos(),fight)
+
+func effect(kind:String,who:JYAgent,n:int)->void:
+    if kind in ["strike","critical","wound"]:
+        ui.pop(who.position+Vector3.UP*1.55,n,kind)
+        shake=.095 if kind!="strike" else .047
+    if kind in ["parry","ultimate"]:shake=.106
+
+func set_camera(dt:float,cut:=false)->void:
+    if fight.target and free_look<=0 and not Input.is_action_pressed("sprint"):
+        var d:=angle_difference(yaw,db.bearing(hero.pos(),fight.target.pos()))
+        yaw+=clampf(d*(1.-exp(-dt*5.7)),-dt*4.5,dt*4.5)
+    shake=maxf(0,shake-dt*.71)
+    var aim:=hero.position+Vector3.UP*(1.413-hero.altitude*.286)
+    if settings.shake and shake>0.:
+        aim+=Vector3(randf_range(-shake,shake),randf_range(-shake,shake),0.)
+    if not cut:
+        aim.y=lerpf(pivot.position.y,aim.y,1.-exp(-dt*15.))
+    pivot.position=aim
+    pivot.rotation.y=-yaw
+    var extra:=sin(hero.phase()*PI) if hero.state=="Ultimate" else 0.
+    var angle:=pitch+(.095 if fight.is_active else 0.)+extra*.135
+    var reach:=zoom+extra*.87
+    var behind:=hero.pos()-db.forward(yaw)*cos(angle)*reach
+    angle=maxf(angle,asin(clampf((db.height(behind)+.51-aim.y)/reach,-.84,.84)))
+    boom.rotation.x=-angle
+    boom.spring_length=reach
+    ui.yaw=yaw
+
+func talk()->void:
+    if fight.is_active or hero.altitude>1:return
+    var o:=s.nearby()
+    if o.is_empty():
+        ui.notify("靠近人物或物件后按 E",1.16)
+        return
+    ui.subject=o
+    ui.speech=""
+    match o.type:
+        "npc","rest","relic":
+            s.notes=""
+            if o.type=="npc":
+                if not o.uid in s.data.known:s.data.known.append(o.uid)
+                hero.aim(db.at(o))
+                hero.rotation.y=-hero.heading
+            show_screen("talk")
+        "fish":
+            show_screen("fish")
+            fish_cam.make_current()
+            ui.fish_timer=-randf_range(1.5,3.5)
+            life.fishing(hero,o,fish_cam,ui.fish_timer)
+        _:
+            var msg:=s.collect(o)
+            if o.type in ["lore","tablet"]:
+                ui.speech=msg
+                show_screen("talk")
+            else:ui.notify(msg)
+    life.refresh(hero.pos(),fight)
+    save_game()
+
+func travel(p:Vector2,facing:float,msg:String)->void:
+    if fight.is_active:return
+    hero.locate(valley.safe_point(p),facing)
+    hero.change("")
+    yaw=facing
+    free_look=0.
+    s.move(hero.pos(),yaw)
+    s.update(0,false)
+    fight.avoid=2.
+    set_camera(.1,true)
+    pivot.reset_physics_interpolation()
+    show_screen("play")
+    ui.notify(msg)
+    save_game()
+
+func command(tag:String)->void:
+    if entering:return
+    var split:=tag.split(":",true,1)
+    var k:=split[0]
+    var arg:=split[1] if split.size()>1 else ""
+    match k:
+        "start":start()
+        "exit":shutdown()
+        "saves":
+            list_saves()
+            previous="title"
+            show_screen("saves")
+        "slot":
+            active_slot=arg
+            start()
+        "home":menu()
+        "resume":show_screen("play")
+        "back":
+            if previous=="title":menu()
+            else:show_screen(previous)
+        "settings":
+            previous=mode
+            show_screen("settings")
+        "fullscreen":
+            var win:=get_window()
+            win.mode=Window.MODE_WINDOWED if win.mode in [Window.MODE_FULLSCREEN,Window.MODE_EXCLUSIVE_FULLSCREEN] else Window.MODE_FULLSCREEN
+        "quality","shake","aid","louder","quieter":
+            if k=="quality":
+                settings.quality=(int(settings.quality)+1)%3
+                if valley:valley.set_quality(settings.quality)
+            elif k in ["louder","quieter"]:
+                settings.volume=clampf(settings.volume+(.1 if k=="louder" else -.1),0.,1.)
+            else:settings[k]=not settings[k]
+            save_options()
+        "look":
+            title.inspect=true
+            title.angle=PI+.39
+            title.lift=1.02
+            title.zoom=1.13
+            ui.hero_index=0
+            previous="title"
+            show_screen("look")
+        "prev","next":
+            ui.hero_index=posmod(ui.hero_index+(1 if k=="next" else -1),4)
+            title.switch(ui.hero_index)
+        "hat":title.actor.put_hat(not title.actor.show_hat)
+        "map":
+            var id:String=s.data.track.get("id","")
+            ui.target_id=id if id.begins_with("place.") else ""
+            show_screen("map")
+        "select":ui.target_id=arg
+        "clear":
+            s.track({})
+            ui.target_id=""
+        "mark":
+            var v:=arg.split(",")
+            s.track({"x":clampf(v[0].to_float(),-182,182),"z":clampf(v[1].to_float(),-182,182)})
+            ui.target_id=""
+        "guide","pin":
+            s.track({"id":arg})
+            show_screen("play")
+        "warp":
+            if arg in s.data.visited and not fight.is_active:
+                var town:=db.obj(arg)
+                travel(db.at(town)+Vector2(0,3.33),0,"已抵达 "+town.name)
+        "book":show_screen("book")
+        "pages":ui.page=1-ui.page
+        "learn":
+            if not fight.is_active:show_screen("learn")
+            else:ui.notify("交手时无法修炼")
+        "train","equip":
+            if Skills.equip(s.data,arg,k=="train"):
+                s.stats=Skills.stats(s.data)
+                save_game()
+        "challenge":
+            show_screen("play")
+            fight.challenge()
+            life.refresh(hero.pos(),fight)
+        "ferry":travel(Vector2(11,28),-PI/2,"青溪渡头到了")
+        "accept":
+            show_screen("play")
+            s.accept(db.obj(arg))
+        "hand":ui.speech=s.deliver(db.obj(arg),ui.subject)
+        "relic":ui.speech=s.relic(ui.subject,arg)
+        "buy","craft","return":ui.speech=s.transact(k)
+        "rest","evening":
+            show_screen("play")
+            s.rest(k=="evening")
+            life.refresh(hero.pos(),fight)
+            valley.tick(.0,hero.position,s.data.hour)
+        "use":
+            if mode=="book":show_screen("play")
+            ui.notify(s.transact("use"))
+        "pull":
+            var won:=ui.fish_timer>=0 and ui.fish_timer<1.65
+            show_screen("play")
+            ui.notify(s.transact("fish") if won else "鱼儿溜走了，下回把握时机。")
+    if pending_save:save_game()
+
+func shutdown()->void:
+    save_game()
+    get_tree().quit()
+func _notification(what:int)->void:
+    if what==NOTIFICATION_WM_CLOSE_REQUEST:shutdown()
+    if what==NOTIFICATION_APPLICATION_FOCUS_OUT and mode=="play" and not test_mode and fight and not fight.dying:
+        for input_id in Bindings.MAP:Input.action_release(input_id)
+        show_screen("pause")
+func _input(e:InputEvent)->void:
+    if entering or not is_instance_valid(ui):return
+    if e is InputEventMouseMotion:
+        ui.highlight(e.position)
+        if dragging:
+            if mode=="look":
+                title.angle+=e.relative.x*.012
+                title.lift=clampf(title.lift+e.relative.y*.003,.34,1.975)
+            elif mode=="play":
+                yaw+=e.relative.x*.005
+                pitch=clampf(pitch+e.relative.y*.004,-.23,1.12)
+                free_look=2.42
+    if e is InputEventMouseButton:
+        if not e.pressed:
+            if e.button_index==MOUSE_BUTTON_LEFT:held=false
+            if e.button_index==MOUSE_BUTTON_RIGHT:guard_mouse=false
+            dragging=false
+            return
+        if e.button_index==MOUSE_BUTTON_LEFT and mode!="play" and ui.click(e.position):return
+        if e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+            var inc:=1. if e.button_index==MOUSE_BUTTON_WHEEL_UP else -1.
+            if mode=="look":title.zoom=clampf(title.zoom*exp(.12*inc),.76,3.9)
+            if mode=="play":zoom=clampf(zoom-.404*inc,2.47,9.85)
+            return
+        if mode=="look":dragging=true
+        if mode=="play":
+            if e.button_index==MOUSE_BUTTON_MIDDLE or (e.button_index==MOUSE_BUTTON_RIGHT and not fight.is_active):dragging=true
+            elif e.button_index==MOUSE_BUTTON_RIGHT:guard_mouse=true
+            elif e.button_index==MOUSE_BUTTON_LEFT:fight.press("attack")
+        return
+    if not e is InputEventKey or not e.pressed or e.echo:return
+    if e.is_action_pressed("fullscreen"):command("fullscreen")
+    elif e.is_action_pressed("pause"):
+        if mode=="play" and not fight.dying:show_screen("pause")
+        elif mode in ["map","book","talk","pause","fish","learn"]:command("resume")
+        elif mode in ["look","saves","settings"]:command("back")
+    elif mode=="play" and not fight.dying:
+        for k in ["heavy","attack","jump","dash","ult","cycle"]:
+            if e.is_action_pressed(k):
+                fight.press(k)
+                if k=="cycle":free_look=0.
+                return
+        if e.is_action_pressed("interact"):talk()
+        elif e.is_action_pressed("snap"):
+            yaw=db.bearing(hero.pos(),fight.target.pos()) if fight.target else hero.heading
+            free_look=0.
+        else:
+            for k in ["map","book","learn","use"]:
+                if e.is_action_pressed(k):command(k)
+    elif mode in ["map","book","learn"] and e.is_action_pressed(mode):command("resume")
+    elif mode=="fish" and e.is_action_pressed("interact"):command("pull")
+    elif mode=="talk" and e.is_action_pressed("interact"):command("resume")
+    elif e.keycode in [KEY_ENTER,KEY_KP_ENTER]:ui.enter()
+    elif e.keycode in [KEY_DOWN,KEY_RIGHT,KEY_TAB]:ui.navigate(1)
+    elif e.keycode in [KEY_UP,KEY_LEFT]:ui.navigate(-1)
+
+func _physics_process(dt:float)->void:
+    if mode!="play" or entering:return
+    free_look-=dt
+    var turn:=Input.get_axis("left","right")
+    if turn!=0.:
+        yaw+=turn*2.4*dt
+        free_look=1.8
+    pitch=clampf(pitch+dt*Input.get_axis("up","down"),-.23,1.12)
+    var dir:=Input.get_vector("west","east","north","south").rotated(yaw)
+    var sneak:=Input.is_action_pressed("sneak") and not fight.is_active
+    fight.tick(dt,dir,Input.is_action_pressed("sprint"),sneak,not held and Input.is_action_pressed("attack"),guard_mouse or Input.is_action_pressed("defend"),Input.is_action_pressed("jump"))
+    s.move(hero.pos(),yaw)
+    if not fight.dying:s.update(dt,fight.is_active)
+    set_camera(dt)
+    ui.subject=s.nearby() if hero.altitude<1 else {}
+    auto_save+=dt
+    if auto_save>=5. or pending_save:save_game()
 func _process(dt:float)->void:
-    elapsed+=dt
-    if Input.is_action_pressed("interact"):item.rotate_y(dt)
+    if is_instance_valid(title):title.update(dt)
+    if mode=="play" and valley:
+        valley.tick(dt,hero.position,s.data.hour)
+        life.tick(dt,hero.pos(),fight)
+    if mode=="fish":
+        ui.fish_timer+=dt
+        life.fishing(hero,ui.subject,fish_cam,ui.fish_timer)
 
