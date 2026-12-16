@@ -3,7 +3,7 @@ Vulkan 1.4.351 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 4060 Ti
 
 Jianyin native / NVIDIA GeForce RTX 4060 Ti / forward_plus / Windows
 QA started G:\repo\wuxia\tests\visual
-World ready in 666 ms · journey
+World ready in 662 ms · journey
 QA independent reload letter: true
 QA reload money: true
 QA area: true

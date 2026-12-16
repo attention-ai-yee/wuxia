@@ -16,7 +16,12 @@
       "RainHat",
       "Topknot",
       "Mantle",
-      "Qingfeng"
+      "Qingfeng",
+      "EpauletteL",
+      "EpauletteR",
+      "Queue",
+      "FistR",
+      "FistL"
     ],
     "rig": true
   },
@@ -70,10 +75,52 @@
   },
   "casket": {
     "source": "qingxi/casket.blend",
-    "asset": "environment/casket.glb"
+    "asset": "environment/casket.glb",
+    "required": [
+      "Cushion",
+      "Keepsake"
+    ]
   },
   "finery": {
     "source": "qingxi/finery.blend",
-    "asset": "environment/finery.glb"
+    "asset": "environment/finery.glb",
+    "required": [
+      "MoonComb",
+      "RainFringe",
+      "Sentinel",
+      "Gorget",
+      "CloudStole",
+      "RainLace"
+    ]
+  },
+  "outcrops": {
+    "source": "qingxi/outcrops.blend",
+    "asset": "environment/outcrops.glb",
+    "required": [
+      "Twig",
+      "Boulder",
+      "Crag",
+      "Sedge",
+      "Meadow",
+      "BambooStem"
+    ]
+  },
+  "stockade": {
+    "source": "qingxi/stockade.blend",
+    "asset": "environment/stockade.glb",
+    "required": [
+      "Stockade",
+      "StockadeFlag",
+      "TravelBales"
+    ]
+  },
+  "wayside": {
+    "source": "qingxi/wayside.blend",
+    "asset": "environment/wayside.glb",
+    "required": [
+      "Inscription",
+      "SpiritHerb"
+    ],
+    "portable_ramps": true
   }
 }

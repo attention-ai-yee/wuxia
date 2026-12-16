@@ -12,6 +12,8 @@ const Skills = preload("res://systems/skills.gd")
 const Land = preload("res://world/valley.tscn")
 const Life = preload("res://world/life.gd")
 const Agent = preload("res://actors/agent.gd")
+const Practice = preload("res://combat/practice.gd")
+var rehearsal: RefCounted
 const Fight = preload("res://combat/encounter.gd")
 var db: JYCatalog = preload("res://data/catalog.tres")
 var store: JYSave
@@ -37,6 +39,11 @@ var dragging := false
 var guard_mouse := false
 var auto_save := 0.
 var shake := 0.
+var framing := 0.
+var crowd := 0.
+var frame_target: JYAgent
+var frame_side := -1.
+var orbit_speed := 0.
 var held := false
 var test_mode := false
 var entering := false
@@ -108,7 +115,14 @@ func save_options() -> void:
 
 
 func save_game() -> void:
-    if entering or not s or not is_instance_valid(hero) or not is_instance_valid(fight) or fight.dying > 0:
+    if (
+        rehearsal != null
+        or entering
+        or not s
+        or not is_instance_valid(hero)
+        or not is_instance_valid(fight)
+        or fight.dying > 0
+    ):
         return
     s.move(hero.pos(), yaw)
     if not store.store(active_slot, s.data):
@@ -123,6 +137,9 @@ func mark_save() -> void:
 
 func menu() -> void:
     audio.is_duel = false
+    if rehearsal:
+        end_practice("escape")
+    ui.record = {}
     if valley:
         save_game()
         valley.queue_free()
@@ -136,6 +153,7 @@ func menu() -> void:
         title = Title.new()
         add_child(title)
     title.inspect = false
+    title.setup_view("full")
     title.switch(0)
     title.actor.put_hat(true)
     title.camera.make_current()
@@ -151,7 +169,7 @@ func show_screen(which: String) -> void:
     dragging = false
     guard_mouse = false
     ui.set_screen(which)
-    if s and mode != "play" and not entering:
+    if s and mode not in ["play", "spar"] and not entering and not rehearsal:
         save_game()
     if valley:
         valley.process_mode = (
@@ -209,9 +227,7 @@ func start(resume := true) -> void:
     ui.fight = fight
     fx = Feedback.new()
     valley.add_child(fx)
-    fight.effect.connect(effect)
-    fight.announcement.connect(ui.notify)
-    fight.stopped.connect(outcome)
+    connect_battle(fight)
     s.changed.connect(mark_save)
     s.notice.connect(ui.notify)
     pivot = Node3D.new()
@@ -257,7 +273,23 @@ func start(resume := true) -> void:
         ui.notify("重回 " + s.area(), 1.42)
 
 
+func connect_battle(duel: JYEncounter) -> void:
+    duel.effect.connect(effect)
+    duel.announcement.connect(ui.notify)
+    duel.stopped.connect(outcome)
+
+
+func end_practice(result: String) -> void:
+    if not rehearsal:
+        return
+    rehearsal.restore(self, result)
+    rehearsal = null
+
+
 func outcome(which: String) -> void:
+    if rehearsal:
+        end_practice(which)
+        return
     fx.clear()
     if which == "win":
         audio.sound("good")
@@ -274,31 +306,99 @@ func effect(kind: String, who: JYAgent, n: int) -> void:
     if kind in ["strike", "critical", "wound"]:
         ui.pop(who.position + Vector3.UP * 1.55, n, kind)
         shake = .095 if kind != "strike" else .047
-    if kind in ["parry", "ultimate"]:
-        shake = .106
+    if kind in ["parry", "ultimate", "finish"]:
+        shake = .113
 
 
 func set_camera(dt: float, cut := false) -> void:
-    if fight.target and free_look <= 0 and not Input.is_action_pressed("sprint"):
-        var d := angle_difference(yaw, db.bearing(hero.pos(), fight.target.pos()))
-        yaw += clampf(d * (1. - exp(-dt * 5.7)), -dt * 4.5, dt * 4.5)
-    shake = maxf(0, shake - dt * .71)
-    var aim := hero.position + Vector3.UP * (1.413 - hero.altitude * .286)
-    if settings.shake and shake > 0.:
-        aim += Vector3(randf_range(-shake, shake), randf_range(-shake, shake), 0.)
+    var target := fight.target
+    var locked := target != null and free_look <= 0 and not Input.is_action_pressed("sprint")
+    var separation := Vector2.ZERO
+    var goal := hero.position
+    var pressure := 0.
+    if target:
+        separation = target.pos() - hero.pos()
+    # In close quarters orbit toward the open side of the pair. A straight
+    # over-the-shoulder view puts the opponent exactly behind the straw hat.
+    if cut or not target:
+        frame_target = null
+    if locked:
+        var bearing := db.bearing(hero.pos(), target.pos())
+        if frame_target != target:
+            frame_target = target
+            frame_side = -1. if angle_difference(yaw, bearing) >= 0. else 1.
+        var gap := separation.length()
+        var nearby := []
+        for foe in fight.enemies:
+            if foe.hp > 0 and foe != target and hero.pos().distance_to(foe.pos()) < 5.8:
+                nearby.append(foe.pos())
+        pressure = float(nearby.size()) * .45
+        var slant := lerpf(.88, .146, smoothstep(1.4, 5.95, gap))
+        var angle_to := bearing + frame_side * slant
+        var error := angle_difference(yaw, angle_to)
+        var limit := 2.91 if gap < 3.6 else 3.58
+        if hero.state == "Dodge" and hero.phase() < .64:
+            limit *= .41
+        var turn_rate := clampf(error * 6.3, -limit, limit)
+        if absf(error) < .017:
+            turn_rate = 0.
+        orbit_speed = lerpf(orbit_speed, turn_rate, 1. - exp(-dt * 14.))
+        yaw += orbit_speed * dt
+        if cut:
+            yaw = angle_to
+            orbit_speed = 0.
+        var between := separation.limit_length(3.92) * .36
+        if not nearby.is_empty():
+            var center := between
+            for others: Vector2 in nearby:
+                center += (others - hero.pos()).limit_length(3.67) * .29
+            between = between.lerp(center / (1. + nearby.size() * .65), .622)
+        goal += Vector3(between.x, 0., between.y)
+        goal.y = lerpf(goal.y, target.position.y, .182)
+    else:
+        orbit_speed = 0.
+    var close_aim := 1. if locked else 0.
+    var k := 1. if cut else 1. - exp(-dt * 7.4)
+    framing = lerpf(framing, close_aim, k)
+    crowd = lerpf(crowd, pressure, k)
+    var aim := goal + Vector3.UP * (1.413 - hero.altitude * .286 - framing * .191)
     if not cut:
+        var speed := 32. if hero.state in ["Dodge", "Pursuit"] else 15.
+        var glide := 1. - exp(-dt * lerpf(82., speed, framing))
+        aim.x = lerpf(pivot.position.x, aim.x, glide)
+        aim.z = lerpf(pivot.position.z, aim.z, glide)
         aim.y = lerpf(pivot.position.y, aim.y, 1. - exp(-dt * 15.))
     pivot.position = aim
     pivot.rotation.y = -yaw
     var extra := sin(hero.phase() * PI) if hero.state == "Ultimate" else 0.
-    var angle := pitch + (.095 if fight.is_active else 0.) + extra * .135
-    var reach := zoom + extra * .87
-    var behind := hero.pos() - db.forward(yaw) * cos(angle) * reach
+    var finisher := sin(hero.phase() * PI) if hero.state == "Finisher" else 0.
+    var angle := pitch + framing * .199 + crowd * .122 + extra * .088
+    var reach := (
+        zoom
+        + extra * .68
+        + crowd * .77
+        - finisher * .33
+        + framing * .49 * smoothstep(1.54, 3.44, separation.length())
+    )
+    reach = maxf(reach, 2.12 + framing * 1.75)
+    var behind := db.xz(aim) - db.forward(yaw) * cos(angle) * reach
     angle = maxf(angle, asin(clampf((db.height(behind) + .51 - aim.y) / reach, -.84, .84)))
     boom.rotation.x = -angle
     boom.spring_length = reach
+    camera.fov = 53.5 + crowd * 3.4 + extra * 4. - finisher * 2.
+    shake = maxf(0., shake - dt * .79)
+    # Apply a tiny decaying kick in screen space. It cannot feed back into
+    # camera smoothing, lock direction, or the player's movement vector.
+    var strength := shake if settings.shake else 0.
+    camera.h_offset = .33 * strength * sin(shake * 135.)
+    camera.v_offset = .46 * strength * sin(shake * 87.)
     var close := camera.global_position.distance_to(aim)
-    hero.view.fade_near(1. - smoothstep(.39, 1.33, close))
+    var fade := 1. - smoothstep(.45, 1.52, close)
+    if target and separation.length() < 3.71:
+        var crossed := absf(angle_difference(yaw, db.bearing(hero.pos(), target.pos())))
+        fade = maxf(fade, (1. - smoothstep(.075, .3, crossed)) * .53)
+    hero.view.fade_near(fade)
+    valley.wilds.opponent = target
     ui.yaw = yaw
 
 
@@ -362,7 +462,18 @@ func command(tag: String) -> void:
     var k := split[0]
     audio.sound("ui", .35)
     var arg := split[1] if split.size() > 1 else ""
+    if rehearsal and k in ["map", "learn", "book", "warp", "train", "equip", "challenge", "spar"]:
+        return
     match k:
+        "spar":
+            if mode == "pause" and not fight.is_active:
+                show_screen("spar")
+        "practice":
+            if mode == "spar" and not rehearsal and Practice.MATCHES.has(arg):
+                rehearsal = Practice.new()
+                rehearsal.begin(self, arg)
+        "leavepractice":
+            end_practice("escape")
         "start":
             start()
         "exit":
@@ -419,15 +530,15 @@ func command(tag: String) -> void:
             save_options()
         "look":
             title.inspect = true
-            title.angle = PI + .39
-            title.lift = 1.02
-            title.zoom = 1.13
+            title.setup_view("full")
             ui.hero_index = 0
             previous = "title"
             show_screen("look")
         "prev", "next":
             ui.hero_index = posmod(ui.hero_index + (1 if k == "next" else -1), 4)
             title.switch(ui.hero_index)
+        "near", "backview", "exhibit", "full":
+            title.setup_view(k)
         "hat":
             title.actor.put_hat(not title.actor.show_hat)
         "map":
@@ -518,6 +629,7 @@ func _notification(what: int) -> void:
         for input_id in Bindings.MAP:
             Input.action_release(input_id)
         show_screen("pause")
+        ui.paused_by_focus = true
 
 
 func _input(e: InputEvent) -> void:
@@ -546,7 +658,7 @@ func _input(e: InputEvent) -> void:
         if e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
             var inc := 1. if e.button_index == MOUSE_BUTTON_WHEEL_UP else -1.
             if mode == "look":
-                title.zoom = clampf(title.zoom * exp(.12 * inc), .76, 3.9)
+                title.zoom = clampf(title.zoom * exp(.12 * inc), .76, 5.25)
             if mode == "play":
                 zoom = clampf(zoom - .404 * inc, 2.47, 9.85)
             return
@@ -560,6 +672,7 @@ func _input(e: InputEvent) -> void:
                 dragging = true
             elif e.button_index == MOUSE_BUTTON_RIGHT:
                 guard_mouse = true
+                fight.press("defend")
             elif e.button_index == MOUSE_BUTTON_LEFT:
                 fight.press("attack")
         return
@@ -579,14 +692,14 @@ func _input(e: InputEvent) -> void:
     elif e.is_action_pressed("pause"):
         if mode == "play" and not fight.dying:
             show_screen("pause")
-        elif mode in ["map", "book", "talk", "pause", "fish", "learn"]:
+        elif mode in ["map", "book", "talk", "pause", "fish", "learn", "spar"]:
             command("resume")
         elif mode == "binding":
             command("settingsback")
         elif mode in ["look", "saves", "settings"]:
             command("back")
     elif mode == "play" and not fight.dying:
-        for k in ["heavy", "attack", "jump", "dash", "ult", "cycle"]:
+        for k in ["heavy", "attack", "jump", "dash", "ult", "cycle", "defend"]:
             if e.is_action_pressed(k):
                 fight.press(k)
                 if k == "cycle":
@@ -624,7 +737,10 @@ func _physics_process(dt: float) -> void:
         yaw += turn * 2.4 * dt
         free_look = 1.8
     pitch = clampf(pitch + dt * Input.get_axis("up", "down"), -.23, 1.12)
-    var dir := Input.get_vector("west", "east", "north", "south").rotated(yaw)
+    var axis := yaw
+    if fight.target and not Input.is_action_pressed("sprint") and free_look <= 0:
+        axis = lerp_angle(yaw, db.bearing(hero.pos(), fight.target.pos()), framing * .86)
+    var dir := Input.get_vector("west", "east", "north", "south").rotated(axis)
     var sneak := Input.is_action_pressed("sneak") and not fight.is_active
     fight.tick(
         dt,
@@ -635,7 +751,13 @@ func _physics_process(dt: float) -> void:
         guard_mouse or Input.is_action_pressed("defend"),
         Input.is_action_pressed("jump")
     )
+    if mode != "play":
+        return
     s.move(hero.pos(), yaw)
+    if rehearsal:
+        set_camera(dt)
+        ui.subject = {}
+        return
     if not fight.dying:
         s.update(dt, fight.is_active)
     set_camera(dt)
@@ -648,6 +770,8 @@ func _physics_process(dt: float) -> void:
 func _process(dt: float) -> void:
     if is_instance_valid(title):
         title.update(dt)
+        ui.look_mode = title.view_mode
+        ui.movement = title.movement
     if mode == "play" and valley:
         valley.tick(dt, hero.position, s.data.hour)
         life.tick(dt, hero.pos(), fight)

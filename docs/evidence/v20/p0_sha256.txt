@@ -1,0 +1,8 @@
+
+Hash                                                             Path
+----                                                             ----
+6D5B2F714C54D4E76EBB8DCF0AFC2D3EB59DBCBA8523553E6676A34FF07B3452 G:\repo\wuxia\dist\work\lantern-before.glb
+AFB38F9E1D6A499D98F4CE6A0AAB041B9B10B07239C58C4ED332916EC0292CC0 G:\repo\wuxia\game\assets\props\lantern.glb
+DCE6160F292F1E0BA19E08E2CC5FB3FB1C872017BCC84BA2838A868C04BC89B5 G:\repo\wuxia\tests\visual\p0_after.png
+C55E3B44F580DDFE387CF70A337A3FF88E8EB2E18F6074134D26BFE506C990F7 G:\repo\wuxia\tests\visual\p0_before.png
+DCE6160F292F1E0BA19E08E2CC5FB3FB1C872017BCC84BA2838A868C04BC89B5 G:\repo\wuxia\tests\visual\p0_exe.png

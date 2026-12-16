@@ -1,0 +1,16 @@
+00:00.313  blend            | Read blend: "G:\repo\wuxia\art\blender\qingxi\stall.blend"
+INFO Draco is available, use library at G:\soft\blender\blender.shared\bf_intern_draco_bridge.dll
+INFO MeshOptimizer is available, use library at G:\soft\blender\blender.shared\bf_intern_meshopt_bridge.dll
+19:36:08 | INFO: Starting glTF 2.0 export
+19:36:08 | INFO: Extracting primitive: AwningMesh
+19:36:08 | INFO: Primitives created: 3
+19:36:08 | INFO: Extracting primitive: HarvestMesh
+19:36:08 | INFO: Primitives created: 6
+19:36:08 | INFO: Extracting primitive: StallMesh
+19:36:08 | INFO: Primitives created: 3
+19:36:08 | INFO: Finished glTF 2.0 export in 0.04005789756774902 s
+
+EXPORTED stall G:\repo\wuxia\game\assets\environment\stall.glb 710496 0f29ecf8c1bc6c511dda9cdbefc2061da656b66f429d10560ec21717743b1d25
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 02:50:58)
+
+Blender quit

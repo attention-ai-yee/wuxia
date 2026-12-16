@@ -48,8 +48,8 @@ def sculpt(rig):
     f=Form('Face','Head')
     # Half widths, half depths and the depth of the middle of each section.
     rows=[
-        (1530,2,6,-86),(1533,18,21,-78),(1538,30,41,-68),(1547,45,62,-51.4),
-        (1556,58,76,-38.4),(1569,71,89,-25.8),(1587,81,101,-15.6),
+        (1528,2,6,-86),(1533,22,24,-78),(1538,35,43,-68),(1547,49,64,-51.4),
+        (1556,61,77,-38.4),(1569,75,89,-25.8),(1587,84,101,-15.6),
         (1603,87.5,106,-11),(1620,92.5,111,-7.4),(1638,94,115,-4.4),
         (1652,93.4,118,-2),(1667,94.7,123.8,1),(1690,100,124.2,2),
         (1714,102,119,6),(1736,97,112,8),(1758,86,97,10),
@@ -61,8 +61,8 @@ def sculpt(rig):
         c=sqrt(max(0,1-(x/w)**2))
         a=abs(x)
         # Flatten the facial plane, build eye sockets, zygoma and glabella.
-        vol=7.9*bump(a-52,33)*bump(y-1617,24)
-        vol+=5.7*bump(a-43,32)*bump(y-1663,11)
+        vol=6.3*bump(a-52,33)*bump(y-1617,24)
+        vol+=6.4*bump(a-43,32)*bump(y-1663,11)
         vol-=5.2*bump(a-40,23)*bump(y-1642,12)
         vol+=3.4*bump(a-33,33)*bump(y-1641,6)
         vol+=4.55*bump(a-6,29)*bump(y-1579,15)
@@ -71,14 +71,14 @@ def sculpt(rig):
         vol-=2.4*bump(a,21)*bump(y-1565,4)
         # The nose is part of the facial surface, with a continuous alar profile.
         vol+=(11.6*bump(y-1627,31)+5.8*bump(y-1614,17))*bump(a,11.6)
-        vol+=15.8*bump(y-1607,8.8)*bump(a,10.3)
+        vol+=13.2*bump(y-1607,8.8)*bump(a,10.3)
         vol+=6.2*bump(y-1599,5.2)*bump(a,4.2)
         vol+=12.5*bump(y-1603,6.25)*bump(a-12.8,5.58)
         return z-d*(c**.742)-vol*c
     def mm(x,y,raise_=0):
         return (x*.001,y*.001,(depth(x,y)-raise_)*.001)
     # Denser sampling in the mid-face, thinner under the hair.
-    levels=[1530,1532,1534,1537,1541,1546,1550,1554,1559,1563]+list(range(1566,1668,2))+[1669,1672,1676,1682,1690,1700,1712,1726,1742,1759,1775,1787,1794,1797]
+    levels=[1528,1531,1534,1537,1541,1546,1550,1554,1559,1563]+list(range(1566,1668,2))+[1669,1672,1676,1682,1690,1700,1712,1726,1742,1759,1775,1787,1794,1797]
     def point(u,v):
         y=levels[round(v*(len(levels)-1))]
         w,d,z=mix_profile(rows,y)
@@ -92,6 +92,9 @@ def sculpt(rig):
         return .5+x/.24,(y-1.52)/.28
     f.grid(skin,112,len(levels)-1,point,uv=projection)
     blink={}
+    tracking=[{},{}]
+    brows=[]
+    lips=[]
     def stroke(m,coords,widths,count=6):
         f.line(m,[mm(*c) for c in coords],widths,count)
     def cosine(u):
@@ -99,13 +102,17 @@ def sculpt(rig):
     # Cupid's bow and shadow attached to the same curved surface as the chin.
     for b in [1,-1]:
         def mouth(u,v):
-            t=u*2-1; x=t*25
-            q=1577.7-.81*bump(t,.23)-.58*t*t+1.3*abs(t)**8+.44*t
+            t=u*2-1; x=t*26.6
+            q=1577.9-.73*bump(t,.23)-.92*t*t+.61*abs(t)**8+.38*t
             upper=4.1+1.42*bump(abs(t)-.29,.21)
             w=(upper if b>0 else -5.46)*(1-abs(t)**1.64)
             return mm(x,q+v*w,(1-t*t)*(2.1+sin(pi*v)*1.53-v*1.3)+.68)
+        start_lip=len(f.v)
         f.grid(lip_top if b>0 else lip,28,6,mouth,flip=b>0)
+        lips.extend(range(start_lip,len(f.v)))
+    line_start=len(f.v)
     f.line(rim,[mouth(j/28,0) for j in range(29)],[.00019+.00056*abs(cos(j*pi/28))+.00018*sin(pi*j/28) for j in range(29)],5)
+    lips.extend(range(line_start,len(f.v)))
     for s in [-1,1]:
         f.orb(ear,(s*.0923,1.617,-.002),(.0158,.031,.019),16,10,rot=(-.18,0,-s*.22))
         f.orb(fold,(s*.0991,1.619,-.013),(.0093,.018,.005),12,7)
@@ -115,8 +122,8 @@ def sculpt(rig):
         # collapses them onto the lower lid and leaves the lash visible.
         def ex(t):return (17.8+48.8*t)*s
         def edge(t,upper):
-            b=1638.5+5.2*t
-            if upper:return b+6.48*cosine(t)**.87+.89*sin(2*pi*t)
+            b=1638.5+4.32*t
+            if upper:return b+6.96*cosine(t)**.84+.91*sin(2*pi*t)
             return b-5.17*cosine(t)**.8
         def eye(t,v,lift=0):
             return mm(ex(t),mix(edge(t,False),edge(t,True),v),1.64+2.09*cosine(t)*sin(pi*v)+lift)
@@ -128,7 +135,8 @@ def sculpt(rig):
                 blink[i]=xyz(mm(x*1000,h,2.83 if lash else .63))
         here=len(f.v)
         f.grid(white,32,7,lambda u,v:eye(u,v),flip=s==1)
-        def pupil(m,r,up,dz,vertical=0.):
+        start_iris=len(f.v)
+        def pupil(m,r,up,dz):
             def mapping(u,v):
                 dx=(u*2-1)*r
                 ext=sqrt(max(.001,r*r-dx*dx))
@@ -139,10 +147,21 @@ def sculpt(rig):
             f.grid(m,21,7,mapping,flip=s==1)
         pupil(dark,7.94,1.2,.39)
         pupil(iris,6.88,.15,.68)
-        pupil(rim,4.98,1.14,1.01)
+        pupil(rim,4.42,1.2,1.01)
         for offset,alt,radius,col in [(-2.4,1644.5,.00158,glint),(3.2,1638.2,.00074,honey)]:
             t=(41+offset*s-17.8)/48.8
             f.orb(col,eye(t,(alt-edge(t,False))/(edge(t,True)-edge(t,False)),1.36),radius,8,5)
+        for i in range(start_iris,len(f.v)):
+            x,deep,y=f.v[i]
+            x*=1000
+            h=y*1000
+            t=clamp((abs(x)-17.8)/48.8)
+            v=clamp((h-edge(t,False))/(edge(t,True)-edge(t,False)))
+            extra=deep+eye(t,v)[2]
+            for j in [0,1]:
+                u=t+(j-.5)*s*.158
+                pt=eye(u,v)
+                tracking[j][i]=xyz((pt[0],pt[1],pt[2]-extra))
         fold_vertices(here)
         here=len(f.v)
         f.line(rim,[eye(j/32,1,.78) for j in range(33)]+[mm(s*70.4,1644.7,1.44),mm(s*73.8,1646.3,.72)],[.00034+.00118*cosine(j/34)**.62+.00067*j/32 for j in range(33)]+[.00097,.00014],6)
@@ -151,19 +170,46 @@ def sculpt(rig):
         f.line(fold,[eye(j/24,0,.21) for j in range(25)],[.00017+.00047*cosine(j/24)**.56 for j in range(25)],5)
         f.line(dark,[eye(j/24,0,.33) for j in range(16,25)],(.00033,.00066),4)
         # Soft tapered brow with a fan of short hairs at the inside corner.
+        brow_start=len(f.v)
         def brow(t,v):
             a=13+t*64+v*1.46
-            y=1655.1+13.59*sin(t*2.18)-.93*t+v*(5.77+3.8*sin(pi*t))*(1-t**3)
+            y=1658.2+11.57*sin(t*1.99)-1.13*t+v*(6.41+3.73*sin(pi*t))*(1-t**3.16)
             return mm(a*s,y,1.12+.71*sin(pi*v))
         f.grid(dark,26,4,brow,flip=s==1)
         for j in range(6):
             t=j/32
             f.line(dark,[brow(t,.09),brow(t+.046,.554),brow(t+.056,1.18)],(.00055,.00019),4)
+        for j in range(15):
+            t=.039+j*.056
+            pts=[brow(t,.245),brow(t+.034,.646),brow(t+.097,1.091)]
+            f.line(dark,pts,(.00048,.00014),4)
+        brows.extend(range(brow_start,len(f.v)))
     face=f.make(rig)
     face.shape_key_add(name='Basis')
     eyelids=face.shape_key_add(name='Blink')
     for i,v in blink.items():eyelids.data[i].co=v
     eyelids.value=0.
+    for name,points in zip(['GlanceL','GlanceR'],tracking):
+        key=face.shape_key_add(name=name)
+        for i,v in points.items():
+            key.data[i].co=v
+    focus=face.shape_key_add(name='Resolve')
+    wince=face.shape_key_add(name='Wince')
+    for i in brows:
+        x,z,h=f.v[i]
+        a=abs(x)*1000
+        t=clamp((a-14)/64.)
+        def raise_brow(delta):
+            old=depth(x*1000,h*1000)
+            new_z=z+(old-depth(x*1000,h*1000+delta))*.001
+            return (x,new_z,h+.001*delta)
+        focus.data[i].co=raise_brow(-7.06+7.28*smooth(t))
+        wince.data[i].co=raise_brow(6.27-8.92*smooth(t))
+    for i in lips:
+        x,z,h=f.v[i]
+        k=clamp(abs(x)/.0266)
+        focus.data[i].co=(x*1.014,z,h-.00133*k)
+        wince.data[i].co=(x*1.044,z,h-.0025*k+.0005*sin(x*98))
     return face
 
 def groom(rig):
@@ -234,10 +280,31 @@ def groom(rig):
                 amt=smooth((v-.41)/.24)
                 return {'Head':1-amt,'Queue':amt}
             strand(h,ink if j%3==0 else hair,pts,[.016,.024,.025,.021,.017,.019,.016,.00038],(0,.05,1),.74,k=3,sides=7,bone=we)
+        # Loose temple strands and broken specular ribbons catch the key light.
+        for j in range(8):
+            q=j/7.
+            offset=(j%3)*.0026
+            ends=1.481+.091*q+.005*cos(6*j)
+            pts=mirror([(.045+.014*q,1.748,-.127+.017*q),(.092+.014*q,1.699,-.081+.012*q),
+                 (.099+.017*q,1.659,-.059+.016*q),(.094+.021*q,1.608,-.064+.021*q),
+                 (.099+.022*q,1.575+.019*q,-.068+.02*q),(.077+.034*q+offset,ends,-.127+.062*q)])
+            pinched(h,shine if j%3==2 else ink,pts,[.00044,.00087,.00082,.00062,.00047,.00015],4,4)
+        # Flyaways around the low tie do not stay welded to the main clump.
+        for j in range(6):
+            q=.013*j
+            pts=mirror([(.016+q,1.685,.146-q*.3),(.014+q*.82,1.573,.188),
+                    (.03+q,1.479,.223),(.024+q,1.392,.265),
+                    (.068+q*.8,1.297,.289),(.064+q*.76,1.138+q*2.29,.366)])
+            strand(h,shine if j%2 else hair,pts,[.001,.0031,.004,.003,.002,.00014],(0,0,1),.62,k=3,sides=5,bone=we)
     # Wisps cross the brow on one side only.
     for j in range(3):
         s=j*.0064
         strand(h,hair if j==1 else ink,[(.054,1.784,-.083),(.024-s,1.757,-.131),(-.028-s,1.718,-.136),(-.064-s,1.691,-.109),(-.076-s,1.659-.018*j,-.093),(-.071-s,1.625-.027*j,-.103)],[.006,.016,.011,.006,.003,.00016],(-.23,0,-1),.35,k=4)
+    for j in range(6):
+        d=j*.0029
+        p=[(.062,1.777,-.085),(.021-d,1.731+d,-.141),(-.031-d,1.708+d,-.133),
+           (-.056-d,1.687,-.119+d*.41),(-.071-d,1.648-d,-.103),(-.066-d,1.619-d*3,-.113)]
+        pinched(h,ink if j%2 else shine,p,[.00032,.00091,.00086,.00056,.00042,.00013],4,5)
     h.line(red,[(0,1.586,.157),(0,1.567,.167)],.058,28)
     for off in (0,.014):
         h.hoop(gold,(0,1.569+off,.166-.53*off),.059,.0028)
@@ -260,4 +327,16 @@ def groom(rig):
         bun.hoop(bright,(-.116,1.864,.067+.008*j),.02-.006*j,.0027,16,vertical=True)
     bun.orb(jade,(-.115,1.865,.067),(.013,.011,.009),14,8)
     bun.orb(jade,(0,1.822,-.009),(.012,.011,.006),14,8)
+    # A thin spiral and a jade crescent cap the pin.
+    for j in range(2):
+        spiral=[]
+        for i in range(25):
+            a=i*pi/12
+            spiral.append((-.109+.017*sin(a),1.864+.014*cos(a),.063+j*.011))
+        bun.line(gold,spiral,.0014,4)
+    pinched(bun,gold,[(-.115,1.845,.068),(-.132,1.834,.079),
+          (-.139,1.791,.076),(-.134,1.768,.082)],[.0019,.0014,.0015,.0019],5,4)
+    bun.orb(jade,(-.134,1.757,.082),(.007,.014,.006),10,7)
+    for k in range(3):
+        bun.line(red,[(-.134+.003*k,1.745,.082),(-.143+.004*k,1.688-k*.009,.101)],(.0018,.00048),5)
     bun.make(rig)

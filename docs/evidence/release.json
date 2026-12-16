@@ -1,14 +1,14 @@
 {
-  "tag": "2.0.0",
-  "archive": "剑隐千山-Godot-2.0.0-Windows-x64.zip",
-  "sha256": "952b972a89e7c2c3084544c5d2f6c9ec901edf364559a007afa233519d3d5484",
+  "tag": "2.1.0",
+  "archive": "剑隐千山-Godot-2.1.0-Windows-x64.zip",
+  "sha256": "798174ebaacc6b75dd1a2a33e3045a17e2e0425ca433d1f352517770123d544e",
   "files": {
     "licenses/Godot-COPYRIGHT.txt": "cb1980c88089573bcacd7221d777c689bb8bbd778799f24c27fca0fe5f774d6d",
     "licenses/Godot-LICENSE.txt": "b0435e3b3e4e55238f05f4b306f30524a1b2e20147810d436eaa554fa6855c80",
     "licenses/OFL-MaShanZheng.txt": "37784825d863bab31cdff1f4bfabae5b8d8e9913b91db2064a6b803b2edc92db",
     "licenses/OFL-NotoSansSC.txt": "91a0251efc5e9f1682556488ac1e0f3e37191f7df5fc5900442ed06394ac085b",
     "剑隐千山.exe": "76269a403bb832599edeee4432a5b7a7e88c018eb5c9c798dfd8289359b0ec07",
-    "剑隐千山.pck": "c464aea71159629a9ac1207cd692d7c14b79b6be876f6d12954977f0476b63b7",
-    "游戏指南.txt": "8f3987ba6988fb825d6b64543b62571766ef985a8c9bd7f6f22a89eb1bd553e7"
+    "剑隐千山.pck": "101a68875e54b39d721c3620dd6fb67cafd846ec92b9235fac8020a1a9464488",
+    "游戏指南.txt": "3bbc37b3d9ce415ce7eb8221e7b657a72db0ecabad720f23fc7ade9fd9ff505d"
   }
 }

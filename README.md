@@ -1,13 +1,13 @@
-# 剑隐千山 · 青溪江湖 2.0
+# 剑隐千山 · 青溪江湖 2.1
 
-**Godot 原生 Windows 版** 已接入 Blender 蒙皮角色、自由探索、实时交手、委托与独立新档。
+**Godot 原生 Windows 版**。主菜单进入「侠客鉴赏」可以近看沈行舟的面容与白鹤披风，切到「演武」看慢放。江湖仍可自由探索。进入游戏后，非交手状态下按 Esc，选择「试剑」即可练习弹反、闪避、追击与收招。
 
-- 本机双击 `启动剑隐千山.lnk` 或运行 [剑隐千山.exe](dist/godot/2.0.0-win64/剑隐千山.exe)，保留同目录的 .pck 文件。外部电脑请解压 [Windows x64 完整包](dist/godot/剑隐千山-Godot-2.0.0-Windows-x64.zip)。
+- 本机双击 `启动剑隐千山.lnk` 或运行 [剑隐千山.exe](dist/godot/2.1.0-win64/剑隐千山.exe)，保留同目录的 .pck 文件。外部电脑请解压 [Windows x64 完整包](dist/godot/剑隐千山-Godot-2.1.0-Windows-x64.zip)。
 - [玩法与按键](docs/游戏指南.txt) · [Godot 开发手册](docs/Godot开发手册.md) · [开发及验收日志](docs/progress.md)
-- [游戏工程](game/project.godot) · [世界场景](game/world/valley.tscn) · [沈行舟 Blender 母版](art/blender/hero/shen_xingzhou.blend)
-- [青溪镇连续行走](dist/godot/qingxi-journey.mp4) · [问雪峰切磋](dist/godot/sword-duel.mp4)
+- [游戏工程](game/project.godot) · [世界场景](game/world/valley.tscn) · [沈行舟 Blender 母版](art/blender/hero/shen_xingzhou.blend) · [单人鉴赏工程](art/showcase/shen_xingzhou_studio.blend)
+- [沈行舟单人展示](dist/godot/shen-xingzhou-2.1.mp4) · [问雪峰实战](dist/godot/sword-2.1.mp4) · [角色背纹](tests/visual/inspect_cape.jpg) · [主角动作](tests/visual/motion_Light1.jpg)
 
-Godot 版存档在 `%APPDATA%/JianYinQingXi/saves`。按最新要求不导入旧版存档。项目根目录的原生版快捷方式和 1.1 入口并存。
+Godot 版存档在 `%APPDATA%/JianYinQingXi/saves`。2.1 沿用 2.0 的三个行迹。试剑只使用临时副本。项目根目录另有旧版入口，1.1 继续使用原有存档。
 
 ---
 

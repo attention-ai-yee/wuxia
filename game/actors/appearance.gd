@@ -1,5 +1,8 @@
 class_name JYAppearance
 extends Node3D
+const EMBROIDERY = preload("res://actors/embroidered.gdshader")
+const Motion = preload("res://actors/shen_motion.gd")
+var movement: RefCounted
 const COSTUMES = preload("res://assets/environment/costumes.glb")
 const FINERY = preload("res://assets/environment/finery.glb")
 var fade_amount := 0.0
@@ -63,7 +66,17 @@ func _init(who := "player") -> void:
                 lining = source.albedo_texture
     for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
         parts[str(part.name)] = part
-        if not fighter and str(part.name) in ["Scarf", "CollarScarf", "Qingfeng", "Mantle", "EpauletteL", "EpauletteR", "Pendant"]:
+        if role == "player" and DisplayServer.get_name() != "headless":
+            decorate(part)
+        if role != "player" and str(part.name) == "TravelSash":
+            part.hide()
+        if (
+            not fighter
+            and (
+                str(part.name)
+                in ["Scarf", "CollarScarf", "Qingfeng", "Mantle", "EpauletteL", "EpauletteR", "Pendant"]
+            )
+        ):
             part.visible = false
         if role != "player" and DisplayServer.get_name() != "headless":
             for i in part.mesh.get_surface_count():
@@ -81,7 +94,7 @@ func _init(who := "player") -> void:
                     slot = 1
                 if name_ in ["Satin", "Cinnabar", "DeepCrimson"]:
                     slot = 2
-                var silver := role == "master" and name_ in ["Hair","BlackSilk","HairHighlight","Brow"]
+                var silver := role == "master" and name_ in ["Hair", "BlackSilk", "HairHighlight", "Brow"]
                 var armor := name_ == "Armor" and fighter
                 var hat := name_ == "BambooPlait" and role == "rain"
                 if slot < 0 and not silver and not armor and not hat:
@@ -89,13 +102,19 @@ func _init(who := "player") -> void:
                 var cloth := mat.duplicate() as StandardMaterial3D
                 if silver:
                     cloth.albedo_texture = null
-                    cloth.albedo_color = Color("bdc4ca" if name_ == "Hair" else "838590" if name_ != "Brow" else "484244")
+                    cloth.albedo_color = Color(
+                        "bdc4ca" if name_ == "Hair" else "838590" if name_ != "Brow" else "484244"
+                    )
                 elif armor:
-                    cloth.albedo_color = Color({"guard":"ff936f","rain":"72d5db","master":"e5e3ca"}[role])
+                    cloth.albedo_color = Color(
+                        {"guard": "ff936f", "rain": "72d5db", "master": "e5e3ca"}[role]
+                    )
                 elif hat:
                     cloth.albedo_color = Color("326478")
                 else:
-                    cloth.albedo_texture = lining if name_ in ["Brocade","Damascene","CraneEmbroidery","Satin"] else null
+                    cloth.albedo_texture = (
+                        lining if name_ in ["Brocade", "Damascene", "CraneEmbroidery", "Satin"] else null
+                    )
                     cloth.albedo_color = Color(colors[slot])
                     if name_ == "DeepCrimson":
                         cloth.albedo_color = cloth.albedo_color.darkened(.31)
@@ -104,6 +123,8 @@ func _init(who := "player") -> void:
     if DisplayServer.get_name() != "headless":
         eyelids = parts.Face.find_blend_shape_by_name("Blink")
         next_blink = 2.2 + float(get_instance_id() % 151) * .01
+        if role == "player":
+            movement = Motion.new(skeleton, parts.Face)
     put_hat(role in ["player", "rain", "hermit", "angler", "boat", "walker"])
     if role == "master":
         scale = Vector3.ONE * 1.085
@@ -155,12 +176,17 @@ func _init(who := "player") -> void:
             wear("Beads", "Chest")
     grip = socket("Grip")
     tip = socket("BladeTip")
-    for clip in ["Idle", "Run", "Walk", "Guard", "Sneak", "Fish", "Glide"]:
+    for clip in ["Idle", "Run", "Walk", "Jog", "Guard", "Sneak", "Fish", "Glide", "Ready"]:
         player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
     var blend := AnimationNodeBlendSpace1D.new()
     blend.min_space = 0.0
     blend.max_space = 10.64
-    for item in [["Idle", 0.], ["Walk", 5.95], ["Run", 10.64]]:
+    var gaits := (
+        [["Idle", 0.], ["Walk", 2.18], ["Jog", 5.95], ["Run", 10.64]]
+        if role == "player"
+        else [["Idle", 0.], ["Walk", 5.95], ["Run", 10.64]]
+    )
+    for item in gaits:
         var node := AnimationNodeAnimation.new()
         node.animation = item[0]
         blend.add_blend_point(node, item[1], -1, item[0])
@@ -173,6 +199,41 @@ func _init(who := "player") -> void:
     player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 
 
+func decorate(part: MeshInstance3D) -> void:
+    for i in part.mesh.get_surface_count():
+        var mat := part.mesh.surface_get_material(i) as StandardMaterial3D
+        if not mat:
+            continue
+        var id := mat.resource_name
+        if cloth_cache.has(id):
+            part.set_surface_override_material(i, cloth_cache[id])
+            continue
+        var shader: Material
+        if id in ["Brocade", "Satin", "Damascene", "CraneEmbroidery"] and mat.albedo_texture:
+            var surface := ShaderMaterial.new()
+            surface.shader = EMBROIDERY
+            surface.set_shader_parameter("weave", mat.albedo_texture)
+            surface.set_shader_parameter("matte", id == "Damascene")
+            surface.set_shader_parameter("red", id == "Satin")
+            surface.set_shader_parameter("density", .362 if id == "Satin" else .74 if id == "Brocade" else 1.)
+            shader = surface
+        elif id in ["Hair", "BlackSilk", "Armor", "GoldLeaf", "BambooPlait", "Complexion"]:
+            var pigment := mat.duplicate() as StandardMaterial3D
+            pigment.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+            if id in ["Hair", "BlackSilk"]:
+                pigment.roughness = .634
+                pigment.metallic_specular = .311
+            if id == "BambooPlait":
+                pigment.albedo_color = Color("d8c2a7")
+                pigment.roughness = .876
+            if id == "Complexion":
+                pigment.metallic_specular = .184
+            shader = pigment
+        if shader:
+            cloth_cache[id] = shader
+            part.set_surface_override_material(i, shader)
+
+
 func socket(bone_name: String) -> BoneAttachment3D:
     var attachment := BoneAttachment3D.new()
     skeleton.add_child(attachment)
@@ -183,7 +244,7 @@ func socket(bone_name: String) -> BoneAttachment3D:
 func put_hat(value: bool) -> void:
     show_hat = value
     parts.RainHat.visible = value
-    parts.Topknot.visible = not value and role not in ["master","guard","monk","scribe"]
+    parts.Topknot.visible = not value and role not in ["master", "guard", "monk", "scribe"]
     if parts.has("RainFringe"):
         parts.RainFringe.visible = value
     if parts.has("MoonComb"):
@@ -207,10 +268,13 @@ func pulse() -> void:
 
 
 func animate(dt: float, move_speed := 0., pose := "", phase := -1.) -> void:
-    if eyelids >= 0:
+    if movement:
+        movement.restore(skeleton)
+        movement.transition(skeleton, current, pose)
+    elif eyelids >= 0:
         next_blink -= dt
         if next_blink < .17:
-            var shut := 1. - absf(clampf(next_blink/.17,0.,1.)*2.-1.)
+            var shut := 1. - absf(clampf(next_blink / .17, 0., 1.) * 2. - 1.)
             parts.Face.set_blend_shape_value(eyelids, smoothstep(0., .88, shut))
             if next_blink <= 0:
                 next_blink = 2.89 + randf() * 2.83
@@ -226,12 +290,13 @@ func animate(dt: float, move_speed := 0., pose := "", phase := -1.) -> void:
             player.stop()
             tree.active = true
         tree.set("parameters/blend_position", speed)
-        tree.advance(dt * (clampf(speed / 5.6, .52, 1.15) if speed > 1 else 1.))
+        var factor := 1. if role == "player" else clampf(speed / 2.18, .59, 1.157) if speed > 1. else 1.
+        tree.advance(dt * factor)
     else:
         if tree.active:
             tree.active = false
         if current != pose:
-            player.play(pose, .046)
+            player.play(pose, .023 if movement and movement.left_blend > 0. else .046)
             loop_t = 0.0
         loop_t += dt
         if phase >= 0:
@@ -239,6 +304,8 @@ func animate(dt: float, move_speed := 0., pose := "", phase := -1.) -> void:
             player.seek(clampf(phase, 0., .999) * player.current_animation_length, true)
         else:
             player.advance(dt)
+    if movement:
+        movement.animate(skeleton, parts.Face, dt, global_rotation.y, move_speed, pose)
     current = pose
 
 

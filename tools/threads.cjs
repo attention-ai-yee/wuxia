@@ -40,10 +40,10 @@ async function paint(page, name, size) {
     }
     if (name==='complexion'){
       // Planar head UV spans +/-120 mm horizontally and 1800..1520 vertically.
-      fill(grad(0,1024,['#b67b59','#e0ab86','#eeb893','#d59976','#be8065']))
+      fill(grad(0,1024,['#a5644b','#cd9874','#e0a37d','#c88c69','#ac755b']))
       transform(512,0,0,1024/240,1024/280,()=>{
-        smudge(0,156,99,139,'#ffeece74')
-        smudge(0,118,75,68,'#ffeecc85')
+        smudge(0,156,99,139,'#fff1d75c')
+        smudge(0,118,75,68,'#ffedce5d')
         smudge(0,187,47,22,'#dc796c40')
         smudge(0,222,38,18,'#a3423d43')
         smudge(0,223,32,10,'#bc59456c')
@@ -54,9 +54,11 @@ async function paint(page, name, size) {
         smudge(0,201,23,5,'#7c362b5b')
         for(const s of [-1,1])transform(0,0,0,s,1,()=>{
           smudge(89,173,29,114,'#88453468')
-          smudge(56,181,37,23,'#ce5f534e',-.2)
+          smudge(56,181,37,23,'#c05f5339',-.2)
+          smudge(55,197,34,13,'#77372d24',-.57)
+          smudge(22,191,6,15,'#8b493626',-.21)
           smudge(48,151,38,16,'#9c4c4080',-.22)
-          smudge(41,155,34,10,'#913d305a',-.15)
+          smudge(41,155,34,10,'#77312670',-.15)
           smudge(44,164.5,32,4,'#9c4b3940',-.1)
           smudge(49,165.7,28,2.5,'#ffdeae6e',-.1)
           smudge(44,136,41,7,'#a0513e61',-.14)
@@ -65,9 +67,9 @@ async function paint(page, name, size) {
           smudge(10,179,7,23,'#a255443a')
           smudge(4,214,2.3,8,'#f3c09a79')
           smudge(46,233,12,29,'#8b4d3b37',.66)
-          for(let i=0;i<29;i++) disk(27+rnd()*43,173+rnd()*15,.18+rnd()*.46,'#9c543922')
+          for(let i=0;i<57;i++) disk(27+rnd()*43,173+rnd()*15,.18+rnd()*.46,'#9c543927')
         })
-        smudge(0,173,5,32,'#fff9d078')
+        smudge(0,173,5.5,32,'#fff9d051')
         smudge(-2,191,8,6,'#ffe4cb80')
       })
     }
@@ -235,6 +237,41 @@ async function paint(page, name, size) {
         }
       }
     }
+    if(name==='granite'||name==='bark'){
+      const grid=Float32Array.from({length:65536},()=>rnd())
+      function noise(u,v,n){
+        let ix=Math.floor(u*n), iy=Math.floor(v*n)
+        let a=u*n-ix,b=v*n-iy
+        a=a*a*(3-2*a)
+        b=b*b*(3-2*b)
+        const at=(i,j)=>grid[((ix+i+n)%n)+256*((iy+j+n)%n)]
+        return (1-b)*((1-a)*at(0,0)+a*at(1,0))+b*((1-a)*at(0,1)+a*at(1,1))
+      }
+      const tile=x.getImageData(0,0,size,size)
+      for(let i=0;i<size*size;i++){
+        let u=(i%size)/size,v=Math.floor(i/size)/size
+        let broad=noise(u,v,4)
+        let swirl=noise(u,v,8)+.25*noise(u,v,32)+.064*noise(u,v,128)
+        let band=v+.078*sin(tau*u)+.133*swirl
+        let g=noise(u,band,12),q=noise(u,.031*swirl+v,48)
+        let grain=.5*noise(u,v,83)+.26*noise(u,band,232)+.24*rnd()
+        let vein= Math.pow(Math.max(0.,1.-Math.abs(Math.sin(band*19*tau+.9*grain))),3.)
+        let value=61+47*broad+31*g+77*grain+21*q+17*vein-29*pow(abs(2*g-1),4.)
+        let moss= Math.max(0.,(noise(u,v,6)+.52*swirl+.22*grain-1.12))
+        let a=[value*.984-moss*48,value+5+moss*6,value+9-moss*54]
+        if(name==='bark'){
+          let t=u+.021*sin(tau*2*v)+.026*noise(u,v,8)
+          let shadow=pow(.5+.5*sin(t*tau*26+swirl*2.),3.)
+          let fiber=noise(7*t,v,38)
+          let b=68+65*noise(7*t,v,15)+12*grain+71*fiber-36*shadow
+          a=[b,b*.834,b*.677]
+        }
+        for(let k=0;k<3;k++)tile.data[4*i+k]=a[k]
+        tile.data[4*i+3]=255
+      }
+      x.putImageData(tile,0,0)
+    }
+
     const pixels=x.getImageData(0,0,size,size)
     for(let i=0;i<size*size;i++){
       let u=i%size,v=Math.floor(i/size)
@@ -252,7 +289,7 @@ async function main(){
   const browser = await chromium.launch({channel:'chrome'})
   try{
     const page=await browser.newPage()
-    const jobs={mantle:2048,damask:1024,redsilk:512,complexion:1024,placket:768,hairgrain:512,patina:512,silkgrey:768,rattan:1024}
+    const jobs={granite:1024,bark:512,mantle:2048,damask:1024,redsilk:512,complexion:1024,placket:768,hairgrain:512,patina:512,silkgrey:768,rattan:1024}
     for(const [k,s] of Object.entries(jobs)){
       if(process.argv.length>2&&!process.argv.slice(2).includes(k))continue
       await paint(page,k,s)

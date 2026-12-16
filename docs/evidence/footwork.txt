@@ -1,0 +1,35 @@
+00:00.359  blend            | Read blend: "G:\repo\wuxia\art\blender\hero\shen_xingzhou.blend"
+CONTACT Broken frames 27 max lifted sole mm 2.0 min cloth mm 16.0
+CONTACT Dodge frames 14 max lifted sole mm 26.35 min cloth mm 16.0
+CONTACT Finisher frames 33 max lifted sole mm 2.0 min cloth mm 16.0
+CONTACT Fish frames 49 max lifted sole mm 2.0 min cloth mm 78.86
+CONTACT Guard frames 33 max lifted sole mm 2.0 min cloth mm 21.72
+CONTACT GuardBack frames 21 max lifted sole mm 2.0 min cloth mm 16.0
+CONTACT GuardForward frames 21 max lifted sole mm 2.0 min cloth mm 16.0
+CONTACT GuardLeft frames 21 max lifted sole mm 2.0 min cloth mm 16.0
+CONTACT GuardRight frames 21 max lifted sole mm 2.0 min cloth mm 16.0
+CONTACT Heavy frames 31 max lifted sole mm 2.0 min cloth mm 16.0
+CONTACT Hurt frames 14 max lifted sole mm 2.0 min cloth mm 78.85
+CONTACT Idle frames 85 max lifted sole mm 2.0 min cloth mm 81.84
+CONTACT Jog frames 17 max lifted sole mm 2.0 min cloth mm 83.2
+CONTACT Land frames 9 max lifted sole mm 2.0 min cloth mm 16.0
+CONTACT Light1 frames 21 max lifted sole mm 2.0 min cloth mm 48.98
+CONTACT Light2 frames 21 max lifted sole mm 2.0 min cloth mm 36.47
+CONTACT Light3 frames 26 max lifted sole mm 2.0 min cloth mm 25.08
+CONTACT Parry frames 15 max lifted sole mm 2.0 min cloth mm 39.67
+CONTACT Pursuit frames 21 max lifted sole mm 2.0 min cloth mm 16.0
+CONTACT Ready frames 54 max lifted sole mm 2.0 min cloth mm 60.29
+CONTACT Run frames 15 max lifted sole mm 17.88 min cloth mm 66.68
+CONTACT Sneak frames 19 max lifted sole mm 2.0 min cloth mm 16.0
+CONTACT StepBack frames 21 max lifted sole mm 2.0 min cloth mm 16.0
+CONTACT StepForward frames 21 max lifted sole mm 2.0 min cloth mm 16.0
+CONTACT StepLeft frames 21 max lifted sole mm 2.0 min cloth mm 16.0
+CONTACT StepRight frames 21 max lifted sole mm 2.0 min cloth mm 16.0
+CONTACT Ultimate frames 41 max lifted sole mm 2.0 min cloth mm 80.22
+CONTACT Walk frames 25 max lifted sole mm 2.0 min cloth mm 46.23
+CONTACT Wind frames 19 max lifted sole mm 2.0 min cloth mm 78.85
+CONTACT WindHeavy frames 25 max lifted sole mm 2.0 min cloth mm 78.85
+CONTACT WindSpin frames 24 max lifted sole mm 2.0 min cloth mm 33.68
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 02:50:58)
+
+Blender quit

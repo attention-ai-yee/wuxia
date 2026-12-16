@@ -1,6 +1,6 @@
 param(
  [string] $ApplicationPath='',
- [string[]] $Cases=@('route','read','field','world','cycles','menus')
+ [string[]] $Cases=@('route','read','field','world','cycles','menus','spar','combat-film','steps')
 )
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
@@ -16,7 +16,7 @@ foreach($file in $manifest.files.PSObject.Properties){
 $target=Join-Path $root 'tests/visual'
 New-Item -ItemType Directory -Force -Path $target | Out-Null
 foreach($name in $Cases){
- if($name -notin @('route','read','field','world','cycles','menus','performance')){throw '未知测试组'}
+ if($name -notin @('route','read','field','world','cycles','menus','spar','combat-film','steps','performance')){throw '未知测试组'}
  $log=Join-Path $root "docs/evidence/native-$name.txt"
  $more="--$name"
  $runlen=6500
@@ -29,6 +29,7 @@ foreach($name in $Cases){
  }
  $switches="--position -3000,0 --resolution $res --log-file `"$log`" --quit-after $runlen"
  if($name -eq 'performance'){$switches+=' --disable-vsync'}
+ if($name -in @('combat-film','steps')){$switches+=' --fixed-fps 60 --disable-vsync'}
  $switches+=" -- --qa `"$target`" $more"
  $test=Start-Process -FilePath $app.FullName -ArgumentList $switches -WorkingDirectory $app.DirectoryName -PassThru -WindowStyle Hidden
  if(!$test.WaitForExit($wait)){throw "测试超时 $name ，进程 $($test.Id)"}
@@ -37,6 +38,9 @@ foreach($name in $Cases){
     Get-Content $log -Last 20
     throw "验收失败 $name"
  }
- $checks=@(Select-String -Path $log -Pattern ': true').Count
+ $checks=@(Select-String -Path $log -Pattern '^QA .*: true).Count
+ Write-Output "$name  $checks checks passed"
+}
+).Count
  Write-Output "$name  $checks checks passed"
 }

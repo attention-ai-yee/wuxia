@@ -16,11 +16,11 @@
     "name": "hero",
     "source": "hero/shen_xingzhou.blend",
     "glb": "characters/shen_xingzhou.glb",
-    "source_sha256": "a93b7df09601fc0e285242ffda7fec92667f420b13b12f0f5644fa167256e3fc",
-    "glb_sha256": "48e466296c41d659da15fa173fed2f5bdb95481ebaae44eca222b704f98dc673",
-    "triangles": 140726,
-    "materials": 34,
-    "objects": 58,
+    "source_sha256": "63df43f9308da6f43d6823af8cc7718f6415b095f1d3ee1d51f5ad36935a8700",
+    "glb_sha256": "d92dbcc4f0198d35bfec26b253f43a8334a09c4df73a4b90413cf08679193a6a",
+    "triangles": 165412,
+    "materials": 35,
+    "objects": 59,
     "bones": 37,
     "images": [
       {
@@ -41,7 +41,7 @@
       },
       {
         "name": "complexion",
-        "bytes": 209795
+        "bytes": 210613
       },
       {
         "name": "hairgrain",
@@ -61,25 +61,40 @@
       }
     ],
     "clips": [
+      "Broken",
       "Dodge",
       "DoubleJump",
+      "Finisher",
       "Fish",
       "Glide",
       "Guard",
+      "GuardBack",
+      "GuardForward",
+      "GuardLeft",
+      "GuardRight",
       "Heavy",
       "Hurt",
       "Idle",
+      "Jog",
       "Jump",
       "Land",
       "Light1",
       "Light2",
       "Light3",
       "Parry",
+      "Pursuit",
+      "Ready",
       "Run",
       "Sneak",
+      "StepBack",
+      "StepForward",
+      "StepLeft",
+      "StepRight",
       "Ultimate",
       "Walk",
-      "Wind"
+      "Wind",
+      "WindHeavy",
+      "WindSpin"
     ]
   },
   {
@@ -341,6 +356,67 @@
     "triangles": 34594,
     "materials": 12,
     "objects": 6,
+    "bones": 0,
+    "images": [],
+    "clips": []
+  },
+  {
+    "name": "outcrops",
+    "source": "qingxi/outcrops.blend",
+    "glb": "environment/outcrops.glb",
+    "source_sha256": "4571c8347c10c997759b5d8337856a815b70c42fb21b7fe3c56242cd46c17629",
+    "glb_sha256": "d2a4461f065f4745bf5c53f63b0fbcd6934ab465f2a3c154b6b5ded1736b4e59",
+    "triangles": 3676,
+    "materials": 5,
+    "objects": 6,
+    "bones": 0,
+    "images": [
+      {
+        "name": "bark",
+        "bytes": 141684
+      },
+      {
+        "name": "granite",
+        "bytes": 531478
+      }
+    ],
+    "clips": []
+  },
+  {
+    "name": "stockade",
+    "source": "qingxi/stockade.blend",
+    "glb": "environment/stockade.glb",
+    "source_sha256": "d34ff6054c478b0cb7b57d9ed4e05d0b4733aae3a1cc157405cbb357047cf3d3",
+    "glb_sha256": "0a03f8a0b98bbcc8dc461ed2c3a696ac5f60236a7d7a0779a02bf92e25b786db",
+    "triangles": 10604,
+    "materials": 7,
+    "objects": 3,
+    "bones": 0,
+    "images": [
+      {
+        "name": "bark",
+        "bytes": 141684
+      },
+      {
+        "name": "cedar",
+        "bytes": 239325
+      },
+      {
+        "name": "redsilk",
+        "bytes": 140690
+      }
+    ],
+    "clips": []
+  },
+  {
+    "name": "wayside",
+    "source": "qingxi/wayside.blend",
+    "glb": "environment/wayside.glb",
+    "source_sha256": "1af5d0bfd018d620591b0921d220af934feb5d50ec68be91b0ae6acbab6fd70a",
+    "glb_sha256": "b1c08c15dfa3448bc57d964f985e9fb38af8a70d254e96ac241036047fde2d64",
+    "triangles": 18616,
+    "materials": 16,
+    "objects": 2,
     "bones": 0,
     "images": [],
     "clips": []

@@ -6,7 +6,7 @@ QA started G:\repo\wuxia\tests\visual
 QA capture title: true
 QA capture look: true
 QA capture hat: true
-World ready in 663 ms · journey
+World ready in 664 ms · journey
 Capsule samples 5464 blocked edges {  }
 QA roads clear: true
 QA interact inn: true

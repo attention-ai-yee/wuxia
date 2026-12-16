@@ -14,7 +14,9 @@ void vertex(){
 }
 void fragment(){
  vec4 leaf=texture(pattern,UV);
- ALPHA=leaf.a;
+ // Stop near-camera foliage covering the player on a tight camera turn.
+ float cut = smoothstep(1.85, 3.05, -VERTEX.z);
+ ALPHA=leaf.a*cut;
  ALPHA_SCISSOR_THRESHOLD=cutoff;
  ALBEDO=leaf.rgb*tint.rgb;
  ROUGHNESS=.89;

@@ -1,6 +1,11 @@
 class_name JYGarden
 extends Node3D
 ## Batched branches, leaf cards, wayside herbs and grass.
+const KIT = preload("res://assets/environment/outcrops.glb")
+const GRANITE = preload("res://world/granite.gdshader")
+const STEM = preload("res://world/trunk.gdshader")
+const GRAIN = preload("res://assets/environment/outcrops_granite.jpg")
+const BARK = preload("res://assets/environment/outcrops_bark.jpg")
 const PATTERN = preload("res://world/garden.gdshader")
 const GRASS = preload("res://assets/textures/grass.png")
 const MAPLE = preload("res://assets/textures/maple.png")
@@ -59,7 +64,7 @@ func tree(p: Vector2, s: float, kind: String) -> void:
             var q := a + Vector3(randf2(-1, 1), 0, randf2(-1, 1))
             var d := Vector3(randf2(-.69, .69), randf2(4.8, 8.6) * s, randf2(-.54, .55))
             batch(
-                "branch",
+                "bamboo_trunk",
                 Transform3D(
                     Basis(Quaternion(Vector3.UP, d.normalized())).scaled_local(
                         Vector3(.081, d.length(), .081)
@@ -132,25 +137,28 @@ func path_dist(p: Vector2) -> float:
 func build(land_free: Callable) -> void:
     blocked = land_free
     rng.seed = 442921
-    var wood := CylinderMesh.new()
-    wood.top_radius = .678
-    wood.bottom_radius = 1
-    wood.height = 1
-    wood.radial_segments = 7
-    wood.rings = 0
-    wood.material = mat(Color.WHITE)
-    prototypes.branch = wood
+    var kit := KIT.instantiate()
+    for desc in [["branch", "Twig"], ["bamboo_trunk", "BambooStem"], ["stone", "Boulder"]]:
+        var source: MeshInstance3D = kit.find_child(desc[1], true, false)
+        var mesh := source.mesh.duplicate() as ArrayMesh
+        var shader := ShaderMaterial.new()
+        if desc[0] == "stone":
+            shader.shader = GRANITE
+            shader.set_shader_parameter("grain", GRAIN)
+            shader.set_shader_parameter("bare", true)
+        else:
+            shader.shader = STEM
+            shader.set_shader_parameter("grain", BARK)
+            shader.set_shader_parameter("bamboo", desc[0] == "bamboo_trunk")
+        mesh.surface_set_material(0, shader)
+        prototypes[desc[0]] = mesh
+    for kind in ["Sedge", "Meadow"]:
+        prototypes[kind] = kit.find_child(kind, true, false).mesh
+    kit.free()
     for k in ["grass", "maple", "pine", "bamboo"]:
         var panel := QuadMesh.new()
         panel.material = card({"grass": GRASS, "maple": MAPLE, "pine": PINE, "bamboo": BAMBOO}[k])
         prototypes[k] = panel
-    var stone := SphereMesh.new()
-    stone.radial_segments = 7
-    stone.rings = 4
-    stone.radius = 1
-    stone.height = 2
-    stone.material = mat(Color.WHITE)
-    prototypes.stone = stone
     for item in [
         [-16, 51, "maple"],
         [-4.5, 45, "gold"],
@@ -219,7 +227,11 @@ func build(land_free: Callable) -> void:
             )
         else:
             var size := randf2(.147, .55) * clampf(d * .16, .32, 1.0)
-            for a in 2:
+            if not icy and i % 3 == 0:
+                var form := "Meadow" if i % 9 == 0 else "Sedge"
+                var basis := Basis(Vector3.UP, p.x * 1.394).scaled_local(Vector3.ONE * size)
+                batch(form, Transform3D(basis, origin), Color.WHITE)
+            for a in 1 if not icy and i % 3 == 0 else 2:
                 var b := Basis(Vector3.UP, a * 1.58 + sin(p.y)).scaled_local(Vector3(1.24, 1, 1) * size)
                 batch(
                     "grass",
@@ -239,8 +251,10 @@ func build(land_free: Callable) -> void:
         node.multimesh = mm
         var center := mm.get_aabb().get_center()
         node.set_meta("center", center)
-        node.set_meta("far", 75 if entry.kind == "grass" else 135)
-        if entry.kind == "grass":
+        node.set_meta(
+            "far", 48. if entry.kind in ["Sedge", "Meadow"] else 75. if entry.kind == "grass" else 135.
+        )
+        if entry.kind in ["grass", "Sedge", "Meadow"]:
             node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         add_child(node)
     batches.clear()

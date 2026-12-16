@@ -1,23 +1,26 @@
 Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
 
-/root/shen_xingzhou/AnimationPlayer["Dodge", "DoubleJump", "Fish", "Glide", "Guard", "Heavy", "Hurt", "Idle", "Jump", "Land", "Light1", "Light2", "Light3", "Parry", "Run", "Sneak", "Ultimate", "Walk", "Wind"]
-/root/shen_xingzhou/ShenRig/Skeleton3D bones 36
-CollarScarf 3 skinned true
-CrossCollar 6 skinned true
-Face 8 skinned true
-FistL 2 skinned true
-FistR 2 skinned true
-Hair 2 skinned true
+/root/shen_xingzhou/AnimationPlayer["Broken", "Dodge", "DoubleJump", "Finisher", "Fish", "Glide", "Guard", "GuardBack", "GuardForward", "GuardLeft", "GuardRight", "Heavy", "Hurt", "Idle", "Jog", "Jump", "Land", "Light1", "Light2", "Light3", "Parry", "Pursuit", "Ready", "Run", "Sneak", "StepBack", "StepForward", "StepLeft", "StepRight", "Ultimate", "Walk", "Wind", "WindHeavy", "WindSpin"]
+/root/shen_xingzhou/ShenRig/Skeleton3D bones 37
+CollarScarf 5 skinned true
+CrossCollar 8 skinned true
+EpauletteL 5 skinned true
+EpauletteR 5 skinned true
+Face 11 skinned true
+FistL 5 skinned true
+FistR 5 skinned true
+Hair 6 skinned true
 LegL 4 skinned true
 LegR 4 skinned true
-Mantle 3 skinned true
-Pendant 4 skinned true
+Mantle 4 skinned true
+Pendant 6 skinned true
 Qingfeng 9 skinned true
-RainHat 4 skinned true
+RainHat 7 skinned true
 Scarf 2 skinned true
-SleeveL 6 skinned true
-SleeveR 6 skinned true
+SleeveL 8 skinned true
+SleeveR 8 skinned true
 SplitRobe 4 skinned true
-Topknot 4 skinned true
+Topknot 6 skinned true
+TravelSash 8 skinned true
 Waistband 6 skinned true
-triangles 78472
+triangles 165412

@@ -2,6 +2,7 @@ class_name JYLife
 extends Node3D
 
 const Visual = preload("res://actors/appearance.gd")
+const WAYSIDE = preload("res://assets/environment/wayside.glb")
 const CASKET = preload("res://assets/environment/casket.glb")
 const WOOD = Color("763821")
 const GOLD = Color("d6a357")
@@ -37,6 +38,10 @@ func setup(land: JYValley, state: JYSession) -> void:
     var keepsake: Mesh = decor.find_child("Keepsake", true, false).mesh
     var cushion: Mesh = decor.find_child("Cushion", true, false).mesh
     decor.free()
+    var stones := WAYSIDE.instantiate()
+    var inscription: Mesh = stones.find_child("Inscription", true, false).mesh
+    var herb: Mesh = stones.find_child("SpiritHerb", true, false).mesh
+    stones.free()
     for o: Dictionary in db.objects:
         var root := land.anchor(self, db.point(db.at(o)))
         root.name = o.key
@@ -48,28 +53,11 @@ func setup(land: JYValley, state: JYSession) -> void:
                 chest.scale = Vector3.ONE * (1. if o.type == "chest" else .76)
                 root.add_child(chest)
             "tablet":
-                land.block(root, Vector3(0, .157, 0), Vector3(1.22, .32, .763), STONE)
-                land.block(root, Vector3(0, 1.136, 0), Vector3(.881, 1.74, .434), Color("394243"))
-                land.block(root, Vector3(0, 2.012, 0), Vector3(1.057, .17, .573), STONE)
-                land.label(root, Vector3(0, 1.167, .235), "\n".join(o.name.split("")), .308)
+                land.obj(root, inscription, Vector3.ZERO, null)
+                land.label(root, Vector3(0, 1.156, .234), "\n".join(o.name.split("")), .261)
+                land.wilds.note_obstruction(root, .49)
             "herb":
-                for j in 9:
-                    var a := j * TAU / 9
-                    var v := land.orb(
-                        root,
-                        Vector3(.153 * sin(a), .196, .153 * cos(a)),
-                        Vector3(.066, .24, .071),
-                        Color("2e7545")
-                    )
-                    v.rotation = Vector3(cos(a) * .83, 0, -sin(a) * .83)
-                    if j % 2:
-                        land.orb(
-                            root,
-                            Vector3(.103 * sin(a), .436, .103 * cos(a)),
-                            Vector3(.063, .078, .062),
-                            Color("6bf9bb"),
-                            .76
-                        )
+                land.obj(root, herb, Vector3.ZERO, null)
             "rest":
                 var pad := MeshInstance3D.new()
                 pad.mesh = cushion

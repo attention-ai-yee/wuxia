@@ -1,31 +1,31 @@
 Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
 
-Style 0/0 enemy 1 hp 150 parries 1 hits 6 victory 1
-Style 0/0 enemy 2 hp 150 parries 1 hits 9 victory 1
-Style 0/0 enemy 3 hp 150 parries 3 hits 30 victory 1
-Style 0/1 enemy 1 hp 150 parries 1 hits 6 victory 1
-Style 0/1 enemy 2 hp 150 parries 1 hits 8 victory 1
-Style 0/1 enemy 3 hp 150 parries 3 hits 25 victory 1
-Style 0/2 enemy 1 hp 150 parries 1 hits 6 victory 1
-Style 0/2 enemy 2 hp 150 parries 0 hits 8 victory 1
-Style 0/2 enemy 3 hp 116 parries 3 hits 24 victory 1
-Style 1/0 enemy 1 hp 120 parries 1 hits 6 victory 1
-Style 1/0 enemy 2 hp 120 parries 1 hits 9 victory 1
-Style 1/0 enemy 3 hp 97 parries 3 hits 30 victory 1
-Style 1/1 enemy 1 hp 120 parries 1 hits 6 victory 1
-Style 1/1 enemy 2 hp 120 parries 1 hits 8 victory 1
-Style 1/1 enemy 3 hp 97 parries 3 hits 25 victory 1
-Style 1/2 enemy 1 hp 120 parries 1 hits 6 victory 1
-Style 1/2 enemy 2 hp 120 parries 0 hits 8 victory 1
-Style 1/2 enemy 3 hp 74 parries 3 hits 24 victory 1
-Style 2/0 enemy 1 hp 120 parries 1 hits 6 victory 1
-Style 2/0 enemy 2 hp 120 parries 1 hits 7 victory 1
-Style 2/0 enemy 3 hp 97 parries 3 hits 21 victory 1
-Style 2/1 enemy 1 hp 120 parries 1 hits 5 victory 1
+Style 0/0 enemy 1 hp 150 parries 0 hits 7 victory 1
+Style 0/0 enemy 2 hp 150 parries 0 hits 8 victory 1
+Style 0/0 enemy 3 hp 150 parries 2 hits 17 victory 1
+Style 0/1 enemy 1 hp 150 parries 0 hits 7 victory 1
+Style 0/1 enemy 2 hp 150 parries 1 hits 6 victory 1
+Style 0/1 enemy 3 hp 150 parries 3 hits 17 victory 1
+Style 0/2 enemy 1 hp 150 parries 0 hits 7 victory 1
+Style 0/2 enemy 2 hp 150 parries 0 hits 7 victory 1
+Style 0/2 enemy 3 hp 137 parries 1 hits 16 victory 1
+Style 1/0 enemy 1 hp 120 parries 0 hits 7 victory 1
+Style 1/0 enemy 2 hp 120 parries 0 hits 8 victory 1
+Style 1/0 enemy 3 hp 120 parries 2 hits 17 victory 1
+Style 1/1 enemy 1 hp 120 parries 0 hits 7 victory 1
+Style 1/1 enemy 2 hp 120 parries 1 hits 6 victory 1
+Style 1/1 enemy 3 hp 120 parries 3 hits 17 victory 1
+Style 1/2 enemy 1 hp 120 parries 0 hits 7 victory 1
+Style 1/2 enemy 2 hp 120 parries 0 hits 7 victory 1
+Style 1/2 enemy 3 hp 97 parries 1 hits 16 victory 1
+Style 2/0 enemy 1 hp 120 parries 0 hits 6 victory 1
+Style 2/0 enemy 2 hp 120 parries 0 hits 8 victory 1
+Style 2/0 enemy 3 hp 88 parries 1 hits 16 victory 1
+Style 2/1 enemy 1 hp 120 parries 0 hits 6 victory 1
 Style 2/1 enemy 2 hp 120 parries 1 hits 5 victory 1
-Style 2/1 enemy 3 hp 74 parries 1 hits 23 victory 1
-Style 2/2 enemy 1 hp 120 parries 1 hits 5 victory 1
-Style 2/2 enemy 2 hp 120 parries 0 hits 8 victory 1
-Style 2/2 enemy 3 hp 97 parries 2 hits 23 victory 1
-Styles won 27/27; 347 sword timing checks, worst delay ms 16.4733333333333
+Style 2/1 enemy 3 hp 88 parries 1 hits 16 victory 1
+Style 2/2 enemy 1 hp 120 parries 0 hits 6 victory 1
+Style 2/2 enemy 2 hp 120 parries 0 hits 7 victory 1
+Style 2/2 enemy 3 hp 97 parries 1 hits 14 victory 1
+Styles won 27/27; 268 sword timing checks, worst delay ms 16.4733333333333
 Failures []

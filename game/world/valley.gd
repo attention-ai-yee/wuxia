@@ -359,6 +359,7 @@ func street() -> void:
                 obstacle(p + Vector2(side * offset * .91, 0), .37, .36, 5.7)
             lantern(g, Vector3(side * 1.76, 4.46, .075), .95)
             lantern(g, Vector3(side * 4.12, 3.64, .056), .63)
+        wilds.note_obstruction(g, 1.42, 6.31)
     for spec in [[-4.6, 40, -1], [-15.5, 34.3, 1], [87, 29, 1], [100, 30, -1], [100, 34, -1]]:
         var p := Vector2(spec[0], spec[1])
         var g := prop(db.point(p), STALL, 48)

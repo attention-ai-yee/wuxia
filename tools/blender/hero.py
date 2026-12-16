@@ -4,6 +4,9 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from studio import *
 import tailor
+import footwork
+from travel import GAITS, gait, airborne
+from choreography import battle_pose, BATTLE, BATTLE_CLIPS, stride_pose, STEP_CLIPS
 coll=setup()
 navy=material("InkSilk","182939",.62)
 coat=material("Brocade","264155",.62,texture="damask.jpg")
@@ -127,10 +130,16 @@ def coat_and_belt():
     tr=Form('Pendant','Jade')
     tr.line(scarlet,[(-.173,1.036,-.097),(-.213,.912,-.119),(-.234,.889,-.16),(-.244,.841,-.172)],.0055)
     tr.hoop(jade,(-.244,.822,-.191),.035,.012,36,vertical=True)
+    for j in range(11):
+        a=j*tau/11
+        tr.orb(bright if j%4==0 else gold,(-.244+.035*sin(a),.822+.035*cos(a),-.203),.00295,7,4)
+    for j in [0,1]:
+        tr.line(bronze,[(-.249+j*.006,.794,-.201),(-.253,.768,-.21)],.0024,5)
     tr.orb(gold,(-.253,.768,-.21),.014)
     for j in range(9):
         tr.line(wine if j%2 else scarlet,[(-.253,.76,-.21),(-.264+.015*sin(j*2),.635+.024*cos(j*3),-.256)],(.003,.005),5)
     tr.make(rig)
+    tailor.sash_detail(rig)
 
 coat_and_belt()
 
@@ -147,7 +156,7 @@ def skirts():
         def weights(u,v):
             if cos(a)>.02:
                 return blend('Pelvis','Train',smooth(v*2.25))
-            amt=clamp(v*2.65)*(.92 if cos(a)<-.4 else .69)
+            amt=smooth(v*7.85)*(.995 if cos(a)<-.4 else .912)
             lower=smooth((v-.48)/.34)
             return {'Pelvis':1-amt,'Flap'+side:amt*(1-lower),'Hem'+side:amt*lower}
         p.grid(coat if j%3 else navy,9,13,skirt,weights,uv=lambda u,v:((u+j%3)/3,1-v),flip=True)
@@ -165,11 +174,18 @@ def skirts():
     def mantle(u,v):
         if v<.43:return blend('Chest','Cape',smooth(v/.44))
         return blend('Cape','Tail',smooth((v-.39)/.47))
-    cape.grid(crane,52,26,drape,mantle,flip=True)
+    cape.grid(crane,68,39,drape,mantle,flip=True)
     for d,m,r in [(.011,bronze,.0038),(.995,gold,.0038)]:
         cape.line(m,[drape(j/60,d) for j in range(61)],r,5,lambda u,v:mantle(v,d))
     for i in [0,1]:
         cape.line(gold,[drape(i,j/27) for j in range(28)],.003,5,lambda u,v:mantle(i,v))
+    for s in [0,1]:
+        def edge_tassel(v):
+            return mantle(s,v)
+        for q in [.748,.883,.957]:
+            v=V(drape(s,q))
+            cape.orb(bronze,v,.009,8,5,edge_tassel(q))
+            cape.orb(jade,v+V((0,0,.006)),.006,8,4,edge_tassel(q))
     cape.make(rig)
     ribbon=Form('Scarf','Silk0')
     for i in range(2):
@@ -191,7 +207,7 @@ def arms_and_legs():
         A='Thigh'+side;B='Shin'+side;F='Foot'+side
         boot=Form('Leg'+side,A)
         def leg_weight(u,v):return blend(B,A,smooth((v-.046)/.328))
-        boot.profile(navy,[(.424,.077,.076,-.016,.129*s),(.503,.089,.099,-.043,.122*s),(.568,.103,.1,-.034,.118*s),(.735,.095,.109,-.011,.109*s,.06),(.848,.11,.106,0,.102*s,.033),(.945,.092,.098,0,.096*s)],28,leg_weight,8)
+        boot.profile(navy,[(.424,.077,.076,-.016,.129*s),(.503,.08,.085,-.043,.122*s),(.568,.082,.085,-.034,.118*s),(.735,.082,.078,-.011,.109*s,.05),(.848,.076,.077,0,.102*s,.031),(.945,.062,.052,0,.096*s)],28,leg_weight,8)
         boot.profile(ebony,[(.05,.063,.088,-.007,.141*s),(.172,.061,.076,0,.149*s),(.32,.087,.091,-.012,.138*s),(.463,.083,.089,-.038,.127*s)],28,B)
         for j in range(6):
             boot.hoop(bronze if j==5 else leather,((.144-j*.003)*s,.191+j*.049,-.005-j*.006),1,.009,24,(.073+j*.003,.079+j*.003),B)
@@ -226,105 +242,116 @@ axis=Quaternion((1,0,0),pi/2)
 basis={b.name:b.matrix_local.to_quaternion().inverted()@axis for b in arm_data.bones}
 def Q(x=0,y=0,z=0):
     return Quaternion((0,1,0),y)@Quaternion((1,0,0),x)@Quaternion((0,0,1),z)
-def keypose(name,k,frame):
+def locomotion(name,k):
     run=1 if name=='Run' else .54 if name=='Walk' else .43 if name=='Sneak' else 0
-    idle=name=='Idle'
     st=name=='Sneak'
     jump=name in ('Jump','DoubleJump','Glide')
     dive=name=='Glide'
     fly=name=='DoubleJump'
-    hit=name=='Hurt'
-    roll=name=='Dodge'
-    guard=name in ('Guard','Parry')
     fish=name=='Fish'
-    heavy=name=='Heavy'
-    ult=name=='Ultimate'
-    atk=name.startswith('Light') or heavy or ult
-    sign=-1 if name=='Light2' else 1
-    wind=name=='Wind'
     t=tau*k
-    # align the world-space sword pass with the damage time
-    mid=.51 if heavy else .405
-    env=sin(pi*k)**.65 if atk else smooth(k) if wind else 0
-    swing=(2*smooth((k-mid+.21)/.42)-1)*sign
-    if name=='Light3':swing=2*smooth((k-mid+.17)/.34)-1
     breath=sin(t)
     fall=sin(k*pi) if name=='Land' else 0
-    bend=(.174 if st else .024)+run*.215+(.55 if roll else 0)+.215*fall+.12*env+(.29 if dive else 0)
-    twist=(-.956*swing if atk else -.88)*env if not guard else -.39
-    h= .003*breath-.028*run+.052*run*abs(cos(t))-.124*st-.09*env-.146*roll-.05*guard-.17*fall
+    bend=(.174 if st else .024)+run*.215+.215*fall+(.29 if dive else 0)
+    h=.003*breath-.028*run+.052*run*abs(cos(t))-.124*st-.17*fall
     if jump:h=.05
-    rot={'Pelvis':Q(0,twist*.39-.105*sin(t)*run,0),'Spine':Q(-bend*.52,twist*.22,-run*.033*cos(t)),
-         'Chest':Q(-bend*.48+.29*hit+.009*breath,twist*.39+.074*sin(t)*run-.059,.038*env),
-         'Neck':Q(bend*.245,0,0),'Head':Q(bend*.31+.03*breath-.083*fish,-.58*twist-.033*breath,.021),
-         'Train':Q(-.067-.688*run-.19*jump-.17*roll-.025*breath),
-         'Cape':Q(.076-.105*run-.064*jump-.043*sin(t),-.12*twist,.043*sin(t)),
+    rot={'Pelvis':Q(0,-.105*sin(t)*run,0),'Spine':Q(-bend*.52,0,-run*.033*cos(t)),
+         'Chest':Q(-bend*.48+.009*breath,.074*sin(t)*run-.059,0),
+         'Neck':Q(bend*.245,0,0),'Head':Q(bend*.31+.03*breath-.083*fish,-.033*breath,.021),
+         'Train':Q(-.067-.688*run-.19*jump-.025*breath),
+         'Cape':Q(.076-.105*run-.064*jump-.043*sin(t),0,.043*sin(t)),
          'Tail':Q(-.067-.088*run-.065*sin(t-1),.13*sin(t-.3),.034*breath),
-         'Queue':Q(-.037-.37*run-.089*env+.049*sin(t),.21*twist,.065*cos(t)-.08*twist),
+         'Queue':Q(-.037-.37*run+.049*sin(t),0,.065*cos(t)),
          'Jade':Q(-.12-.33*run+.067*sin(t),-.17,.079*cos(t))}
     if fly:rot['Root']=Q(0,t,0)
-    if ult:rot['Root']=Q(0,-tau*smooth(k),0)
     for j in range(6):
         rot['Silk'+str(j)]=Q(.077*sin(t-j*.91),.097*sin(t-j*.62)-.072*run,.105*cos(t-j*.79)+.087*run)
     for s,side in [(1,'R'),(-1,'L')]:
         stride=sin(t)*s
-        thigh=.079+.074*s+run*stride*.72+.44*st+fall*.52+.39*roll+.15*env*s
-        knee=-.17-.89*st-.64*fall-.68*roll-run*max(0,cos(t)*s)*.98
+        thigh=.079+.074*s+run*stride*.72+.44*st+fall*.52
+        knee=-.17-.89*st-.64*fall-run*max(0,cos(t)*s)*.98
         if jump:
             thigh=(.81 if s==1 else -.34)+.075*breath
             knee=-.91 if not dive else -.65
-        rot['Thigh'+side]=Q(thigh,-s*.07,s*(.117+.21*env+.12*guard))
+        rot['Thigh'+side]=Q(thigh,-s*.07,s*(.117))
         rot['Shin'+side]=Q(knee)
         rot['Foot'+side]=Q(-thigh-knee-.14*run if not jump else -.43)
-        rot['Flap'+side]=Q(max(.03,thigh)*.89,-.03*s,s*(.085+.136*env))
+        rot['Flap'+side]=Q(max(.03,thigh)*.89,-.03*s,s*(.085))
         rot['Hem'+side]=Q(.08*breath-.088*run,.037*breath,.03*s)
         rot['Clavicle'+side]=Q(0,0,s*(.009*breath))
-        shoulder=-.143-.36*run*stride
+        shoulder=-.127-.463*run*stride
         elbow=.28+.46*run
-        lift=.046
-        if s>0:
-            shoulder+=1.34*env;elbow+=.19*env;lift+=.38*env
-            if heavy:shoulder+=.48*env*(1-swing)
-        else:
-            shoulder-=.63*env;lift+=.87*env
-        if guard or fish:
+        lift=.028
+        if name=='Idle':
+            shoulder += -.091 if s>0 else -.201
+            elbow += .067 if s>0 else .314
+            lift += s*.011+.019*cos(t)
+            rot['Pelvis']=Q(.013,-.063,.025+.006*breath)
+            rot['Spine']=Q(-.017,.017,-.024)
+            rot['Chest']=Q(-.025+.017*breath,-.137+.018*sin(t),.031)
+            rot['Head']=Q(-.014+.018*breath,.161+.044*cos(t),-.054)
+        if fish:
             shoulder=.55+.21*s;elbow=1.21-.13*s;lift=.046
         if dive:shoulder=-.28;elbow=.27;lift=1.11
-        if hit:shoulder=-.29;elbow=.47;lift=.47
         rot['Upper'+side]=Q(shoulder,0,lift*s)
-        rot['Fore'+side]=Q(elbow,.17*s if guard else 0,0)
+        rot['Fore'+side]=Q(elbow,0,0)
         rot['Hand'+side]=Q(-.09,0,0)
         if s>0:
             q=Q()
             for b in ['Pelvis','Spine','Chest','ClavicleR','UpperR','ForeR']:q=q@rot[b]
             blade=Q(-.46+.046*breath,-1.32-.41*run,-.017)
-            if atk or wind:
-                goal=Q((-.93*swing if heavy else -.24*swing)+.05,.89*swing if atk else -.83,1.03*env)
-                blade=blade.slerp(goal,env)
-            if guard:blade=Q(.67,1.16,.8)
             if dive:blade=Q(-.36,-1.67,.47)
             if fish:blade=Q(.46,.03,0)
             rot['Grip']=rot['HandR'].inverted()@q.inverted()@blade
+    return rot,(-.023 if name=='Idle' else 0,h,0)
+
+
+def keypose(name,k,frame):
+    if name in GAITS:
+        rot,centre=gait(name,k)
+    elif name in ("Jump","DoubleJump"):
+        rot,centre=airborne(name,k)
+    elif name in BATTLE:
+        rot,centre=battle_pose(name,k)
+    elif name.startswith(('Guard','Step')):
+        rot,centre=stride_pose(name,k)
+    else:
+        rot,centre=locomotion(name,k)
+    for side in ['L','R']:
+        knee=rot['Thigh'+side]@V(((.018 if side=='R' else -.018),-.412,-.041))
+        # A flexed hip lifts the front fold. Let the distal hem hang back down
+        # instead of carrying the whole garment out as a rigid triangle.
+        if name not in ('Glide','Fish','Idle'):
+            rise=smooth((-knee.z-.11)/.32)
+            rot['Hem'+side]=rot.get('Hem'+side,Q())@Q(-.418*rise)
     for b in rig.pose.bones:
         b.rotation_mode='QUATERNION'
         q=basis[b.name]
         value=q@rot.get(b.name,Q())@q.inverted()
-        
-        if frame>1 and value.dot(b.rotation_quaternion)<0:value.negate()
+
+        if frame>0 and value.dot(b.rotation_quaternion)<0:value.negate()
         b.rotation_quaternion=value
         b.keyframe_insert(data_path='rotation_quaternion',frame=frame,group=b.name)
         if b.name=='Pelvis':
-            b.location=q@V((0,h,0))
+            b.location=q@V(centre)
             b.keyframe_insert(data_path='location',frame=frame,group=b.name)
 def actions():
     rig.animation_data_create()
-    for name,n in [('Idle',84),('Walk',26),('Run',16),('Sneak',32),('Jump',23),('DoubleJump',19),('Glide',36),('Land',8),('Dodge',10),('Wind',17),('Light1',14),('Light2',15),('Light3',19),('Heavy',23),('Guard',22),('Parry',9),('Ultimate',27),('Hurt',11),('Fish',48)]:
+    for name,n in [('Idle',84),('Jump',23),('DoubleJump',19),('Glide',36),('Land',8),('Fish',48)]+BATTLE_CLIPS+STEP_CLIPS+[(k,v[0]) for k,v in GAITS.items()]:
         action=bpy.data.actions.new(name);action.use_fake_user=True
         rig.animation_data.action=action
-        for f in range(0,n+1):keypose(name,f/n,f+1)
+        for f in range(n+1):keypose(name,f/n,f)
+    # All pose actions exist before helper translations are introduced.
+    for action in list(bpy.data.actions):
+        for b in rig.pose.bones:
+            b.location=(0,0,0)
+        rig.animation_data.action=action
+        footwork.adjust(rig,action)
+    for bone in rig.pose.bones:
+        bone.location=(0,0,0)
     rig.animation_data.action=bpy.data.actions['Idle']
-    bpy.context.scene.frame_start=1
-    bpy.context.scene.frame_end=85
-    bpy.context.scene.frame_set(1)
+    bpy.context.scene.frame_start=0
+    bpy.context.scene.frame_end=84
+    bpy.context.scene.frame_set(0)
 actions()
 save('hero/shen_xingzhou.blend')

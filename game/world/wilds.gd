@@ -1,11 +1,17 @@
 class_name JYWilds
 extends Node3D
+const OUTCROPS = preload("res://assets/environment/outcrops.glb")
+const STOCKADE = preload("res://assets/environment/stockade.glb")
+const ROCK_GRAIN = preload("res://assets/environment/outcrops_granite.jpg")
+const GRANITE = preload("res://world/granite.gdshader")
+var strata: Array[ShaderMaterial] = []
 const PLINTH = preload("res://assets/environment/pedestal.glb")
 const PAVILION = preload("res://assets/environment/pavilion.glb")
 const DEER = preload("res://assets/environment/deer.glb")
 var herd: Array[Dictionary] = []
 const BOAT = preload("res://assets/environment/boat.glb")
 var boats: Array[Node3D] = []
+var opponent: JYAgent
 var props_near_camera: Array[Dictionary] = []
 const PAGODA = preload("res://assets/environment/pagoda.glb")
 const APOTHECARY = preload("res://assets/environment/herbs.glb")
@@ -41,7 +47,15 @@ func setup(map: JYValley) -> void:
     haze.fill = GradientTexture2D.FILL_RADIAL
     haze.gradient = Gradient.new()
     haze.gradient.colors = PackedColorArray([Color.WHITE, Color("ffffff00")])
-    cliffs = rock_mesh()
+    var models := OUTCROPS.instantiate()
+    cliffs = models.find_child("Crag", true, false).mesh
+    models.free()
+    for snow_cover in [false, true]:
+        var stone := ShaderMaterial.new()
+        stone.shader = GRANITE
+        stone.set_shader_parameter("grain", ROCK_GRAIN)
+        stone.set_shader_parameter("alpine", snow_cover)
+        strata.append(stone)
     for v in [[-30, 12, 1.1], [-59, -128, 1.3], [117, 34, 1.03], [136, -48, .83], [54, -139, 1.2]]:
         var q := Vector2(v[0], v[1])
         var g := land.prop(db.point(q, -.39), PAGODA, 168)
@@ -82,12 +96,12 @@ func setup(map: JYValley) -> void:
         Vector2(-50, -122)
     ]:
         var shelter := land.prop(db.point(pt, .026), PAVILION, 85)
-        note_obstruction(shelter, 2.62)
         for side in [-1, 1]:
             for zdir in [-1, 1]:
                 land.obstacle(pt + Vector2(side * 2.05, zdir * 1.76), .167, .172, 3.04)
                 land.obstacle(pt + Vector2(side * 2.05, zdir * 1.205), .263, .295, .81)
             land.lantern(shelter, Vector3(1.16 * side, 2.34, -1.7), .489)
+        note_obstruction(shelter, 2.74)
     for q in [
         Vector2(-15.42, 39.96),
         Vector2(-15.42, 44.05),
@@ -207,43 +221,10 @@ func particles(
     return node
 
 
-func rock_mesh() -> ArrayMesh:
-    var st := SurfaceTool.new()
-    st.begin(Mesh.PRIMITIVE_TRIANGLES)
-    var points: Array[Vector3] = []
-    var rings := [-1., -.362, .138, .679, .94, 1.]
-    for y: float in rings:
-        for i in 11:
-            var a := i * TAU / 11
-            var radius := rng.randf_range(.78, 1.16) * (1. - .191 * y - .281 * maxf(0, y - .667))
-            if y == 1.:
-                radius = .016
-            points.append(
-                Vector3(cos(a) * radius + y * .176, y + rng.randf_range(-.073, .073), sin(a) * radius)
-            )
-    for j in 5:
-        for i in 11:
-            var a := j * 11 + i
-            var b := j * 11 + (i + 1) % 11
-            for vert: int in [a, b, b + 11, a, b + 11, a + 11]:
-                var p := points[vert]
-                var dye := Color("333c42").lerp(Color("778277"), p.y * .42 + .53)
-                st.set_color(dye.srgb_to_linear())
-                st.add_vertex(p)
-    st.generate_normals()
-    return st.commit()
-
-
 func rock(g: Node3D, p: Vector3, sz: Vector3, snowy := false) -> void:
-    var mat := StandardMaterial3D.new()
-    mat.vertex_color_use_as_albedo = true
-    mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-    mat.roughness = .89
-    var o := land.obj(g, cliffs, p, mat)
+    var o := land.obj(g, cliffs, p, strata[1 if snowy else 0])
     o.scale = sz
     o.rotation.y = rng.randf_range(0, TAU)
-    if snowy:
-        land.orb(g, p + Vector3.UP * sz.y * .926, Vector3(sz.x * .79, .29, sz.z * .79), Color("eaf2fb"))
 
 
 func create_falls() -> void:
@@ -301,15 +282,25 @@ func create_falls() -> void:
 
 
 func create_ruins() -> void:
+    var kit := STOCKADE.instantiate()
+    var flag: Mesh = kit.find_child("StockadeFlag", true, false).mesh
+    var fence: Mesh = kit.find_child("Stockade", true, false).mesh
+    var luggage: Mesh = kit.find_child("TravelBales", true, false).mesh
+    kit.free()
     for s in [-1, 1]:
-        var g := land.prop(Vector3(143 + s * 11.3, 0, -46))
-        for i in 21:
-            var q := Vector3(g.position.x, 0, -46 + i * .963)
-            var p := Vector3(0, db.height(db.xz(q)), i * .963)
-            land.pole(g, p - Vector3.UP * .34, p + Vector3.UP * rng.randf_range(2.38, 3.17), .26, WOOD)
-            land.obstacle(db.xz(q), .243, .291, 2.58)
-        for h in [1., 1.83]:
-            land.block(g, Vector3(0, 10 + h, 9.6), Vector3(.542, .137, 19.5), WOOD)
+        for i in 12:
+            var q := Vector2(143 + s * 11.3, -45.527 + i * 1.706)
+            var post := land.prop(db.point(q), null, 86.)
+            var rail := land.obj(post, flag if i % 4 == 2 else fence, Vector3.ZERO, null)
+            rail.scale.y = .95 + .073 * sin(i * 1.714)
+            land.obstacle(q, .305, .852, 2.58)
+            note_obstruction(post, .849)
+        for z in [-40., -31.]:
+            var q := Vector2(143 + s * 10.14, z)
+            var cache := land.prop(db.point(q), null, 47.)
+            cache.rotation.y = PI * .5 + .268 * s
+            land.obj(cache, luggage, Vector3.ZERO, null)
+            land.obstacle(q, .438, .684, .93)
     for j in 19:
         var q := Vector2(-154 + j, 37)
         if absf(q.x + 138) < 2.51:
@@ -534,12 +525,13 @@ func deer_motion(dt: float, viewer: Vector2) -> void:
             joint(animal.legs[i], Basis(Vector3.RIGHT, k), axis)
 
 
-func note_obstruction(obj: Node3D, r: float) -> void:
+func note_obstruction(obj: Node3D, r: float, width := 0.) -> void:
     props_near_camera.append(
         {
             "node": obj,
             "radius": r,
-            "parts": obj.find_children("*", "MeshInstance3D", true, false),
+            "width": width,
+            "parts": obj.find_children("*", "GeometryInstance3D", true, false),
             "amount": 0.
         }
     )
@@ -551,20 +543,34 @@ func fade_obstructions(p: Vector3, dt: float) -> void:
         return
     var eye := db.xz(cam.global_position)
     var focus := db.xz(p)
-    var to_cam := focus.direction_to(eye)
+    var points: Array[Vector2] = [focus]
+    if is_instance_valid(opponent) and opponent.hp > 0:
+        points.append(opponent.pos())
     for note in props_near_camera:
         var center := db.xz(note.node.global_position)
         var target := 0.
         var radius: float = note.radius
-        if center.distance_squared_to(focus) < 210:
-            var to_item := center - focus
-            var along := to_cam.dot(to_item)
-            var dx := absf(to_cam.cross(to_item))
-            if along > -.1 and along < eye.distance_to(focus) + radius * .69 and dx < radius + .347:
-                target = .89 * (1. - smoothstep(radius * .69, radius + .347, dx))
-        var amount := move_toward(note.amount, target, dt * 5.8)
+        if center.distance_squared_to(focus) < 285:
+            for endpoint in points:
+                var q := Geometry2D.get_closest_point_to_segment(center, eye, endpoint)
+                var dx := q.distance_to(center)
+                if note.width > 0.:
+                    var extent := Vector2(float(note.width), 0.)
+                    var pair := Geometry2D.get_closest_points_between_segments(
+                        eye, endpoint, center - extent, center + extent
+                    )
+                    dx = pair[0].distance_to(pair[1])
+                var margin := .45 if radius < 1. else .76
+                var dist := dx - radius
+                var strength := .962 if radius > 1. else .94
+                if note.width > 0.:
+                    strength = 1.
+                elif radius < 1. and (center - endpoint).dot(eye - endpoint) < 0.:
+                    continue
+                target = maxf(target, strength * (1. - smoothstep(-.08, margin, dist)))
+        var amount := move_toward(note.amount, target, dt * (10.2 if target > note.amount else 5.3))
         if is_equal_approx(note.amount, amount):
             continue
         note.amount = amount
-        for piece: MeshInstance3D in note.parts:
+        for piece: GeometryInstance3D in note.parts:
             piece.transparency = amount

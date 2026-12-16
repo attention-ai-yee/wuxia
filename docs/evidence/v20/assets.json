@@ -1,0 +1,302 @@
+[
+  {
+    "name": "lantern",
+    "source": "props/lantern.blend",
+    "glb": "props/lantern.glb",
+    "source_sha256": "e17f0d0f8b5f95a34458f9a8fc146e588e7f37042dedce555d1ec13303c5633c",
+    "glb_sha256": "afb38f9e1d6a499d98f4ce6a0aab041b9b10b07239c58c4ed332916ec0292cc0",
+    "triangles": 25634,
+    "materials": 5,
+    "objects": 3,
+    "bones": 0,
+    "images": [],
+    "clips": []
+  },
+  {
+    "name": "hero",
+    "source": "hero/shen_xingzhou.blend",
+    "glb": "characters/shen_xingzhou.glb",
+    "source_sha256": "eb038fb6eb29e57b809d5931cf9d6daf12645dfc4d46449d399bbd2c249aebc7",
+    "glb_sha256": "da57e28e7534b68517634b2d3789ce4121d6c9a98a9c5b575319d9ef2652b0b4",
+    "triangles": 78472,
+    "materials": 26,
+    "objects": 55,
+    "bones": 36,
+    "images": [
+      {
+        "name": "satin",
+        "bytes": 84074
+      },
+      {
+        "name": "robe",
+        "bytes": 398426
+      },
+      {
+        "name": "crane",
+        "bytes": 1017962
+      },
+      {
+        "name": "straw",
+        "bytes": 260604
+      }
+    ],
+    "clips": [
+      "Dodge",
+      "DoubleJump",
+      "Fish",
+      "Glide",
+      "Guard",
+      "Heavy",
+      "Hurt",
+      "Idle",
+      "Jump",
+      "Land",
+      "Light1",
+      "Light2",
+      "Light3",
+      "Parry",
+      "Run",
+      "Sneak",
+      "Ultimate",
+      "Walk",
+      "Wind"
+    ]
+  },
+  {
+    "name": "gate",
+    "source": "qingxi/gate.blend",
+    "glb": "environment/gate.glb",
+    "source_sha256": "d2fcf793da638aad690de144f257d96d6a8c823daced6a84aac03778d3da937f",
+    "glb_sha256": "358c6b33393e451c9f25c8d01301417be29d7236e8552767c07661f2598643c8",
+    "triangles": 59372,
+    "materials": 8,
+    "objects": 4,
+    "bones": 0,
+    "images": [
+      {
+        "name": "slate",
+        "bytes": 88847
+      },
+      {
+        "name": "cedar",
+        "bytes": 239325
+      }
+    ],
+    "clips": []
+  },
+  {
+    "name": "inn",
+    "source": "qingxi/inn.blend",
+    "glb": "environment/inn.glb",
+    "source_sha256": "aa36592cf8d5c355d48bf9a2b2815a29c81facf4c2bc803f25f6ad5409ad3065",
+    "glb_sha256": "6143ff33c12396a45d06308a837b09754ff938ae6887d9507adf4fd230e452a0",
+    "triangles": 67288,
+    "materials": 10,
+    "objects": 5,
+    "bones": 0,
+    "images": [
+      {
+        "name": "slate",
+        "bytes": 88847
+      },
+      {
+        "name": "cedar",
+        "bytes": 239325
+      },
+      {
+        "name": "stucco",
+        "bytes": 107140
+      }
+    ],
+    "clips": []
+  },
+  {
+    "name": "shop",
+    "source": "qingxi/shop.blend",
+    "glb": "environment/shop.glb",
+    "source_sha256": "e405558e772bb0a5f965c806f197029fa07531d7a1a202ccb53fefc28cad43dc",
+    "glb_sha256": "9f0e3ded0308786a270f374ee1cd00e6bb3c8615551cc3c73ab2f6e95ba39afc",
+    "triangles": 33452,
+    "materials": 10,
+    "objects": 3,
+    "bones": 0,
+    "images": [
+      {
+        "name": "slate",
+        "bytes": 88847
+      },
+      {
+        "name": "cedar",
+        "bytes": 239325
+      },
+      {
+        "name": "stucco",
+        "bytes": 107140
+      }
+    ],
+    "clips": []
+  },
+  {
+    "name": "bridge",
+    "source": "qingxi/bridge.blend",
+    "glb": "environment/bridge.glb",
+    "source_sha256": "6472063bb1a0b3be57180347cd3c63ec72c0bf620829d87a3adb3e69f3fc8689",
+    "glb_sha256": "0d479d3ed5f614f248a7694d70187086617a054b97fb7b7f8cd1cecbb9ea68d0",
+    "triangles": 13176,
+    "materials": 5,
+    "objects": 3,
+    "bones": 0,
+    "images": [
+      {
+        "name": "cedar",
+        "bytes": 239325
+      }
+    ],
+    "clips": []
+  },
+  {
+    "name": "pagoda",
+    "source": "qingxi/pagoda.blend",
+    "glb": "environment/pagoda.glb",
+    "source_sha256": "a8d502d9722d728aa9fad8c8dc0a89a14177a05587bc12500dfa1d871a922978",
+    "glb_sha256": "dd0fd88b3dc1cb69298274e7362734be882766cb9ebfd3526987d29e148ed992",
+    "triangles": 54232,
+    "materials": 8,
+    "objects": 12,
+    "bones": 0,
+    "images": [
+      {
+        "name": "cedar",
+        "bytes": 239325
+      },
+      {
+        "name": "slate",
+        "bytes": 88847
+      }
+    ],
+    "clips": []
+  },
+  {
+    "name": "stall",
+    "source": "qingxi/stall.blend",
+    "glb": "environment/stall.glb",
+    "source_sha256": "9a374b127ec4ff4677463e38ece7da016f50d25c0364e20f6282474943fca1be",
+    "glb_sha256": "0f29ecf8c1bc6c511dda9cdbefc2061da656b66f429d10560ec21717743b1d25",
+    "triangles": 17608,
+    "materials": 9,
+    "objects": 3,
+    "bones": 0,
+    "images": [
+      {
+        "name": "cedar",
+        "bytes": 239325
+      }
+    ],
+    "clips": []
+  },
+  {
+    "name": "herbs",
+    "source": "qingxi/herbs.blend",
+    "glb": "environment/herbs.glb",
+    "source_sha256": "f807d36675fe8fbb1ccbc151df6b27bc927b3dd1cf805cf8ed378e9913b5b4d1",
+    "glb_sha256": "958dad0d4d6ea1801c1a33eda871cb76121855bbc64dfd3e3b9c094577b96632",
+    "triangles": 6244,
+    "materials": 7,
+    "objects": 1,
+    "bones": 0,
+    "images": [
+      {
+        "name": "cedar",
+        "bytes": 239325
+      }
+    ],
+    "clips": []
+  },
+  {
+    "name": "boat",
+    "source": "qingxi/boat.blend",
+    "glb": "environment/boat.glb",
+    "source_sha256": "c72949b564f6d074032044246ff43a017b8dbed87c038d67a6cf284cf5e0a128",
+    "glb_sha256": "797cfac7b1277993ff0fbed56eeb0591b9b090cbfe31bc4b5ec0e5628371a849",
+    "triangles": 22676,
+    "materials": 16,
+    "objects": 11,
+    "bones": 0,
+    "images": [
+      {
+        "name": "straw",
+        "bytes": 260604
+      },
+      {
+        "name": "cedar",
+        "bytes": 239325
+      }
+    ],
+    "clips": []
+  },
+  {
+    "name": "pavilion",
+    "source": "qingxi/pavilion.blend",
+    "glb": "environment/pavilion.glb",
+    "source_sha256": "0bfcc44be20b8b5c397becb4c2e68fcf7c5f65ffb8509378d57b9ffabd13fa7a",
+    "glb_sha256": "e6d49cf4cca4731a52181c207bfb486d3641993416ebd1d2b5351bb3402f6f84",
+    "triangles": 24712,
+    "materials": 15,
+    "objects": 13,
+    "bones": 0,
+    "images": [
+      {
+        "name": "cedar",
+        "bytes": 239325
+      },
+      {
+        "name": "paving",
+        "bytes": 475234
+      },
+      {
+        "name": "slate",
+        "bytes": 88847
+      }
+    ],
+    "clips": []
+  },
+  {
+    "name": "pedestal",
+    "source": "qingxi/pedestal.blend",
+    "glb": "environment/pedestal.glb",
+    "source_sha256": "e7ea1c14eab8cf4592ec79145ccd9f17b943bb08bfed80c076660918a13e1dc6",
+    "glb_sha256": "0e4bcdfb86c0b87bb8bee598e6ac67a73f152017dd43e5d64c4fe9462df34608",
+    "triangles": 964,
+    "materials": 6,
+    "objects": 18,
+    "bones": 0,
+    "images": [],
+    "clips": []
+  },
+  {
+    "name": "deer",
+    "source": "qingxi/deer.blend",
+    "glb": "environment/deer.glb",
+    "source_sha256": "66e3e29c7e4c31c349f212679609707bebbe66131ae61cdc642677b153b3b2bf",
+    "glb_sha256": "f328e91d19559b1a6e877b18a05e15d007bbaa5d402bcb93776ebfa4da3e1ebd",
+    "triangles": 19406,
+    "materials": 26,
+    "objects": 6,
+    "bones": 0,
+    "images": [],
+    "clips": []
+  },
+  {
+    "name": "costumes",
+    "source": "qingxi/costumes.blend",
+    "glb": "environment/costumes.glb",
+    "source_sha256": "91eaad083758ab3f54729b6a8a2ff79b7c229497b5da17935c418e5dd555436d",
+    "glb_sha256": "6ec39a2907edb45e0fd6d09477c4b484de295e1f8ead8f32dc38760712b544dc",
+    "triangles": 25720,
+    "materials": 13,
+    "objects": 8,
+    "bones": 0,
+    "images": [],
+    "clips": []
+  }
+]

@@ -81,20 +81,32 @@ def doublet(rig):
 
     # Cross-wrapped cloth collar, with actual hem folds and embroidered selvedge.
     f=Form("CollarScarf","Chest")
+    # Underscarf closes the gaps between the offset wraps on the shoulder.
+    f.profile(verm,[(1.363,.163,.162,-.005),(1.399,.183,.191,-.009),
+         (1.462,.138,.156,-.006),(1.493,.118,.132,-.004),(1.524,.089,.091,-.004)],56)
     for j in range(3):
         def pt(u,v):
             a=u*tau
             t=v-.52
-            height=1.386+.034*j+.071*v-.028*cos(a+pi)*(.68-.12*j)
-            height+=.012*sin(2*a+j*.88)+.01*cos(3*a-j)+.005*sin(a-.333)*j
+            height=1.378+.039*j+.078*v-.042*cos(a+pi)*(.64-.1*j)
+            height+=.012*sin(2*a+j*.88)+.012*cos(3*a-j)+.005*sin(a-.333)*j+.012*sin(4.56*j+v)*cos(a+.32)
             r=.193-j*.034-.031*v+.016*sin(pi*v)+.008*sin(2*a+j)*cos(v*6)
             z=.196-.021*j-.022*v+.019*sin(pi*v)+.007*sin(3*a+j+v)
-            return r*sin(a),height,z*cos(a)-.006
-        f.grid(sash if j!=1 else verm,56,8,pt,uv=lambda u,v:(v,2*u))
+            gathers=.0049*sin(v*14.+3*sin(a*3.+j))*sin(v*pi)+.0036*cos(8*a+v*4)*sin(v*pi)
+            return (r+gathers)*sin(a),height,(z+gathers)*cos(a)-.006
+        f.grid(sash,84,13,pt,uv=lambda u,v:(.08+.84*v,2*u+.375*j))
         for v in [0,1]:
             f.line(verm if j!=1 else sash,[pt(i/56,v) for i in range(57)],.0035,5,caps=False)
-        if j in (0,2):
-            f.line(brass,[pt(i/56,.114) for i in range(57)],.00156,4,caps=False)
+        if j==0:
+            for v in [.081,.139]:
+                f.line(brass,[pt(i/84,v) for i in range(85)],.0013,4,caps=False)
+        if j==2:
+            # Rolled-over lip returns inward so the weave has a visibly thick edge.
+            def turned(u,v):
+                px,py,pz=pt(u,1.)
+                return px*(1.-v*.347),py+.004*sin(pi*v)-.017*v,(pz+.006)*(1.-v*.37)-.006
+            f.grid(verm,84,4,turned)
+            f.line(gold,[pt(i/84,.973) for i in range(85)],.00135,4,caps=False)
     f.orb(sash,(.097,1.456,.153),(.056,.044,.046),20,9,rot=(.28,.4,.31))
     for s in [-1,1]:
         f.orb(brass,(s*.165,1.405,-.135),(.031,.031,.014),12,8,rot=(0,-s*.54,0))
@@ -225,3 +237,62 @@ def shoes(f,s,foot):
     for i in range(3):
         for j in [-1,1]:
             f.line(brass if i==0 else hide,[(x+.058*j,.099+.011*i,-.123+.023*i),(x,.113+i*.014,-.139+.023*i),(x-.059*j,.117+i*.011,-.114+.023*i)],.0035,5,foot)
+
+
+def sash_detail(rig):
+    """A folded front skirt panel, a hip satchel and a jade cloud clasp."""
+    f=Form("TravelSash","Pelvis")
+    for s,side in [(1,"R"),(-1,"L")]:
+        def we(u,v):
+            b=smooth(v*6.84)*.999
+            k=smooth((v-.48)/.41)
+            return {"Pelvis":1-b,"Flap"+side:b*(1-k),"Hem"+side:b*k}
+        def hanging(u,v):
+            x=s*(.003+.145*u+.077*v+.058*v*u)
+            y=.964-v*(.541-.091*u+.062*sin(u*pi)+.061*(s>0))
+            z=-.177-.093*v-.034*v*v+.069*u*u-.012*sin(pi*u)+.011*cos(9*u+v*4)*v
+            return (x,y,z)
+        f.grid(collar,12,17,hanging,we,flip=s<0)
+        for u,m in [(.018,gold),(.067,brass),(.907,gold)]:
+            f.line(m,[hanging(u,j/19) for j in range(20)],.0023,5,lambda a,v:we(u,v))
+        for v in [.919,.963,.998]:
+            f.line(brass if v<.94 else gold,[hanging(i/16,v) for i in range(17)],.0027,5,lambda a,u:we(u,v))
+        def embroidery(u,v):
+            x,y,z=hanging(u,v)
+            return (x,y,z-.0048)
+        for j in range(3):
+            v=.58+.112*j
+            pts=[(.179,v+.047),(.227,v-.004),(.374,v-.028),(.514,v),
+                 (.48,v+.022),(.37,v+.018),(.32,v+.009)]
+            for k in range(2):
+                shape=[(u,t) if k==0 else (.813-u*.66,t-.079) for u,t in pts]
+                f.line(gold if k==0 else brass,[embroidery(u,t) for u,t in shape],(.00235,.00142),5,
+                    lambda a,b:we(*shape[round(b*(len(shape)-1))]))
+    # Two draped cord loops along the left hip.
+    for i in range(2):
+        points=[]
+        for j in range(29):
+            k=j/28
+            points.append((.097+.159*k,.995-.17*sin(pi*k)-.049*i*sin(pi*k),
+                           -.165+.164*k**3-.062*sin(k*pi)))
+        f.line(brass if i==0 else verm,points,.0043,6)
+        for j in range(1,7):
+            f.orb(gold if j%3 else jade,points[j*4],.0074,7,5)
+    # A weathered leather packet and stamped clasp at the hip.
+    f.profile(hide,[(.812,.014,.024,.026,.235),(.832,.048,.084,.027,.239),
+        (.906,.051,.092,.024,.234),(.968,.037,.088,.022,.222),(.997,.009,.074,.015,.213)],26)
+    def flap(u,v):
+        return .224+.059*sin(pi*(v*.71+.069))+.005*cos(u*7),1.003-.127*v+.021*v*cos(u*tau),.025+.185*(u-.5)
+    f.grid(black,16,7,flap,flip=True)
+    for v in [.912,.998]:
+        f.line(brass,[flap(i/20,v) for i in range(21)],.0025,5)
+    f.orb(brass,(.293,.914,.026),(.008,.02,.022),12,6)
+    f.orb(jade,(.3,.914,.026),(.007,.014,.014),10,6)
+    # Braided, two-tone loops tighten around the centre stone.
+    for k in range(2):
+        def knot(a):
+            x=.063*sin(a)
+            y=.038*sin(2*a+.17*k)
+            return x,1.012+y,-.192+.003*cos(5*a+k*pi)
+        f.line(brass if k else bright,[knot(j*tau/55) for j in range(56)],.0021,5,caps=False)
+    f.make(rig)

@@ -1,0 +1,16 @@
+00:00.296  blend            | Read blend: "G:\repo\wuxia\art\blender\qingxi\stockade.blend"
+INFO Draco is available, use library at G:\soft\blender\blender.shared\bf_intern_draco_bridge.dll
+INFO MeshOptimizer is available, use library at G:\soft\blender\blender.shared\bf_intern_meshopt_bridge.dll
+21:12:12 | INFO: Starting glTF 2.0 export
+21:12:12 | INFO: Extracting primitive: StockadeMesh
+21:12:12 | INFO: Primitives created: 5
+21:12:12 | INFO: Extracting primitive: StockadeFlagMesh
+21:12:12 | INFO: Primitives created: 6
+21:12:12 | INFO: Extracting primitive: TravelBalesMesh
+21:12:12 | INFO: Primitives created: 6
+21:12:12 | INFO: Finished glTF 2.0 export in 0.042304277420043945 s
+
+EXPORTED stockade G:\repo\wuxia\game\assets\environment\stockade.glb 813536 0a03f8a0b98bbcc8dc461ed2c3a696ac5f60236a7d7a0779a02bf92e25b786db
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 02:50:58)
+
+Blender quit

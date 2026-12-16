@@ -8,7 +8,17 @@ QA key remap persisted: true
 QA capture controls: true
 QA capture saves: true
 QA capture look: true
-World ready in 708 ms · journey
+QA portrait preset: true
+QA capture inspect_face: true
+QA cape preset: true
+QA capture inspect_cape: true
+QA preview animated sword moves: true
+QA capture inspect_action: true
+QA variant 0: true
+QA variant 1: true
+QA variant 2: true
+QA capture inspect_master: true
+World ready in 660 ms · journey
 QA world: true
 QA capture hud: true
 QA capture town_play: true

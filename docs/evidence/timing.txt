@@ -1,13 +1,27 @@
 Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
 
-MOTION Light1 distance=1.991 bind=(1.459919, 0.257426, -0.302148) contact=(0.884725, 1.436188, -1.800627) last=(1.457438, 0.257336, -0.320391)
-MOTION Light2 distance=2.076 bind=(1.459919, 0.257426, -0.302147) contact=(0.541888, 1.281041, -1.534811) last=(1.463329, 0.263177, -0.312619)
-MOTION Light3 distance=2.004 bind=(1.459919, 0.257426, -0.302147) contact=(0.864222, 1.439341, -1.807449) last=(1.457372, 0.25747, -0.321758)
-MOTION Heavy distance=2.584 bind=(1.459919, 0.257426, -0.302147) contact=(0.739589, 1.922213, -1.732194) last=(1.456567, 0.254973, -0.320591)
-MOTION Ultimate distance=2.46 bind=(1.459919, 0.257426, -0.302147) contact=(1.278441, 1.415902, 1.496151) last=(1.457061, 0.257717, -0.324683)
-MOTION Guard distance=1.942 bind=(1.069264, 0.870938, -1.28924) contact=(-0.337591, 2.075178, -0.711642) last=(-0.338604, 2.067648, -0.711925)
-MOTION Hurt distance=2.161 bind=(0.421931, 1.911821, -1.262865) contact=(1.7095, 0.48028, -0.393251) last=(1.68724, 0.431659, -0.387877)
-MOTION Jump distance=0.218 bind=(1.578061, 0.341994, -0.431143) contact=(1.47987, 0.344968, -0.308588) last=(1.459726, 0.307077, -0.302084)
-MOTION Glide distance=0.558 bind=(1.699021, 0.397828, -0.07521) contact=(1.987937, 0.86335, 0.0242) last=(1.986973, 0.858008, 0.025719)
-Run, left foot travel = 1.03467190265656
+MOTION Light1 distance=2.639 bind=(1.047214, 1.095602, -1.462325) contact=(0.020662, 1.101014, -2.085505) last=(-0.333939, 0.434804, -1.470226)
+MOTION Light2 distance=3.147 bind=(-0.330198, 0.434625, -1.469351) contact=(-0.125653, 1.031519, -2.067163) last=(1.916799, 1.454872, -0.097359)
+MOTION Light3 distance=3.681 bind=(1.916614, 1.452855, -0.097464) contact=(-0.057281, 0.982703, -2.114443) last=(1.039043, 1.096808, -1.47033)
+MOTION Heavy distance=2.078 bind=(1.047214, 1.095601, -1.462324) contact=(-0.031289, 1.145548, -2.11555) last=(1.042462, 1.092863, -1.467276)
+MOTION Ultimate distance=3.552 bind=(1.047214, 1.095601, -1.462325) contact=(-0.003793, 1.28681, -2.070178) last=(1.041466, 1.09624, -1.469673)
+MOTION Pursuit distance=2.127 bind=(0.554066, 0.943302, -1.679893) contact=(-0.102307, 1.028377, -2.096133) last=(1.04057, 1.097826, -1.468975)
+MOTION Finisher distance=2.455 bind=(1.047214, 1.095601, -1.462324) contact=(-0.043016, 0.982411, -2.133052) last=(1.04038, 1.09352, -1.468715)
+MOTION Guard distance=1.145 bind=(0.539722, 1.557464, -1.632122) contact=(-0.252191, 2.231726, -1.170287) last=(-0.264494, 2.203011, -1.183496)
+MOTION Hurt distance=2.904 bind=(0.104762, 1.788918, -1.619245) contact=(1.822021, 0.704632, 0.379257) last=(1.055429, 1.091588, -1.456321)
+MOTION Jump distance=1.68 bind=(1.164426, 0.61872, -1.289608) contact=(1.838464, 0.965254, 0.083169) last=(1.582464, 0.380076, -0.460152)
+MOTION Glide distance=0.604 bind=(1.734369, 0.40499, -0.275123) contact=(1.987882, 0.862891, 0.024287) last=(1.986973, 0.85801, 0.025718)
+STEP StepForward 0.415
+STEP GuardForward 0.343
+STEP StepBack 0.415
+STEP GuardBack 0.343
+STEP StepLeft 0.257
+STEP GuardLeft 0.213
+STEP StepRight 0.257
+STEP GuardRight 0.213
+GAIT Walk travel 0.468 world 0.468
+GAIT Sneak travel 0.455 world 0.455
+GAIT Jog travel 0.486 world 0.487
+GAIT Run travel 0.504 world 0.504
+Run, left foot travel = 1.15048933029175
 Motion errors 0

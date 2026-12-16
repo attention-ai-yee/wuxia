@@ -60,15 +60,12 @@ func run() -> void:
     stage.add_child(camera)
     camera.fov = 22.55
     camera.near = .03
-    var people: Array = [
-        subject("player", -.216, PI - .05, false),
-        subject("player", .216, PI + .73, false)
-    ]
+    var people: Array = [subject("player", -.216, PI - .05, false), subject("player", .216, PI + .73, false)]
     await shot("portrait", 1.614, .921)
     if people[0].eyelids >= 0:
         people[0].animate(.016)
         people[0].parts.Face.set_blend_shape_value(people[0].eyelids, 1.)
-        await shot("blink",1.614,.921)
+        await shot("blink", 1.614, .921)
         people[0].parts.Face.set_blend_shape_value(people[0].eyelids, 0.)
     people[0].position.x = -.412
     people[0].rotation.y = PI - .38
@@ -85,20 +82,51 @@ func run() -> void:
         subject("master", 1.718, PI - .38, false)
     ]
     await shot("fighters", 1.023, 4.74)
+    for unit in people:
+        unit.queue_free()
+    people = [
+        subject("player", -2.01, PI - .31, true),
+        subject("player", -.72, PI - .31, false),
+        subject("player", .62, PI - .31, true),
+        subject("player", 1.91, PI - .31, false)
+    ]
     if people[0].player.has_animation("Pursuit"):
-        for pose in ["Light1", "Light2", "Light3", "Pursuit", "Finisher", "Guard"]:
+        for pose in [
+            "Jog",
+            "Run",
+            "Jump",
+            "DoubleJump",
+            "Glide",
+            "GuardLeft",
+            "Light1",
+            "Light2",
+            "Light3",
+            "Pursuit",
+            "Finisher",
+            "Guard"
+        ]:
             for i in people.size():
                 var a: JYAppearance = people[i]
-                a.rotation.y = PI * .72
+                a.rotation.y = PI * (.67 if pose in ["Run", "Jog", "Jump", "DoubleJump", "Glide"] else .858)
                 for j in 8:
                     a.animate(.01667, 0., pose, [.217, .405, .554, .72][i])
-            await shot("motion_" + pose, 1.07, 5.05)
+            await shot("motion_" + pose, 1.07, 5.98)
     for unit in people:
         unit.queue_free()
     var props: Node3D = load("res://assets/environment/casket.glb").instantiate()
     stage.add_child(props)
-    props.find_child("Keepsake",true,false).position.x = -.682
-    props.find_child("Keepsake",true,false).rotation.y = .53
-    props.find_child("Cushion",true,false).position.x = .718
+    props.find_child("Keepsake", true, false).position.x = -.682
+    props.find_child("Keepsake", true, false).rotation.y = .53
+    props.find_child("Cushion", true, false).position.x = .718
     await shot("craft", .35, 3.31, .582)
+    props.queue_free()
+    var stones: Node3D = load("res://assets/environment/wayside.glb").instantiate()
+    stage.add_child(stones)
+    var slab: MeshInstance3D = stones.find_child("Inscription", true, false)
+    var plant: MeshInstance3D = stones.find_child("SpiritHerb", true, false)
+    slab.position.x = -.83
+    slab.rotation.y = .216
+    plant.position.x = 1.04
+    plant.scale = Vector3.ONE * 2.46
+    await shot("wayside", 1.046, 4.72, .27)
     quit()

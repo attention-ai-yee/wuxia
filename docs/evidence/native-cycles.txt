@@ -3,23 +3,23 @@ Vulkan 1.4.351 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 4060 Ti
 
 Jianyin native / NVIDIA GeForce RTX 4060 Ti / forward_plus / Windows
 QA started G:\repo\wuxia\tests\visual
-World ready in 715 ms · journey
-CYCLE 0 nodes=252 orphan=0 objects=2521 videoMiB=430.065322875977 texturesMiB=235.32470703125
+World ready in 656 ms · journey
+CYCLE 0 nodes=255 orphan=0 objects=2691 videoMiB=493.161605834961 texturesMiB=273.404296875
 QA orphan count: true
-World ready in 730 ms · journey
-CYCLE 1 nodes=252 orphan=0 objects=2521 videoMiB=430.065322875977 texturesMiB=235.32470703125
+World ready in 603 ms · journey
+CYCLE 1 nodes=255 orphan=0 objects=2691 videoMiB=493.161605834961 texturesMiB=273.404296875
 QA orphan count: true
-World ready in 657 ms · journey
-CYCLE 2 nodes=252 orphan=0 objects=2521 videoMiB=430.065322875977 texturesMiB=235.32470703125
+World ready in 606 ms · journey
+CYCLE 2 nodes=255 orphan=0 objects=2691 videoMiB=493.161605834961 texturesMiB=273.404296875
 QA orphan count: true
-World ready in 648 ms · journey
-CYCLE 3 nodes=252 orphan=0 objects=2521 videoMiB=430.065322875977 texturesMiB=235.32470703125
+World ready in 598 ms · journey
+CYCLE 3 nodes=255 orphan=0 objects=2691 videoMiB=493.161605834961 texturesMiB=273.404296875
 QA orphan count: true
-World ready in 646 ms · journey
-CYCLE 4 nodes=252 orphan=0 objects=2521 videoMiB=430.065322875977 texturesMiB=235.32470703125
+World ready in 624 ms · journey
+CYCLE 4 nodes=255 orphan=0 objects=2691 videoMiB=493.161605834961 texturesMiB=273.404296875
 QA orphan count: true
-World ready in 634 ms · journey
-CYCLE 5 nodes=252 orphan=0 objects=2521 videoMiB=430.065322875977 texturesMiB=235.32470703125
+World ready in 664 ms · journey
+CYCLE 5 nodes=255 orphan=0 objects=2691 videoMiB=493.161605834961 texturesMiB=273.404296875
 QA orphan count: true
 QA stable nodes: true
 QA video memory stabilized: true

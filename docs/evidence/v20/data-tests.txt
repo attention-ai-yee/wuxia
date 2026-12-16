@@ -1,0 +1,5 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+
+{ (0, 0): "inner.changchun", (0, 1): "inner.lingxu", (0, 2): "inner.chiyang", (1, 0): "sword.liuyun", (1, 1): "sword.tingyu", (1, 2): "sword.duanyue" } 88 true
+Save check  []
+JY TESTS 445 passed. Failures []

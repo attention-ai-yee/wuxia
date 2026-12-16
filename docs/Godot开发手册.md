@@ -1,13 +1,15 @@
-# 剑隐千山 · Godot 2.0 开发手册
+# 剑隐千山 · Godot 2.1 开发手册
 
 以 `game/project.godot` 为正式开发入口。Godot 4.7.1 标准版、GDScript、Forward+、Blender 5.3.1，Windows x86-64。游戏支持离线启动。规则与实时渲染都在 Godot 内完成，不需要浏览器、Node.js、DeepSeek Harness 或 Blender 常驻。
 
 ## 打开与游玩
 
-- 本机直接运行 `dist/godot/2.0.0-win64/剑隐千山.exe`。发布给其他电脑时，把 `剑隐千山-Godot-2.0.0-Windows-x64.zip` 整包解压再运行。
+- 本机直接运行 `dist/godot/2.1.0-win64/剑隐千山.exe`。发布给其他电脑时，把 `剑隐千山-Godot-2.1.0-Windows-x64.zip` 整包解压再运行。
 - [按键与玩法](游戏指南.txt)。默认从青溪镇出发，主菜单「江湖行迹」中有三个独立位置。默认自动保存间隔约 5 秒。设置、键位和进度分开保存。
-- Windows 存档位于 `%APPDATA%\JianYinQingXi\saves`。自动化验收用同一应用目录下的 `qa` 子目录。按用户最新决定，本版独立开新档，未实现 1.1 导入。原有 1.1 不会被读写。
+- Windows 存档位于 `%APPDATA%\JianYinQingXi\saves`。自动化验收用同一应用目录下的 `qa` 子目录。2.1 使用与 2.0 相同的三个存档位置。1.1 使用独立目录，未实现跨引擎导入。
 - 若拿到的是开发包，把它解压到可写路径，在 Godot 项目管理器选择 `game/project.godot`。首次导入时会在 `game/.godot` 生成本地缓存，等待导入完成后按 F5。
+
+主菜单的「侠客鉴赏」提供沈行舟的面容、背纹和演武取景。进入江湖后按 Esc → 试剑，可用当前流派练习。按 Esc → 结束试剑，选择「回到江湖」返回出发前的位置。
 
 ## 常改的内容
 
@@ -20,6 +22,26 @@
 | 实时战斗 | [encounter.gd](../game/combat/encounter.gd) 只根据物理帧结算，负责战斗状态、攻击阈值和敌人 AI。[effects.gd](../game/combat/effects.gd) 根据实际剑柄和剑尖轨迹画剑光，不重复结算伤害。 |
 | 天光、植被与区域特色 | [valley.gd](../game/world/valley.gd)、[garden.gd](../game/world/garden.gd)、[wilds.gd](../game/world/wilds.gd)、[life.gd](../game/world/life.gd)。含天空、河流、地表、群落、粒子、鹿群行商、NPC 和垂钓。 |
 | 界面与输入 | [main.gd](../game/app/main.gd) 管会话和镜头，[bindings.gd](../game/app/bindings.gd) 注册 InputMap，[interface.gd](../game/ui/interface.gd) 提供原生 Control 界面，[music.gd](../game/systems/music.gd) 混合环境和交战音轨。 |
+
+### 沈行舟鉴赏工程
+
+打开 [单人展示工程](../art/showcase/shen_xingzhou_studio.blend)，在时间线按空格播放。全身、面容、背纹、演武四个相机从第 1、67、134、202 帧依次接管。项目内嵌全部 9 张材质图，采用同一套 37 骨角色和 12 个非线性动画片段。展示用布景、机位、灯光和材质调整独立保存。游戏仍从下方母版导出。
+
+在工程根目录运行 `& $blender --background --factory-startup --python-exit-code 1 --python tools/blender/showcase.py -- --render` 可从母版重建鉴赏工程和四张 2048 × 1536 的 Cycles 样张。想先检查取景可改为 `--test`，小图写入 dist/work，展示 .blend 也会重建。重建前请另存对布景做的手工修改。
+
+### 主角与动作
+
+- [沈行舟母版](../art/blender/hero/shen_xingzhou.blend) 是可编辑的角色源文件。游戏通过 [场景](../game/actors/shen.tscn) 引用 [GLB](../game/assets/characters/shen_xingzhou.glb)。面部有 Blink、GlanceL、GlanceR、Resolve 和 Wince 五个形态键。手工改头模时保留形态键与顶点对应关系。
+- 身体与动作源脚本分在 [hero.py](../tools/blender/hero.py)、[portrait.py](../tools/blender/portrait.py)、[tailor.py](../tools/blender/tailor.py)、[travel.py](../tools/blender/travel.py) 和 [choreography.py](../tools/blender/choreography.py)。[footwork.py](../tools/blender/footwork.py) 在 Blender 创作阶段采样变形网格并校正接地，直接运行时只检查已保存的母版。脚底高度检查使用局部水平面，山坡上没有运行时足底 IK。
+- 每秒 30 个源关键帧，动作从第 0 帧开始。平地移动由 Walk、Jog 和 Run 以移动速度混合。锁定时用 Step、Guard 与方位名组成八个片段，保持换向时的迈步相位。发尾、红绸、玉佩和披风的附加摆动由 [shen_motion.gd](../game/actors/shen_motion.gd) 计算。它在下一次采样前还原上一帧偏移。衣片依靠骨骼和额外摆动，极端近景或陡坡仍可能出现局部重叠。
+- [embroidered.gdshader](../game/actors/embroidered.gdshader) 按织物贴图生成绣线起伏与高光。手工制作材质时保留导入名。石碑与仙草使用 Blender 程序节点，在导出副本中取色阶中点写入 GLB，完整节点仍在母版。
+
+### 战斗
+
+- 物理时钟为每秒 60 帧。常规招式在 40.5% 结算，重击与收招在 51% 结算。敌人起势和结算共享 [impact_in](../game/actors/agent.gd) 倒计时，[预警材质](../game/combat/threat.gdshader) 的角度、半径、金色时机来自同一次判定。输入缓存在命中顿帧时暂停走时。
+- 疾势命中后才会进入下一式。右键或防御键短按保留一次弹反时机，持续按住不会反复刷新。常规弹反 217 毫秒，听雨剑法 350 毫秒。闪避起步后 161 毫秒内，若原落点确实会被命中，则取得追击机会。弹反和极限闪避后的追击机会保留约 0.96 秒。对手破势后，重击键可触发一次免费收招。
+- [试剑](../game/combat/practice.gd) 以单独的会话、角色和遭遇运行。旧角色暂时隐藏，当前行迹不写盘。主动结束、胜利和失败均恢复原会话。试剑地形与大世界共用，不增加探索路线的解锁条件。
+- [战斗事件测试](../game/tests/combat_flow.gd) 处理输入、顿帧、追击、收招、资源与时序。[动作检查](../game/tests/timing.gd) 检查实际导入的骨骼。[流派回放](../game/tests/duel.gd) 覆盖三门内功、三门剑法和三类敌人。[输入策略对比](../game/tests/matchups.gd) 在简化场地运行固定策略，供数值调整参考。
 
 ### 增加任务
 
@@ -43,7 +65,7 @@ python -X utf8 tools/check_assets.py
 
 只有 export.py 用来导出现有母版。其余建模脚本用于从头生成资产，会覆盖同名 .blend，先备份手工修改。灯座另有 [Sculta-Pipe 原稿](../art/sculta/qingxi.sculta)，用 sculta-3d 0.4.7 的 `eval --strict --scene` 导出 `art/sculta/qingxi.glb` 后可通过 pedestal.py 转为 Blender 工程。Sculta 只是离线辅助工具。正式灯笼、船、亭、鹿和人物等保留在 Blender 工程。
 
-`tools/weave.cjs` 与 `tools/garden.cjs` 为生成纹理的可选脚本，依赖 playwright-core 和 Chrome。游戏内现有贴图可直接使用。修改配乐生成程序 `tools/score.py` 时需要 Python 3、NumPy、SciPy 和 FFmpeg。其余打包与资源检查只需 Python 3.11 或以上版本的标准库。
+`tools/threads.cjs`、`tools/weave.cjs` 与 `tools/garden.cjs` 为生成纹理的可选脚本，依赖 playwright-core 和 Chrome。游戏内现有贴图可直接使用。修改配乐生成程序 `tools/score.py` 时需要 Python 3、NumPy、SciPy 和 FFmpeg。只重做战斗音效时执行 `python tools/score.py --duel-only`。其余打包与资源检查只需 Python 3.11 或以上版本的标准库。
 
 ## 测试和发布
 
@@ -55,16 +77,21 @@ $godot = 'G:\godot\Godot_v4.7.1-stable_win64_console.exe'
 & $godot --headless --path game --script res://tests/run.gd
 & $godot --headless --path game --script res://tests/duel.gd
 & $godot --headless --path game --script res://tests/timing.gd
-./tools/release.ps1 -Tag 2.0.0 -Godot $godot
-python -X utf8 tools/distribute.py build --tag 2.0.0
+& $godot --headless --path game --script res://tests/combat_flow.gd
+& $godot --headless --path game --script res://tests/matchups.gd
+& $blender --background --factory-startup --python-exit-code 1 --python tools/blender/footwork.py
+./tools/release.ps1 -Tag 2.1.0 -Godot $godot
+python -X utf8 tools/distribute.py build --tag 2.1.0
 ./tools/verify_windows.ps1
-python -X utf8 tools/distribute.py sources --tag 2.0.0
+python -X utf8 tools/distribute.py sources --tag 2.1.0
 ```
 
-`release.ps1` 支持用 `-Project` 指定不含 .godot 缓存的工程副本。打包工具生成发行校验清单、单独解压的验收副本和临时路径记录。验收脚本会从该副本启动独立 EXE，在专用 QA 存档运行跨镇、重启、地图、野外、反复进出和菜单用例。性能测试需另传 `-Cases performance`，与固定帧率录像分开进行。
+`release.ps1` 支持用 `-Project` 指定不含 .godot 缓存的工程副本。打包工具生成发行校验清单、单独解压的验收副本和临时路径记录。验收脚本会从该副本启动独立 EXE，在专用 QA 存档运行跨镇、重启、地图、野外、反复进出、菜单、试剑、交手和移动防守用例。保留了 2.0 可执行程序时，运行 `./tools/verify_upgrade.ps1` 可通过两个版本的隔离测试档验证读回。性能测试需另传 `-Cases performance`，与固定帧率录像分开进行。
 
-Godot 录制可用 `--write-movie` 配合 `--fixed-fps 30`，在引擎参数后添加 `-- --qa G:/repo/wuxia/tests/visual --film` 或 `--combat-film`。这两组自动化通过游戏输入驱动，切磋录像从预设雪峰位置开始。不要在日常游玩时传 QA 参数。
+在有 FFmpeg 和 FFprobe 的本机，可运行 `./tools/preview.ps1 -Shot hero` 重录主角展示，或用 `-Shot duel` 录制从雪峰起步的实战。脚本会先检查游戏日志和音视频流，再写入发行目录。
+
+Godot 录制可用 `--write-movie` 配合 `--fixed-fps 30`，在引擎参数后添加 `-- --qa G:/repo/wuxia/tests/visual --film` 、`--combat-film` 或 `--hero-film`。切磋录像从预设雪峰位置开始，通过游戏按键触发双方交手。单人录像只对沈行舟取景。不要在日常游玩时传 QA 参数。
 
 ## 版本和授权
 
-原生版 2.0 使用 Godot 4.7.1，授权及第三方清单见 [Godot 许可](../game/Godot-LICENSE.txt)、[Godot 组件](../game/Godot-COPYRIGHT.txt)。Ma Shan Zheng 和 Noto Sans SC 字体随包附带 OFL。游戏模型、贴图装饰与合成音乐在本项目制作。未绑定远程仓库，未做发行代码签名。保留源码、.uid、.import 配置、GLB 和 .blend，忽略 .godot 缓存及发行临时文件。
+原生版 2.1 使用 Godot 4.7.1，授权及第三方清单见 [Godot 许可](../game/Godot-LICENSE.txt)、[Godot 组件](../game/Godot-COPYRIGHT.txt)。Ma Shan Zheng 和 Noto Sans SC 字体随包附带 OFL。游戏模型、贴图装饰与合成音乐在本项目制作。未绑定远程仓库，未做发行代码签名。保留源码、.uid、.import 配置、GLB 和 .blend，忽略 .godot 缓存及发行临时文件。

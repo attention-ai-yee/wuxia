@@ -16,6 +16,20 @@ var lift := 1.0
 var zoom := 1.
 var inspect := false
 var showing := 0
+var view_mode := "full"
+var demonstration := 0.
+var movement := ""
+const SEQUENCE := [
+    ["Ready", .48, "起势"],
+    ["Light1", .6, "疾势 · 一"],
+    ["Light2", .64, "疾势 · 二"],
+    ["Light3", .89, "疾势 · 三"],
+    ["Guard", .73, "守势"],
+    ["Parry", .409, "听风"],
+    ["Pursuit", .763, "掠影追风"],
+    ["Finisher", 1.14, "一剑定川"],
+    ["Ready", .58, "收势"]
+]
 var path := RandomNumberGenerator.new()
 
 
@@ -204,15 +218,59 @@ func switch(index: int) -> void:
     showing = index
     actor = Appearance.new(["player", "guard", "rain", "master"][index])
     add_child(actor)
+    if inspect:
+        setup_view(view_mode)
+
+
+func setup_view(which: String) -> void:
+    if actor.movement:
+        actor.movement.reset()
+    view_mode = which
+    demonstration = 0.
+    movement = ""
+    var h := actor.scale.y
+    match which:
+        "near":
+            lift = 1.592 * h
+            zoom = 3.652 / h
+            angle = PI + .262
+        "backview":
+            lift = 1.108 * h
+            zoom = 1.786 / h
+            angle = -.182
+        "exhibit":
+            lift = 1.029 * h
+            zoom = .943 / h
+            angle = PI - .541
+        _:
+            lift = 1.02 * h
+            zoom = 1.13 / h
+            angle = PI + .39
+
+
+func display_moves(dt: float) -> void:
+    demonstration += dt
+    var time := demonstration
+    for item in SEQUENCE:
+        if time < item[1]:
+            var pose: String = item[0]
+            movement = item[2]
+            actor.animate(dt, 0., pose, -1. if pose in ["Guard", "Ready"] else time / item[1])
+            return
+        time -= item[1]
+    demonstration = time
 
 
 func update(dt: float) -> void:
     if not actor:
         return
     t += dt
-    actor.animate(dt)
+    if inspect and view_mode == "exhibit":
+        display_moves(dt)
+    else:
+        actor.animate(dt)
     var depth := 4.61 / zoom if inspect else 4.59
-    camera.position = Vector3(0, lift + .19 if inspect else 1.312, depth)
+    camera.position = Vector3(0, lift + minf(.19, .06 * depth) if inspect else 1.312, depth)
     camera.look_at(Vector3(0, lift if inspect else 1.12, 0))
     actor.position = Vector3(depth * (.217 if inspect else .174), 0, 0)
     actor.rotation.y = angle if inspect else .39 + .023 * sin(t * .51)

@@ -1,0 +1,17 @@
+00:00.297  blend            | Read blend: "G:\repo\wuxia\art\blender\hero\shen_xingzhou.blend"
+00:00.578  cycles           | WARNING HIPEW initialization failed: Error opening HIP dynamic library
+00:11.578  render           | Saved: 'G:\repo\wuxia\art\showcase\shen_full.png'
+00:22.578  render           | Saved: 'G:\repo\wuxia\art\showcase\shen_portrait.png'
+00:33.438  render           | Saved: 'G:\repo\wuxia\art\showcase\shen_mantle.png'
+00:43.719  render           | Saved: 'G:\repo\wuxia\art\showcase\shen_action.png'
+Info: No new files have been packed
+RENDER DEVICE OPTIX ['NVIDIA GeForce RTX 4060 Ti']
+Info: Saved as "shen_xingzhou_studio.blend"
+SHOWCASE 37 actions 12 strips [('Idle', 1), ('Idle', 67), ('Idle', 134), ('Ready', 202), ('Light1', 223), ('Light2', 242), ('Light3', 263), ('Guard', 288), ('Parry', 307), ('Pursuit', 320), ('Finisher', 341), ('Ready', 367)]
+FRAME 14 01 · 远游 G:\repo\wuxia\art\showcase\shen_full.png
+FRAME 97 02 · 面容 G:\repo\wuxia\art\showcase\shen_portrait.png
+FRAME 155 03 · 鹤纹 G:\repo\wuxia\art\showcase\shen_mantle.png
+FRAME 231 04 · 演武 G:\repo\wuxia\art\showcase\shen_action.png
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 02:50:58)
+
+Blender quit

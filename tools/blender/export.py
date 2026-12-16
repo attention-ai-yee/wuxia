@@ -7,11 +7,37 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--id', required=True)
 a=parser.parse_args(sys.argv[sys.argv.index('--')+1:])
 cfg=json.loads((ROOT/'art/manifest.json').read_text(encoding='utf-8-sig'))
+def portable_ramps():
+    """Use representative PBR values in the temporary export scene only.
+    A procedural Color Ramp connected straight to Principled has no glTF
+    equivalent. Leaving Blender to export the live links drops all pigment.
+    """
+    for mat in bpy.data.materials:
+        tree = mat.node_tree
+        if not tree:
+            continue
+        bs = tree.nodes.get('Principled BSDF')
+        if not bs:
+            continue
+        tint = bs.inputs['Base Color']
+        if not tint.links or tint.links[0].from_node.type != 'VALTORGB':
+            continue
+        color = tint.links[0].from_node.color_ramp.evaluate(.49)
+        for key in ['Base Color', 'Roughness', 'Normal']:
+            socket = bs.inputs[key]
+            for link in list(socket.links):
+                tree.links.remove(link)
+        tint.default_value = color
+        bs.inputs['Roughness'].default_value = mat.roughness
+
+
 def export(name, spec):
     src=ROOT/'art/blender'/spec['source']
     dest=ROOT/'game/assets'/spec['asset']
     assert src.is_file(),src
     bpy.ops.wm.open_mainfile(filepath=str(src),load_ui=False)
+    if spec.get("portable_ramps"):
+        portable_ramps()
     collection=bpy.data.collections.get("EXPORT")
     assert collection and collection.all_objects[:],name
     bpy.ops.object.select_all(action='DESELECT')

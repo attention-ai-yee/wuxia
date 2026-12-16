@@ -36,6 +36,19 @@ func run(host: Node, args: PackedStringArray) -> void:
         await performance(60. if not args.has("--short") else 4.)
         finish()
         return
+    if args.has("--hero-film"):
+        app.audio.volume = .41
+        await hero_film()
+        finish()
+        return
+    if args.has("--steps"):
+        await step_test()
+        finish()
+        return
+    if args.has("--spar"):
+        await spar()
+        finish()
+        return
     if args.has("--film"):
         app.audio.volume = .49
         await record()
@@ -88,6 +101,21 @@ func run(host: Node, args: PackedStringArray) -> void:
     await click("back")
     app.command("look")
     await snap("look")
+    await click("near")
+    verify(app.title.zoom > 2.5 and app.title.lift > 1.4, "portrait preset")
+    await snap("inspect_face")
+    await click("backview")
+    verify(absf(app.title.angle) < 1.0, "cape preset")
+    await snap("inspect_cape")
+    await click("exhibit")
+    await get_tree().create_timer(.63).timeout
+    verify(app.title.actor.current.begins_with("Light"), "preview animated sword moves")
+    await snap("inspect_action")
+    for j in 3:
+        await click("next")
+        verify(app.ui.hero_index == j + 1, "variant " + str(j))
+    await click("near")
+    await snap("inspect_master")
     app.command("back")
     app.start(false)
     while app.entering:
@@ -557,44 +585,255 @@ func cycles() -> void:
     verify(samples.back() <= samples[1] + 30., "video memory stabilized")
 
 
+func capture_move(label: String) -> void:
+    await RenderingServer.frame_post_draw
+    var shot := get_viewport().get_texture().get_image()
+    verify(shot.save_jpg(folder.path_join(label + ".jpg"), .97) == OK, "move " + label)
+
+
 func blade_film() -> void:
     app.start(false)
     while app.entering:
         await get_tree().process_frame
     await visit(78, -128)
     await interact("challenge")
-    var parries := 0
-    var since := 0.
-    for i in range(1220):
+    var duel: JYEncounter = app.fight
+    var captured := {}
+    var hit_press := -1
+    var sidestep := 0
+    var throttle := 0
+    var parry_input := 0
+    # This is a key-event replay on the regular mountain encounter. No HP,
+    # timing, posture, resources or win conditions are overridden.
+    for i in 2100:
         await get_tree().physics_frame
-        if not app.fight.is_active:
+        if not duel.is_active or duel.dying > 0:
             break
-        var e: JYAgent = app.fight.target
+        var e := duel.target
         if not e:
-            break
-        var incoming := e.state == "Wind" and e.phase() > .64
-        if incoming:
-            hold(KEY_J, false)
-        elif e.state == "Light1" and not e.struck:
-            hold(KEY_K, true)
-        else:
-            hold(KEY_K, false)
-            if app.s.data.focus >= 100:
-                app.fight.press("ult")
-            elif e.guard:
-                app.fight.press("heavy")
-            hold(KEY_J, true)
-    hold(KEY_K, false)
-    hold(KEY_J, false)
-    verify(app.fight.parries > 0, "parry")
+            continue
+        if sidestep > 0:
+            sidestep -= 1
+            if sidestep == 0:
+                hold(KEY_D, false)
+        var incoming := e.impact_in()
+        var tag := ""
+        if incoming < .178 and e.covers(duel.p.pos(), e.pos()):
+            tag = "window"
+        if duel.p.state == "Parry" and duel.freeze > 0:
+            tag = "deflect"
+        if duel.p.state == "Dodge" and duel.dodges > 0 and duel.p.phase() > .46:
+            tag = "sidestep"
+        if duel.p.state == "Pursuit" and duel.p.phase() > .405:
+            tag = "pursuit"
+        if duel.can_finish() and duel.freeze > 0:
+            tag = "opening"
+        if duel.p.state == "Finisher" and duel.p.phase() > .56:
+            tag = "finisher"
+        if duel.p.state == "Ultimate" and duel.p.phase() > .45:
+            tag = "circle"
+        if not tag.is_empty() and not captured.has(tag):
+            captured[tag] = true
+            capture_move(tag)
+        if incoming < .157 and hit_press != e.pattern and duel.p.state not in ["Ultimate", "Finisher"]:
+            hit_press = e.pattern
+            if e.pattern % 3 == 2:
+                hold(KEY_D, true)
+                sidestep = 13
+                hold(KEY_CTRL, true)
+                hold(KEY_CTRL, false)
+            else:
+                hold(KEY_K, true)
+                hold(KEY_K, false)
+                parry_input += 1
+            throttle = 7
+        elif throttle <= 0 and incoming > .39:
+            var key: Key = KEY_NONE
+            if duel.can_finish():
+                key = KEY_L
+            elif duel.can_chase():
+                key = KEY_J
+            elif (
+                duel.game.data.focus >= 100
+                and e.pattern > 1
+                and duel.p.state in ["", "Light1", "Light2", "Light3"]
+            ):
+                key = KEY_F
+            elif e.pattern >= 2 and duel.p.state in ["", "Light1", "Light2", "Light3"]:
+                if not e.guard:
+                    key = KEY_J
+                elif duel.game.qi >= 30:
+                    key = KEY_L
+            if key != KEY_NONE:
+                hold(key, true)
+                hold(key, false)
+                throttle = 9
+        throttle -= 1
+    hold(KEY_D, false)
+    verify(duel.parries > 0, "parry by tapping K")
+    verify(duel.dodges > 0, "perfect dodge by Ctrl")
+    verify(duel.pursuits > 0 and duel.finishers > 0, "pursuit and finisher")
+    verify(app.s.data.duels > 0, "natural win against master")
     print(
         "DUEL parries ",
-        app.fight.parries,
+        duel.parries,
+        " dodges ",
+        duel.dodges,
+        " pursuits ",
+        duel.pursuits,
+        " finishers ",
+        duel.finishers,
         " strikes ",
-        app.fight.strike_count,
+        duel.strike_count,
         " hp ",
         app.s.data.hp,
-        " sparring wins ",
+        " wins ",
         app.s.data.duels
     )
-    await get_tree().create_timer(1.52).timeout
+    await get_tree().create_timer(1.47).timeout
+
+
+func spar() -> void:
+    app.start(false)
+    while app.entering:
+        await get_tree().process_frame
+    await visit(-10, 44, .37)
+    app.s.data.hp = 79
+    app.s.data.focus = 51
+    app.s.data.qi = 64.
+    await tap(KEY_ESCAPE)
+    var pos: Vector2 = app.hero.pos()
+    var before := JSON.stringify(app.s.data)
+    var stored := JSON.stringify(app.store.read(app.active_slot))
+    var user_file: String = app.store.filename(app.active_slot)
+    var checkpoint := FileAccess.get_sha256(user_file)
+    await click("spar")
+    verify(app.mode == "spar", "practice picker")
+    if app.mode != "spar":
+        return
+    await snap("spar")
+    for which in ["guard", "rain", "band", "master"]:
+        await click("practice:" + which)
+        verify(app.mode == "play" and app.fight.is_active, "start optional " + which)
+        if not app.fight.is_active:
+            return
+        verify(app.fight.enemies.size() == (3 if which == "band" else 1), "match opponents " + which)
+        verify(app.s.data.hp == app.s.stats.hp and app.s.data.focus == 0, "independent practice resources")
+        await tap(KEY_M)
+        verify(app.mode == "play", "map does not escape practice")
+        if which == "guard":
+            hold(KEY_J, true)
+            for i in 420:
+                if app.mode != "play":
+                    break
+                await get_tree().physics_frame
+            hold(KEY_J, false)
+            verify(app.mode == "spar", "practice victory returns to chooser")
+            await snap("spar_report")
+        elif which == "master":
+            for j in 1600:
+                if app.mode != "play":
+                    break
+                await get_tree().physics_frame
+            verify(app.mode == "spar", "practice defeat returns to chooser")
+        else:
+            await get_tree().create_timer(1.15).timeout
+            if which == "band":
+                await snap("surrounded")
+            await tap(KEY_R)
+            await tap(KEY_ESCAPE)
+            verify(FileAccess.get_sha256(user_file) == checkpoint, "pausing practice never rewrites the save")
+            await click("leavepractice")
+        verify(app.mode == "spar" and not app.fight.is_active, "return from " + which)
+        verify(app.hero.pos().distance_to(pos) < .0001, "same spot after " + which)
+        verify(JSON.stringify(app.s.data) == before, "all state restored " + which)
+        verify(JSON.stringify(app.store.read(app.active_slot)) == stored, "saved progress unchanged " + which)
+        if app.mode != "spar":
+            return
+    await tap(KEY_ESCAPE)
+    verify(app.mode == "play" and not app.fight.is_active, "back to exploration")
+
+
+func turn_actor(from_angle: float, to_angle: float, seconds: float) -> void:
+    var steps := roundi(seconds * 60.)
+    var character: JYAppearance = app.title.actor
+    for j in steps:
+        await get_tree().physics_frame
+        var k := smoothstep(0., 1., float(j) / steps)
+        app.title.angle = lerpf(from_angle, to_angle, k)
+        if not (
+            character.skeleton.get_bone_pose_rotation(character.skeleton.find_bone("Tail")).is_normalized()
+        ):
+            verify(false, "invalid cloth pose")
+            break
+    verify(character.role == "player", "Shen remains the subject")
+
+
+func hero_film() -> void:
+    await get_tree().create_timer(.56).timeout
+    await click("look")
+    await turn_actor(PI + .44, PI - .49, 2.08)
+    await click("near")
+    await turn_actor(PI + .412, PI - .331, 2.62)
+    await click("hat")
+    await turn_actor(PI - .331, PI + .441, 2.28)
+    await click("hat")
+    await click("backview")
+    await turn_actor(.567, -.446, 2.86)
+    await click("full")
+    await turn_actor(PI + .239, -PI + .239, 5.96)
+    await click("exhibit")
+    await turn_actor(PI - .429, PI + .147, 6.55)
+    verify(app.ui.hero_index == 0 and app.title.actor.show_hat, "complete single-character showcase")
+
+
+func click_world(button: MouseButton) -> void:
+    for value in [true, false]:
+        var event := InputEventMouseButton.new()
+        event.position = get_viewport().get_visible_rect().get_center()
+        event.button_index = button
+        event.pressed = value
+        get_viewport().push_input(event, true)
+
+
+func step_test() -> void:
+    app.start(false)
+    while app.entering:
+        await get_tree().process_frame
+    await visit(78, -128)
+    await interact("challenge")
+    var p: JYAgent = app.hero
+    var duel: JYEncounter = app.fight
+    var enemy := duel.target
+    for i in 160:
+        await get_tree().physics_frame
+        if enemy.impact_in() < .117:
+            click_world(MOUSE_BUTTON_RIGHT)
+            break
+    for i in 45:
+        await get_tree().physics_frame
+        if duel.can_chase():
+            click_world(MOUSE_BUTTON_LEFT)
+            break
+    for i in 49:
+        await get_tree().physics_frame
+    verify(duel.parries > 0 and duel.pursuits > 0, "brief mouse taps parry and pursue")
+    # The encounter is still live while the direction changes.
+    for block in [false, true]:
+        hold(KEY_K, block)
+        for pair in [[KEY_D, "Right"], [KEY_A, "Left"], [KEY_S, "Back"], [KEY_W, "Forward"]]:
+            var found := false
+            var label: String = ("Guard" if block else "Step") + pair[1]
+            hold(pair[0], true)
+            for i in 32:
+                await get_tree().physics_frame
+                if p.view.current == label and i >= 6:
+                    found = true
+                    if label in ["StepLeft", "GuardRight"]:
+                        capture_move(label)
+                    break
+            hold(pair[0], false)
+            verify(found, "live footwork " + label)
+    hold(KEY_K, false)
+    verify(duel.is_active and app.hero.pos().distance_to(enemy.pos()) < 9., "camera retained target")
+    await get_tree().create_timer(.262).timeout

@@ -27,12 +27,22 @@ func checks() -> void:
     lamp.free()
     var model: Node3D = load("res://assets/characters/shen_xingzhou.glb").instantiate()
     var skeleton: Skeleton3D = model.find_child("Skeleton3D", true, false)
-    check(skeleton.get_bone_count() >= 35, "Skeleton")
+    check(skeleton.get_bone_count() >= 37, "Skeleton")
+    check(skeleton.find_bone("Queue") >= 0, "Hair animation")
     for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
         check(part.skin != null, "skin " + part.name)
     var player: AnimationPlayer = model.get_node("AnimationPlayer")
     for clip in [
         "Idle",
+        "Jog",
+        "StepLeft",
+        "StepRight",
+        "StepForward",
+        "StepBack",
+        "GuardLeft",
+        "GuardRight",
+        "GuardForward",
+        "GuardBack",
         "Run",
         "Walk",
         "Jump",
@@ -50,7 +60,13 @@ func checks() -> void:
         "Glide",
         "Hurt",
         "Sneak",
-        "Wind"
+        "Wind",
+        "WindHeavy",
+        "WindSpin",
+        "Broken",
+        "Ready",
+        "Pursuit",
+        "Finisher"
     ]:
         check(player.has_animation(clip), "clip " + clip)
     model.free()

@@ -2,6 +2,10 @@ class_name JYInterface
 extends Control
 ## In-game painting in a logical 1600 x 900 space. Native Controls handle focus and input.
 signal command(tag: String)
+const Practice = preload("res://combat/practice.gd")
+var paused_by_focus := false
+var sparring := false
+var record: Dictionary = {}
 const Keys = preload("res://app/bindings.gd")
 var listen := ""
 const INK = preload("res://assets/fonts/brush.ttf")
@@ -39,6 +43,8 @@ var text := ""
 var remain := 0.
 var clock := 0.
 var hero_index := 0
+var look_mode := "full"
+var movement := ""
 var fish_timer := 0.
 var red_fade := 0.
 var panel_time := 0.
@@ -78,6 +84,8 @@ func _ready() -> void:
 
 func set_screen(which: String) -> void:
     mode = which
+    if which == "play":
+        paused_by_focus = false
     controls.clear()
     panel_time = 0.
     focus_keyboard = false
@@ -317,7 +325,7 @@ func title_screen() -> void:
         txt(list[i][1], center, y + 46, 39 if active else 35, GOLD if active else MILK, true, 1, true)
     if save_info.has("day"):
         txt("第 %d 日    ·    %s" % [save_info.day, save_info.area], center, 807, 17, PALE, false, 1)
-    txt("剑隐千山    /    青溪篇    ·    2.0", 53, 858, 16, Color("d2c6ad"), false, 0, true)
+    txt("剑隐千山    /    青溪篇    ·    2.1", 53, 858, 16, Color("d2c6ad"), false, 0, true)
     txt("F11   全屏", 1540, 858, 16, MILK, false, 2, true)
 
 
@@ -338,13 +346,87 @@ func look_screen() -> void:
     btn("next", "下一位", 274, 612, 151)
     if hero_index in [0, 2]:
         btn("hat", "摘戴斗笠", 440, 612, 150)
-    btn("back", "返 回", 109, 688, 150, 55, true)
+    for i in 3:
+        var key: String = ["near", "backview", "exhibit"][i]
+        var label: String = ["面 容", "背 纹", "演 武"][i]
+        btn(
+            "full" if look_mode == key else key,
+            "看全身" if look_mode == key else label,
+            109 + 165 * i,
+            681,
+            150,
+            54,
+            look_mode == key
+        )
+    btn("back", "返 回", 109, 759, 150, 55, true)
+    if look_mode == "exhibit":
+        txt("演武    /    " + movement, 281, 798, 24, MILK, false, 0, true)
+
+
+func spar_picker() -> void:
+    panel(229, 45, 1142, 810)
+    header("试 剑", db.obj(game.data.inner).name + "    /    " + db.obj(game.data.sword).name)
+    txt("以当前修为入境，气血与内力全满。胜负不计入江湖行迹，离开后回到原地。", 800, 252, 20, PAPER, false, 1)
+    var labels := ["壹", "贰", "叁", "肆"]
+    var i := 0
+    for key: String in Practice.MATCHES:
+        var choice: Array = Practice.MATCHES[key]
+        var top := 283. + i * 86.
+        box(300, top, 1000, 75, Color("162f38") if i % 2 else Color("1b3540"))
+        txt(labels[i], 345, top + 48, 27, OCHRE, true, 1)
+        txt(choice[0], 398, top + 51, 35, MILK, true)
+        txt(choice[1], 579, top + 47, 20, GOLD)
+        txt(choice[2], 715, top + 47, 19, PALE)
+        btn("practice:" + key, "过 招", 1136, top + 12, 136, 51, false, true, 24)
+        i += 1
+    if record.is_empty():
+        txt(
+            (
+                "预警变金时按 %s 弹反，或按 %s 闪避。随后按 %s 追击，架势击溃时按 %s 收招。"
+                % [
+                    Keys.caption("defend"),
+                    Keys.caption("dash"),
+                    Keys.caption("attack"),
+                    Keys.caption("heavy")
+                ]
+            ),
+            800,
+            685,
+            21,
+            JADE,
+            false,
+            1
+        )
+    else:
+        var summary: String = {"win": "胜", "loss": "败", "escape": "收势"}[record.result]
+        txt(
+            "上次交手    %s    ·    %s    /    %d 秒" % [record.rival, summary, record.seconds],
+            800,
+            664,
+            22,
+            GOLD,
+            false,
+            1
+        )
+        txt(
+            (
+                "弹反 %d      闪避得势 %d      追击 %d      收招 %d      最高连击 %d"
+                % [record.parries, record.dodges, record.pursuits, record.finishers, record.best]
+            ),
+            800,
+            706,
+            20,
+            PAPER,
+            false,
+            1
+        )
+    btn("resume", "回到江湖", 687, 746, 226, 58, true)
 
 
 func status_panel() -> void:
     panel(229, 57, 1142, 786)
     header(
-        "暂歇片刻" if mode == "pause" else "系统设置",
+        ("切出后已暂停" if paused_by_focus else "暂歇片刻") if mode == "pause" else "系统设置",
         "剑  隐  千  山" if not mode == "pause" else game.area() + "    /    " + game.hour_label()
     )
     var binds := [
@@ -393,17 +475,25 @@ func status_panel() -> void:
             box(x, y - 29, 102, 42, Color("ac925a83"), 1)
             txt(binds[i][0], x + 51, y, 18, GOLD, false, 1)
             txt(binds[i][1], x + 118, y, 19, MILK)
-        txt("轻功可在空中借力，再按住空格滑翔。疾行远离对手便能脱身。", 800, 636, 20, PALE, false, 1)
-        rows(
-            [
-                ["home", "保存退出", 174],
-                ["settings", "系统设置", 174],
-                ["map", "舆图", 132],
-                ["book", "见闻", 132],
-                ["resume", "继续探索", 196, true]
-            ],
-            719
-        )
+        var advice := "预警变金时弹反或闪避，随后可追击。架势击溃时按 %s 收招。" % Keys.caption("heavy")
+        txt(advice, 800, 632, 20, PALE, false, 1)
+        if sparring:
+            rows(
+                [["leavepractice", "结束试剑", 211], ["settings", "系统设置", 211], ["resume", "继续过招", 211, true]],
+                719
+            )
+        else:
+            rows(
+                [
+                    ["home", "保存退出", 164],
+                    ["settings", "系统设置", 164],
+                    ["map", "舆图", 126],
+                    ["book", "见闻", 126],
+                    ["spar", "试剑", 143, false, not fight.is_active],
+                    ["resume", "继续探索", 171, true]
+                ],
+                719
+            )
         return
     var settings := [
         ["quality", "画面品质", ["流畅", "标准", "精细"][options.quality]],
@@ -760,6 +850,145 @@ func radar() -> void:
     txt(game.hour_label(), c.x, 310, 16, MILK, false, 1, true)
 
 
+func enemy_meter(e: JYAgent) -> void:
+    var attack := is_finite(e.impact_in())
+    var warning: bool = e.impact_in() <= game.stats.parry and e.covers(fight.p.pos(), e.pos())
+    var danger := Color("ff8a56") if attack and not warning else GOLD
+    var tag := e.label
+    var state := ""
+    if e.enraged:
+        tag += "  ·  狂澜"
+    if e.state == "Broken":
+        state = "破绽"
+        danger = JADE
+    elif attack:
+        state = e.technique_name()
+    elif e.guard:
+        state = "架剑"
+    var pivot := e.position + Vector3.UP * (2.32 if e.kind == 3 else 2.17)
+    var pt := pointer(cam.unproject_position(pivot))
+    var active := fight.target == e
+    if active:
+        draw_texture_rect(wave, Rect2(474, 23, 652, 105), false)
+        txt(tag, 800, 67, 34, MILK, true, 1)
+        txt("%d / %d" % [e.hp, e.cap], 1022, 67, 16, PAPER, false, 2)
+        txt(state, 578, 67, 19, danger)
+        diamond(561, 88, 7, GOLD)
+        diamond(1039, 88, 7, GOLD)
+        meter(578, 81, 444, 10, e.hp / float(e.cap), Color("d05238"))
+        if e.state == "Broken":
+            meter(590, 99, 420, 5, 1. - e.phase(), JADE)
+        else:
+            meter(590, 99, 420, 5, e.posture / 100., GOLD)
+        for i in [1, 2, 3]:
+            stroke(590 + 105 * i, 99, 590 + 105 * i, 104, DARK, 2.)
+    if cam.is_position_behind(pivot) or not Rect2(72, 123, 1456, 633).has_point(pt):
+        var diff := angle_difference(yaw, db.bearing(fight.p.pos(), e.pos()))
+        var tip := Vector2(800, 450) + db.forward(diff) * Vector2(638, 287)
+        if attack or active:
+            draw_circle(tip, 21, Color("091823cc"))
+            draw_arrow(tip, diff, 10, danger if attack else PAPER)
+            if attack:
+                txt(state, tip.x, tip.y + 49, 18, danger, false, 1, true)
+        return
+    if not active:
+        if not attack:
+            txt(e.label, pt.x, pt.y - 18, 18, PAPER, false, 1, true)
+        meter(pt.x - 46, pt.y - 6, 92, 5, e.hp / float(e.cap), Color("dd5e39"))
+        meter(pt.x - 46, pt.y + 3, 92, 3, e.posture / 100., GOLD)
+    if attack:
+        var percent := 1. - clampf(e.impact_in() / (e.wind_time + e.wind_delay()), 0., 1.)
+        var pos := pt + Vector2(0, -43. if not active else -27.)
+        var rad := 21. if warning else 17.
+        draw_circle(pos, rad + 2., Color("361d1bdd"))
+        draw_arc(pos, rad, -PI / 2, TAU * percent - PI / 2, 40, danger, 3.5, true)
+        txt("守" if warning else "势", pos.x, pos.y + 8, 24, danger, true, 1)
+    elif active:
+        diamond(pt.x, pt.y - 5, 9, Color("31251ccc"))
+        diamond(pt.x, pt.y - 5, 6, danger)
+        diamond(pt.x, pt.y - 5, 2, DARK)
+
+
+func battle_hud() -> void:
+    var p := game.data
+    var chase := fight.can_chase()
+    var finish := fight.can_finish()
+    var hero := fight.p
+    var threat := false
+    for e in fight.enemies:
+        if not e.hp:
+            continue
+        enemy_meter(e)
+        if e.impact_in() <= game.stats.parry and e.covers(hero.pos(), e.pos()):
+            threat = true
+    var blocked: bool = fight.target != null and fight.target.guard and not chase
+    var prompts := [
+        "左键 / " + Keys.caption("attack"),
+        "右键 / " + Keys.caption("defend"),
+        Keys.caption("heavy"),
+        Keys.caption("dash"),
+        Keys.caption("ult")
+    ]
+    var glyphs := ["追" if chase else "疾", "守", "斩" if finish else "破", "闪", "绝"]
+    var actions := [
+        hero.state.begins_with("Light") or hero.state == "Pursuit",
+        hero.state in ["Parry", "Guard"],
+        hero.state in ["Finisher", "Heavy"],
+        hero.state == "Dodge",
+        hero.state == "Ultimate"
+    ]
+    for i in 5:
+        var center := Vector2(1046 + i * 111., 804.)
+        var ready: bool = not (
+            (i == 4 and p.focus < 100)
+            or (i == 2 and game.qi < 30 and not finish)
+            or (i == 3 and (game.qi < game.stats.dash or fight.dodge_lock > 0))
+            or (i == 1 and fight.guard_lock > 0)
+        )
+        var emphasis: bool = [chase, threat, finish or blocked, threat, p.focus >= 100][i]
+        var col := JADE if ready and emphasis else GOLD if ready else Color("9ca3a4")
+        var pressed: bool = actions[i]
+        var progress := 1.
+        if i == 4:
+            progress = p.focus / 100.
+        elif i == 3:
+            progress = 1. - fight.dodge_lock / .53
+        draw_circle(center, 42, Color("ac4829db") if pressed else Color("0d1c26e2"))
+        draw_circle(center, 38, col.darkened(.38), false, 1., true)
+        draw_arc(center, 42, -PI / 2, -PI / 2 + TAU * progress, 56, col, 3. if emphasis else 1.5, true)
+        if emphasis and ready:
+            draw_circle(center, 46. + 1.2 * sin(clock * 12.), Color(col, .62), false, 1.45, true)
+        txt(glyphs[i], center.x, center.y + 13, 39, MILK if pressed else col, true, 1)
+        if options.aid:
+            txt(prompts[i], center.x, 871, 16, MILK, false, 1, true)
+    if fight.streak > 1:
+        var v := clampf(fight.streak_timer / 2.2, 0., 1.)
+        txt(str(fight.streak), 1448, 295, 61, GOLD, true, 2, true)
+        txt("连击", 1462, 292, 25, MILK, true, 0, true)
+        stroke(1372, 308, 1514, 308, Color("31251c95"), 4.)
+        stroke(1514 - 142 * v, 308, 1514, 308, GOLD, 2.)
+    if fight.flow_left > 0.:
+        txt(fight.flow_text, 1514, 354, 30, Color(GOLD, minf(1., fight.flow_left * 6)), true, 2, true)
+    var callout := ""
+    var tint := JADE
+    if threat and hero.state not in ["Dodge", "Parry", "Ultimate", "Finisher"]:
+        callout = "弹反  " + prompts[1] + "     ·     闪避  " + prompts[3]
+        tint = GOLD
+    elif finish:
+        callout = "破绽    " + prompts[2] + "   一剑定川"
+    elif chase:
+        callout = fight.opening_kind + "    " + prompts[0] + "   追击"
+    elif blocked:
+        callout = "对手架剑    " + prompts[2] + "   破势"
+        tint = GOLD if game.qi >= 30 else PALE
+    elif p.focus >= 100:
+        callout = "剑意已满    " + prompts[4] + "   万剑归宗"
+        tint = GOLD
+    if not callout.is_empty() and options.aid and not fight.dying:
+        draw_texture_rect(wave, Rect2(513, 786, 470, 58), false)
+        txt(callout, 748, 823, 21, tint, false, 1)
+
+
 func bar_hud() -> void:
     var p := game.data
     draw_texture_rect(shadow, Rect2(-30, 21, 514, 150), false)
@@ -774,7 +1003,7 @@ func bar_hud() -> void:
     txt(db.obj(p.inner).name + "   ·   " + db.obj(p.sword).name, 151, 147, 17, PAPER, false, 0, true)
     if not fight.is_active:
         radar()
-    if not game.target.is_empty():
+    if not fight.is_active and not game.target.is_empty():
         var diff := angle_difference(yaw, db.bearing(game.pos(), db.at(game.target)))
         draw_texture_rect(wave, Rect2(622, 33, 356, 53), false)
         draw_arrow(Vector2(705, 60), diff, 9, GOLD)
@@ -798,62 +1027,12 @@ func bar_hud() -> void:
         )
         if fight.is_active:
             help = "%s 换敌     %s 回春散 ×%d" % [Keys.caption("cycle"), Keys.caption("use"), p.potions]
-            second = "远离对手可脱身"
+            second = "试剑中    ·    Esc 可结束试剑" if sparring else "预警变金时可弹反    ·    疾行远离可脱身"
         draw_texture_rect(shadow, Rect2(-15, 781, 631, 95), false)
         txt(help, 55, 818, 18, MILK, false, 0, true)
         txt(second, 55, 852, 18, MILK, false, 0, true)
     if fight.is_active:
-        for i in 5:
-            var center := 1046 + i * 111.
-            var ready: bool = not (
-                (i == 4 and p.focus < 100)
-                or (i == 2 and game.qi < 30)
-                or (i == 3 and (game.qi < game.stats.dash or fight.dodge_lock > 0))
-            )
-            var col := GOLD if ready else Color("929698")
-            draw_circle(Vector2(center, 804), 43, Color("0c1c27da"))
-            draw_arc(Vector2(center, 804), 41, 0, TAU * (p.focus / 100. if i == 4 else 1.), 52, col, 2, true)
-            txt(["疾", "守", "破", "闪", "绝"][i], center, 817, 39, col, true, 1)
-            if options.aid:
-                txt(
-                    [
-                        "左键 / " + Keys.caption("attack"),
-                        "右键 / " + Keys.caption("defend"),
-                        Keys.caption("heavy"),
-                        Keys.caption("dash"),
-                        Keys.caption("ult")
-                    ][i],
-                    center,
-                    867,
-                    16,
-                    MILK,
-                    false,
-                    1,
-                    true
-                )
-        if fight.streak > 1:
-            txt("%d 连击" % fight.streak, 1496, 328, 53, GOLD, true, 2, true)
-        for e in fight.enemies:
-            if not e.hp:
-                continue
-            var where := e.global_position + Vector3.UP * (2.53 if e.kind == 3 else 2.28)
-            if cam.is_position_behind(where):
-                continue
-            var pt := pointer(cam.unproject_position(where))
-            pt.y = maxf(261. if remain > 0 else 87., pt.y)
-            var tag := e.label
-            if e.state == "Broken":
-                tag = "破绽"
-            elif e.state == "Wind":
-                tag = "回风斩" if e.nova else "重斩" if e.power else "出招"
-            elif e.guard:
-                tag = "架剑 · 用破势"
-            draw_texture_rect(wave, Rect2(pt.x - 108, pt.y - 51, 216, 73), false)
-            txt(tag, pt.x, pt.y - 16, 21, GOLD if e.state != "" else MILK, false, 1)
-            meter(pt.x - 68, pt.y - 4, 136, 6, e.hp / float(e.cap), Color("dc5431"))
-            meter(pt.x - 68, pt.y + 5, 136, 3, e.posture / 100., GOLD)
-            if e == fight.target:
-                diamond(pt.x, pt.y + 21, 6, GOLD)
+        battle_hud()
     else:
         for o: Dictionary in db.interactives:
             var dist := game.pos().distance_to(db.at(o))
@@ -908,18 +1087,11 @@ func bar_hud() -> void:
         if cam.is_position_behind(loc):
             continue
         var pt := pointer(cam.unproject_position(loc))
-        if popup.k == "wound":
-            pt.x += 84.
-        txt(
-            str(popup.n),
-            pt.x,
-            pt.y,
-            48 if popup.k == "critical" else 35,
-            Color("ff7959") if popup.k == "wound" else GOLD,
-            true,
-            1,
-            true
-        )
+        var decay := 1. - smoothstep(.41, .86, popup.t)
+        pt.x += (76. if popup.k == "wound" else -64.) * (1. + .67 * popup.t)
+        pt.y = maxf(pt.y, 154.)
+        var tint := Color("ff7959") if popup.k == "wound" else GOLD if popup.k == "critical" else MILK
+        txt(str(popup.n), pt.x, pt.y, 48 if popup.k == "critical" else 35, Color(tint, decay), true, 1, true)
     if red_fade > 0:
         box(-800, -800, 3200, 2600, Color(.7, .06, .02, red_fade * .44))
 
@@ -931,7 +1103,7 @@ func _draw() -> void:
     scale_factor = minf(size.x / 1600., size.y / 900.)
     origin = (size - Vector2(1600, 900) * scale_factor) / 2
     draw_set_transform(origin, 0, Vector2.ONE * scale_factor)
-    if mode in ["pause", "map", "book", "learn", "settings", "saves", "choice", "confirm", "binding"]:
+    if mode in ["pause", "map", "book", "learn", "settings", "saves", "choice", "confirm", "binding", "spar"]:
         box(-800, -700, 3200, 2400, Color("07121ce6"))
     match mode:
         "title":
@@ -940,6 +1112,8 @@ func _draw() -> void:
             bar_hud()
         "pause", "settings":
             status_panel()
+        "spar":
+            spar_picker()
         "map":
             atlas()
         "book":
@@ -993,8 +1167,11 @@ func _draw() -> void:
             txt("剑隐千山", 800, 440, 92, GOLD, true, 1)
             txt("正 在 入 境", 800, 516, 21, MILK, false, 1)
     if remain > 0.:
-        draw_texture_rect(wave, Rect2(330, 143, 940, 62), false)
-        txt(text, 800, 182, 22, GOLD, false, 1)
+        if mode == "play" and fight.is_active:
+            txt(text, 800, 161, 20, MILK, false, 1, true)
+        else:
+            draw_texture_rect(wave, Rect2(330, 143, 940, 62), false)
+            txt(text, 800, 182, 22, GOLD, false, 1)
     if fps_info != "":
         txt(fps_info, 800, 886, 15, MILK, false, 1, true)
 

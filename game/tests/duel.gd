@@ -19,7 +19,7 @@ func check_hit(who: JYAgent) -> void:
     if who.kind:
         return
     var actual := who.phase()
-    var expected := .51 if who.state == "Heavy" else .405
+    var expected := .51 if who.state in ["Heavy", "Finisher"] else .405
     var delay: float = (actual - expected) * who.duration
     worst_delta = maxf(worst_delta, absf(delay))
     total_hits += 1
@@ -62,12 +62,12 @@ func test() -> void:
                 for step in 3700:
                     if not duel.is_active or duel.dying > 0:
                         break
-                    var reading := foe.state == "Wind" and foe.phase() > .49
-                    var block := foe.state == "Light1" and not foe.struck
+                    var reading := foe.impact_in() < .404
+                    var block := foe.impact_in() < .158
                     if not reading and not block:
                         if data.focus == 100:
                             duel.press("ult")
-                        elif foe.guard:
+                        elif foe.guard or duel.can_finish():
                             duel.press("heavy")
                     duel.tick(
                         1. / 60.,

@@ -1,0 +1,14 @@
+00:00.312  blend            | Read blend: "G:\repo\wuxia\art\blender\qingxi\wayside.blend"
+INFO Draco is available, use library at G:\soft\blender\blender.shared\bf_intern_draco_bridge.dll
+INFO MeshOptimizer is available, use library at G:\soft\blender\blender.shared\bf_intern_meshopt_bridge.dll
+21:15:53 | INFO: Starting glTF 2.0 export
+21:15:53 | INFO: Extracting primitive: InscriptionMesh
+21:15:53 | INFO: Primitives created: 8
+21:15:53 | INFO: Extracting primitive: SpiritHerbMesh
+21:15:53 | INFO: Primitives created: 8
+21:15:53 | INFO: Finished glTF 2.0 export in 0.037841796875 s
+
+EXPORTED wayside G:\repo\wuxia\game\assets\environment\wayside.glb 512484 b1c08c15dfa3448bc57d964f985e9fb38af8a70d254e96ac241036047fde2d64
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 02:50:58)
+
+Blender quit

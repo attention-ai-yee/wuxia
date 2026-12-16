@@ -52,9 +52,11 @@ def pack_sources(tag):
             if not p.is_file() or set(p.parts)&{'.godot','node_modules','__pycache__','.git'}:continue
             if p.suffix in {'.tmp','.pyc','.blend1','.log','.env','.pfx'}:continue
             files.append(p)
-    files += [ROOT/n for n in ['Godot-工程入口.md','.gitignore','tools/release.ps1','tools/distribute.py','tools/check_assets.py','tools/verify_windows.ps1','tools/score.py','tools/weave.cjs','tools/garden.cjs','docs/progress.md','docs/游戏指南.txt','docs/Godot开发手册.md','docs/migration/v1.1-baseline.json']]
-    assert sum(p.suffix=='.glb' for p in files)>=14
-    assert sum(p.suffix=='.blend' for p in files)>=14
+    files += [ROOT/n for n in ['Godot-工程入口.md','.gitignore','tools/release.ps1','tools/distribute.py','tools/check_assets.py','tools/verify_windows.ps1','tools/verify_upgrade.ps1','tools/preview.ps1','tools/score.py','tools/weave.cjs','tools/garden.cjs','tools/threads.cjs','docs/progress.md','docs/游戏指南.txt','docs/Godot开发手册.md','docs/migration/v1.1-baseline.json']]
+    manifest=json.loads((ROOT/'art/manifest.json').read_text(encoding='utf8'))
+    for cfg in manifest.values():
+        assert ROOT/'art/blender'/cfg['source'] in files
+        assert ROOT/'game/assets'/cfg['asset'] in files
     dest=DIST/f'{TITLE}-Godot-{tag}-源码与Blender工程.zip'
     archive(files,ROOT,dest,'JianYin')
     all_files=[p for p in DIST.iterdir() if p.suffix.lower() in {'.zip','.mp4'}]
@@ -63,7 +65,7 @@ def pack_sources(tag):
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('target',choices=['build','sources'])
-    parser.add_argument('--tag',default='2.0.0')
+    parser.add_argument('--tag',default='2.1.0')
     args=parser.parse_args()
     DIST.mkdir(parents=True,exist_ok=True)
     (ROOT/'dist/work').mkdir(parents=True,exist_ok=True)

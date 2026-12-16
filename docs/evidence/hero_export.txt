@@ -1,50 +1,52 @@
 00:00.297  blend            | Read blend: "G:\repo\wuxia\art\blender\hero\shen_xingzhou.blend"
 INFO Draco is available, use library at G:\soft\blender\blender.shared\bf_intern_draco_bridge.dll
 INFO MeshOptimizer is available, use library at G:\soft\blender\blender.shared\bf_intern_meshopt_bridge.dll
-20:47:32 | INFO: Starting glTF 2.0 export
-20:47:32 | INFO: Extracting primitive: CollarScarfMesh
-20:47:32 | INFO: Primitives created: 5
-20:47:32 | INFO: Extracting primitive: CrossCollarMesh
-20:47:32 | INFO: Primitives created: 8
-20:47:32 | INFO: Extracting primitive: EpauletteLMesh
-20:47:32 | INFO: Primitives created: 5
-20:47:32 | INFO: Extracting primitive: EpauletteRMesh
-20:47:32 | INFO: Primitives created: 5
-20:47:32 | INFO: Extracting primitive: FaceMesh
-20:47:33 | INFO: Primitives created: 11
-20:47:33 | INFO: Extracting primitive: FistLMesh
-20:47:33 | INFO: Primitives created: 5
-20:47:33 | INFO: Extracting primitive: FistRMesh
-20:47:33 | INFO: Primitives created: 5
-20:47:33 | INFO: Extracting primitive: HairMesh
-20:47:33 | INFO: Primitives created: 5
-20:47:33 | INFO: Extracting primitive: LegLMesh
-20:47:33 | INFO: Primitives created: 4
-20:47:33 | INFO: Extracting primitive: LegRMesh
-20:47:33 | INFO: Primitives created: 4
-20:47:33 | INFO: Extracting primitive: MantleMesh
-20:47:33 | INFO: Primitives created: 3
-20:47:33 | INFO: Extracting primitive: PendantMesh
-20:47:33 | INFO: Primitives created: 4
-20:47:33 | INFO: Extracting primitive: QingfengMesh
-20:47:33 | INFO: Primitives created: 9
-20:47:33 | INFO: Extracting primitive: RainHatMesh
-20:47:33 | INFO: Primitives created: 7
-20:47:33 | INFO: Extracting primitive: ScarfMesh
-20:47:33 | INFO: Primitives created: 2
-20:47:33 | INFO: Extracting primitive: SleeveLMesh
-20:47:33 | INFO: Primitives created: 8
-20:47:33 | INFO: Extracting primitive: SleeveRMesh
-20:47:33 | INFO: Primitives created: 8
-20:47:33 | INFO: Extracting primitive: SplitRobeMesh
-20:47:33 | INFO: Primitives created: 4
-20:47:33 | INFO: Extracting primitive: TopknotMesh
-20:47:33 | INFO: Primitives created: 6
-20:47:33 | INFO: Extracting primitive: WaistbandMesh
-20:47:33 | INFO: Primitives created: 6
-20:47:35 | INFO: Finished glTF 2.0 export in 2.1476266384124756 s
+21:41:14 | INFO: Starting glTF 2.0 export
+21:41:14 | INFO: Extracting primitive: CollarScarfMesh
+21:41:14 | INFO: Primitives created: 5
+21:41:14 | INFO: Extracting primitive: CrossCollarMesh
+21:41:14 | INFO: Primitives created: 8
+21:41:14 | INFO: Extracting primitive: EpauletteLMesh
+21:41:14 | INFO: Primitives created: 5
+21:41:14 | INFO: Extracting primitive: EpauletteRMesh
+21:41:14 | INFO: Primitives created: 5
+21:41:14 | INFO: Extracting primitive: FaceMesh
+21:41:15 | INFO: Primitives created: 11
+21:41:15 | INFO: Extracting primitive: FistLMesh
+21:41:15 | INFO: Primitives created: 5
+21:41:15 | INFO: Extracting primitive: FistRMesh
+21:41:15 | INFO: Primitives created: 5
+21:41:15 | INFO: Extracting primitive: HairMesh
+21:41:15 | INFO: Primitives created: 6
+21:41:15 | INFO: Extracting primitive: LegLMesh
+21:41:15 | INFO: Primitives created: 4
+21:41:15 | INFO: Extracting primitive: LegRMesh
+21:41:15 | INFO: Primitives created: 4
+21:41:15 | INFO: Extracting primitive: MantleMesh
+21:41:15 | INFO: Primitives created: 4
+21:41:15 | INFO: Extracting primitive: PendantMesh
+21:41:15 | INFO: Primitives created: 6
+21:41:15 | INFO: Extracting primitive: QingfengMesh
+21:41:15 | INFO: Primitives created: 9
+21:41:15 | INFO: Extracting primitive: RainHatMesh
+21:41:15 | INFO: Primitives created: 7
+21:41:15 | INFO: Extracting primitive: ScarfMesh
+21:41:15 | INFO: Primitives created: 2
+21:41:15 | INFO: Extracting primitive: SleeveLMesh
+21:41:15 | INFO: Primitives created: 8
+21:41:15 | INFO: Extracting primitive: SleeveRMesh
+21:41:15 | INFO: Primitives created: 8
+21:41:15 | INFO: Extracting primitive: SplitRobeMesh
+21:41:15 | INFO: Primitives created: 4
+21:41:15 | INFO: Extracting primitive: TopknotMesh
+21:41:15 | INFO: Primitives created: 6
+21:41:15 | INFO: Extracting primitive: TravelSashMesh
+21:41:15 | INFO: Primitives created: 8
+21:41:15 | INFO: Extracting primitive: WaistbandMesh
+21:41:15 | INFO: Primitives created: 6
+21:41:18 | INFO: Finished glTF 2.0 export in 3.9022130966186523 s
 
-EXPORTED hero G:\repo\wuxia\game\assets\characters\shen_xingzhou.glb 10764404 48e466296c41d659da15fa173fed2f5bdb95481ebaae44eca222b704f98dc673
+EXPORTED hero G:\repo\wuxia\game\assets\characters\shen_xingzhou.glb 12674744 d92dbcc4f0198d35bfec26b253f43a8334a09c4df73a4b90413cf08679193a6a
 Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 02:50:58)
 
 Blender quit

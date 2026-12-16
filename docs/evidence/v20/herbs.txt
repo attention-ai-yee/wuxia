@@ -1,0 +1,12 @@
+00:00.312  blend            | Read blend: "G:\repo\wuxia\art\blender\qingxi\herbs.blend"
+INFO Draco is available, use library at G:\soft\blender\blender.shared\bf_intern_draco_bridge.dll
+INFO MeshOptimizer is available, use library at G:\soft\blender\blender.shared\bf_intern_meshopt_bridge.dll
+19:36:09 | INFO: Starting glTF 2.0 export
+19:36:09 | INFO: Extracting primitive: RemedyCabinetMesh
+19:36:09 | INFO: Primitives created: 7
+19:36:09 | INFO: Finished glTF 2.0 export in 0.027520418167114258 s
+
+EXPORTED herbs G:\repo\wuxia\game\assets\environment\herbs.glb 466520 958dad0d4d6ea1801c1a33eda871cb76121855bbc64dfd3e3b9c094577b96632
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 02:50:58)
+
+Blender quit

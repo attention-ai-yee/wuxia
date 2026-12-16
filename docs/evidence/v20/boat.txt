@@ -1,0 +1,32 @@
+00:00.687  blend            | Read blend: "G:\repo\wuxia\art\blender\qingxi\boat.blend"
+INFO Draco is available, use library at G:\soft\blender\blender.shared\bf_intern_draco_bridge.dll
+INFO MeshOptimizer is available, use library at G:\soft\blender\blender.shared\bf_intern_meshopt_bridge.dll
+19:39:56 | INFO: Starting glTF 2.0 export
+19:39:56 | INFO: Extracting primitive: BasketsMesh
+19:39:56 | INFO: Primitives created: 5
+19:39:56 | INFO: Extracting primitive: CanopyMesh
+19:39:56 | INFO: Primitives created: 3
+19:39:56 | INFO: Extracting primitive: ChestAndClothMesh
+19:39:56 | INFO: Primitives created: 5
+19:39:56 | INFO: Extracting primitive: DeckMesh
+19:39:56 | INFO: Primitives created: 3
+19:39:56 | INFO: Extracting primitive: FramesMesh
+19:39:56 | INFO: Primitives created: 1
+19:39:56 | INFO: Extracting primitive: HullMesh
+19:39:56 | INFO: Primitives created: 2
+19:39:56 | INFO: Extracting primitive: HullTrimMesh
+19:39:56 | INFO: Primitives created: 3
+19:39:56 | INFO: Extracting primitive: LanternMesh
+19:39:56 | INFO: Primitives created: 5
+19:39:56 | INFO: Extracting primitive: MooringRopeMesh
+19:39:56 | INFO: Primitives created: 1
+19:39:56 | INFO: Extracting primitive: OarMesh
+19:39:56 | INFO: Primitives created: 5
+19:39:56 | INFO: Extracting primitive: WineJarsMesh
+19:39:56 | INFO: Primitives created: 5
+19:39:56 | INFO: Finished glTF 2.0 export in 0.13427281379699707 s
+
+EXPORTED boat G:\repo\wuxia\game\assets\environment\boat.glb 1139800 797cfac7b1277993ff0fbed56eeb0591b9b090cbfe31bc4b5ec0e5628371a849
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 02:50:58)
+
+Blender quit

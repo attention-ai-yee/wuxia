@@ -1,0 +1,22 @@
+00:00.296  blend            | Read blend: "G:\repo\wuxia\art\blender\qingxi\outcrops.blend"
+INFO Draco is available, use library at G:\soft\blender\blender.shared\bf_intern_draco_bridge.dll
+INFO MeshOptimizer is available, use library at G:\soft\blender\blender.shared\bf_intern_meshopt_bridge.dll
+21:12:11 | INFO: Starting glTF 2.0 export
+21:12:11 | INFO: Extracting primitive: BambooStemMesh
+21:12:11 | INFO: Primitives created: 1
+21:12:11 | INFO: Extracting primitive: BoulderMesh
+21:12:11 | INFO: Primitives created: 1
+21:12:11 | INFO: Extracting primitive: CragMesh
+21:12:11 | INFO: Primitives created: 1
+21:12:11 | INFO: Extracting primitive: MeadowMesh
+21:12:11 | INFO: Primitives created: 3
+21:12:11 | INFO: Extracting primitive: SedgeMesh
+21:12:11 | INFO: Primitives created: 2
+21:12:11 | INFO: Extracting primitive: TwigMesh
+21:12:11 | INFO: Primitives created: 1
+21:12:11 | INFO: Finished glTF 2.0 export in 0.03350496292114258 s
+
+EXPORTED outcrops G:\repo\wuxia\game\assets\environment\outcrops.glb 915848 d2a4461f065f4745bf5c53f63b0fbcd6934ab465f2a3c154b6b5ded1736b4e59
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 02:50:58)
+
+Blender quit

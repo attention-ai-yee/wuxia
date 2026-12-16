@@ -10,7 +10,8 @@ var sounds: Dictionary = {}
 var next := 0
 var stride := 0.0
 var bird := 8.0
-var beat := 0.0
+var duck := 0.
+var last_cue := -10000
 var waters := 0.0
 var is_duel := false
 
@@ -33,7 +34,15 @@ func _ready() -> void:
         "string1",
         "string2",
         "string3",
-        "ultimate"
+        "ultimate",
+        "cue",
+        "deflect",
+        "brace",
+        "pursuit",
+        "evade",
+        "weight",
+        "final",
+        "gather"
     ]:
         var path: String = (
             "res://assets/audio/" + key + (".ogg" if key in ["valley", "encounter"] else ".wav")
@@ -53,9 +62,10 @@ func _ready() -> void:
 
 
 func _process(dt: float) -> void:
+    duck = move_toward(duck, 0., dt * 1.32)
     mix = move_toward(mix, 1. if is_duel else 0., dt * 1.42)
     calm.volume_db = linear_to_db(maxf(.00001, .52 * volume * (1. - mix)))
-    tense.volume_db = linear_to_db(maxf(.00001, .64 * volume * mix))
+    tense.volume_db = linear_to_db(maxf(.00001, .59 * volume * mix * (1. - duck)))
 
 
 func sound(id: String, level := .68, pitch := 1.) -> void:
@@ -74,10 +84,32 @@ func effect(kind: String) -> void:
     match kind:
         "jump", "dodge":
             sound("dash", .45)
-        "wound", "strike", "critical":
-            sound("strike", .71, randf_range(.83, 1.136))
-        "parry", "break", "block":
-            sound("chime", .67 if kind != "block" else .32)
+        "wound", "strike":
+            sound("strike", .71, randf_range(.91, 1.123))
+        "critical":
+            sound("weight", .58, randf_range(.94, 1.053))
+        "parry":
+            sound("deflect", .82)
+            duck = .48
+        "block":
+            sound("brace", .65, randf_range(.91, 1.05))
+        "break":
+            sound("chime", .41, .79)
+        "evade":
+            sound("evade", .81)
+            duck = .365
+        "pursuit":
+            sound("pursuit", .87)
+        "finisher":
+            sound("gather", .92)
+        "finish":
+            sound("final", .69)
+            duck = .57
+        "cue":
+            var time := Time.get_ticks_msec()
+            if time > last_cue + 135:
+                sound("cue", .56)
+                last_cue = time
         "wind":
             sound("wind", .32)
         "slash":

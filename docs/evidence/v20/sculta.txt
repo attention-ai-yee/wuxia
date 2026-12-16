@@ -1,0 +1,39 @@
+sculta-3d 0.4.7 WASM · CLI total milliseconds [176.4, 162.93, 166.3, 175.27]
+OK [62.23ms] parts=18 unit=mm
+- base_foot: V=40 F=22 WT=ok NM=0 B=0 g=0 vol=35192423.652 bbox=[-350.00,-350.00,0.00]..[350.00,350.00,72.00] size=[700.00,700.00,72.00]
+  tags: bevel(22) bottom(1) side(20) top(1)
+- base_plinth: V=32 F=18 WT=ok NM=0 B=0 g=0 vol=15655800.000 bbox=[-280.00,-280.00,122.00]..[280.00,280.00,172.00] size=[560.00,560.00,50.00]
+  tags: bevel(18) bottom(1) side(16) top(1)
+- base_step: V=32 F=18 WT=ok NM=0 B=0 g=0 vol=20440800.000 bbox=[-320.00,-320.00,72.00]..[320.00,320.00,122.00] size=[640.00,640.00,50.00]
+  tags: bevel(18) bottom(1) side(16) top(1)
+- bronze_hoop_lower: V=32 F=24 WT=ok NM=0 B=0 g=1 vol=285696.000 bbox=[-130.00,-130.00,252.00]..[130.00,130.00,276.00] size=[260.00,260.00,24.00]
+  tags: back(2) bottom(8) front(2) left(2) right(2) top(8)
+- bronze_hoop_upper: V=32 F=24 WT=ok NM=0 B=0 g=1 vol=285696.000 bbox=[-130.00,-130.00,618.00]..[130.00,130.00,642.00] size=[260.00,260.00,24.00]
+  tags: back(2) bottom(8) front(2) left(2) right(2) top(8)
+- capital_stone: V=40 F=22 WT=ok NM=0 B=0 g=0 vol=5654662.481 bbox=[-180.00,-180.00,678.00]..[180.00,180.00,722.00] size=[360.00,360.00,44.00]
+  tags: bevel(22) bottom(1) side(20) top(1)
+- eave_bracket: V=120 F=236 WT=ok NM=0 B=0 g=0 vol=9591048.000 bbox=[-278.00,-278.00,722.00]..[278.00,278.00,784.00] size=[556.00,556.00,62.00]
+  tags: bevel(236) bottom(118) side(104) top(14)
+- jade_strip_e: V=24 F=14 WT=ok NM=0 B=0 g=0 vol=181323.902 bbox=[118.00,-23.00,300.00]..[132.00,23.00,590.00] size=[14.00,46.00,290.00]
+  tags: bevel(14) bottom(1) side(12) top(1)
+- jade_strip_n: V=24 F=14 WT=ok NM=0 B=0 g=0 vol=181323.902 bbox=[-23.00,118.00,300.00]..[23.00,132.00,590.00] size=[46.00,14.00,290.00]
+  tags: bevel(14) bottom(1) side(12) top(1)
+- jade_strip_s: V=24 F=14 WT=ok NM=0 B=0 g=0 vol=181323.902 bbox=[-23.00,-132.00,300.00]..[23.00,-118.00,590.00] size=[46.00,14.00,290.00]
+  tags: bevel(14) bottom(1) side(12) top(1)
+- jade_strip_w: V=24 F=14 WT=ok NM=0 B=0 g=0 vol=181323.902 bbox=[-132.00,-23.00,300.00]..[-118.00,23.00,590.00] size=[14.00,46.00,290.00]
+  tags: bevel(14) bottom(1) side(12) top(1)
+- ornament_ne: V=48 F=92 WT=ok NM=0 B=0 g=0 vol=29019.662 bbox=[276.13,276.13,122.00]..[327.87,327.87,149.00] size=[51.74,51.74,27.00]
+  tags: bottom(6) side(48) top(38)
+- ornament_nw: V=48 F=92 WT=ok NM=0 B=0 g=0 vol=29019.662 bbox=[-327.87,276.13,122.00]..[-276.13,327.87,149.00] size=[51.74,51.74,27.00]
+  tags: bottom(6) side(48) top(38)
+- ornament_se: V=48 F=92 WT=ok NM=0 B=0 g=0 vol=29019.662 bbox=[276.13,-327.87,122.00]..[327.87,-276.13,149.00] size=[51.74,51.74,27.00]
+  tags: bottom(6) side(48) top(38)
+- ornament_sw: V=48 F=92 WT=ok NM=0 B=0 g=0 vol=29019.662 bbox=[-327.87,-327.87,122.00]..[-276.13,-276.13,149.00] size=[51.74,51.74,27.00]
+  tags: bottom(6) side(48) top(38)
+- pillar_collar: V=40 F=22 WT=ok NM=0 B=0 g=0 vol=6408116.044 bbox=[-192.00,-192.00,172.00]..[192.00,192.00,216.00] size=[384.00,384.00,44.00]
+  tags: bevel(22) bottom(1) side(20) top(1)
+- stone_shaft: V=32 F=18 WT=ok NM=0 B=0 g=0 vol=25613280.000 bbox=[-118.00,-118.00,216.00]..[118.00,118.00,678.00] size=[236.00,236.00,462.00]
+  tags: bevel(18) bottom(1) side(16) top(1)
+- top_slab: V=40 F=22 WT=ok NM=0 B=0 g=0 vol=27304078.477 bbox=[-300.00,-300.00,784.00]..[300.00,300.00,860.00] size=[600.00,600.00,76.00]
+  tags: bevel(22) bottom(1) side(20) top(1)
+diff: +base_foot (vol=35192423.652); +base_plinth (vol=15655800.000); +base_step (vol=20440800.000); +bronze_hoop_lower (vol=285696.000); +bronze_hoop_upper (vol=285696.000); +capital_stone (vol=5654662.481); +eave_bracket (vol=9591048.000); +jade_strip_e (vol=181323.902); +jade_strip_n (vol=181323.902); +jade_strip_s (vol=181323.902); +jade_strip_w (vol=181323.902); +ornament_ne (vol=29019.662); +ornament_nw (vol=29019.662); +ornament_se (vol=29019.662); +ornament_sw (vol=29019.662); +pillar_collar (vol=6408116.044); +stone_shaft (vol=25613280.000); +top_slab (vol=27304078.477)

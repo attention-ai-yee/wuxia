@@ -1,0 +1,11 @@
+00:00.328  blend            | Read blend: "G:\repo\wuxia\art\showcase\shen_xingzhou_studio.blend"
+Files embedded 9
+FRAME 14 camera 01 · 远游 hat True
+FRAME 97 camera 02 · 面容 hat False
+FRAME 155 camera 03 · 鹤纹 hat True
+FRAME 231 camera 04 · 演武 hat True
+FRAME 352 camera 04 · 演武 hat True
+Verified 37-bone actor, 12 strips, cameras, headwear and motion.
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 02:50:58)
+
+Blender quit

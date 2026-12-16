@@ -18,8 +18,16 @@ def inspect(name,cfg):
     nodes={o.get('name') for o in doc['nodes']}
     assert set(cfg.get('required',[]))<=nodes,(name,nodes)
     anim=[o['name'] for o in doc.get('animations',[])]
+    if cfg.get('portable_ramps'):
+        for mat in doc['materials']:
+            rgb=mat['pbrMetallicRoughness'].get('baseColorFactor',[1.,1.,1.,1.])
+            assert min(rgb[:3])<.96,(name,mat['name'],'missing portable colour')
     if cfg.get('rig'):
-        assert len(doc['skins'][0]['joints'])>=35
+        assert {'Blink','Wince','Resolve','GlanceL','GlanceR'} <= {t for m in doc['meshes'] for t in m.get('extras',{}).get('targetNames',[])}
+        assert {'Ready','WindHeavy','WindSpin','Broken','Pursuit','Finisher'}<=set(anim)
+        assert len(doc['skins'][0]['joints'])>=37
+        assert 'Jog' in anim
+        assert {p+s for p in ('Guard','Step') for s in ('Left','Right','Forward','Back')}<=set(anim)
         assert {'Run','Idle','Light1','Heavy','Glide','DoubleJump','Parry','Fish'}<=set(anim)
         assert all('skin' in o for o in doc['nodes'] if 'mesh' in o)
     tris=sum(doc['accessors'][p['indices']]['count']//3 for o in doc['meshes'] for p in o['primitives'])

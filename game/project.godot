@@ -4,7 +4,7 @@ config_version=5
 [application]
 config/name="剑隐千山"
 config/description="青溪江湖"
-config/version="2.0.0"
+config/version="2.1.0"
 config/features=PackedStringArray("4.7","Forward Plus")
 config/use_custom_user_dir=true
 config/custom_user_dir_name="JianYinQingXi"
