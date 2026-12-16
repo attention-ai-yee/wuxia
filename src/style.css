@@ -1,0 +1,895 @@
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: #172531;
+  color: #ffefd0;
+  font-family: 'Microsoft YaHei', sans-serif;
+  user-select: none;
+  font-size: clamp(12px, 1.85vh, 28px);
+}
+[hidden] {
+  display: none !important;
+}
+#world,
+#home,
+#panel,
+#hud,
+#tags,
+#loading,
+#veil,
+#grain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#world {
+  touch-action: none;
+}
+#veil,
+#grain,
+#tags,
+#hud {
+  pointer-events: none;
+}
+#veil {
+  background: radial-gradient(ellipse at center, transparent 50%, #24131933 100%);
+}
+#veil.title {
+  background:
+    linear-gradient(90deg, #ffefd9ba, #ffeed67a 29%, transparent 57%),
+    linear-gradient(0deg, #0a0e19a1, transparent 20%);
+}
+#grain {
+  opacity: 0.064;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.86' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23g)' opacity='1' d='M0 0H180V180H0z'/%3E%3C/svg%3E");
+  background-size: 180px;
+}
+#loading {
+  display: grid;
+  place-content: center;
+  text-align: center;
+  letter-spacing: 0.46em;
+  background: #151f25;
+  color: #dbbe85;
+}
+#loading span {
+  font: 4em 'Ma Shan Zheng';
+  margin-bottom: 0.35em;
+}
+#home {
+  color: #1b2730;
+  --anchor: 26%;
+  --scale: min(1.1vw, 1.95vh);
+  font-size: var(--scale);
+}
+.brand,
+nav {
+  position: absolute;
+  left: var(--anchor);
+  transform: translateX(-50%);
+  text-align: center;
+}
+.brand {
+  top: 17.5%;
+}
+.logo {
+  position: relative;
+  white-space: nowrap;
+  font: 7.25em/1.14 'Ma Shan Zheng';
+  letter-spacing: -0.062em;
+  transform: rotate(-4deg);
+  text-shadow: 0 2px 1px #fff2;
+}
+.logo small {
+  font: 0.173em/1.02 'Ma Shan Zheng';
+  letter-spacing: 0;
+  color: #fff1d7;
+  background: #b43221;
+  position: absolute;
+  right: -1.64em;
+  bottom: 0.5em;
+  padding: 0.16em 0.11em;
+  border: 1px solid #af3324;
+  box-shadow: inset 0 0 0 1.5px #ffdbb2;
+  border-radius: 0.12em;
+  transform: rotate(6deg);
+}
+.english {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  gap: 1em;
+  color: #663e2c;
+  font: 600 0.826em Georgia;
+  letter-spacing: 0.46em;
+  margin-top: 1.5em;
+}
+.english i {
+  height: 1px;
+  width: 6em;
+  background: linear-gradient(90deg, transparent, #7c4830);
+  position: relative;
+}
+.english i:after {
+  content: '';
+  width: 0.44em;
+  height: 0.44em;
+  background: #84341e;
+  transform: rotate(45deg);
+  position: absolute;
+  right: 0;
+  top: -0.18em;
+}
+.english i:last-child {
+  transform: scaleX(-1);
+}
+nav {
+  top: 45%;
+  display: grid;
+  gap: 0.49em;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition:
+    color 0.18s,
+    background 0.18s,
+    transform 0.18s;
+  outline: none;
+}
+nav button {
+  font: 2.08em/1.79 'Ma Shan Zheng';
+  letter-spacing: 0.24em;
+  padding: 0 1.33em 0 1.57em;
+  white-space: nowrap;
+  position: relative;
+  text-shadow: 0 1px 5px #ffe6cb;
+}
+nav button:after,
+nav button:before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #69412b6b, transparent);
+  bottom: -0.118em;
+}
+nav button:before {
+  top: -0.118em;
+  display: none;
+}
+nav button.primary,
+nav button:focus-visible,
+nav button:hover {
+  background: linear-gradient(90deg, transparent, #18222bf5 17% 83%, transparent);
+  color: #ffe3ac;
+  text-shadow: none;
+}
+nav button.primary:after,
+nav button.primary:before {
+  display: block;
+  background: linear-gradient(90deg, transparent, #bb853b, transparent);
+}
+nav button:hover {
+  transform: scale(1.06);
+}
+.edition {
+  position: absolute;
+  bottom: 4.8%;
+  left: 4%;
+  letter-spacing: 0.2em;
+  font:
+    0.93em Georgia,
+    'Microsoft YaHei';
+  color: #fff2d4;
+  text-shadow: 0 1px 4px #18222b;
+}
+.edition span {
+  color: #fca85a;
+}
+#toast {
+  pointer-events: none;
+  position: absolute;
+  top: 20%;
+  width: 100%;
+  text-align: center;
+  font: 2.5em 'Ma Shan Zheng';
+  color: #ffe4a9;
+  text-shadow: 0 2px 9px #0b0d15;
+  transition: opacity 0.25s;
+}
+@media (max-aspect-ratio: 4/3) {
+  #home {
+    --anchor: 27%;
+    --scale: 1.22vw;
+  }
+  nav button {
+    font-size: 2.5em;
+  }
+}
+
+#panel {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #0e161ee6, #15232aee);
+  backdrop-filter: blur(9px);
+  color: #f2e6cc;
+}
+.sheet {
+  width: min(88vw, 72em);
+  text-align: center;
+  max-height: 98vh;
+  overflow: auto;
+  padding: 1em;
+}
+h1,
+h2,
+h3,
+p {
+  font-weight: 400;
+  margin: 0;
+}
+h1 {
+  font: 3.62em/1.26 'Ma Shan Zheng';
+  letter-spacing: 0.12em;
+  color: #ffdf9d;
+  text-indent: 0.12em;
+}
+h2 {
+  font: 2.12em/1.4 'Ma Shan Zheng';
+  letter-spacing: 0.12em;
+  color: #ffe2ac;
+}
+h3 {
+  font: 1.65em 'Ma Shan Zheng';
+  letter-spacing: 0.09em;
+}
+.caption,
+.tip,
+.desc {
+  font-size: 0.88em;
+  color: #cabda3;
+  letter-spacing: 0.08em;
+  line-height: 1.8;
+}
+.caption {
+  font:
+    0.82em Georgia,
+    'Microsoft YaHei';
+  letter-spacing: 0.39em;
+  color: #e7bc73;
+  margin: 0 auto 1.17em;
+}
+.line {
+  background: linear-gradient(90deg, transparent, #a57e52 40% 60%, transparent);
+  height: 1px;
+  margin: 1.2em auto;
+  width: 85%;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1em;
+  margin-top: 1.4em;
+}
+#panel button,
+.pauseBtn {
+  border: 1px solid #c9ab716b;
+  padding: 0.59em 1.45em 0.59em 1.6em;
+  font: 1.27em 'Ma Shan Zheng';
+  letter-spacing: 0.15em;
+  background: #11202b99;
+  color: #fce7bc;
+}
+#panel button.hot {
+  background: linear-gradient(100deg, #d7ae71, #ffdf9d, #cd9e5b);
+  color: #241e19;
+  border-color: #ffe4a7;
+}
+#panel button:hover,
+#panel button:focus-visible,
+.pauseBtn:hover {
+  border-color: #ffe5a3;
+  color: white;
+  background: #99502e;
+  transform: translateY(-2px);
+}
+#panel button:disabled {
+  pointer-events: none;
+  opacity: 0.5;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.2em;
+  text-align: left;
+}
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 1.33em 1.47em;
+  background: linear-gradient(135deg, #2c3a40a6, #16262d94);
+  border: 1px solid #8b837065;
+  overflow: hidden;
+}
+.card.selected {
+  border-color: #d8b46c;
+  background: linear-gradient(130deg, #76512b55, #292e30);
+}
+.card .glyph {
+  font: 8.6em 'Ma Shan Zheng';
+  position: absolute;
+  right: -0.1em;
+  top: -0.2em;
+  opacity: 0.062;
+}
+.card .desc {
+  flex: 1;
+  margin: 0.45em 0 1.27em;
+  color: #ede3cc;
+}
+.card .tip {
+  font-size: 0.8em;
+  color: #d6af6c;
+}
+.card .row {
+  gap: 0.65em;
+  margin-top: 1.13em;
+}
+#panel .card button {
+  flex: 1;
+  font: 1em 'Microsoft YaHei';
+  padding: 0.58em 0.25em;
+  letter-spacing: 0;
+  z-index: 1;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 1.12em 0 0.58em;
+}
+.section h3 {
+  color: #e5be7c;
+}
+.statline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.4em;
+  margin: 1.05em 0;
+  color: #d1c7b8;
+}
+.statline b,
+.gold {
+  font-weight: 400;
+  color: #ffdb96;
+}
+#panel.look {
+  background: linear-gradient(90deg, #0e171dfa 0%, #0b1a24bc 23%, transparent 56%);
+  place-items: center start;
+  backdrop-filter: none;
+  touch-action: none;
+  cursor: grab;
+}
+.look .sheet {
+  text-align: left;
+  width: 40%;
+  padding: 0 0 0 7vw;
+  overflow: visible;
+}
+.look .line {
+  margin: 1.7em 0;
+  width: 88%;
+  background: linear-gradient(90deg, #ae8657, transparent);
+}
+.look .actions {
+  justify-content: flex-start;
+}
+.look h1 {
+  text-indent: 0;
+}
+.look p {
+  line-height: 2;
+  font-size: 1.06em;
+}
+.look .tip {
+  margin-top: 1.6em;
+}
+.look .caption {
+  color: #ffebc6;
+}
+.settings {
+  width: min(40em, 86vw);
+  margin: auto;
+}
+.settings .row {
+  border-bottom: 1px solid #98876a44;
+  padding: 0.68em 0;
+}
+.settings .row button {
+  min-width: 7em;
+  font-size: 1.04em !important;
+}
+input {
+  accent-color: #e9bf78;
+  width: 15em;
+}
+.keys {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  text-align: left;
+  gap: 0.85em 1.65em;
+  width: max-content;
+  max-width: 100%;
+  margin: 1.5em auto;
+}
+kbd {
+  display: inline-block;
+  min-width: 1.68em;
+  padding: 0.13em 0.39em;
+  margin-right: 0.37em;
+  line-height: 1.39;
+  background: #101b20ba;
+  border: 1px solid #d8c194a6;
+  border-radius: 0.17em;
+  font:
+    0.88em Georgia,
+    'Microsoft YaHei';
+  color: #ffe8bb;
+  text-align: center;
+}
+.keys kbd {
+  min-width: 5.5em;
+  margin-right: 0.67em;
+}
+.keys div {
+  font-size: 0.92em;
+  color: #d6cdbb;
+}
+#hud {
+  text-shadow: 0 2px 4px #16191d;
+  color: #fff4d5;
+}
+.vitals {
+  position: absolute;
+  left: 3.3%;
+  top: 5%;
+  width: 22em;
+  max-width: 31%;
+  padding: 0 2em 1em 0;
+}
+.vitals:before,
+.objective:before,
+.skills:before {
+  position: absolute;
+  content: '';
+  inset: -1em -2em;
+  background: radial-gradient(ellipse, #0a1625a6, transparent 73%);
+  z-index: -1;
+}
+#hud {
+  isolation: isolate;
+}
+.vitals h3 {
+  font-size: 1.81em;
+}
+.vitals .row {
+  margin-bottom: 0.3em;
+}
+.bar {
+  background: #0b1726be;
+  box-shadow:
+    0 0 0 1px #97815b7a,
+    0 2px 6px #1714206b;
+  height: 0.65em;
+  transform: skewX(-23deg);
+  margin: 0.31em 0;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  transition: width 0.1s;
+  background: linear-gradient(90deg, #a51e17, #ff744d);
+  border-top: 1px solid #ffdf9663;
+}
+.bar.qi,
+.bar.focus {
+  height: 0.37em;
+  width: 86%;
+}
+.bar.qi i {
+  background: linear-gradient(90deg, #177f83, #95ffed);
+}
+.bar.focus i,
+.bar.posture i {
+  background: linear-gradient(90deg, #b58039, #ffe696);
+}
+.vitals .details {
+  font-size: 0.83em;
+  letter-spacing: 0.068em;
+  margin-top: 0.54em;
+}
+.objective {
+  position: absolute;
+  top: 5%;
+  right: 3.45%;
+  text-align: right;
+}
+.objective h2 {
+  font-size: 1.91em;
+  color: #fff0cf;
+}
+.skills {
+  position: absolute;
+  bottom: 4%;
+  right: 3.3%;
+  display: flex;
+  gap: 1.04em;
+  text-align: center;
+}
+.skills strong {
+  display: block;
+  font: 1.63em 'Ma Shan Zheng';
+  margin-bottom: 0.31em;
+}
+.skills kbd {
+  margin: 0;
+}
+.dim {
+  opacity: 0.56;
+}
+.ready {
+  color: #fff4ab;
+  filter: drop-shadow(0 0 0.3em #ff8c18);
+}
+.help {
+  position: absolute;
+  left: 3.3%;
+  bottom: 4%;
+  font-size: 0.85em;
+  line-height: 2.1;
+}
+.combo {
+  position: absolute;
+  right: 5%;
+  top: 33%;
+  font: 2em 'Ma Shan Zheng';
+  color: #ffe0a2;
+}
+.combo b {
+  font: italic 2.34em Georgia;
+}
+.foe,
+.number {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  text-align: center;
+  font-size: 0.87em;
+  text-shadow: 0 1px 4px #000;
+  color: white;
+  width: 8.7em;
+}
+.foe .bar {
+  height: 0.37em;
+  margin: 0.21em 0;
+}
+.foe .posture {
+  height: 0.22em;
+}
+.foe em {
+  font-style: normal;
+  background: #841e12cf;
+  padding: 0.13em 0.43em;
+  color: #ffdea2;
+}
+.number {
+  font: 1.96em 'Ma Shan Zheng';
+  color: #fffae6;
+  width: auto;
+}
+.number.strong {
+  font-size: 3em;
+  color: #ffdf77;
+}
+.number.hurt {
+  color: #ff7358;
+}
+#tags {
+  overflow: hidden;
+}
+#toast {
+  top: 24%;
+  font-size: 2em;
+}
+@media (max-aspect-ratio: 4/3) {
+  html,
+  body {
+    font-size: 1.37vw;
+  }
+  .look .sheet {
+    width: 45%;
+  }
+  .skills {
+    gap: 0.8em;
+  }
+}
+
+.foe em.ward {
+  background: #144868;
+  white-space: nowrap;
+  color: #b6f7ff;
+}
+#toast {
+  top: 14%;
+  font-size: 2.12em;
+}
+
+@media (max-height: 700px) {
+  html,
+  body {
+    font-size: min(1.78vh, 1.25vw);
+  }
+  .card {
+    padding: 1em 1.3em;
+  }
+  .card .desc {
+    margin-bottom: 0.7em;
+  }
+  .section {
+    margin-top: 0.75em;
+  }
+}
+
+#compass {
+  position: absolute;
+  right: 3.6%;
+  top: 14.6%;
+  width: 9.55em;
+  height: 9.55em;
+  border-radius: 50%;
+  border: 0.12em solid #e3bf7a;
+  box-shadow:
+    0 2px 14px #1118,
+    0 0 0 3px #13242794;
+}
+#guide {
+  position: absolute;
+  left: 50%;
+  top: 4.5%;
+  transform: translateX(-50%);
+  padding: 0.52em 1.5em;
+  background: linear-gradient(90deg, transparent, #101c26a6 19% 80%, transparent);
+  color: #fff0c1;
+}
+#guide:empty {
+  display: none;
+}
+#guide span {
+  display: inline-block;
+  color: #ffcf78;
+  rotate: -90deg;
+  font-size: 1.28em;
+}
+#prompt {
+  position: absolute;
+  left: 50%;
+  bottom: 16%;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, transparent, #101d25e0 18% 82%, transparent);
+  color: #ffefca;
+  font-size: 1.14em;
+  padding: 0.71em 2.6em;
+  border-block: 1px solid #f2d0947a;
+}
+.floating {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  color: #ffe4a0;
+  font-size: 0.84em;
+  white-space: nowrap;
+  text-shadow:
+    0 1px 3px #09131b,
+    0 0 6px #071119,
+    0 1px 13px #09131b;
+}
+.floating.npc {
+  font-size: 1.04em;
+  color: #fff7d7;
+}
+.floating.herb {
+  color: #b6ffd9;
+}
+#keys {
+  padding: 0.55em 0.8em;
+  background: linear-gradient(90deg, #0b172399, transparent);
+}
+#panel.dialog,
+#panel.fish {
+  background: linear-gradient(transparent 28%, #0a141dde);
+  backdrop-filter: none;
+  align-items: end;
+}
+.conversation {
+  width: min(63em, 91vw);
+  padding: 1.92em 3.32em;
+  margin-bottom: 5.6vh;
+  max-height: 89vh;
+  overflow: auto;
+  background: linear-gradient(110deg, #14202afb, #233330ef);
+  box-shadow: 0 1em 4em #130c0496;
+  border-block: 1px solid #d1ad6d;
+}
+.conversation p,
+.entry {
+  line-height: 1.96;
+  letter-spacing: 0.06em;
+}
+.conversation small,
+.journal small {
+  color: #cfb481;
+  font: 0.78em 'Microsoft YaHei';
+  letter-spacing: 0.1em;
+}
+.conversation h2 {
+  margin: 0.17em 0 0.4em;
+}
+.conversation .actions {
+  justify-content: flex-end;
+}
+.map-layout {
+  display: grid;
+  grid-template-columns: min(84vh, 52vw) 1fr;
+  gap: 3.5em;
+  width: min(92vw, 84em);
+  align-items: center;
+}
+#atlas {
+  width: 100%;
+  box-shadow: 0 1em 3em #0a1114a6;
+  border: 0.3em double #bf9354;
+  cursor: crosshair;
+}
+.map-side {
+  text-align: center;
+}
+.town-list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.51em;
+  margin: 1.13em 0;
+}
+#panel .town-list button {
+  padding: 0.48em 0.12em;
+  font-size: 1.14em;
+}
+.place-card {
+  padding: 0.8em 1em;
+  background: #16242c9c;
+  border-block: 1px solid #d0b18057;
+  text-align: left;
+}
+.place-card p,
+.ledger p {
+  font-size: 0.91em;
+  line-height: 1.75;
+  color: #ddceb1;
+  margin: 0.25em 0;
+}
+.ledger {
+  display: grid;
+  gap: 0.3em;
+  text-align: left;
+}
+.ledger article {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.72em 1.3em;
+  background: #0f1b2388;
+  border-bottom: 1px solid #d7ae6744;
+}
+.ledger h3 {
+  color: #ffde9a;
+  font-size: 1.43em;
+}
+.ledger small {
+  font-size: 0.56em;
+}
+.entry {
+  text-align: left;
+  margin: 0.6em 0;
+  color: #e7d8c2;
+}
+.entry b {
+  color: #dfb96f;
+}
+#panel .actions {
+  flex-wrap: wrap;
+}
+#toast {
+  pointer-events: none;
+}
+#tags .foe {
+  z-index: 2;
+}
+#hud .combo {
+  top: 39%;
+}
+@media (max-aspect-ratio: 7/5) {
+  .map-layout {
+    width: 95vw;
+    gap: 1.78em;
+    grid-template-columns: 49vw 1fr;
+  }
+}
+
+#toast {
+  top: 11%;
+  font: 1.04em 'Microsoft YaHei';
+  letter-spacing: 0.09em;
+  background: linear-gradient(90deg, transparent 8%, #181c26a8 32% 68%, transparent 92%);
+  padding: 0.57em 1em;
+  color: #ffedbb;
+}
+#prompt {
+  bottom: 15%;
+}
+#panel.pause .keys,
+#panel.settings .keys {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  font-size: 0.91em;
+}
+
+#toast {
+  width: max-content;
+  max-width: 66vw;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 7.3%;
+  padding: 0.59em 4.12em;
+}
+#panel .fishing {
+  padding: 1em 1.64em;
+  width: 27em;
+  text-align: center;
+}
+.fishing p {
+  letter-spacing: 0.1em;
+  margin: 0.34em 0 0.97em;
+  color: #ffdb8b;
+}
+#panel .fishing button {
+  padding: 0.45em 1.53em;
+}
+
+#panel.fish {
+  place-items: end end;
+}
+#panel .fishing {
+  width: 22em;
+  margin: 0 3.68vw 5vh 0;
+}
+#panel.fish {
+  background: linear-gradient(0deg, #161c2a7a, transparent 25%);
+}

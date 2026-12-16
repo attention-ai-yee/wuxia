@@ -1,0 +1,29 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>剑隐千山</title><style>/*style*/</style>
+<body><canvas id="world"></canvas><div id="veil"></div><div id="grain"></div>
+<div id="home">
+ <div class="brand"><div class="logo">剑隐千山<small>江<br>湖</small></div>
+ <div class="english"><i></i>SWORD IN THE MIST<i></i></div></div>
+ <nav id="menu">
+ <button data-go="start" class="primary">踏入江湖</button>
+ <button data-go="learn">武学修炼</button>
+ <button data-go="look">侠客鉴赏</button>
+ <button data-go="settings">系统设置</button>
+ </nav>
+ <div class="edition">青溪山水　 /　 自由探索　<span>·</span>　v1.1</div>
+</div>
+<div id="panel" hidden></div>
+<div id="hud" hidden></div><div id="tags"></div><div id="toast"></div>
+<div id="loading"><span>剑隐千山</span><div>正在入境</div></div>
+<script>
+window.addEventListener('error',()=>{
+ const loading=document.getElementById('loading')
+ if(!loading.hidden)loading.lastElementChild.textContent='启动失败，请检查显卡驱动和 WebGL 2 支持'
+})
+document.getElementById('world').addEventListener('webglcontextlost',event=>{
+ event.preventDefault()
+ const loading=document.getElementById('loading')
+ loading.hidden=false
+ loading.lastElementChild.textContent='显卡连接中断，请重新启动游戏'
+})
+</script>
+<script>/*script*/</script></body></html>

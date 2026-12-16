@@ -1,0 +1,60 @@
+{
+  "xp": 0,
+  "selected": [
+    0,
+    2
+  ],
+  "rank": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      1
+    ]
+  ],
+  "best": 0,
+  "wins": 0,
+  "volume": 0.48,
+  "quality": 2,
+  "shake": true,
+  "aid": true,
+  "x": 86.2,
+  "z": 25,
+  "yaw": 1.5707963267948966,
+  "hour": 17.2,
+  "day": 2,
+  "visited": [
+    0,
+    5
+  ],
+  "found": [
+    "chest0",
+    "herb0"
+  ],
+  "known": [
+    "scribe",
+    "shop"
+  ],
+  "contracts": {
+    "letter": "active"
+  },
+  "coins": 48,
+  "herbs": 1,
+  "fish": 0,
+  "potions": 4,
+  "duels": 0,
+  "track": "letter",
+  "defeated": [],
+  "repute": 0,
+  "focus": 44,
+  "spawn": 0,
+  "mercy": "",
+  "moonArt": false,
+  "melody": false,
+  "hp": 100,
+  "started": true
+}
