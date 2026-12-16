@@ -65,7 +65,7 @@ def pack_sources(tag):
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('target',choices=['build','sources'])
-    parser.add_argument('--tag',default='2.1.0')
+    parser.add_argument('--tag',default='2.1.1')
     args=parser.parse_args()
     DIST.mkdir(parents=True,exist_ok=True)
     (ROOT/'dist/work').mkdir(parents=True,exist_ok=True)

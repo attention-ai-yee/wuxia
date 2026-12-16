@@ -1,10 +1,10 @@
-# 剑隐千山 · Godot 2.1 开发手册
+# 剑隐千山 · Godot 2.1.1 开发手册
 
 以 `game/project.godot` 为正式开发入口。Godot 4.7.1 标准版、GDScript、Forward+、Blender 5.3.1，Windows x86-64。游戏支持离线启动。规则与实时渲染都在 Godot 内完成，不需要浏览器、Node.js、DeepSeek Harness 或 Blender 常驻。
 
 ## 打开与游玩
 
-- 本机直接运行 `dist/godot/2.1.0-win64/剑隐千山.exe`。发布给其他电脑时，把 `剑隐千山-Godot-2.1.0-Windows-x64.zip` 整包解压再运行。
+- 本机直接运行 `dist/godot/2.1.1-win64/剑隐千山.exe`。发布给其他电脑时，把 `剑隐千山-Godot-2.1.1-Windows-x64.zip` 整包解压再运行。
 - [按键与玩法](游戏指南.txt)。默认从青溪镇出发，主菜单「江湖行迹」中有三个独立位置。默认自动保存间隔约 5 秒。设置、键位和进度分开保存。
 - Windows 存档位于 `%APPDATA%\JianYinQingXi\saves`。自动化验收用同一应用目录下的 `qa` 子目录。2.1 使用与 2.0 相同的三个存档位置。1.1 使用独立目录，未实现跨引擎导入。
 - 若拿到的是开发包，把它解压到可写路径，在 Godot 项目管理器选择 `game/project.godot`。首次导入时会在 `game/.godot` 生成本地缓存，等待导入完成后按 F5。
@@ -37,6 +37,10 @@
 - [embroidered.gdshader](../game/actors/embroidered.gdshader) 按织物贴图生成绣线起伏与高光。手工制作材质时保留导入名。石碑与仙草使用 Blender 程序节点，在导出副本中取色阶中点写入 GLB，完整节点仍在母版。
 
 ### 战斗
+
+- 2.1.1 的键位定义见 [bindings.gd](../game/app/bindings.gd)。1、2、3、C 依次对应连击、格挡、重击、闪避。原 J、K、L、Ctrl 在动作仍使用默认主键且旧键未被其他动作占用时有效。E 只在交手时替代重击，并要求互动和重击仍为默认主键。恢复默认会重置所有自定义键位。
+- [main.gd](../game/app/main.gd) 记录鼠标按下时瞄准的动作，松开或切换界面时清空。右下角同一套逻辑坐标负责绘制和命中测试，隐藏按键提示后标签不再接收输入。侧键 4、5 仅在战斗时生效。
+- [按键检查](../game/tests/bindings.gd) 覆盖主键、旧键、冲突与恢复。运行 `./tools/verify_windows.ps1 -Cases shortcuts,combat-film,steps,menus` 即可在独立 QA 会话回放。用 `-SnapshotPath` 指定其他截图保存目录。
 
 - 物理时钟为每秒 60 帧。常规招式在 40.5% 结算，重击与收招在 51% 结算。敌人起势和结算共享 [impact_in](../game/actors/agent.gd) 倒计时，[预警材质](../game/combat/threat.gdshader) 的角度、半径、金色时机来自同一次判定。输入缓存在命中顿帧时暂停走时。
 - 疾势命中后才会进入下一式。右键或防御键短按保留一次弹反时机，持续按住不会反复刷新。常规弹反 217 毫秒，听雨剑法 350 毫秒。闪避起步后 161 毫秒内，若原落点确实会被命中，则取得追击机会。弹反和极限闪避后的追击机会保留约 0.96 秒。对手破势后，重击键可触发一次免费收招。
@@ -75,15 +79,16 @@ python -X utf8 tools/check_assets.py
 $godot = 'G:\godot\Godot_v4.7.1-stable_win64_console.exe'
 & $godot --headless --path game --import
 & $godot --headless --path game --script res://tests/run.gd
+& $godot --headless --path game --script res://tests/bindings.gd
 & $godot --headless --path game --script res://tests/duel.gd
 & $godot --headless --path game --script res://tests/timing.gd
 & $godot --headless --path game --script res://tests/combat_flow.gd
 & $godot --headless --path game --script res://tests/matchups.gd
 & $blender --background --factory-startup --python-exit-code 1 --python tools/blender/footwork.py
-./tools/release.ps1 -Tag 2.1.0 -Godot $godot
-python -X utf8 tools/distribute.py build --tag 2.1.0
+./tools/release.ps1 -Tag 2.1.1 -Godot $godot
+python -X utf8 tools/distribute.py build --tag 2.1.1
 ./tools/verify_windows.ps1
-python -X utf8 tools/distribute.py sources --tag 2.1.0
+python -X utf8 tools/distribute.py sources --tag 2.1.1
 ```
 
 `release.ps1` 支持用 `-Project` 指定不含 .godot 缓存的工程副本。打包工具生成发行校验清单、单独解压的验收副本和临时路径记录。验收脚本会从该副本启动独立 EXE，在专用 QA 存档运行跨镇、重启、地图、野外、反复进出、菜单、试剑、交手和移动防守用例。保留了 2.0 可执行程序时，运行 `./tools/verify_upgrade.ps1` 可通过两个版本的隔离测试档验证读回。性能测试需另传 `-Cases performance`，与固定帧率录像分开进行。

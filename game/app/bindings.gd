@@ -8,10 +8,12 @@ const MAP := {
     "sprint": [KEY_SHIFT],
     "sneak": [KEY_Z],
     "jump": [KEY_SPACE],
-    "dash": [KEY_CTRL],
-    "attack": [KEY_J],
-    "defend": [KEY_K],
-    "heavy": [KEY_L],
+    # First entry is the configurable key. The older key stays usable unless
+    # it has been claimed by a different action or this action was rebound.
+    "dash": [KEY_C, KEY_CTRL],
+    "attack": [KEY_1, KEY_J],
+    "defend": [KEY_2, KEY_K],
+    "heavy": [KEY_3, KEY_L],
     "ult": [KEY_F],
     "cycle": [KEY_TAB],
     "interact": [KEY_E],
@@ -66,9 +68,42 @@ static func caption(id: String) -> String:
     return OS.get_keycode_string(k)
 
 
+static func combat_e() -> bool:
+    # Talk and loot are disabled in combat. Don't shadow a player's remap.
+    return code("interact") == KEY_E and code("heavy") == KEY_3
+
+
+static func prompt(id: String) -> String:
+    match id:
+        "attack":
+            return "左键 / " + caption(id)
+        "defend":
+            return "右键 / " + caption(id)
+        "heavy":
+            if combat_e():
+                return "E / " + caption(id)
+    return caption(id)
+
+
+static func restore(values: Dictionary) -> void:
+    custom.clear()
+    for id in values:
+        var value: Variant = values[id]
+        if (value is int or value is float) and is_finite(value):
+            _set_primary(id, int(value))
+    setup()
+
+
 static func assign(id: String, k: int) -> bool:
+    if not _set_primary(id, k):
+        return false
+    setup()
+    return true
+
+
+static func _set_primary(id: String, k: int) -> bool:
     if (
-        k == 0
+        k <= 0
         or not CAPTIONS.has(id)
         or k in [KEY_ESCAPE, KEY_F11, KEY_ENTER, KEY_KP_ENTER, KEY_ALT, KEY_META]
     ):
@@ -80,20 +115,24 @@ static func assign(id: String, k: int) -> bool:
             custom[name_] = code(id)
             break
     custom[id] = k
-    setup()
     return true
 
 
 static func setup() -> void:
+    var taken: Dictionary = {}
+    for id in MAP:
+        taken[code(id)] = id
     for item: String in MAP:
         if not InputMap.has_action(item):
             InputMap.add_action(item)
         InputMap.action_erase_events(item)
-        for value: Key in [code(item)]:
+        var bound: Array = [code(item)]
+        if code(item) == MAP[item][0]:
+            for alias: Key in MAP[item].slice(1):
+                if not taken.has(alias):
+                    bound.append(alias)
+        for value: Key in bound:
             var e := InputEventKey.new()
             e.physical_keycode = value
             if not InputMap.action_has_event(item, e):
                 InputMap.action_add_event(item, e)
-    var click := InputEventMouseButton.new()
-    click.button_index = MOUSE_BUTTON_LEFT
-    InputMap.action_add_event("attack", click)

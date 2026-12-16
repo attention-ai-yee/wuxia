@@ -41,6 +41,10 @@ func run(host: Node, args: PackedStringArray) -> void:
         await hero_film()
         finish()
         return
+    if args.has("--shortcuts"):
+        await shortcuts()
+        finish()
+        return
     if args.has("--steps"):
         await step_test()
         finish()
@@ -92,8 +96,8 @@ func run(host: Node, args: PackedStringArray) -> void:
     await click("assign:interact")
     await tap(KEY_G)
     verify(app.store.options().get("keys", {}).get("interact") == KEY_G, "key remap persisted")
-    await snap("controls")
     await click("defaults")
+    await snap("controls")
     await click("settingsback")
     await click("back")
     await click("saves")
@@ -640,19 +644,19 @@ func blade_film() -> void:
             if e.pattern % 3 == 2:
                 hold(KEY_D, true)
                 sidestep = 13
-                hold(KEY_CTRL, true)
-                hold(KEY_CTRL, false)
+                hold(KEY_C, true)
+                hold(KEY_C, false)
             else:
-                hold(KEY_K, true)
-                hold(KEY_K, false)
+                hold(KEY_2, true)
+                hold(KEY_2, false)
                 parry_input += 1
             throttle = 7
         elif throttle <= 0 and incoming > .39:
             var key: Key = KEY_NONE
             if duel.can_finish():
-                key = KEY_L
+                key = KEY_E
             elif duel.can_chase():
-                key = KEY_J
+                key = KEY_1
             elif (
                 duel.game.data.focus >= 100
                 and e.pattern > 1
@@ -661,17 +665,17 @@ func blade_film() -> void:
                 key = KEY_F
             elif e.pattern >= 2 and duel.p.state in ["", "Light1", "Light2", "Light3"]:
                 if not e.guard:
-                    key = KEY_J
+                    key = KEY_1
                 elif duel.game.qi >= 30:
-                    key = KEY_L
+                    key = KEY_3
             if key != KEY_NONE:
                 hold(key, true)
                 hold(key, false)
                 throttle = 9
         throttle -= 1
     hold(KEY_D, false)
-    verify(duel.parries > 0, "parry by tapping K")
-    verify(duel.dodges > 0, "perfect dodge by Ctrl")
+    verify(duel.parries > 0, "parry by tapping 2")
+    verify(duel.dodges > 0, "perfect dodge by C")
     verify(duel.pursuits > 0 and duel.finishers > 0, "pursuit and finisher")
     verify(app.s.data.duels > 0, "natural win against master")
     print(
@@ -837,3 +841,121 @@ func step_test() -> void:
     hold(KEY_K, false)
     verify(duel.is_active and app.hero.pos().distance_to(enemy.pos()) < 9., "camera retained target")
     await get_tree().create_timer(.262).timeout
+
+
+func pointer_event(button: MouseButton, down: bool, at: Vector2) -> void:
+    var event := InputEventMouseButton.new()
+    event.position = at * app.ui.scale_factor + app.ui.origin
+    event.button_index = button
+    event.pressed = down
+    get_viewport().push_input(event, true)
+
+
+func fresh_practice() -> void:
+    if app.fight.is_active:
+        await tap(KEY_ESCAPE)
+        await click("leavepractice")
+    await click("practice:master")
+    await get_tree().physics_frame
+
+
+func shortcuts() -> void:
+    app.start(false)
+    while app.entering:
+        await get_tree().process_frame
+    await visit(-10, 44)
+    await tap(KEY_E)
+    verify(app.mode == "talk" and app.hero.state.is_empty(), "E interacts during exploration")
+    await tap(KEY_ESCAPE)
+    await tap(KEY_ESCAPE)
+    await click("spar")
+    await fresh_practice()
+    await snap("shortcut_bar")
+    for pair in [
+        [KEY_1, "Light1"],
+        [KEY_2, "Guard"],
+        [KEY_3, "Heavy"],
+        [KEY_E, "Heavy"],
+        [KEY_C, "Dodge"],
+        [KEY_J, "Light1"],
+        [KEY_K, "Guard"],
+        [KEY_L, "Heavy"],
+        [KEY_CTRL, "Dodge"]
+    ]:
+        await fresh_practice()
+        await tap(pair[0])
+        await get_tree().physics_frame
+        verify(app.hero.state == pair[1], "key " + OS.get_keycode_string(pair[0]) + " triggers " + pair[1])
+    for pair in [[MOUSE_BUTTON_XBUTTON1, "Dodge"], [MOUSE_BUTTON_XBUTTON2, "Heavy"]]:
+        await fresh_practice()
+        click_world(pair[0])
+        await get_tree().physics_frame
+        await get_tree().physics_frame
+        verify(app.hero.state == pair[1], "mouse side button " + str(pair[0]) + " triggers " + pair[1])
+    var states := ["Light1", "Guard", "Heavy", "Dodge", "Ultimate"]
+    for i in states.size():
+        await fresh_practice()
+        if i == 4:
+            app.s.data.focus = 100
+        var center := Vector2(1046. + 111. * i, 804.)
+        pointer_event(MOUSE_BUTTON_LEFT, true, center)
+        for t in 4:
+            await get_tree().physics_frame
+        verify(app.hero.state == states[i], "HUD button " + states[i])
+        if i == 1:
+            for t in 18:
+                await get_tree().physics_frame
+            verify(app.hero.state == "Guard", "hold guard past initial parry window via HUD")
+        pointer_event(MOUSE_BUTTON_LEFT, false, Vector2(737, 443))
+        for t in 22:
+            await get_tree().physics_frame
+        if i > 0:
+            verify(
+                (
+                    app.fight.strike_count <= (1 if i in [2, 4] else 0)
+                    and not app.hero.state.begins_with("Light")
+                ),
+                "HUD did not leak attack " + states[i]
+            )
+        if i == 1:
+            verify(app.hero.state != "Guard", "release guard outside button")
+    await fresh_practice()
+    pointer_event(MOUSE_BUTTON_LEFT, true, Vector2(1268, 871))
+    pointer_event(MOUSE_BUTTON_LEFT, false, Vector2(1268, 871))
+    for t in 3:
+        await get_tree().physics_frame
+    verify(app.hero.state == "Heavy", "the keycap below a skill also activates it")
+    await fresh_practice()
+    pointer_event(MOUSE_BUTTON_LEFT, true, Vector2(706, 413))
+    for t in 40:
+        await get_tree().physics_frame
+    pointer_event(MOUSE_BUTTON_LEFT, false, Vector2(1268, 804))
+    verify(app.fight.strike_count >= 2, "holding left click still chains outside the bar")
+    await fresh_practice()
+    pointer_event(MOUSE_BUTTON_LEFT, true, Vector2(1157, 804))
+    await tap(KEY_ESCAPE)
+    pointer_event(MOUSE_BUTTON_LEFT, false, Vector2(1157, 804))
+    await click("resume")
+    for t in 19:
+        await get_tree().physics_frame
+    verify(app.hero.state == "" and app.fight.strike_count == 0, "pause clears held pointer state")
+    await tap(KEY_ESCAPE)
+    await click("settings")
+    await click("binding")
+    await click("assign:heavy")
+    await tap(KEY_V)
+    verify(app.store.options().keys.get("heavy", 0) == KEY_V, "rebound heavy saved")
+    await click("settingsback")
+    await click("back")
+    await click("resume")
+    await fresh_practice()
+    await tap(KEY_E)
+    verify(app.hero.state == "", "E cannot override a custom heavy")
+    await tap(KEY_V)
+    await get_tree().physics_frame
+    verify(app.hero.state == "Heavy", "custom heavy works")
+    await tap(KEY_ESCAPE)
+    await click("settings")
+    await click("binding")
+    await click("defaults")
+    verify(app.store.options().keys.is_empty(), "defaults restored")

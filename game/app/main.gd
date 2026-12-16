@@ -44,7 +44,9 @@ var crowd := 0.
 var frame_target: JYAgent
 var frame_side := -1.
 var orbit_speed := 0.
-var held := false
+# Remember what was under the pointer on mouse-down. Dragging across the
+# skill bar must never turn a held guard (or a menu click) into an attack.
+var left_action := ""
 var test_mode := false
 var entering := false
 var pending_save := false
@@ -56,7 +58,6 @@ var launch_args := OS.get_cmdline_user_args()
 
 func _ready() -> void:
     get_tree().auto_accept_quit = false
-    Bindings.setup()
     db.prepare()
     test_mode = launch_args.has("--qa")
     store = Store.new("user://qa/test_session" if test_mode else "user://saves")
@@ -65,9 +66,7 @@ func _ready() -> void:
     if test_mode:
         active_slot = "journey"
         settings = {"volume": 0., "quality": 2, "shake": true, "aid": true, "slot": active_slot}
-    for action in settings.get("keys", {}):
-        if store.valid_number(settings["keys"][action]):
-            Bindings.assign(action, int(settings["keys"][action]))
+    Bindings.restore(settings.get("keys", {}))
     audio.volume = settings.volume
     add_child(audio)
     var layer := CanvasLayer.new()
@@ -168,6 +167,7 @@ func show_screen(which: String) -> void:
     mode = which
     dragging = false
     guard_mouse = false
+    left_action = ""
     ui.set_screen(which)
     if s and mode not in ["play", "spar"] and not entering and not rehearsal:
         save_game()
@@ -179,7 +179,6 @@ func show_screen(which: String) -> void:
         ui.subject = {}
         ui.cam = camera
         camera.make_current()
-        held = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
         life.refresh(hero.pos(), fight)
         if hero:
             hero.view.sword_visible(true)
@@ -503,8 +502,7 @@ func command(tag: String) -> void:
         "assign":
             ui.listen = arg
         "defaults":
-            Bindings.custom.clear()
-            Bindings.setup()
+            Bindings.restore({})
             ui.listen = ""
             save_options()
         "settingsback":
@@ -648,7 +646,7 @@ func _input(e: InputEvent) -> void:
     if e is InputEventMouseButton:
         if not e.pressed:
             if e.button_index == MOUSE_BUTTON_LEFT:
-                held = false
+                left_action = ""
             if e.button_index == MOUSE_BUTTON_RIGHT:
                 guard_mouse = false
             dragging = false
@@ -674,7 +672,14 @@ func _input(e: InputEvent) -> void:
                 guard_mouse = true
                 fight.press("defend")
             elif e.button_index == MOUSE_BUTTON_LEFT:
-                fight.press("attack")
+                left_action = ui.skill_at(e.position)
+                if left_action.is_empty():
+                    left_action = "attack"
+                fight.press(left_action)
+            elif fight.is_active and e.button_index == MOUSE_BUTTON_XBUTTON1:
+                fight.press("dash")
+            elif fight.is_active and e.button_index == MOUSE_BUTTON_XBUTTON2:
+                fight.press("heavy")
         return
     if not e is InputEventKey or not e.pressed or e.echo:
         return
@@ -706,7 +711,10 @@ func _input(e: InputEvent) -> void:
                     free_look = 0.
                 return
         if e.is_action_pressed("interact"):
-            talk()
+            if fight.is_active and Bindings.combat_e():
+                fight.press("heavy")
+            else:
+                talk()
         elif e.is_action_pressed("snap"):
             yaw = db.bearing(hero.pos(), fight.target.pos()) if fight.target else hero.heading
             free_look = 0.
@@ -747,8 +755,8 @@ func _physics_process(dt: float) -> void:
         dir,
         Input.is_action_pressed("sprint"),
         sneak,
-        not held and Input.is_action_pressed("attack"),
-        guard_mouse or Input.is_action_pressed("defend"),
+        left_action == "attack" or Input.is_action_pressed("attack"),
+        guard_mouse or left_action == "defend" or Input.is_action_pressed("defend"),
         Input.is_action_pressed("jump")
     )
     if mode != "play":

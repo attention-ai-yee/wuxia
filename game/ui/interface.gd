@@ -7,6 +7,10 @@ var paused_by_focus := false
 var sparring := false
 var record: Dictionary = {}
 const Keys = preload("res://app/bindings.gd")
+const SKILLS := ["attack", "defend", "heavy", "dash", "ult"]
+const SKILL_FIRST := Vector2(1046, 804)
+const SKILL_STEP := 111.
+const SKILL_RADIUS := 42.
 var listen := ""
 const INK = preload("res://assets/fonts/brush.ttf")
 const FONT = preload("res://assets/fonts/noto.ttf")
@@ -110,6 +114,31 @@ func pop(where: Vector3, amount: int, kind: String) -> void:
 
 func pointer(q: Vector2) -> Vector2:
     return (q - origin) / scale_factor
+
+
+func skill_center(i: int) -> Vector2:
+    return SKILL_FIRST + Vector2.RIGHT * SKILL_STEP * i
+
+
+func skill_keycap(i: int) -> Rect2:
+    return Rect2(skill_center(i) + Vector2(-48, 48), Vector2(96, 34))
+
+
+func over_skill(p: Vector2, i: int) -> bool:
+    return (
+        p.distance_squared_to(skill_center(i)) <= SKILL_RADIUS * SKILL_RADIUS
+        or (options.aid and skill_keycap(i).has_point(p))
+    )
+
+
+func skill_at(screen_point: Vector2) -> String:
+    if mode != "play" or not fight or not fight.is_active or fight.dying > 0 or not layer_enabled:
+        return ""
+    var logical := pointer(screen_point)
+    for i in SKILLS.size():
+        if over_skill(logical, i):
+            return SKILLS[i]
+    return ""
 
 
 func highlight(q: Vector2) -> void:
@@ -264,7 +293,7 @@ func btn(
         y + h * .5 + n * .352,
         n,
         (CHARCOAL if primary else PAPER) if not enabled else CHARCOAL if primary else MILK,
-        true,
+        not tag.begins_with("assign:"),
         1
     )
     if not enabled:
@@ -325,7 +354,7 @@ func title_screen() -> void:
         txt(list[i][1], center, y + 46, 39 if active else 35, GOLD if active else MILK, true, 1, true)
     if save_info.has("day"):
         txt("第 %d 日    ·    %s" % [save_info.day, save_info.area], center, 807, 17, PALE, false, 1)
-    txt("剑隐千山    /    青溪篇    ·    2.1", 53, 858, 16, Color("d2c6ad"), false, 0, true)
+    txt("剑隐千山    /    青溪篇    ·    2.1.1", 53, 858, 16, Color("d2c6ad"), false, 0, true)
     txt("F11   全屏", 1540, 858, 16, MILK, false, 2, true)
 
 
@@ -382,13 +411,8 @@ func spar_picker() -> void:
     if record.is_empty():
         txt(
             (
-                "预警变金时按 %s 弹反，或按 %s 闪避。随后按 %s 追击，架势击溃时按 %s 收招。"
-                % [
-                    Keys.caption("defend"),
-                    Keys.caption("dash"),
-                    Keys.caption("attack"),
-                    Keys.caption("heavy")
-                ]
+                "金圈时 %s 弹反或 %s 闪避，接 %s 追击，破势后 %s 收招。"
+                % [Keys.prompt("defend"), Keys.prompt("dash"), Keys.prompt("attack"), Keys.prompt("heavy")]
             ),
             800,
             685,
@@ -429,26 +453,8 @@ func status_panel() -> void:
         ("切出后已暂停" if paused_by_focus else "暂歇片刻") if mode == "pause" else "系统设置",
         "剑  隐  千  山" if not mode == "pause" else game.area() + "    /    " + game.hour_label()
     )
-    var binds := [
-        ["W A S D", "移动"],
-        ["Shift", "疾行"],
-        ["Z", "潜行"],
-        ["空格", "腾空与滑翔"],
-        ["E", "交谈与拾取"],
-        ["M", "江湖舆图"],
-        ["B", "行囊见闻"],
-        ["T", "武学修炼"],
-        ["左键 / J", "疾势连击"],
-        ["右键 / K", "守势弹反"],
-        ["L", "破势重击"],
-        ["Ctrl", "闪避"],
-        ["F", "剑意绝招"],
-        ["R", "服用回春散"],
-        ["Tab", "切换对手"],
-        ["Q", "镜头回正"]
-    ]
     if mode == "pause":
-        var acts := [
+        var actions := [
             "",
             "sprint",
             "sneak",
@@ -466,16 +472,35 @@ func status_panel() -> void:
             "cycle",
             "snap"
         ]
-        for i in acts.size():
-            binds[i][0] = movement_keys() if i == 0 else Keys.caption(acts[i])
-        txt("右键或中键拖动视角，滚轮调节远近。交手时按住右键格挡，出招将至时按下可弹反。", 800, 267, 21, PAPER, false, 1)
-        for i in binds.size():
+        var descriptions := [
+            "移动",
+            "疾行",
+            "潜行",
+            "腾空与滑翔",
+            "交谈与拾取",
+            "江湖舆图",
+            "行囊见闻",
+            "武学修炼",
+            "连击与追击",
+            "格挡与弹反",
+            "破势与收招",
+            "闪避",
+            "剑意绝招",
+            "服用回春散",
+            "切换对手",
+            "镜头回正"
+        ]
+        txt("探索时右键拖动视角，交手时按住右键格挡。战斗中也可直接点击右下角招式。", 800, 267, 21, PAPER, false, 1)
+        for i in actions.size():
             var x := 288. + (i % 4) * 265.
             var y := 349. + floori(i / 4.) * 65.
             box(x, y - 29, 102, 42, Color("ac925a83"), 1)
-            txt(binds[i][0], x + 51, y, 18, GOLD, false, 1)
-            txt(binds[i][1], x + 118, y, 19, MILK)
-        var advice := "预警变金时弹反或闪避，随后可追击。架势击溃时按 %s 收招。" % Keys.caption("heavy")
+            var label := movement_keys() if i == 0 else Keys.prompt(actions[i])
+            txt(label, x + 51, y, 16 if label.length() > 7 else 18, GOLD, false, 1)
+            txt(descriptions[i], x + 118, y, 19, MILK)
+        var advice := "预警变金时弹反或闪避，随后可追击。架势击溃时按 %s 收招。" % Keys.prompt("heavy")
+        if Keys.combat_e():
+            advice = "探索时 E 交谈或拾取，战斗时 E 破势或收招。按 %s 闪避，%s 施展绝招。" % [Keys.caption("dash"), Keys.caption("ult")]
         txt(advice, 800, 632, 20, PALE, false, 1)
         if sparring:
             rows(
@@ -922,13 +947,9 @@ func battle_hud() -> void:
         if e.impact_in() <= game.stats.parry and e.covers(hero.pos(), e.pos()):
             threat = true
     var blocked: bool = fight.target != null and fight.target.guard and not chase
-    var prompts := [
-        "左键 / " + Keys.caption("attack"),
-        "右键 / " + Keys.caption("defend"),
-        Keys.caption("heavy"),
-        Keys.caption("dash"),
-        Keys.caption("ult")
-    ]
+    var prompts := []
+    for action: String in SKILLS:
+        prompts.append(Keys.prompt(action))
     var glyphs := ["追" if chase else "疾", "守", "斩" if finish else "破", "闪", "绝"]
     var actions := [
         hero.state.begins_with("Light") or hero.state == "Pursuit",
@@ -937,8 +958,9 @@ func battle_hud() -> void:
         hero.state == "Dodge",
         hero.state == "Ultimate"
     ]
-    for i in 5:
-        var center := Vector2(1046 + i * 111., 804.)
+    for i in SKILLS.size():
+        var center := skill_center(i)
+        var hovered := over_skill(hover_point, i)
         var ready: bool = not (
             (i == 4 and p.focus < 100)
             or (i == 2 and game.qi < 30 and not finish)
@@ -953,14 +975,37 @@ func battle_hud() -> void:
             progress = p.focus / 100.
         elif i == 3:
             progress = 1. - fight.dodge_lock / .53
-        draw_circle(center, 42, Color("ac4829db") if pressed else Color("0d1c26e2"))
+        draw_circle(
+            center,
+            SKILL_RADIUS,
+            Color("ac4829db") if pressed else Color("314b50f3") if hovered else Color("0d1c26e2")
+        )
+        if hovered:
+            draw_circle(center, SKILL_RADIUS + 3., MILK, false, 1.6, true)
         draw_circle(center, 38, col.darkened(.38), false, 1., true)
         draw_arc(center, 42, -PI / 2, -PI / 2 + TAU * progress, 56, col, 3. if emphasis else 1.5, true)
         if emphasis and ready:
             draw_circle(center, 46. + 1.2 * sin(clock * 12.), Color(col, .62), false, 1.45, true)
         txt(glyphs[i], center.x, center.y + 13, 39, MILK if pressed else col, true, 1)
         if options.aid:
-            txt(prompts[i], center.x, 871, 16, MILK, false, 1, true)
+            var cap := skill_keycap(i)
+            draw_rect(cap, Color("263e48f5") if hovered else Color("0b1d28e0"))
+            draw_rect(cap, MILK if hovered else Color(col, .67), false, 1.4)
+            var pt := 21
+            while (
+                pt > 12
+                and font.get_string_size(prompts[i], HORIZONTAL_ALIGNMENT_LEFT, -1, pt).x > cap.size.x - 7
+            ):
+                pt -= 1
+            txt(
+                prompts[i],
+                center.x,
+                cap.get_center().y + pt * .36,
+                pt,
+                JADE if emphasis and ready else MILK,
+                false,
+                1
+            )
     if fight.streak > 1:
         var v := clampf(fight.streak_timer / 2.2, 0., 1.)
         txt(str(fight.streak), 1448, 295, 61, GOLD, true, 2, true)
@@ -1200,4 +1245,8 @@ func bindings() -> void:
             true,
             21
         )
-    rows([["defaults", "恢复默认", 185], ["settingsback", "返回", 142, true]], 745)
+    var side := "战斗中左键连击，右键格挡，鼠标侧键 4 闪避、侧键 5 重击"
+    if Keys.combat_e():
+        side += "，E 也可重击"
+    txt(side, 800, 726, 18, JADE, false, 1)
+    rows([["defaults", "恢复默认", 185], ["settingsback", "返回", 142, true]], 756)
