@@ -1,0 +1,16 @@
+00:00.344  blend            | Read blend: "G:\repo\wuxia\art\blender\props\lantern.blend"
+INFO Draco is available, use library at G:\soft\blender\blender.shared\bf_intern_draco_bridge.dll
+INFO MeshOptimizer is available, use library at G:\soft\blender\blender.shared\bf_intern_meshopt_bridge.dll
+18:49:24 | INFO: Starting glTF 2.0 export
+18:49:24 | INFO: Extracting primitive: FrameMesh
+18:49:24 | INFO: Primitives created: 3
+18:49:24 | INFO: Extracting primitive: SilkMesh
+18:49:24 | INFO: Primitives created: 2
+18:49:24 | INFO: Extracting primitive: TasselMesh
+18:49:24 | INFO: Primitives created: 2
+18:49:24 | INFO: Finished glTF 2.0 export in 0.03615975379943848 s
+
+EXPORTED lantern G:\repo\wuxia\game\assets\props\lantern.glb 631008 afb38f9e1d6a499d98f4ce6a0aab041b9b10b07239c58c4ed332916ec0292cc0
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 02:50:58)
+
+Blender quit
