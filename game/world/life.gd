@@ -2,6 +2,7 @@ class_name JYLife
 extends Node3D
 
 const Visual = preload("res://actors/appearance.gd")
+const CASKET = preload("res://assets/environment/casket.glb")
 const WOOD = Color("763821")
 const GOLD = Color("d6a357")
 const LACQUER = Color("1a2930")
@@ -32,24 +33,20 @@ var active_fish: Dictionary = {}
 func setup(land: JYValley, state: JYSession) -> void:
     valley = land
     story = state
+    var decor := CASKET.instantiate()
+    var keepsake: Mesh = decor.find_child("Keepsake", true, false).mesh
+    var cushion: Mesh = decor.find_child("Cushion", true, false).mesh
+    decor.free()
     for o: Dictionary in db.objects:
         var root := land.anchor(self, db.point(db.at(o)))
         root.name = o.key
         props[o.uid] = root
         match o.type:
             "chest", "box", "collectible":
-                land.block(root, Vector3(0, .267, 0), Vector3(1.081, .54, .749), WOOD)
-                land.block(
-                    root,
-                    Vector3(0, .627, 0),
-                    Vector3(1.107, .16, .768),
-                    SILK if o.type == "box" else Color("a86a36")
-                )
-                for s in [-1, 1]:
-                    land.block(root, Vector3(s * .406, .367, 0), Vector3(.073, .7, .78), GOLD)
-                    land.block(root, Vector3(0, .421, s * .38), Vector3(1.116, .057, .027), GOLD)
-                land.block(root, Vector3(0, .443, .407), Vector3(.171, .198, .038), GOLD)
-                land.orb(root, Vector3(0, .441, .434), Vector3.ONE * .052, LACQUER)
+                var chest := MeshInstance3D.new()
+                chest.mesh = keepsake
+                chest.scale = Vector3.ONE * (1. if o.type == "chest" else .76)
+                root.add_child(chest)
             "tablet":
                 land.block(root, Vector3(0, .157, 0), Vector3(1.22, .32, .763), STONE)
                 land.block(root, Vector3(0, 1.136, 0), Vector3(.881, 1.74, .434), Color("394243"))
@@ -74,8 +71,9 @@ func setup(land: JYValley, state: JYSession) -> void:
                             .76
                         )
             "rest":
-                land.orb(root, Vector3(0, .073, 0), Vector3(.61, .093, .55), Color("d59c4c"))
-                land.orb(root, Vector3(0, .143, 0), Vector3(.54, .075, .488), SILK)
+                var pad := MeshInstance3D.new()
+                pad.mesh = cushion
+                root.add_child(pad)
             "fish":
                 land.pole(root, Vector3(-.49, 0, .32), Vector3(.21, 1.819, -.25), .032, WOOD)
                 land.pole(root, Vector3(.21, 1.819, -.25), Vector3(.28, .33, -.41), .006, LACQUER)

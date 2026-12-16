@@ -1,0 +1,14 @@
+00:00.297  blend            | Read blend: "G:\repo\wuxia\art\blender\qingxi\casket.blend"
+INFO Draco is available, use library at G:\soft\blender\blender.shared\bf_intern_draco_bridge.dll
+INFO MeshOptimizer is available, use library at G:\soft\blender\blender.shared\bf_intern_meshopt_bridge.dll
+20:45:04 | INFO: Starting glTF 2.0 export
+20:45:04 | INFO: Extracting primitive: CushionMesh
+20:45:04 | INFO: Primitives created: 7
+20:45:04 | INFO: Extracting primitive: KeepsakeMesh
+20:45:04 | INFO: Primitives created: 7
+20:45:04 | INFO: Finished glTF 2.0 export in 0.03567075729370117 s
+
+EXPORTED casket G:\repo\wuxia\game\assets\environment\casket.glb 505424 ba73cb8bca30279a7b0ccd9e6c3b04c2e5acc435d4abbbaaa2faad7d96de7ddb
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 02:50:58)
+
+Blender quit

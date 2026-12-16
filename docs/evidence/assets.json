@@ -16,28 +16,48 @@
     "name": "hero",
     "source": "hero/shen_xingzhou.blend",
     "glb": "characters/shen_xingzhou.glb",
-    "source_sha256": "eb038fb6eb29e57b809d5931cf9d6daf12645dfc4d46449d399bbd2c249aebc7",
-    "glb_sha256": "da57e28e7534b68517634b2d3789ce4121d6c9a98a9c5b575319d9ef2652b0b4",
-    "triangles": 78472,
-    "materials": 26,
-    "objects": 55,
-    "bones": 36,
+    "source_sha256": "a93b7df09601fc0e285242ffda7fec92667f420b13b12f0f5644fa167256e3fc",
+    "glb_sha256": "48e466296c41d659da15fa173fed2f5bdb95481ebaae44eca222b704f98dc673",
+    "triangles": 140726,
+    "materials": 34,
+    "objects": 58,
+    "bones": 37,
     "images": [
       {
-        "name": "satin",
-        "bytes": 84074
+        "name": "redsilk",
+        "bytes": 140690
       },
       {
-        "name": "robe",
-        "bytes": 398426
+        "name": "placket",
+        "bytes": 349219
       },
       {
-        "name": "crane",
-        "bytes": 1017962
+        "name": "silkgrey",
+        "bytes": 279259
       },
       {
-        "name": "straw",
-        "bytes": 260604
+        "name": "patina",
+        "bytes": 162133
+      },
+      {
+        "name": "complexion",
+        "bytes": 209795
+      },
+      {
+        "name": "hairgrain",
+        "bytes": 119584
+      },
+      {
+        "name": "mantle",
+        "bytes": 2454346
+      },
+      {
+        "name": "rattan",
+        "bytes": 622621
+      },
+      {
+        "name": "damask",
+        "bytes": 585090
       }
     ],
     "clips": [
@@ -295,6 +315,32 @@
     "triangles": 25720,
     "materials": 13,
     "objects": 8,
+    "bones": 0,
+    "images": [],
+    "clips": []
+  },
+  {
+    "name": "casket",
+    "source": "qingxi/casket.blend",
+    "glb": "environment/casket.glb",
+    "source_sha256": "44f8fdf25293a9160cb25ed716ca378df0e040ae200372f1c637d8c8f18fb74d",
+    "glb_sha256": "ba73cb8bca30279a7b0ccd9e6c3b04c2e5acc435d4abbbaaa2faad7d96de7ddb",
+    "triangles": 17896,
+    "materials": 14,
+    "objects": 2,
+    "bones": 0,
+    "images": [],
+    "clips": []
+  },
+  {
+    "name": "finery",
+    "source": "qingxi/finery.blend",
+    "glb": "environment/finery.glb",
+    "source_sha256": "4fc14f0b4d907de00981f3e9952e371cde95ccecaa7b1a65aac0d96e935d1dca",
+    "glb_sha256": "4c9222738b493767307fe02ffadaa1a0be2ba3b713aff03ce819cc8f2d6e00ae",
+    "triangles": 34594,
+    "materials": 12,
+    "objects": 6,
     "bones": 0,
     "images": [],
     "clips": []

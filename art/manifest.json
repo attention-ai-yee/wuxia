@@ -67,5 +67,13 @@
   "costumes": {
     "source": "qingxi/costumes.blend",
     "asset": "environment/costumes.glb"
+  },
+  "casket": {
+    "source": "qingxi/casket.blend",
+    "asset": "environment/casket.glb"
+  },
+  "finery": {
+    "source": "qingxi/finery.blend",
+    "asset": "environment/finery.glb"
   }
 }

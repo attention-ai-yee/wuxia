@@ -1,13 +1,14 @@
 class_name JYAppearance
 extends Node3D
 const COSTUMES = preload("res://assets/environment/costumes.glb")
+const FINERY = preload("res://assets/environment/finery.glb")
 var fade_amount := 0.0
 const MODEL = preload("res://actors/shen.tscn")
 const TONES := {
     "player": ["243e51", "141e29", "b92320"],
-    "guard": ["75201c", "3a151d", "e65a26"],
-    "rain": ["385c75", "1e2940", "588874"],
-    "master": ["fcf5d2", "c2c6ce", "a91421"],
+    "guard": ["92281e", "351a24", "711d21"],
+    "rain": ["16636b", "141e36", "267577"],
+    "master": ["ede3c6", "476176", "315267"],
     "inn": ["654235", "483c34", "bfa355"],
     "doctor": ["418578", "184749", "d1b689"],
     "scribe": ["586589", "29354a", "6487ac"],
@@ -35,7 +36,9 @@ var role: String
 var show_hat: bool
 var painted: StandardMaterial3D
 var flash: StandardMaterial3D
-var gait := 0.
+var eyelids := -1
+var next_blink := 3.
+var cloth_cache := {}
 
 
 func _init(who := "player") -> void:
@@ -51,9 +54,16 @@ func _init(who := "player") -> void:
     flash.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
     flash.albedo_color = Color(1, .44, .21, 0)
     var colors: Array = TONES.get(role, TONES.player)
+    var lining: Texture2D
+    var robe: MeshInstance3D = model.find_child("CrossCollar", true, false)
+    if DisplayServer.get_name() != "headless" and role != "player":
+        for i in robe.mesh.get_surface_count():
+            var source := robe.mesh.surface_get_material(i) as StandardMaterial3D
+            if source and source.resource_name == "Lining":
+                lining = source.albedo_texture
     for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
         parts[str(part.name)] = part
-        if not fighter and str(part.name) in ["Scarf", "CollarScarf", "Qingfeng", "Mantle"]:
+        if not fighter and str(part.name) in ["Scarf", "CollarScarf", "Qingfeng", "Mantle", "EpauletteL", "EpauletteR", "Pendant"]:
             part.visible = false
         if role != "player" and DisplayServer.get_name() != "headless":
             for i in part.mesh.get_surface_count():
@@ -61,31 +71,72 @@ func _init(who := "player") -> void:
                 if not mat:
                     continue
                 var slot := -1
-                if mat.resource_name in ["Brocade"]:
+                var name_ := mat.resource_name
+                if cloth_cache.has(name_):
+                    part.set_surface_override_material(i, cloth_cache[name_])
+                    continue
+                if name_ in ["Brocade", "Damascene"]:
                     slot = 0
-                if mat.resource_name in ["InkSilk", "CraneEmbroidery"]:
+                if name_ in ["InkSilk", "CraneEmbroidery", "GuardSilk"]:
                     slot = 1
-                if mat.resource_name in ["Satin", "Cinnabar", "DeepCrimson"]:
+                if name_ in ["Satin", "Cinnabar", "DeepCrimson"]:
                     slot = 2
-                if slot < 0:
+                var silver := role == "master" and name_ in ["Hair","BlackSilk","HairHighlight","Brow"]
+                var armor := name_ == "Armor" and fighter
+                var hat := name_ == "BambooPlait" and role == "rain"
+                if slot < 0 and not silver and not armor and not hat:
                     continue
                 var cloth := mat.duplicate() as StandardMaterial3D
-                cloth.albedo_texture = null
-                cloth.albedo_color = Color(colors[slot])
+                if silver:
+                    cloth.albedo_texture = null
+                    cloth.albedo_color = Color("bdc4ca" if name_ == "Hair" else "838590" if name_ != "Brow" else "484244")
+                elif armor:
+                    cloth.albedo_color = Color({"guard":"ff936f","rain":"72d5db","master":"e5e3ca"}[role])
+                elif hat:
+                    cloth.albedo_color = Color("326478")
+                else:
+                    cloth.albedo_texture = lining if name_ in ["Brocade","Damascene","CraneEmbroidery","Satin"] else null
+                    cloth.albedo_color = Color(colors[slot])
+                    if name_ == "DeepCrimson":
+                        cloth.albedo_color = cloth.albedo_color.darkened(.31)
+                cloth_cache[name_] = cloth
                 part.set_surface_override_material(i, cloth)
+    if DisplayServer.get_name() != "headless":
+        eyelids = parts.Face.find_blend_shape_by_name("Blink")
+        next_blink = 2.2 + float(get_instance_id() % 151) * .01
     put_hat(role in ["player", "rain", "hermit", "angler", "boat", "walker"])
     if role == "master":
-        scale = Vector3.ONE * 1.12
+        scale = Vector3.ONE * 1.085
     if not fighter:
         scale = Vector3.ONE * .949
     if role == "monk":
         parts.Hair.hide()
         parts.Topknot.hide()
     match role:
-        "guard", "rain":
+        "guard":
+            scale = Vector3(1.105, .99, 1.067)
+            parts.Scarf.hide()
+            parts.Mantle.hide()
+            parts.Pendant.hide()
+            parts.Topknot.hide()
+            parts.Hair.hide()
             wear("Veil", "Head")
+            wear("Sentinel", "Head", FINERY)
+            wear("Gorget", "Chest", FINERY)
+        "rain":
+            scale = Vector3(.938, 1.02, .957)
+            parts.EpauletteL.hide()
+            parts.EpauletteR.hide()
+            parts.Scarf.hide()
+            wear("Veil", "Head")
+            wear("RainFringe", "Head", FINERY)
+            wear("RainLace", "Chest", FINERY)
         "master":
-            wear("Crown", "Head")
+            parts.Topknot.hide()
+            parts.EpauletteL.hide()
+            parts.EpauletteR.hide()
+            wear("MoonComb", "Head", FINERY)
+            wear("CloudStole", "Chest", FINERY)
         "doctor", "brewer", "angler":
             wear("Flower", "Head")
             scale = Vector3(.83, .92, .87)
@@ -132,7 +183,14 @@ func socket(bone_name: String) -> BoneAttachment3D:
 func put_hat(value: bool) -> void:
     show_hat = value
     parts.RainHat.visible = value
-    parts.Topknot.visible = not value
+    parts.Topknot.visible = not value and role not in ["master","guard","monk","scribe"]
+    if parts.has("RainFringe"):
+        parts.RainFringe.visible = value
+    if parts.has("MoonComb"):
+        parts.MoonComb.visible = not value
+    if parts.has("Sentinel"):
+        parts.Sentinel.visible = not value
+        parts.Hair.visible = value
 
 
 func sword_visible(value: bool) -> void:
@@ -149,6 +207,13 @@ func pulse() -> void:
 
 
 func animate(dt: float, move_speed := 0., pose := "", phase := -1.) -> void:
+    if eyelids >= 0:
+        next_blink -= dt
+        if next_blink < .17:
+            var shut := 1. - absf(clampf(next_blink/.17,0.,1.)*2.-1.)
+            parts.Face.set_blend_shape_value(eyelids, smoothstep(0., .88, shut))
+            if next_blink <= 0:
+                next_blink = 2.89 + randf() * 2.83
     if blink > 0:
         blink = maxf(0., blink - dt)
         flash.albedo_color = Color(1, .39, .24, blink * 3.3)
@@ -177,8 +242,8 @@ func animate(dt: float, move_speed := 0., pose := "", phase := -1.) -> void:
     current = pose
 
 
-func wear(model_name: String, bone_name: String) -> void:
-    var items := COSTUMES.instantiate()
+func wear(model_name: String, bone_name: String, collection: PackedScene = COSTUMES) -> void:
+    var items := collection.instantiate()
     var o: MeshInstance3D = items.find_child(model_name, true, false)
     if o:
         o.owner = null

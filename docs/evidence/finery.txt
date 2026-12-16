@@ -1,0 +1,22 @@
+00:00.281  blend            | Read blend: "G:\repo\wuxia\art\blender\qingxi\finery.blend"
+INFO Draco is available, use library at G:\soft\blender\blender.shared\bf_intern_draco_bridge.dll
+INFO MeshOptimizer is available, use library at G:\soft\blender\blender.shared\bf_intern_meshopt_bridge.dll
+20:46:44 | INFO: Starting glTF 2.0 export
+20:46:44 | INFO: Extracting primitive: CloudStoleMesh
+20:46:44 | INFO: Primitives created: 5
+20:46:44 | INFO: Extracting primitive: GorgetMesh
+20:46:44 | INFO: Primitives created: 4
+20:46:44 | INFO: Extracting primitive: MoonCombMesh
+20:46:44 | INFO: Primitives created: 5
+20:46:44 | INFO: Extracting primitive: RainFringeMesh
+20:46:44 | INFO: Primitives created: 4
+20:46:44 | INFO: Extracting primitive: RainLaceMesh
+20:46:44 | INFO: Primitives created: 3
+20:46:44 | INFO: Extracting primitive: SentinelMesh
+20:46:44 | INFO: Primitives created: 6
+20:46:44 | INFO: Finished glTF 2.0 export in 0.059407949447631836 s
+
+EXPORTED finery G:\repo\wuxia\game\assets\environment\finery.glb 914564 4c9222738b493767307fe02ffadaa1a0be2ba3b713aff03ce819cc8f2d6e00ae
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 02:50:58)
+
+Blender quit

@@ -3,10 +3,11 @@ import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from studio import *
+import tailor
 coll=setup()
 navy=material("InkSilk","182939",.62)
-coat=material("Brocade","264155",.62,texture="robe.jpg")
-crane=material("CraneEmbroidery","16303d",.68,texture="crane.jpg")
+coat=material("Brocade","264155",.62,texture="damask.jpg")
+crane=material("CraneEmbroidery","16303d",.68,texture="mantle.jpg")
 piping=material("Piping","6b9893",.57)
 ivory=material("Cotton","dbcca6",.82)
 leather=material("Oxhide","4b261d",.61)
@@ -15,10 +16,10 @@ gold=material("GoldLeaf","e6ad56",.33,.61)
 bright=material("BrightGold","fbda90",.28,.41)
 bronze=material("Bronze","986534",.46,.48)
 jade=material("HetianJade","3a9283",.26,.1)
-satin=material("Satin","bb241e",.57,texture="satin.jpg")
+satin=material("Satin","bb241e",.57,texture="redsilk.jpg")
 scarlet=material("Cinnabar","c8241d",.52)
 wine=material("DeepCrimson","802223",.51)
-hair=material("Hair","171722",.43)
+hair=material("Hair","171722",.69,texture="hairgrain.jpg")
 shine=material("HairHighlight","34303b",.49)
 skin=material("Skin","edb38a",.71)
 rouge=material("SkinShadow","c38361",.72)
@@ -27,7 +28,7 @@ dark=material("Lash","23171a",.69)
 white=material("Eyes","fff2d5",.24)
 iris=material("Iris","653d23",.28)
 glint=material("Light","fffae9",.22,0,.8)
-straw=material("BambooPlait","9b652f",.78,texture="straw.jpg")
+straw=material("BambooPlait","9b652f",.78,texture="rattan.jpg")
 bamboo=material("Lacquer","70472d",.63)
 steel=material("Silver","b1d1d8",.27,.79)
 edge=material("BladeLight","d2ebed",.18,.48)
@@ -62,7 +63,8 @@ bone('Train','Pelvis',(0,.948,.13),(0,.24,.45))
 bone('Cape','Chest',(0,1.44,.147),(0,1.019,.224))
 bone('Tail','Cape',(0,1.019,.224),(0,.55,.415))
 for j in range(6):
-    bone('Silk'+str(j),'Chest' if not j else 'Silk'+str(j-1),(.08+j*.152,1.505-j*.058,.154+j*.105),(.08+(j+1)*.152,1.505-(j+1)*.058,.154+(j+1)*.105))
+    bone('Silk'+str(j),'Chest' if not j else 'Silk'+str(j-1),(.092+j*.106,1.46-j*.09,.178+j*.118),(.092+(j+1)*.106,1.46-(j+1)*.09,.178+(j+1)*.118))
+bone('Queue','Head',(0,1.566,.17),(0,1.257,.275))
 bone('Grip','HandR',(.377,.77,-.067),(.377,.77,-.253))
 bone('BladeTip','Grip',(.377,.77,-1.278),(.377,.77,-1.326))
 bone('Jade','Pelvis',(-.164,1.023,-.107),(-.18,.707,-.184))
@@ -73,59 +75,9 @@ def blend(a,b,t):
 def robe_weight(u,v):
     return blend('Pelvis','Spine',smooth((v-.02)/.42)) if v<.5 else blend('Spine','Chest',smooth((v-.48)/.36))
 def make_head():
-    face=Form('Face','Head')
-    # Individual cross sections guide the lower jaw, cheekbones, eyes and temples.
-    rows=[(1.533,.012,.028,-.072),(1.54,.032,.05,-.058),(1.552,.053,.075,-.038),(1.563,.064,.087,-.028),(1.58,.077,.098,-.019),(1.603,.089,.108,-.011),(1.619,.094,.115,-.006),(1.637,.096,.12,-.001),(1.648,.097,.121,.001),(1.659,.097,.124,.002),(1.671,.099,.126,.003),(1.69,.102,.124,.004),(1.721,.104,.122,.009),(1.746,.097,.109,.01),(1.766,.081,.091,.01),(1.781,.057,.068,.011),(1.795,.033,.034,.012),(1.797,.002,.002,.014)]
-    def layer(u,v):
-        y,w,d,z=rows[round(v*(len(rows)-1))];a=tau*u
-        x=sin(a)*w
-        if cos(a)<0:
-            q=abs(x)
-            cheek=.006*exp(-((q-.054)/.035)**2-((y-1.623)/.023)**2)
-            brow=.006*exp(-((q-.04)/.038)**2-((y-1.668)/.012)**2)
-            bridge=.016*exp(-(q/.013)**2-((y-1.622)/.037)**2)
-            z-=(cheek+brow+bridge)*(-cos(a))
-        return x,y,z+cos(a)*d
-    face.grid(skin,64,len(rows)-1,layer,uv=lambda u,v:(u,v))
-    face.profile(skin,[(1.591,.006,.005,-.12),(1.598,.012,.009,-.127),(1.604,.014,.012,-.135),(1.61,.012,.011,-.135),(1.625,.009,.008,-.131),(1.652,.008,.006,-.118)],24)
-    face.orb(lips,(0,1.575,-.115),(.019,.0042,.004),24,8)
-    for s in [-1,1]:
-        face.orb(skin,(s*.098,1.619,-.003),(.018,.032,.022),16,12)
-        face.orb(rouge,(s*.106,1.622,-.018),(.008,.017,.009),10,8)
-        face.orb(skin,(.011*s,1.6,-.128),(.008,.006,.008))
-        face.orb(rouge,(.009*s,1.598,-.134),(.004,.0016,.0026))
-        face.line(dark,[(0,1.5778,-.1191),(.009*s,1.5786,-.1186),(.023*s,1.578,-.114)],(.001,.0003),7)
-        def eye(x,y=0,d=0):
-            return (s*x,1.642+y+(x-.04)*.112,-.122+.71*x*x/.095-d)
-        face.grid(white,20,5,lambda u,v:eye(.017+.052*u,(v-.41)*.015*sin(pi*u)**.71,.0026+.001*sin(pi*u)),flip=s==1)
-        face.orb(iris,eye(.041,0,.005),(.008,.0077,.0026),21,10,rot=(0,-s*.515,.09*s))
-        face.orb(dark,eye(.041,.001,.006),(.0053,.006,.0024),16,9,rot=(0,-s*.51,0))
-        face.orb(glint,eye(.038,.004,.0082),.00187,10,6)
-        face.line(dark,[eye(.017+.057*j/20,.009*sin(pi*j/21)**.7,.004) for j in range(21)],[.0009+.00175*sin(pi*j/20)**.6 for j in range(21)])
-        face.line(rouge,[eye(.024+.043*j/13,-.005*sin(pi*j/13)-.002,.0031) for j in range(14)],.00082,5)
-        face.line(hair,[(s*.014,1.661,-.127),(s*.027,1.666,-.124),(s*.046,1.674,-.114),(s*.064,1.678,-.101),(s*.082,1.676,-.081)],[.003,.0056,.005,.0037,.0008])
-    face.make(rig)
-    h=Form('Hair','Head')
-    def scalp(u,v):
-        a=u*tau; b=mix(-.33-.71*cos(a)+.046*sin(5*a),1.57,v)
-        return .114*cos(b)*sin(a),1.68+.141*sin(b),.017+.152*cos(b)*cos(a)
-    h.grid(hair,56,19,scalp)
-    for i in range(32):
-        pts=[scalp(i/32+.03*(j/11),.88*j/11) for j in range(12)]
-        h.line(shine if i%4==0 else hair,pts,(.0024,.0005),4)
-    for s in [-1,1]:
-        for j in range(6):
-            h.line(hair if j%2 else shine,[(.036*s,1.772,-.095),(.072*s,1.72,-.098+j*.004),(.091*s,1.668,-.071+j*.004),(.095*s,1.574,-.055+j*.004),((.082+j*.003)*s,1.485-j*.013,-.083+j*.007)],[.012,.011,.006,.0032,.00023],6)
-        for j in range(8):
-            x=(.014+.01*j)*s
-            h.line(shine if j%5==0 else hair,[(x*.47,1.76,.102),(x,1.659,.142-j*.003),(x*.9,1.55,.144-j*.004),(x*.78,1.446,.212),(x*.91,1.307+.045*sin(j*3.1),.249)],[.021,.017,.012,.009,.00056],7)
-    h.make(rig)
-    bun=Form('Topknot','Head')
-    bun.orb(hair,(0,1.818,.068),(.068,.08,.067),24,14)
-    bun.line(gold,[(0,1.817,.068),(0,1.839,.068)],.07,24)
-    bun.line(bright,[(-.136,1.869,.063),(.129,1.826,.066)],(.006,.004))
-    bun.orb(jade,(-.137,1.869,.063),.011)
-    bun.make(rig)
+    from portrait import sculpt, groom
+    sculpt(rig)
+    groom(rig)
     hat=Form('RainHat','Head')
     def straw_pt(u,v):
         r=.013+v*.411
@@ -140,27 +92,25 @@ def make_head():
     hat.hoop(bronze,(0,1.881,0),.06,.004)
     for s in [-1,1]:
         hat.line(leather,[(s*.189,1.784,0),(s*.109,1.646,-.048),(s*.064,1.542,-.081),(0,1.517,-.09)],.0035)
+    # Wrapped edge, split bamboo stays, crown and red cords.
+    for j,v in enumerate([.902,.931,.984,.998]):
+        hat.line([bronze,bamboo,gold,bamboo][j],[straw_pt(i/92,v) for i in range(93)],.0029 if j!=3 else .0057,6,caps=False)
+    for i in range(32):
+        a=i/32
+        hat.line(wine,[V(straw_pt(a-.003,.927))+V((0,.003,0)),V(straw_pt(a,.997))+V((0,.005,0)),V(straw_pt(a+.003,.927))+V((0,.003,0))],.0026,4)
+    hat.hoop(gold,(0,1.893,0),.041,.0039)
+    hat.orb(jade,(0,1.899,0),(.023,.011,.023),12,5)
+    for s in [-1,1]:
+        for j in range(3):
+            hat.orb(gold if j!=1 else jade,(s*(.108-j*.005),1.646-j*.012,-.05-j*.004),.006+j%2*.002,8,5)
     hat.make(rig)
 make_head()
 
 def coat_and_belt():
-    t=Form('CrossCollar','Chest')
-    t.profile(skin,[(1.445,.082,.073),(1.556,.062,.065),(1.613,.072,.079)],30,lambda u,v:blend('Chest','Neck',v))
-    t.profile(coat,[(.936,.194,.141,0,0,.048),(1.016,.17,.123),(1.1,.155,.118,0,0,.044),(1.147,.175,.124,0,0,.035),(1.241,.198,.133,0,0,.038),(1.317,.219,.15,-.01,0,.027),(1.387,.243,.146,0,0,.02),(1.434,.253,.134),(1.469,.213,.119),(1.495,.108,.09)],64,robe_weight,10)
-    for s in [-1,1]:
-        def collar(u,v):
-            x=s*(.089-.27*v+(u-.5)*.059)
-            y=1.447-.34*v+.038*u+s*.034*v
-            return (x,y,-.103-.068*sin(v*pi)-.019*v+.012*u-.006*s)
-        t.grid(navy,5,17,collar,flip=s<0)
-        for u,m,r in [(.015,bronze,.002),(.78,ivory,.006),(.932,gold,.0026)]:
-            t.line(m,[collar(u,j/23) for j in range(24)],r)
-        for j in range(2):
-            t.line(navy,[(.159*s,1.105+.022*j,-.011),(.077*s,1.112+.023*j,-.128),(-.032*s,1.198+.034*j,-.152)],(.0083,.0018),6,'Spine')
-    t.make(rig)
+    tailor.doublet(rig)
     belt=Form('Waistband','Pelvis')
-    belt.profile(satin,[(.936,.212,.165,0,0,.037),(.976,.204,.153,0,0,.025),(1.04,.186,.148,0,0,.025),(1.092,.191,.145,0,0,.032)],56,folds=8)
-    belt.profile(leather,[(.965,.213,.166),(.986,.212,.162),(1.047,.202,.153),(1.064,.199,.156)])
+    belt.profile(satin,[(.956,.207,.158,0,0,.021),(.982,.203,.153,0,0,.02),(1.04,.186,.148,0,0,.025),(1.092,.191,.145,0,0,.032)],56,folds=8)
+    belt.profile(leather,[(.946,.214,.17),(.986,.212,.162),(1.047,.202,.153),(1.064,.199,.156)])
     for j in range(3):
         belt.hoop(bronze,(0,.978+j*.039,0),1,.004,52,(.215-j*.006,.167-j*.004))
     for j in range(18):
@@ -181,11 +131,7 @@ def coat_and_belt():
     for j in range(9):
         tr.line(wine if j%2 else scarlet,[(-.253,.76,-.21),(-.264+.015*sin(j*2),.635+.024*cos(j*3),-.256)],(.003,.005),5)
     tr.make(rig)
-    scarf=Form('CollarScarf','Chest')
-    for j in range(6):
-        scarf.orb(scarlet if j%3 else wine,(0,1.443+j*.017,-.006),(.164-j*.012,.046,.156-j*.008),24,8,rot=(.073*cos(j),0,.164*sin(j)))
-    scarf.orb(satin,(.083,1.476,.159),(.059,.045,.056))
-    scarf.make(rig)
+
 coat_and_belt()
 
 def skirts():
@@ -195,9 +141,9 @@ def skirts():
         side='R' if sin(a)>0 else 'L'
         def skirt(u,v):
             t=a+(u-.5)*.57+.078*v*v
-            r=.208+.188*v+.062*v*v+(.026*v+.008)*cos(t*19+2*v)
+            r=.191+.163*v+.057*v*v+(.019*v+.004)*cos(t*19+2*v)
             h=.766+.094*cos(a)+.023*sin(3*a)-.016*cos(u*pi)
-            return (r*sin(t),.962-v*h,r*.84*cos(t)+.085*v*v)
+            return (r*sin(t),.977-v*h,r*.802*cos(t)+.085*v*v)
         def weights(u,v):
             if cos(a)>.02:
                 return blend('Pelvis','Train',smooth(v*2.25))
@@ -211,10 +157,10 @@ def skirts():
     cape=Form('Mantle','Cape')
     def drape(u,v):
         a=(u-.5)*2.41
-        w=.322+.121*v+.081*v*v
+        w=.287+.097*v+.069*v*v
         x=w*sin(a)+.075*v*v
-        y=1.497-v*(.763+.191*cos(a)+.037*sin(7*u)+.025*cos(u*11))-.038*(1-cos(a))
-        z=(.123+.245*v+.22*v*v)*cos(a)+.041+(.014+v*.033)*cos(u*44+v*1.97)
+        y=1.497-v*(.744+.183*cos(a)+.037*sin(7*u)+.025*cos(u*11))-.038*(1-cos(a))
+        z=(.123+.245*v+.22*v*v)*cos(a)+.041+(.009+v*.027)*cos(u*44+v*1.97)
         return x,y,z
     def mantle(u,v):
         if v<.43:return blend('Chest','Cape',smooth(v/.44))
@@ -229,41 +175,19 @@ def skirts():
     for i in range(2):
         def strand(u,v):
             r=v*(1-i*.13)
-            return (.086+.917*r+.062*sin(8*v)*v,.149e1-r*(.274+.24*i)+.049*sin(9*v)+(.5-u)*(.108-.036*i)*cos(v*6)-.049*v**10*abs(2*u-1),.178+r*.688+.119*v*sin(v*5)+(.5-u)*.108*sin(v*6))
+            return (.092+.623*r+.082*sin(8*v)*v,.146e1-r*(.539+.24*i)+.061*sin(8.5*v)+(.5-u)*(.105-.036*i)*cos(v*6)-.067*v**10*abs(2*u-1),.178+r*.705+.104*v*sin(v*5)+(.5-u)*.103*sin(v*6))
         def weight(u,v):
             t=v*5;i=min(4,int(t))
             return blend('Silk'+str(i),'Silk'+str(i+1),t-i)
         ribbon.grid(satin,4,32,strand,weight)
         if not i:
-            ribbon.line(gold,[strand(.03,j/31) for j in range(32)],.0017,4,weight)
+            ribbon.line(gold,[strand(.03,j/31) for j in range(32)],.0017,4,lambda u,v:weight(0,v))
     ribbon.make(rig)
 skirts()
 def arms_and_legs():
     for s,side in [(1,'R'),(-1,'L')]:
-        U='Upper'+side;L='Fore'+side;H='Hand'+side
-        sleeve=Form('Sleeve'+side,U)
-        def skinning(u,v):
-            return blend(L,U,smooth((v-.057)/.356)) if v<.6 else blend(U,'Clavicle'+side,smooth((v-.61)/.57))
-        sleeve.profile(coat,[(1.024,.101,.122,0,.319*s,.04),(1.096,.108,.136,.006,.31*s,.043),(1.15,.086,.116,.015,.302*s,.071),(1.193,.092,.102,.014,.289*s,.084),(1.286,.089,.111,.007,.265*s,.028),(1.339,.094,.113,0,.24*s,.09),(1.411,.112,.128,0,.21*s,.038),(1.459,.098,.106,0,.21*s),(1.489,.043,.057,0,.207*s),(1.49,.001,.001,0,.202*s)],36,skinning,7)
-        for j in range(3):
-            y=1.366+j*.039
-            x=s*(.251-j*.01)
-            sleeve.profile(navy if j!=1 else leather,[(y-.072,.119,.143,0,x),(y-.048,.118,.142,0,x),(y+.004,.113,.127,0,x),(y+.03,.087,.112,0,x),(y+.061,.029,.062,0,x),(y+.064,.001,.001,0,x)],32)
-            sleeve.hoop(gold,(x,y-.071,0),1,.0045,32,(.12,.144))
-            for k in range(8):
-                a=k*pi/7
-                sleeve.orb(bronze,(x+s*.12*sin(a),y-.049,.143*cos(a)),.0066,7,5)
-        sleeve.profile(ebony,[(.804,.053,.067,-.047,.366*s),(.917,.065,.072,-.024,.351*s),(.991,.082,.087,-.012,.33*s),(1.075,.081,.093,.01,.319*s)],32,L)
-        for i in range(8):
-            y=.829+i*.029;x=s*(.367-i*.006)
-            sleeve.hoop(gold if i in (0,6) else leather,(x,y,-.039+i*.007),1,.008,24,(.056+i*.0039,.071+i*.0028),L)
-        sleeve.make(rig)
-        hand=Form('Fist'+side,H)
-        hand.orb(ebony,(s*.374,.79,-.064),(.047,.071,.048),18,12)
-        for j in range(4):
-            hand.orb(leather,(s*.363,.752,-.106+j*.026),(.038,.033,.016),12,8)
-        hand.orb(leather,(s*.343,.783,-.101),(.021,.035,.022),14,8,rot=(.32,0,-.3*s))
-        hand.make(rig)
+        tailor.sleeve(rig,s,side)
+        tailor.gauntlet(rig,s,side)
         A='Thigh'+side;B='Shin'+side;F='Foot'+side
         boot=Form('Leg'+side,A)
         def leg_weight(u,v):return blend(B,A,smooth((v-.046)/.328))
@@ -271,9 +195,7 @@ def arms_and_legs():
         boot.profile(ebony,[(.05,.063,.088,-.007,.141*s),(.172,.061,.076,0,.149*s),(.32,.087,.091,-.012,.138*s),(.463,.083,.089,-.038,.127*s)],28,B)
         for j in range(6):
             boot.hoop(bronze if j==5 else leather,((.144-j*.003)*s,.191+j*.049,-.005-j*.006),1,.009,24,(.073+j*.003,.079+j*.003),B)
-        boot.orb(ebony,(.142*s,.072,-.052),(.075,.079,.149),20,12,F)
-        boot.profile(leather,[(.006,.073,.146,-.064,.142*s),(.024,.08,.159,-.065,.142*s),(.041,.074,.147,-.061,.142*s)],28,F)
-        boot.orb(ebony,(.142*s,.032,-.061),(.076,.031,.15),16,7,F)
+        tailor.shoes(boot,s,F)
         boot.make(rig)
 arms_and_legs()
 
@@ -338,6 +260,7 @@ def keypose(name,k,frame):
          'Train':Q(-.067-.688*run-.19*jump-.17*roll-.025*breath),
          'Cape':Q(.076-.105*run-.064*jump-.043*sin(t),-.12*twist,.043*sin(t)),
          'Tail':Q(-.067-.088*run-.065*sin(t-1),.13*sin(t-.3),.034*breath),
+         'Queue':Q(-.037-.37*run-.089*env+.049*sin(t),.21*twist,.065*cos(t)-.08*twist),
          'Jade':Q(-.12-.33*run+.067*sin(t),-.17,.079*cos(t))}
     if fly:rot['Root']=Q(0,t,0)
     if ult:rot['Root']=Q(0,-tau*smooth(k),0)
