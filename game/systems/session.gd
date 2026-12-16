@@ -8,7 +8,9 @@ const Skills=preload("res://systems/skills.gd")
 var data:Dictionary
 var stats:Dictionary
 var notes:=""
-var qi:=100.0
+var qi:float:
+    get:return float(data.get("qi",100.))
+    set(value):data.qi=clampf(value,0,100)
 var region:Dictionary
 var heal_timer:=0.0
 var target:Dictionary={}
@@ -70,6 +72,7 @@ func nearby()->Dictionary:
     return closest
 
 func can_deliver(q:Dictionary)->bool:
+    if q.has("requires"):return q.requires in data.found
     match q.id:
         "herbs":return data.herbs>=3
         "wine":return data.fish>0
@@ -84,10 +87,16 @@ func can_deliver(q:Dictionary)->bool:
 func goal(q:Dictionary)->Dictionary:
     if not data.contracts.has(q.uid):return DB.obj(q.giver)
     if can_deliver(q):return DB.obj(q.get("end",q.giver))
+    if q.has("requires"):return DB.obj(q.requires)
     var kind:String={"herbs":"herb","runes":"tablet","case":"box","wine":"fish"}.get(q.id,"")
     var list:Array=[]
     for o:Dictionary in DB.objects:
         if o.type==kind and o.uid not in data.found:list.append(o)
+    if list.is_empty() and kind=="herb":
+        var spots:=DB.objects.filter(func(item:Dictionary)->bool:return item.type=="rest")
+        var stop:=DB.closest(pos(),spots).duplicate()
+        if not stop.is_empty():stop.name="歇脚再采药"
+        return stop
     return DB.closest(pos(),list)
 
 func update_target()->void:
@@ -143,6 +152,9 @@ func collect(o:Dictionary)->String:
         "tablet":
             data.xp+=80
             msg+="    修为 +80"
+        "collectible":
+            msg="获得 "+o.name
+            data.xp+=int(o.get("xp",0))
         "box":msg="找到镖局漆盒，可以拿去长乐集问问何九。"
         "lore":data.xp+=12
         _:return ""

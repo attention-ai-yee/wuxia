@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/environment/shop.glb" id="1_rtx67"]
+
+[node name="Nanpu" type="Node3D" unique_id=50445957]
+
+[node name="Shop13_渡" type="Node3D" parent="." unique_id=1813207992 instance=ExtResource("1_rtx67")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49, 1.6, 101)
+metadata/signboard = "渡"
+metadata/storeys = 1

@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/environment/shop.glb" id="1_4ybjy"]
+
+[node name="Chixia" type="Node3D" unique_id=1807948758]
+
+[node name="Shop15_赤霞寨" type="Node3D" parent="." unique_id=1813207992 instance=ExtResource("1_4ybjy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 141, 10, -45)
+metadata/signboard = "赤霞寨"
+metadata/storeys = 1

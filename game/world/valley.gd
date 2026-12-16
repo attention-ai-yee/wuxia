@@ -1,5 +1,8 @@
 class_name JYValley
 extends Node3D
+const Wilds=preload("res://world/wilds.gd")
+const STALL=preload("res://assets/environment/stall.glb")
+var wilds:=Wilds.new()
 const Garden=preload("res://world/garden.gd")
 const INN=preload("res://assets/environment/inn.glb")
 const SHOP=preload("res://assets/environment/shop.glb")
@@ -131,7 +134,7 @@ func lantern(parent:Node3D,at:Vector3,k:float,lit:=true)->Node3D:
 func obstacle(p:Vector2,w:float,d:float,h:=3.,layer:=1,y:=INF)->void:
     var b:=StaticBody3D.new()
     b.position=Vector3(p.x,(db.height(p) if y==INF else y)+h*.5-.38,p.y)
-    b.collision_layer=layer
+    b.collision_layer=layer | (4 if h>=1.84 and maxf(w,d)>.39 else 0)
     b.collision_mask=0
     var shape:=BoxShape3D.new()
     shape.size=Vector3(w*2,h+.76,d*2)
@@ -234,10 +237,11 @@ func set_quality(value:int)->void:
     last_cull=Vector3(999,999,999)
 
 func create_land()->void:
-    var floor_material:=ShaderMaterial.new()
-    floor_material.shader=SOIL
-    floor_material.set_shader_parameter("paving",PAVING)
-    obj(self,GROUND,Vector3.ZERO,floor_material).cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    if not has_node("Terrain"):
+        var floor_material:=ShaderMaterial.new()
+        floor_material.shader=SOIL
+        floor_material.set_shader_parameter("paving",PAVING)
+        obj(self,GROUND,Vector3.ZERO,floor_material).cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     var lake:=PlaneMesh.new()
     lake.size=Vector2(385,385)
     river_mat.shader=RIVER
@@ -270,19 +274,28 @@ func install_bridge(z:float)->void:
             obstacle(q,1.23,.082,1.06,1,db.height(q)-.24)
 
 func street()->void:
-    for h:Dictionary in db.houses:
-        var p:=db.at(h)
-        var g:=prop(db.point(p),INN if h.floors==2 else SHOP,132)
-        g.rotation.y=h.quarter_turns*PI*.5
-        obstacle(p,2.951 if h.quarter_turns else 4.071,4.071 if h.quarter_turns else 2.951,3.35*h.floors)
-        var width:=2.89 if len(h.label)>1 else 1.21
+    var buildings:Array[Node3D]=[]
+    if has_node("Districts"):
+        for area in $Districts.get_children():
+            for building:Node3D in area.get_children():
+                if not building.has_meta("signboard"):continue
+                building.set_meta("far",132.)
+                scenery.append(building)
+                buildings.append(building)
+    for g in buildings:
+        var floors:int=g.get_meta("storeys",1)
+        var sign_text:String=g.get_meta("signboard")
+        var p:=db.xz(g.global_position)
+        var sideways:=absf(sin(g.global_rotation.y))>.5
+        obstacle(p,2.951 if sideways else 4.071,4.071 if sideways else 2.951,3.35*floors)
+        var width:=2.89 if len(sign_text)>1 else 1.21
         block(g,Vector3(0,2.86,3.248),Vector3(width,.819,.139),DARK)
         for s in [-1,1]:
             block(g,Vector3(0,2.86+s*.36,3.324),Vector3(width-.105,.026,.037),GOLD)
             block(g,Vector3(s*(width*.5-.067),2.86,3.324),Vector3(.026,.736,.037),GOLD)
             lantern(g,Vector3(s*2.74,2.31,3.363),.73)
-            if h.floors==2:lantern(g,Vector3(s*1.23,5.89,3.42),.673,false)
-        label(g,Vector3(0,2.858,3.347),h.label,.56)
+            if floors==2:lantern(g,Vector3(s*1.23,5.89,3.42),.673,false)
+        label(g,Vector3(0,2.858,3.347),sign_text,.56)
     for spec in [[-10,19,"青溪镇"],[-10,59,"青溪镇"],[-48,-104,"白云寺"],[143,-23,"赤霞寨"],[93,48,"长乐集"]]:
         var p:=Vector2(spec[0],spec[1])
         var g:=prop(db.point(p),GATE,136)
@@ -295,20 +308,17 @@ func street()->void:
             lantern(g,Vector3(side*4.12,3.64,.056),.63)
     for spec in [[-4.6,40,-1],[-15.5,34.3,1],[87,29,1],[100,30,-1],[100,34,-1]]:
         var p:=Vector2(spec[0],spec[1])
-        var g:=prop(db.point(p),null,52)
+        var g:=prop(db.point(p),STALL,48)
         g.rotation.y=spec[2]*PI*.5
         obstacle(p,.94,1.66,2.25)
-        for s in [-1,1]:
-            for t in [-1,1]:pole(g,Vector3(s*1.42,0,t*.79),Vector3(s*1.42,2.57,t*.79),.06,WOOD)
-        block(g,Vector3(0,.57,0),Vector3(3.16,.85,1.5),WOOD)
-        for j in 11:
-            var k:=(j-5)*.322
-            var cloth:=Color("a53820") if spec[2]<0 else Color("1d5961")
-            var dye:=cloth if j%2==0 else Color("f7cd7e")
-            block(g,Vector3(k,2.46,0),Vector3(.323,.06,2.37),dye).rotation.x=.137
-            block(g,Vector3(k,2.191,1.151),Vector3(.322,.263,.055),dye)
-            for i in 4:
-                orb(g,Vector3(k*.79,1.087+seed_rng.randf_range(-.04,.046),i*.244-.34),Vector3(.145,.136,.142),[Color("df4823"),Color("ef9924"),Color("aabb3a")][(i+j)%3])
+        if spec[2]>0:
+            var awning:MeshInstance3D=g.find_child("Awning",true,false)
+            for i in awning.mesh.get_surface_count():
+                var cloth:StandardMaterial3D=awning.mesh.surface_get_material(i)
+                if cloth.resource_name=="Wax":
+                    var blue:=cloth.duplicate() as StandardMaterial3D
+                    blue.albedo_color=Color("1f5758")
+                    awning.set_surface_override_material(i,blue)
     for z:float in db.BRIDGES:install_bridge(z)
 
 func build()->void:
@@ -317,18 +327,21 @@ func build()->void:
     setup_light()
     create_land()
     street()
+    add_child(wilds)
+    wilds.setup(self)
     add_child(garden)
     garden.build(exclude_greenery)
     for p in garden.trees:obstacle(p,.27,.27,3.42)
     daylight(9.4)
 func tick(dt:float,p:Vector3,h:float)->void:
     time+=dt
+    wilds.tick(dt,p,night)
     if absf(h-last_hour)>.035:
         daylight(h,p.x>26 and p.z< -85)
         last_hour=h
     if p.distance_squared_to(last_cull)>4:
         last_cull=p
         var far:float=[.6,.82,1.0][quality]
-        for g in scenery:g.visible=g.position.distance_to(p)<g.get_meta("far")*far
+        for g in scenery:g.visible=g.global_position.distance_to(p)<g.get_meta("far")*far
         garden.refresh(p)
 

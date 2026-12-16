@@ -24,6 +24,32 @@ func run(host:Node,args:PackedStringArray)->void:
     app=host
     folder=args[args.find("--qa")+1]
     print("QA started ",folder)
+    if args.has("--performance"):
+        await performance(60. if not args.has("--short") else 4.)
+        finish()
+        return
+    if args.has("--film"):
+        app.audio.volume=.49
+        await record()
+        finish()
+        return
+    if args.has("--cycles"):
+        await cycles()
+        finish()
+        return
+    if args.has("--combat-film"):
+        app.audio.volume=.54
+        await blade_film()
+        finish()
+        return
+    if args.has("--world"):
+        await world_pass()
+        finish()
+        return
+    if args.has("--field"):
+        await field()
+        finish()
+        return
     if args.has("--read"):
         app.command("start")
         while app.entering:await get_tree().process_frame
@@ -39,6 +65,18 @@ func run(host:Node,args:PackedStringArray)->void:
         finish()
         return
     await snap("title")
+    await click("settings")
+    await click("binding")
+    await click("assign:interact")
+    await tap(KEY_G)
+    verify(app.store.options().get("keys",{}).get("interact")==KEY_G,"key remap persisted")
+    await snap("controls")
+    await click("defaults")
+    await click("settingsback")
+    await click("back")
+    await click("saves")
+    await snap("saves")
+    await click("back")
     app.command("look")
     await snap("look")
     app.command("back")
@@ -63,6 +101,8 @@ func run(host:Node,args:PackedStringArray)->void:
     finish()
 func finish()->void:
     print("QA FINISHED: ",problems)
+    app.audio.silence()
+    await get_tree().create_timer(.139).timeout
     get_tree().quit(0 if problems.is_empty() else 1)
 
 func hold(k:Key,pressed:bool)->void:
@@ -75,12 +115,13 @@ func walk(k:Key,x:float,z:float,fast:=false)->void:
     if fast:hold(KEY_SHIFT,true)
     hold(k,true)
     var p:Vector2=app.hero.pos()
+    var travel_axis:=p.direction_to(Vector2(x,z))
     for i in 950:
         if app.mode!="play":break
         await get_tree().physics_frame
         p=app.hero.pos()
         if p.distance_to(Vector2(x,z))<.41:break
-        if (k==KEY_W and p.y<=z) or (k==KEY_D and p.x>=x):break
+        if (Vector2(x,z)-p).dot(travel_axis)<=0.:break
     hold(k,false)
     if fast:hold(KEY_SHIFT,false)
     await get_tree().physics_frame
@@ -137,4 +178,308 @@ func route()->void:
     verify(data.get("coins")==7,"save money")
     verify(data.get("x",0.)>=87.,"save location")
     print("Route saved ",data)
+
+
+func visit(x:float,z:float,heading:=0.0)->void:
+    app.travel(Vector2(x,z),heading,"")
+    app.ui.remain=0.
+    await get_tree().create_timer(.25).timeout
+func interact(cmd:String)->void:
+    await tap(KEY_E)
+    await click(cmd)
+func field()->void:
+    app.start(false)
+    while app.entering:await get_tree().process_frame
+    await visit(-10,31)
+    await interact("accept:quest.letter")
+    await visit(44,110)
+    await interact("hand:quest.letter")
+    verify(app.s.data.contracts.get("quest.letter")=="done","delivered")
+    await snap("delivered")
+    await click("ferry")
+    verify(app.hero.pos().distance_to(Vector2(11,28))<.3,"ferry")
+    await visit(126,125,PI)
+    await tap(KEY_E)
+    verify(app.mode=="fish","fishing")
+    await snap("fish")
+    while app.mode=="fish" and app.ui.fish_timer<0.:await get_tree().process_frame
+    await tap(KEY_E)
+    verify(app.s.data.fish==1,"silver fish")
+    await visit(-83,5)
+    await interact("relic:1")
+    await click("relic:3")
+    await click("relic:2")
+    verify(app.s.data.melody,"air step")
+    await click("resume")
+    await tap(KEY_SPACE)
+    await get_tree().create_timer(.23).timeout
+    await tap(KEY_SPACE)
+    await get_tree().create_timer(.23).timeout
+    await tap(KEY_SPACE)
+    verify(app.hero.jump_count==3,"three jumps")
+    await snap("leap")
+    await visit(-147,48)
+    app.s.data.hour=21.
+    await interact("relic:moon")
+    verify(app.s.data.moonArt,"moon art")
+    await click("resume")
+    await visit(93,40)
+    await snap("market_night")
+    app.s.data.hour=10.
+    await visit(150,-38)
+    hold(KEY_Z,true)
+    await get_tree().create_timer(2.31).timeout
+    await tap(KEY_E)
+    hold(KEY_Z,false)
+    verify(app.s.data.found.has("object.box0"),"sneak")
+    await visit(-57,84)
+    app.fight.avoid=0
+    await get_tree().create_timer(1.1).timeout
+    verify(app.fight.is_active,"trigger")
+    await snap("wind")
+    hold(KEY_SHIFT,true)
+    hold(KEY_S,true)
+    for i in 300:
+        await get_tree().physics_frame
+        if not app.fight.is_active:break
+    hold(KEY_SHIFT,false)
+    hold(KEY_S,false)
+    await get_tree().physics_frame
+    verify(not app.fight.is_active and not app.s.data.defeated.has("camp.nanshan"),"escape")
+    await visit(-57,84)
+    app.fight.avoid=0.
+    await get_tree().create_timer(.53).timeout
+    hold(KEY_J,true)
+    await get_tree().create_timer(1.31).timeout
+    await snap("sword")
+    for i in 620:
+        await get_tree().physics_frame
+        if not app.fight.is_active:break
+    hold(KEY_J,false)
+    await get_tree().physics_frame
+    verify(app.s.data.defeated.has("camp.nanshan"),"wild encounter victory")
+    await visit(78,-128)
+    await interact("challenge")
+    verify(app.fight.is_active,"master duel")
+    app.s.data.focus=100
+    await tap(KEY_F)
+    await snap("ultimate")
+    await get_tree().create_timer(.93).timeout
+    app.s.data.hp=1
+    for i in 760:
+        await get_tree().physics_frame
+        if not app.fight.is_active:break
+    verify(app.s.data.hp==app.s.stats.hp and not app.fight.is_active,"rescue")
+    await snap("peak")
+    await visit(-125,-76)
+    await snap("falls")
+    await visit(-101,118)
+    await snap("petals")
+    await visit(-92,15)
+    await snap("bamboo")
+
+
+func world_pass()->void:
+    await snap("title")
+    await click("look")
+    await snap("look")
+    await click("hat")
+    await snap("hat")
+    await click("back")
+    app.start(false)
+    while app.entering:await get_tree().process_frame
+    var db:JYCatalog=app.db
+    var world:JYValley=app.valley
+    var count:=0
+    var hits:Dictionary={}
+    var query:=PhysicsShapeQueryParameters3D.new()
+    var capsule:=CapsuleShape3D.new()
+    capsule.height=1.76
+    capsule.radius=.312
+    query.shape=capsule
+    query.collision_mask=1
+    var space:=world.get_world_3d().direct_space_state
+    await get_tree().physics_frame
+    for path:PackedVector2Array in db.paths:
+        for j in range(1,path.size()):
+            var a:=path[j-1]
+            var b:=path[j]
+            var steps:=ceili(a.distance_to(b)*3.)
+            for k in steps+1:
+                var v:=a.lerp(b,float(k)/steps)
+                query.transform=Transform3D(Basis.IDENTITY,db.point(v,.9))
+                if not space.intersect_shape(query,1).is_empty():
+                    hits[str([a,b])]=v
+                count+=1
+    print("Capsule samples ",count," blocked edges ",hits)
+    verify(hits.is_empty(),"roads clear")
+    for o:Dictionary in db.interactives:
+        var p:=db.at(o)
+        var at:=world.safe_point(p)
+        verify(at.distance_to(p)<2.44,"interact "+o.key)
+    for o:Dictionary in db.places:
+        var dest:=db.at(o)+Vector2(0,3.33)
+        await visit(dest.x,dest.y)
+        verify(app.s.data.visited.has(o.uid),"discover "+o.uid)
+        verify(not world.obstructed(app.hero.pos(),.31),"landing "+o.uid)
+    for t in [[-10,52,0.,9.4,"town_play"],[11,25,1.571,9.4,"bridge"],[-15.42,43,0.,16.5,"pedestal"],[53,38,0.,10.5,"deer"],[93,40,0,20.,"night"],[-10,-14,0,17.6,"pavilion"],[43,113,-1.43,11.,"dock"],[-48,-106,0,16.,"temple"],[-125,-76,0,11.,"falls"],[-101,116,0,10.,"petals"],[-92,15,0,10.,"bamboo"],[78,-121,0,12.,"peak"],[143,-20,0,18.,"stockade"],[-145,48,0,20.,"manor"],[128,119,3.1415926,16.,"lake"]]:
+        app.s.data.hour=t[3]
+        await visit(t[0],t[1],t[2])
+        await snap(t[4])
+    await visit(-10,-18)
+    await walk(KEY_W,-10,-25)
+    await visit(-14,-21)
+    await walk(KEY_D,-6,-21)
+    await visit(-10,52)
+    await tap(KEY_M)
+    await click("select:place.changle")
+    await click("warp:place.changle")
+    verify(app.hero.pos().distance_to(Vector2(93,28.33))<.3,"fast travel")
+
+
+func performance(duration:float)->void:
+    app.start(false)
+    while app.entering:await get_tree().process_frame
+    var report:Dictionary={"backend":RenderingServer.get_current_rendering_method(),"gpu":RenderingServer.get_video_adapter_name(),"seconds_per_run":duration,"resolution":str(get_viewport().get_visible_rect().size),"physical_size":str(DisplayServer.window_get_size()),"scale":get_viewport().scaling_3d_scale,"quality":app.settings.quality,"vsync":DisplayServer.window_get_vsync_mode(),"runs":{}}
+    for v in [["street",-10,46,.0],["bridge",23,25,PI*.5],["combat",143,-25,.0]]:
+        var battle:bool=v[0]=="combat"
+        await visit(v[1],v[2],v[3])
+        app.fight.avoid=0.
+        var t0:=Time.get_ticks_usec()
+        var prev:=t0
+        var warmup:=10. if duration>=60. else 1.
+        var samples:=PackedFloat64Array()
+        var sum_draws:=0.
+        var sum_prims:=0.
+        var max_mem:=0.
+        var max_draw:=0.
+        var max_prims:=0.
+        var dt_max:=0.
+        var worst_pos:Vector2
+        if battle:hold(KEY_J,true)
+        while true:
+            await get_tree().process_frame
+            var cur:=Time.get_ticks_usec()
+            var t:float=float(cur-t0)/1000000.
+            if battle:
+                app.s.data.hp=app.s.stats.hp
+                for foe in app.fight.enemies:foe.hp=foe.cap
+            else:
+                app.yaw=v[3]+.48*sin(t*.73)
+                var off:float=sin(t*.65)*4.
+                if v[0]=="street":app.hero.position.z=43.+off
+                else:app.hero.position.x=26.+off
+            if t>=warmup:
+                var ms:=float(cur-prev)/1000.
+                samples.append(ms)
+                var draws:=Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+                var prims:=Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
+                sum_draws+=draws
+                sum_prims+=prims
+                max_draw=maxf(max_draw,draws)
+                max_prims=maxf(max_prims,prims)
+                max_mem=maxf(max_mem,Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED))
+                if ms>dt_max:
+                    dt_max=ms
+                    worst_pos=app.hero.pos()
+            prev=cur
+            if t>warmup+duration:break
+        if battle:
+            verify(app.fight.enemies.size()==3,"benchmark three enemies")
+            hold(KEY_J,false)
+        samples.sort()
+        var n:=samples.size()
+        var entry:Dictionary={"frames":n,"fps":snappedf(n/duration,.1),"ms_med":samples[n/2],"ms_p95":samples[floori(n*.95)],"ms_p99":samples[floori(n*.99)],"max_ms":dt_max,"worst":str(worst_pos),"avg_draws":roundi(sum_draws/n),"peak_draws":max_draw,"avg_prims":roundi(sum_prims/n),"peak_prims":max_prims,"peak_video_mib":snappedf(max_mem/1048576.,.1)}
+        print("BENCH ",v[0]," ",entry)
+        report.runs[v[0]]=entry
+        FileAccess.open(folder.path_join("performance.json"),FileAccess.WRITE).store_string(JSON.stringify(report,"  "))
+
+func record()->void:
+    await get_tree().create_timer(1.63).timeout
+    app.start(false)
+    while app.entering:await get_tree().process_frame
+    await get_tree().create_timer(1.68).timeout
+    await walk(KEY_W,-10,44)
+    await tap(KEY_E)
+    await get_tree().create_timer(1.66).timeout
+    await click("buy")
+    await get_tree().create_timer(1.04).timeout
+    await click("resume")
+    await walk(KEY_W,-10,31)
+    await tap(KEY_E)
+    await get_tree().create_timer(1.24).timeout
+    await click("accept:quest.letter")
+    await walk(KEY_W,-10,25)
+    hold(KEY_RIGHT,true)
+    for i in 39:await get_tree().physics_frame
+    hold(KEY_RIGHT,false)
+    await get_tree().process_frame
+    await get_tree().process_frame
+    app.yaw=PI*.5
+    await walk(KEY_W,11,25,true)
+    await get_tree().create_timer(.56).timeout
+    await walk(KEY_W,29.2,25)
+    await walk(KEY_W,88,25,true)
+    await get_tree().create_timer(1.2).timeout
+    await tap(KEY_M)
+    await get_tree().create_timer(2.).timeout
+    await tap(KEY_M)
+    await get_tree().create_timer(.72).timeout
+    verify(app.s.data.visited.has("place.changle") and app.s.data.contracts.get("quest.letter")=="active","film crossed valley")
+
+
+func cycles()->void:
+    var samples:Array=[]
+    var counts:Array=[]
+    var count0:=0
+    for i in range(6):
+        app.start(false)
+        while app.entering:await get_tree().process_frame
+        await get_tree().create_timer(.65).timeout
+        await visit(126,125)
+        await visit(93,30)
+        app.menu()
+        await get_tree().create_timer(.58).timeout
+        var textures:=Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)/1048576.
+        var memory:=Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)/1048576.
+        var nodes:=int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+        var orphan:=int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+        var objects:=int(Performance.get_monitor(Performance.OBJECT_COUNT))
+        if i==0:count0=nodes
+        samples.append(memory)
+        counts.append(nodes)
+        print("CYCLE ",i," nodes=",nodes," orphan=",orphan," objects=",objects," videoMiB=",memory," texturesMiB=",textures)
+        verify(orphan==0,"orphan count")
+    verify(counts.back()<=count0+3,"stable nodes")
+    verify(samples.back()<=samples[1]+30.,"video memory stabilized")
+
+func blade_film()->void:
+    app.start(false)
+    while app.entering:await get_tree().process_frame
+    await visit(78,-128)
+    await interact("challenge")
+    var parries:=0
+    var since:=0.
+    for i in range(1220):
+        await get_tree().physics_frame
+        if not app.fight.is_active:break
+        var e:JYAgent=app.fight.target
+        if not e:break
+        var incoming:=e.state=="Wind" and e.phase()>.64
+        if incoming:
+            hold(KEY_J,false)
+        elif e.state=="Light1" and not e.struck:
+            hold(KEY_K,true)
+        else:
+            hold(KEY_K,false)
+            if app.s.data.focus>=100:
+                app.fight.press("ult")
+            elif e.guard:
+                app.fight.press("heavy")
+            hold(KEY_J,true)
+    hold(KEY_K,false)
+    hold(KEY_J,false)
+    verify(app.fight.parries>0,"parry")
+    print("DUEL parries ",app.fight.parries," strikes ",app.fight.strike_count," hp ",app.s.data.hp," sparring wins ",app.s.data.duels)
+    await get_tree().create_timer(1.52).timeout
 

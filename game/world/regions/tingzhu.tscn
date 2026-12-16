@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/environment/shop.glb" id="1_3jwbl"]
+
+[node name="Tingzhu" type="Node3D" unique_id=1945068400]
+
+[node name="Shop11_竹舍" type="Node3D" parent="." unique_id=1813207992 instance=ExtResource("1_3jwbl")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -101, 4, 3)
+metadata/signboard = "竹舍"
+metadata/storeys = 1

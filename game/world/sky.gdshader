@@ -37,7 +37,7 @@ void sky(){
   h-=.075*exp(-r*3.);
   vec3 ink=mix(vec3(.102,.192,.218),vec3(.013,.028,.058),night);
   vec3 mountain=mix(low_color,ink,.068+j*.117);
-  c=mix(c,mix(mountain,low_color,.62*(1.-smoothstep(-.058,h,d.y))),1.-smoothstep(h-.005,h+.002,d.y));
+  c=mix(c,mix(mountain,low_color,.62*(1.-smoothstep(-.08,max(-.05,h),d.y))),1.-smoothstep(h-.005,h+.002,d.y));
  }
  COLOR=c;
 }

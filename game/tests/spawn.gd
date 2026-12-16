@@ -9,6 +9,7 @@ func _initialize()->void:
 func check_spawn()->void:
     var valley:=Valley.new()
     root.add_child(valley)
+    valley.add_child(valley.wilds)
     valley.add_child(valley.garden)
     valley.add_child(valley.sun)
     var duel:=Encounter.new()

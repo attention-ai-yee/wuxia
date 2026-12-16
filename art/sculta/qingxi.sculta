@@ -1,0 +1,41 @@
+# Qingxi Inn stone lantern pedestal
+# Units: millimetres, Z up. Overall envelope: 700 x 700 x 860 mm.
+# The 600 x 600 mm top slab is solid and flat at z = 860 for a separate red lantern.
+units("mm")
+
+# --- Layered, corner-chamfered bluestone base: z = 0..172 ---
+base_foot = box(700,700,72,z0=0) | bevel("vertical",36,segs=4) | mat("bluestone_dark",color=(0.16,0.22,0.26),metallic=0.0,roughness=0.84)
+base_step = box(640,640,50,z0=72) | bevel("vertical",28,segs=3) | mat("bluestone_mid",color=(0.24,0.32,0.35),metallic=0.0,roughness=0.76)
+base_plinth = box(560,560,50,z0=122) | bevel("vertical",22,segs=3) | mat("bluestone_dark",color=(0.16,0.22,0.26),metallic=0.0,roughness=0.84)
+
+# --- Pillar foot collar and tall shaft: z = 172..678 ---
+pillar_collar = box(384,384,44,z0=172) | bevel("vertical",44,segs=4) | mat("bluestone_mid",color=(0.24,0.32,0.35),metallic=0.0,roughness=0.76)
+stone_shaft = box(236,236,462,z0=216) | bevel("vertical",16,segs=3) | mat("bluestone_shaft",color=(0.27,0.36,0.39),metallic=0.0,roughness=0.70)
+
+# --- Four polished celadon-jade face inlays: z = 300..590 ---
+jade_strip_n = box(46,14,290,at=(0,125,445)) | bevel("vertical",4,segs=2) | mat("celadon_jade",color=(0.47,0.74,0.63),metallic=0.0,roughness=0.22)
+jade_strip_e = box(14,46,290,at=(125,0,445)) | bevel("vertical",4,segs=2) | mat("celadon_jade",color=(0.47,0.74,0.63),metallic=0.0,roughness=0.22)
+jade_strip_s = box(46,14,290,at=(0,-125,445)) | bevel("vertical",4,segs=2) | mat("celadon_jade",color=(0.47,0.74,0.63),metallic=0.0,roughness=0.22)
+jade_strip_w = box(14,46,290,at=(-125,0,445)) | bevel("vertical",4,segs=2) | mat("celadon_jade",color=(0.47,0.74,0.63),metallic=0.0,roughness=0.22)
+
+# --- Two square aged-bronze hoops around the shaft: z = 252..276 and 618..642 ---
+bronze_hoop_lower = box(260,260,24,at=(0,0,264)) | cut(box(236,236,40,at=(0,0,264))) | mat("aged_bronze",color=(0.58,0.38,0.16),metallic=0.84,roughness=0.32)
+bronze_hoop_upper = box(260,260,24,at=(0,0,630)) | cut(box(236,236,40,at=(0,0,630))) | mat("aged_bronze",color=(0.58,0.38,0.16),metallic=0.84,roughness=0.32)
+
+# --- Carved capital: z = 678..722 ---
+capital_stone = box(360,360,44,z0=678) | bevel("vertical",34,segs=4) | mat("bluestone_mid",color=(0.24,0.32,0.35),metallic=0.0,roughness=0.76)
+
+# --- Cross-shaped bronze eave bracket with a square cornice plate: z = 722..784 ---
+_arm_x = box(520,86,44,at=(0,0,744)) | bevel("vertical",20,segs=3)
+_arm_y = box(86,520,44,at=(0,0,744)) | bevel("vertical",20,segs=3)
+_cornice = box(556,556,20,at=(0,0,774)) | bevel("vertical",14,segs=3)
+eave_bracket = _arm_x | add(_arm_y) | add(_cornice) | mat("aged_bronze",color=(0.58,0.38,0.16),metallic=0.84,roughness=0.32)
+
+# --- Solid flat lantern platform: z = 784..860, top face 600 x 600 mm ---
+top_slab = box(600,600,76,z0=784) | bevel("vertical",28,segs=4) | mat("bluestone_top",color=(0.32,0.41,0.43),metallic=0.0,roughness=0.62)
+
+# --- Four bronze corner rosettes on the base-step corners: z = 122..149 ---
+ornament_ne = cyl(28,8,segs=8,at=(302,302,126),rot=(0,0,22.5)) | add(cyl(19,10,segs=8,at=(302,302,133))) | add(cyl(10,14,segs=8,at=(302,302,142),rot=(0,0,22.5))) | mat("aged_bronze",color=(0.58,0.38,0.16),metallic=0.84,roughness=0.32)
+ornament_nw = cyl(28,8,segs=8,at=(-302,302,126),rot=(0,0,22.5)) | add(cyl(19,10,segs=8,at=(-302,302,133))) | add(cyl(10,14,segs=8,at=(-302,302,142),rot=(0,0,22.5))) | mat("aged_bronze",color=(0.58,0.38,0.16),metallic=0.84,roughness=0.32)
+ornament_sw = cyl(28,8,segs=8,at=(-302,-302,126),rot=(0,0,22.5)) | add(cyl(19,10,segs=8,at=(-302,-302,133))) | add(cyl(10,14,segs=8,at=(-302,-302,142),rot=(0,0,22.5))) | mat("aged_bronze",color=(0.58,0.38,0.16),metallic=0.84,roughness=0.32)
+ornament_se = cyl(28,8,segs=8,at=(302,-302,126),rot=(0,0,22.5)) | add(cyl(19,10,segs=8,at=(302,-302,133))) | add(cyl(10,14,segs=8,at=(302,-302,142),rot=(0,0,22.5))) | mat("aged_bronze",color=(0.58,0.38,0.16),metallic=0.84,roughness=0.32)

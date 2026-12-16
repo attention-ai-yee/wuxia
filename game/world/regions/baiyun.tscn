@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/environment/inn.glb" id="1_8s3hm"]
+
+[node name="Baiyun" type="Node3D" unique_id=806865944]
+
+[node name="Shop14_白云寺" type="Node3D" parent="." unique_id=1532820426 instance=ExtResource("1_8s3hm")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48, 16, -130)
+metadata/signboard = "白云寺"
+metadata/storeys = 2

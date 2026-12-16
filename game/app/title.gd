@@ -18,6 +18,7 @@ var inspect:=false
 var showing:=0
 var path:=RandomNumberGenerator.new()
 func _ready()->void:
+    physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
     path.seed=6722
     var world:=WorldEnvironment.new()
     var env:=Environment.new()
@@ -25,7 +26,7 @@ func _ready()->void:
     mat.shader=SkyScreen
     mat.set_shader_parameter("top_color",Color("7b9eaa"))
     mat.set_shader_parameter("low_color",Color("ffdeb0"))
-    mat.set_shader_parameter("disc_dir",Vector3(.057,.139,-1))
+    mat.set_shader_parameter("disc_dir",Vector3(.012,.14,-1))
     env.background_mode=Environment.BG_SKY
     env.sky=Sky.new()
     env.sky.sky_material=mat
@@ -39,14 +40,14 @@ func _ready()->void:
     env.tonemap_exposure=1.1
     env.fog_enabled=true
     env.fog_density=.014
-    env.fog_light_energy=.31
+    env.fog_light_energy=.43
     env.adjustment_enabled=true
     env.adjustment_contrast=1.116
     env.fog_light_color=Color("fad8ac")
     env.fog_light_energy=.63
     env.fog_sky_affect=.08
     env.glow_enabled=true
-    env.glow_intensity=.46
+    env.glow_intensity=.32
     world.environment=env
     add_child(world)
     var sun:=DirectionalLight3D.new()
@@ -104,7 +105,7 @@ func _ready()->void:
         rock.rings=7
         rock.material=g.mat(Color("39424b"))
         pk.mesh=rock
-        pk.position=[Vector3(24,-25,-42),Vector3(-33,-31,-58),Vector3(5,-31,-65)][i]
+        pk.position=[Vector3(21.85,-26,-42),Vector3(-31,-33,-58),Vector3(2,-32,-65)][i]
         add_child(pk)
         for k in 16:
             var side:=MeshInstance3D.new()
@@ -112,12 +113,11 @@ func _ready()->void:
             side.scale=Vector3(path.randf_range(.24,.71),path.randf_range(.67,1.04),.44)
             side.position=pk.position+Vector3(sin(k*2.4)*5.4,-path.randf_range(1.,7.8),cos(k*2.4)*4.6)
             add_child(side)
-        for j in 5-i:
-            var tower:Node3D=load("res://assets/environment/shop.glb").instantiate()
-            tower.position=pk.position+Vector3(0,21.8+j*2.52,0)
-            tower.scale=Vector3.ONE*(.861-.089*j)
-            tower.rotation.y=.238
-            add_child(tower)
+        var tower:Node3D=preload("res://assets/environment/pagoda.glb").instantiate()
+        tower.position=pk.position+Vector3(0,22.9,0)
+        tower.scale=Vector3.ONE*(.772-.143*i)
+        tower.rotation.y=.238
+        add_child(tower)
     var branch:=Node3D.new()
     add_child(branch)
     draw_sprig(branch,Vector3(4.89,3.7,-1.05),Vector3(3.46,3.237,-1.42),.096,4)
@@ -129,6 +129,7 @@ func _ready()->void:
     mm.mesh=quad
     mm.instance_count=246
     leaves=MultiMeshInstance3D.new()
+    leaves.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
     leaves.multimesh=mm
     add_child(leaves)
     for i in mm.instance_count:

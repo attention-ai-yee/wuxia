@@ -1,11 +1,15 @@
 extends Node
+const Soundtrack=preload("res://systems/music.gd")
+const Feedback=preload("res://combat/effects.gd")
+var audio:=Soundtrack.new()
+var fx:JYEffects
 const Bindings=preload("res://app/bindings.gd")
 const Title=preload("res://app/title.gd")
 const UI=preload("res://ui/interface.gd")
 const Store=preload("res://systems/save_store.gd")
 const Session=preload("res://systems/session.gd")
 const Skills=preload("res://systems/skills.gd")
-const Land=preload("res://world/valley.gd")
+const Land=preload("res://world/valley.tscn")
 const Life=preload("res://world/life.gd")
 const Agent=preload("res://actors/agent.gd")
 const Fight=preload("res://combat/encounter.gd")
@@ -53,6 +57,11 @@ func _ready()->void:
     if test_mode:
         active_slot="journey"
         settings={"volume":0.,"quality":2,"shake":true,"aid":true,"slot":active_slot}
+    for action in settings.get("keys",{}):
+        if store.valid_number(settings["keys"][action]):
+            Bindings.assign(action,int(settings["keys"][action]))
+    audio.volume=settings.volume
+    add_child(audio)
     var layer:=CanvasLayer.new()
     add_child(layer)
     ui=UI.new()
@@ -79,6 +88,7 @@ func list_saves()->void:
     ui.save_info=ui.reserve.get(active_slot,{})
 func save_options()->void:
     settings.slot=active_slot
+    settings["keys"]=Bindings.custom
     if not store.atomic(store.filename("settings"),JSON.stringify(settings)):
         ui.notify("偏好设置未保存")
 func save_game()->void:
@@ -90,6 +100,7 @@ func save_game()->void:
 func mark_save()->void:pending_save=true
 
 func menu()->void:
+    audio.is_duel=false
     if valley:
         save_game()
         valley.queue_free()
@@ -110,6 +121,7 @@ func menu()->void:
 func show_screen(which:String)->void:
     if mode=="fish" and which!="fish":
         life.end_fishing(hero)
+        hero.view.fade_near(0.)
         camera.make_current()
     mode=which
     dragging=false
@@ -127,7 +139,7 @@ func show_screen(which:String)->void:
 
 func start(resume:=true)->void:
     if entering:return
-    var d:=store.read(active_slot) if resume else {}
+    var d:Dictionary=store.read(active_slot) if resume else {}
     var backup:=store.recovered
     if d.is_empty() and FileAccess.file_exists(store.filename(active_slot)) and resume:
         ui.notify("该行迹无法读取，原文件保留。请选另一空位。",3.)
@@ -143,7 +155,7 @@ func start(resume:=true)->void:
     var first:=d.is_empty()
     s=Session.new(store.fresh() if first else d)
     ui.game=s
-    valley=Land.new()
+    valley=Land.instantiate()
     add_child(valley)
     var started:=Time.get_ticks_msec()
     valley.build()
@@ -163,6 +175,8 @@ func start(resume:=true)->void:
     valley.add_child(fight)
     fight.setup(s,hero,valley)
     ui.fight=fight
+    fx=Feedback.new()
+    valley.add_child(fx)
     fight.effect.connect(effect)
     fight.announcement.connect(ui.notify)
     fight.stopped.connect(outcome)
@@ -172,7 +186,7 @@ func start(resume:=true)->void:
     valley.add_child(pivot)
     boom=SpringArm3D.new()
     pivot.add_child(boom)
-    boom.collision_mask=1
+    boom.collision_mask=4
     boom.margin=.11
     boom.spring_length=zoom
     boom.add_excluded_object(hero.get_rid())
@@ -180,6 +194,7 @@ func start(resume:=true)->void:
     probe.radius=.177
     boom.shape=probe
     camera=Camera3D.new()
+    camera.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
     camera.fov=53.5
     camera.near=.071
     boom.add_child(camera)
@@ -187,6 +202,7 @@ func start(resume:=true)->void:
     camera.make_current()
     ui.cam=camera
     fish_cam=Camera3D.new()
+    fish_cam.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
     fish_cam.fov=51.
     valley.add_child(fish_cam)
     valley.tick(.0,hero.position,s.data.hour)
@@ -198,11 +214,13 @@ func start(resume:=true)->void:
     save_game()
     print("World ready in ",Time.get_ticks_msec()-started," ms · ",active_slot)
     if backup:ui.notify("已从上一份有效备份恢复")
-    elif first:ui.notify("靠近行人按 E 交谈    ·    按 M 查看舆图",3.3)
+    elif first:ui.notify("靠近行人按 %s 交谈    ·    按 %s 查看舆图"%[Bindings.caption("interact"),Bindings.caption("map")],3.3)
     elif origin!=Vector2(d.x,d.z):ui.notify("原落点受阻，已移动至附近安全位置")
     else:ui.notify("重回 "+s.area(),1.42)
 
 func outcome(which:String)->void:
+    fx.clear()
+    if which=="win":audio.sound("good")
     if which=="loss":
         yaw=0.
         set_camera(.05,true)
@@ -210,6 +228,8 @@ func outcome(which:String)->void:
     life.refresh(hero.pos(),fight)
 
 func effect(kind:String,who:JYAgent,n:int)->void:
+    fx.event(kind,who,n)
+    audio.effect(kind)
     if kind in ["strike","critical","wound"]:
         ui.pop(who.position+Vector3.UP*1.55,n,kind)
         shake=.095 if kind!="strike" else .047
@@ -234,6 +254,8 @@ func set_camera(dt:float,cut:=false)->void:
     angle=maxf(angle,asin(clampf((db.height(behind)+.51-aim.y)/reach,-.84,.84)))
     boom.rotation.x=-angle
     boom.spring_length=reach
+    var close:=camera.global_position.distance_to(aim)
+    hero.view.fade_near(1.-smoothstep(.39,1.33,close))
     ui.yaw=yaw
 
 func talk()->void:
@@ -254,6 +276,7 @@ func talk()->void:
             show_screen("talk")
         "fish":
             show_screen("fish")
+            hero.view.fade_near(0.)
             fish_cam.make_current()
             ui.fish_timer=-randf_range(1.5,3.5)
             life.fishing(hero,o,fish_cam,ui.fish_timer)
@@ -263,6 +286,7 @@ func talk()->void:
                 ui.speech=msg
                 show_screen("talk")
             else:ui.notify(msg)
+    audio.sound("ui")
     life.refresh(hero.pos(),fight)
     save_game()
 
@@ -285,6 +309,7 @@ func command(tag:String)->void:
     if entering:return
     var split:=tag.split(":",true,1)
     var k:=split[0]
+    audio.sound('ui',.35)
     var arg:=split[1] if split.size()>1 else ""
     match k:
         "start":start()
@@ -304,6 +329,18 @@ func command(tag:String)->void:
         "settings":
             previous=mode
             show_screen("settings")
+        "binding":
+            ui.listen=""
+            show_screen("binding")
+        "assign":ui.listen=arg
+        "defaults":
+            Bindings.custom.clear()
+            Bindings.setup()
+            ui.listen=""
+            save_options()
+        "settingsback":
+            ui.listen=""
+            show_screen("settings")
         "fullscreen":
             var win:=get_window()
             win.mode=Window.MODE_WINDOWED if win.mode in [Window.MODE_FULLSCREEN,Window.MODE_EXCLUSIVE_FULLSCREEN] else Window.MODE_FULLSCREEN
@@ -314,6 +351,7 @@ func command(tag:String)->void:
             elif k in ["louder","quieter"]:
                 settings.volume=clampf(settings.volume+(.1 if k=="louder" else -.1),0.,1.)
             else:settings[k]=not settings[k]
+            audio.volume=settings.volume
             save_options()
         "look":
             title.inspect=true
@@ -364,7 +402,9 @@ func command(tag:String)->void:
             show_screen("play")
             s.accept(db.obj(arg))
         "hand":ui.speech=s.deliver(db.obj(arg),ui.subject)
-        "relic":ui.speech=s.relic(ui.subject,arg)
+        "relic":
+            if ui.subject.key=="relic2":audio.sound("string"+arg)
+            ui.speech=s.relic(ui.subject,arg)
         "buy","craft","return":ui.speech=s.transact(k)
         "rest","evening":
             show_screen("play")
@@ -382,6 +422,9 @@ func command(tag:String)->void:
 
 func shutdown()->void:
     save_game()
+    audio.silence()
+    mode="exit"
+    await get_tree().create_timer(.125).timeout
     get_tree().quit()
 func _notification(what:int)->void:
     if what==NOTIFICATION_WM_CLOSE_REQUEST:shutdown()
@@ -419,10 +462,18 @@ func _input(e:InputEvent)->void:
             elif e.button_index==MOUSE_BUTTON_LEFT:fight.press("attack")
         return
     if not e is InputEventKey or not e.pressed or e.echo:return
+    if mode=="binding" and not ui.listen.is_empty():
+        if e.keycode==KEY_ESCAPE:ui.listen=""
+        elif Bindings.assign(ui.listen,e.physical_keycode):
+            ui.listen=""
+            save_options()
+        else:ui.notify("此键已保留，请换一个键")
+        return
     if e.is_action_pressed("fullscreen"):command("fullscreen")
     elif e.is_action_pressed("pause"):
         if mode=="play" and not fight.dying:show_screen("pause")
         elif mode in ["map","book","talk","pause","fish","learn"]:command("resume")
+        elif mode=="binding":command("settingsback")
         elif mode in ["look","saves","settings"]:command("back")
     elif mode=="play" and not fight.dying:
         for k in ["heavy","attack","jump","dash","ult","cycle"]:
@@ -466,7 +517,11 @@ func _process(dt:float)->void:
     if mode=="play" and valley:
         valley.tick(dt,hero.position,s.data.hour)
         life.tick(dt,hero.pos(),fight)
+        fx.tick(dt,fight)
+        audio.is_duel=fight.is_active
+        audio.update(dt,hero,s.data.hour)
     if mode=="fish":
+        if ui.fish_timer<0 and ui.fish_timer+dt>=0:audio.sound("water")
         ui.fish_timer+=dt
         life.fishing(hero,ui.subject,fish_cam,ui.fish_timer)
 

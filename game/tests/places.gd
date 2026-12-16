@@ -1,9 +1,9 @@
 extends SceneTree
-const Valley=preload("res://world/valley.gd")
+const Valley=preload("res://world/valley.tscn")
 func _initialize()->void:
     call_deferred("inspect")
 func inspect()->void:
-    var stage:=Valley.new()
+    var stage:JYValley=Valley.instantiate()
     root.add_child(stage)
     var start:=Time.get_ticks_msec()
     stage.build()

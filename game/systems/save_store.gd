@@ -25,7 +25,7 @@ func fresh() -> Dictionary:
         "inner":"inner.changchun","sword":"sword.liuyun","ranks":{},
         "hp":150,"focus":0,"best":0,"duels":0,"wins":0,"xp":0,
         "coins":22,"potions":3,"herbs":0,"fish":0,"repute":0,
-        "moonArt":false,"melody":false,"mercy":"","origin":"native"
+        "moonArt":false,"melody":false,"mercy":"","qi":100.
     }
 
 func valid_number(v:Variant) -> bool:
@@ -65,6 +65,8 @@ func decode(text:String) -> Dictionary:
         out.z=52.0
     out.hour=fposmod(out.hour,24)
     out.day=maxi(out.day,1)
+    if valid_number(r.get("qi")):out.qi=clampf(float(r.qi),0.,100.)
+    if out.hp<=0:return failed("档案中的角色尚未复苏")
     out.focus=mini(out.focus,100)
     if r.get("mercy","") in ["","take","carry","return"]:out.mercy=r.get("mercy","")
     for name in ["visited","found","known","defeated"]:
@@ -180,7 +182,8 @@ func options()->Dictionary:
     if valid_number(r.get("quality")):result.quality=clampi(int(r.quality),0,2)
     for key in ["shake","aid"]:
         if r.get(key) is bool:result[key]=r[key]
-    if r.get("slot","") is String and str(r.get("slot","")).begins_with("import_"):
+    if r.get("keys") is Dictionary:result["keys"]=r["keys"]
+    if r.get("slot","") in ["journey","second","third"]:
         result.slot=str(r.slot).validate_filename().left(64)
     return result
 

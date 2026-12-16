@@ -1,6 +1,8 @@
 class_name JYAppearance
 extends Node3D
-const MODEL=preload("res://assets/characters/shen_xingzhou.glb")
+const COSTUMES=preload("res://assets/environment/costumes.glb")
+var fade_amount:=0.0
+const MODEL=preload("res://actors/shen.tscn")
 const TONES:={
     "player":["243e51","141e29","b92320"],
     "guard":["75201c","3a151d","e65a26"],
@@ -39,7 +41,7 @@ func _init(who:="player")->void:
     role=who
     model=MODEL.instantiate()
     add_child(model)
-    player=model.get_node("AnimationPlayer")
+    player=model.get_node("Rig/AnimationPlayer")
     skeleton=model.find_child("Skeleton3D",true,false)
     var fighter:=role in ["player","guard","rain","master"]
     flash=StandardMaterial3D.new()
@@ -70,6 +72,23 @@ func _init(who:="player")->void:
     if role=="monk":
         parts.Hair.hide()
         parts.Topknot.hide()
+    match role:
+        "guard","rain":wear("Veil","Head")
+        "master":wear("Crown","Head")
+        "doctor","brewer","angler":
+            wear("Flower","Head")
+            scale=Vector3(.83,.92,.87)
+        "scribe":
+            parts.Topknot.hide()
+            wear("Scholar","Head")
+        "shop","walker":wear("Basket","Chest")
+        "hermit":
+            wear("Basket","Chest")
+            wear("Beard","Head")
+        "boat":wear("Beard","Head")
+        "monk":
+            wear("Monk","Head")
+            wear("Beads","Chest")
     grip=socket("Grip")
     tip=socket("BladeTip")
     for clip in ["Idle","Run","Walk","Guard","Sneak","Fish","Glide"]:
@@ -122,12 +141,28 @@ func animate(dt:float,move_speed:=0.,pose:="",phase:=-1.)->void:
     else:
         if tree.active:tree.active=false
         if current!=pose:
-            player.play(pose,.05)
+            player.play(pose,.046)
             loop_t=0.0
         loop_t+=dt
         if phase>=0:
+            player.advance(dt)
             player.seek(clampf(phase,0.,.999)*player.current_animation_length,true)
-            player.advance(0.)
         else:player.advance(dt)
     current=pose
 
+
+func wear(model_name:String,bone_name:String)->void:
+    var items:=COSTUMES.instantiate()
+    var o:MeshInstance3D=items.find_child(model_name,true,false)
+    if o:
+        o.owner=null
+        o.get_parent().remove_child(o)
+        var where:=socket(bone_name)
+        where.add_child(o)
+        o.transform=skeleton.get_bone_global_rest(skeleton.find_bone(bone_name)).affine_inverse()*o.transform
+        parts[model_name]=o
+    items.free()
+func fade_near(amt:float)->void:
+    if absf(amt-fade_amount)<.005:return
+    fade_amount=amt
+    for model_part:MeshInstance3D in parts.values():model_part.transparency=amt

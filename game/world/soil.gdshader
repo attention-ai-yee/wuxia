@@ -18,14 +18,15 @@ void vertex(){
 void fragment(){
  vec2 p=wp.xz;
  float a=value(p*.17),b=value(p*2.72),c=value(p*14.1);
- float grit=.75+a*.22+b*.135+c*.163;
- vec3 meadow=mix(vec3(.081,.166,.038),vec3(.351,.364,.086),clamp(a*.82+b*.28,0.,1.));
+ float grit=.56+a*.22+b*.137+c*.18+.154*value(p*.66);
+ grit*=.83+.23*value(p*66.);
+ vec3 meadow=mix(vec3(.057,.137,.061),vec3(.249,.274,.096),clamp(a*.82+b*.28,0.,1.));
  meadow=mix(meadow,vec3(.38,.331,.223),1.-smoothstep(.22,1.16,wp.y));
- meadow=mix(meadow,vec3(.72,.828,.89),field.z*.95);
+ meadow=mix(meadow,vec3(.478,.569,.681),field.z*.95);
  float path=smoothstep(.18,.68,field.x+.35*(b-.5)+.186*(c-.5));
  vec2 coords=p*vec2(.31,.209)+.004*vec2(b,c);
  vec3 stones=texture(paving,coords).rgb;
- vec3 clay=mix(vec3(.34,.225,.123)*grit,stones*(.89+a*.21),field.y);
+ vec3 clay=mix(vec3(.34,.225,.123)*grit,stones*(.76+a*.19),field.y);
  clay=mix(clay,vec3(.529,.553,.61),field.z*.73);
  vec3 base=mix(meadow*grit,clay,path);
  ALBEDO=base;

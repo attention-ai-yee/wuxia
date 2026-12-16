@@ -35,8 +35,8 @@ func batch(kind:String,t:Transform3D,col:Color)->void:
     batches[key].data.append([t,col])
 func branch(a:Vector3,b:Vector3,r:float)->void:
     var diff:=b-a
-    var basis:=Basis(Quaternion(Vector3.UP,diff.normalized())).scaled_local(Vector3(r,diff.length()*1.07,r))
-    batch("branch",Transform3D(basis,(a+b)*.5),Color("665143").darkened(randf2(.08,.37)))
+    var basis:=Basis(Quaternion(Vector3.UP,diff.normalized())).scaled_local(Vector3(r,diff.length()*1.147,r))
+    batch("branch",Transform3D(basis,(a+b)*.5),Color("583c32").darkened(randf2(.08,.37)))
 
 func tree(p:Vector2,s:float,kind:String)->void:
     trees.append(p)
@@ -90,7 +90,7 @@ func build(land_free:Callable)->void:
     blocked=land_free
     rng.seed=442921
     var wood:=CylinderMesh.new()
-    wood.top_radius=.65
+    wood.top_radius=.678
     wood.bottom_radius=1
     wood.height=1
     wood.radial_segments=7
@@ -117,21 +117,25 @@ func build(land_free:Callable)->void:
         if db.at(place).distance_to(p)<place.r+3:continue
         var kind:String="pine" if p.y< -51 else "bamboo" if p.x< -56 and p.y<40 else "peach" if p.x< -52 and p.y>64 else ["maple","gold","pine","leaf","leaf"][i%5]
         tree(p,randf2(.688,1.64),kind)
-    for i in 22500:
+    for j in 53:
+        var pt:=Vector2(randf2(-115,-74),randf2(-5,24))
+        if path_dist(pt)>3.5 and not blocked.call(pt,1.8):tree(pt,randf2(.79,1.29),"bamboo")
+    for i in 30720:
         var p:=Vector2(randf2(-180,180),randf2(-180,180))
         var d:=path_dist(p)
         if d<2.74 or db.height(p)<.28:continue
-        var icy:=p.x>32 and p.y< -89
+        var icy:=p.x>31 and p.y< -89
+        if icy and i%7!=0:continue
         var origin:=db.point(p)
         if i%15==0 and d>5 and not blocked.call(p,1.8):
             var w:=randf2(.18,1.28)
             var b:=Basis(Vector3.UP,randf2(0,TAU)).scaled_local(Vector3(w,w*.72,w*.93))
             batch("stone",Transform3D(b,origin-Vector3.UP*.12),Color("8d877b") if not icy else Color("c4c6c9"))
         else:
-            var size:=randf2(.19,.67)*clampf(d*.16,.32,1.0)
+            var size:=randf2(.147,.55)*clampf(d*.16,.32,1.0)
             for a in 2:
                 var b:=Basis(Vector3.UP,a*1.58+sin(p.y)).scaled_local(Vector3(1.24,1,1)*size)
-                batch("grass",Transform3D(b,origin+Vector3.UP*(size*.4)),Color("a0ac63") if not icy else Color("d4e5f2"))
+                batch("grass",Transform3D(b,origin+Vector3.UP*(size*.4)),Color("adbb68") if not icy else Color("d4e5f2"))
     for entry:Dictionary in batches.values():
         var node:=MultiMeshInstance3D.new()
         var mm:=MultiMesh.new()

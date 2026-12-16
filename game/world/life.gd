@@ -36,7 +36,7 @@ func setup(land:JYValley,state:JYSession)->void:
         root.name=o.key
         props[o.uid]=root
         match o.type:
-            "chest","box":
+            "chest","box","collectible":
                 land.block(root,Vector3(0,.267,0),Vector3(1.081,.54,.749),WOOD)
                 land.block(root,Vector3(0,.627,0),Vector3(1.107,.16,.768),SILK if o.type=="box" else Color("a86a36"))
                 for s in [-1,1]:
@@ -82,6 +82,11 @@ func setup(land:JYValley,state:JYSession)->void:
                     for j in [-1,0,1]:land.pole(root,Vector3(-.887,.903,j*.119),Vector3(.886,.903,j*.119),.008,GOLD)
         var beacon:=land.orb(root,Vector3(0,.69,0),Vector3(.037,.088,.037),Color("ffce6d"),1.4)
         beacon.name="Beacon"
+    for path in [[-8.75,55,-8.75,21],[91.8,13,91.8,42],[8,26,68,26],[-11.15,16,-11.15,-33],[-40,109,38,109],[44,24,83,24]]:
+        var walker:=Visual.new("walker")
+        add_child(walker)
+        walker.hide()
+        wanderers.append({"a":Vector2(path[0],path[1]),"b":Vector2(path[2],path[3]),"actor":walker})
     cast=Node3D.new()
     add_child(cast)
     cast.hide()
@@ -103,7 +108,7 @@ func refresh(p:Vector2,duel:JYEncounter)->void:
     for o:Dictionary in db.npcs:
         var near:bool=p.distance_to(db.at(o))<37. and (o.key!="master" or duel.camp.get("key")!="master")
         if near and not people.has(o.key):
-            var a:=Visual.new(o.key)
+            var a:=Visual.new(o.get("costume",o.key))
             people[o.key]=a
             add_child(a)
             a.position=db.point(db.at(o))
@@ -138,6 +143,20 @@ func tick(dt:float,p:Vector2,duel:JYEncounter)->void:
         if db.xz(a.position).distance_squared_to(p)<70:
             a.rotation.y=lerp_angle(a.rotation.y,-db.bearing(db.xz(a.position),p),1.-exp(-dt*4.))
         a.animate(dt)
+    for i in wanderers.size():
+        var w:Dictionary=wanderers[i]
+        var person:JYAppearance=w.actor
+        var a:Vector2=w.a
+        var b:Vector2=w.b
+        var k:=fposmod(t*1.76/a.distance_to(b)+.382+i*.49,2.)
+        var at:=a.lerp(b,k if k<1 else 2.-k)
+        var on:bool=p.distance_squared_to(at)<880. and story.data.hour<21 and story.data.hour>6
+        if on:
+            person.position=db.point(at)
+            person.rotation.y=-db.bearing(a,b)+(PI if k>1 else 0.)
+            if not person.visible:person.reset_physics_interpolation()
+            person.animate(dt,3.74)
+        person.visible=on
     for a in sentries:
         a.animate(dt)
         a.rotation.y=-db.bearing(db.xz(a.position),p)

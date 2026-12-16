@@ -35,5 +35,37 @@
   "bridge": {
     "source": "qingxi/bridge.blend",
     "asset": "environment/bridge.glb"
+  },
+  "pagoda": {
+    "source": "qingxi/pagoda.blend",
+    "asset": "environment/pagoda.glb"
+  },
+  "stall": {
+    "source": "qingxi/stall.blend",
+    "asset": "environment/stall.glb"
+  },
+  "herbs": {
+    "source": "qingxi/herbs.blend",
+    "asset": "environment/herbs.glb"
+  },
+  "boat": {
+    "source": "qingxi/boat.blend",
+    "asset": "environment/boat.glb"
+  },
+  "pavilion": {
+    "source": "qingxi/pavilion.blend",
+    "asset": "environment/pavilion.glb"
+  },
+  "pedestal": {
+    "source": "qingxi/pedestal.blend",
+    "asset": "environment/pedestal.glb"
+  },
+  "deer": {
+    "source": "qingxi/deer.blend",
+    "asset": "environment/deer.glb"
+  },
+  "costumes": {
+    "source": "qingxi/costumes.blend",
+    "asset": "environment/costumes.glb"
   }
 }

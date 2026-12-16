@@ -113,6 +113,37 @@ func checks()->void:
     check(j.data.mercy=="return","honesty")
     for note in ["1","3","2"]:j.relic(DB.obj("relic2"),note)
     check(j.data.melody,"triple jump")
+    var j2:=Session.new(store.fresh())
+    j2.qi=0
+    check(store.store("zero_qi",j2.data) and store.read("zero_qi").qi==0.,"recover empty qi bar")
+    for obj:Dictionary in DB.objects:
+        if obj.type=="herb":j2.collect(obj)
+    while j2.data.herbs>=2:j2.transact("craft")
+    j2.accept(DB.obj("herbs"))
+    check(j2.target.type=="rest","find resting spot for herbs")
+    j2.rest(false)
+    check(j2.target.type=="herb","herbs refreshed")
+    j2.data.hp=0
+    check(not store.store("zero_qi",j2.data) and store.read("zero_qi").hp>0,"reject dead saves")
+    var fixture:=JYCatalog.new()
+    fixture.places=DB.places.duplicate(true)
+    fixture.skills=DB.skills.duplicate(true)
+    fixture.npcs=[{"uid":"npc.qa","key":"qa","type":"npc","name":"行脚商","x":2.,"z":1.}]
+    fixture.objects=[{"uid":"object.qa","key":"qa_item","type":"collectible","name":"信物","x":4.,"z":1.}]
+    fixture.quests=[{"uid":"quest.qa","id":"qa_job","requires":"object.qa","name":"测试委托","ask":"寻回信物","done":"已送达","giver":"qa","xp":13,"money":7}]
+    fixture.prepare()
+    var extra:=Session.new(store.fresh())
+    extra.DB=fixture
+    extra.accept(fixture.quests[0])
+    check(extra.target.uid=="object.qa","custom quest")
+    extra.collect(fixture.objects[0])
+    check(extra.target.uid=="npc.qa","custom item")
+    extra.deliver(fixture.quests[0],fixture.npcs[0])
+    var local:=Save.new("user://qa/fixtures")
+    local.DB=fixture
+    check(local.store("new_data",extra.data),"custom save")
+    var reload:=local.read("new_data")
+    check(reload.contracts.get("quest.qa")=="done" and reload.xp==13 and reload.coins==29,"data-only extension")
     print("JY TESTS ",passed," passed. Failures ",failures)
     quit(0 if failures.is_empty() else 1)
 

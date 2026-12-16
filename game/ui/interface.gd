@@ -2,6 +2,8 @@ class_name JYInterface
 extends Control
 ## In-game painting in a logical 1600 x 900 space. Native Controls handle focus and input.
 signal command(tag:String)
+const Keys=preload("res://app/bindings.gd")
+var listen:=""
 const INK=preload("res://assets/fonts/brush.ttf")
 const FONT=preload("res://assets/fonts/noto.ttf")
 const Skills=preload("res://systems/skills.gd")
@@ -175,8 +177,8 @@ func btn(tag:String,caption:String,x:float,y:float,w:float,h:=54.,primary:=false
     var over:=hot==tag and enabled
     box(x,y,w,h,(Color("f9d99a") if over else Color("d8ad69")) if primary else (Color("714128") if over else Color("122831ee")))
     box(x,y,w,h,GOLD if over or primary else Color("ad935a88"),1.2)
-    txt(caption,x+w/2,y+h*.5+n*.352,n,Color("776f60") if not enabled else CHARCOAL if primary else MILK,true,1)
-    if not enabled:box(x,y,w,h,Color("14232962"))
+    txt(caption,x+w/2,y+h*.5+n*.352,n,(CHARCOAL if primary else PAPER) if not enabled else CHARCOAL if primary else MILK,true,1)
+    if not enabled:box(x,y,w,h,Color("1423293d"))
 func rows(choices:Array,y:float)->void:
     var wide:=0.
     for c:Array in choices:wide+=c[2]+16
@@ -238,6 +240,9 @@ func status_panel()->void:
     header("暂歇片刻" if mode=="pause" else "系统设置","剑  隐  千  山" if not mode=="pause" else game.area()+"    /    "+game.hour_label())
     var binds:=[["W A S D","移动"],["Shift","疾行"],["Z","潜行"],["空格","腾空与滑翔"],["E","交谈与拾取"],["M","江湖舆图"],["B","行囊见闻"],["T","武学修炼"],["左键 / J","疾势连击"],["右键 / K","守势弹反"],["L","破势重击"],["Ctrl","闪避"],["F","剑意绝招"],["R","服用回春散"],["Tab","切换对手"],["Q","镜头回正"]]
     if mode=="pause":
+        var acts:=["","sprint","sneak","jump","interact","map","book","learn","attack","defend","heavy","dash","ult","use","cycle","snap"]
+        for i in acts.size():
+            binds[i][0]=movement_keys() if i==0 else Keys.caption(acts[i])
         txt("右键或中键拖动视角，滚轮调节远近。交手时按住右键格挡，出招将至时按下可弹反。",800,267,21,PAPER,false,1)
         for i in binds.size():
             var x:=288.+(i%4)*265.
@@ -258,7 +263,7 @@ func status_panel()->void:
         stroke(481,y-15,1116,y-15,Color("a48b654d"))
         txt(settings[i][1],491,y+36,23)
         btn(settings[i][0],settings[i][2],819,y,283,53,false,true,24)
-    rows([["back","返 回",180,true]],711)
+    rows([["binding","键位设置",181],["back","返 回",180,true]],711)
 
 func map_pos(p:Vector2)->Vector2:return Vector2(462.5,456.5)+p*(711./384.)
 func draw_arrow(center:Vector2,a:float,r:float,dye:Color)->void:
@@ -483,10 +488,10 @@ func bar_hud()->void:
         draw_arrow(Vector2(705,60),diff,9,GOLD)
         txt(game.target.name+"   %d 米"%ceili(game.pos().distance_to(db.at(game.target))),824,68,21,MILK,false,1)
     if options.aid:
-        var help:="WASD 移动    Shift 疾行    空格 轻功    右键拖动 视角"
-        var second:="M 舆图    B 见闻    T 修炼    Z 潜行    Esc 暂歇"
+        var help:="%s 移动    %s 疾行    %s 轻功    右键拖动 视角"%[movement_keys(),Keys.caption("sprint"),Keys.caption("jump")]
+        var second:="%s 舆图    %s 见闻    %s 修炼    %s 潜行    Esc 暂歇"%[Keys.caption("map"),Keys.caption("book"),Keys.caption("learn"),Keys.caption("sneak")]
         if fight.is_active:
-            help="Tab 换敌     R 回春散 ×%d"%p.potions
+            help="%s 换敌     %s 回春散 ×%d"%[Keys.caption("cycle"),Keys.caption("use"),p.potions]
             second="远离对手可脱身"
         draw_texture_rect(shadow,Rect2(-15,781,631,95),false)
         txt(help,55,818,18,MILK,false,0,true)
@@ -499,7 +504,7 @@ func bar_hud()->void:
             draw_circle(Vector2(center,804),43,Color("0c1c27da"))
             draw_arc(Vector2(center,804),41,0,TAU*(p.focus/100. if i==4 else 1.),52,col,2,true)
             txt(["疾","守","破","闪","绝"][i],center,817,39,col,true,1)
-            if options.aid:txt(["左键 / J","右键 / K","L","Ctrl","F"][i],center,867,16,MILK,false,1,true)
+            if options.aid:txt(["左键 / "+Keys.caption("attack"),"右键 / "+Keys.caption("defend"),Keys.caption("heavy"),Keys.caption("dash"),Keys.caption("ult")][i],center,867,16,MILK,false,1,true)
         if fight.streak>1:
             txt("%d 连击"%fight.streak,1496,328,53,GOLD,true,2,true)
         for e in fight.enemies:
@@ -507,7 +512,7 @@ func bar_hud()->void:
             var where:=e.global_position+Vector3.UP*(2.53 if e.kind==3 else 2.28)
             if cam.is_position_behind(where):continue
             var pt:=pointer(cam.unproject_position(where))
-            pt.y=maxf(87,pt.y)
+            pt.y=maxf(261. if remain>0 else 87.,pt.y)
             var tag:=e.label
             if e.state=="Broken":tag="破绽"
             elif e.state=="Wind":tag="回风斩" if e.nova else "重斩" if e.power else "出招"
@@ -525,12 +530,14 @@ func bar_hud()->void:
             var where:=db.point(db.at(o),2.17 if person else 1.22)
             if cam.is_position_behind(where):continue
             var at:=pointer(cam.unproject_position(where))
-            if at.y<130 and at.x<450:continue
+            if at.y<153 and at.x<467 or at.y<322 and at.x>1298:continue
+            if o.type in ["lore","tablet"] and dist>3.1:continue
+            if not subject.is_empty() and o.uid==subject.uid and not person:continue
             txt(o.name,at.x,at.y,25 if person else 17,MILK if person else JADE if o.type=="herb" else GOLD,person,1,true)
         if not subject.is_empty():
             draw_texture_rect(wave,Rect2(569,693,462,64),false)
-            var act:String={"npc":"交谈","chest":"开启","herb":"采集","tablet":"参悟","box":"拾取","lore":"阅读","fish":"垂钓","rest":"歇脚","relic":"查看"}[subject.type]
-            txt("E     "+act+"   ·   "+subject.name,800,734,23,MILK,false,1)
+            var act:String={"collectible":"拾取","npc":"交谈","chest":"开启","herb":"采集","tablet":"参悟","box":"拾取","lore":"阅读","fish":"垂钓","rest":"歇脚","relic":"查看"}[subject.type]
+            txt(Keys.caption("interact")+"     "+act+"   ·   "+subject.name,800,734,23,MILK,false,1)
     for popup:Dictionary in popups:
         var loc:Vector3=popup.where+Vector3.UP*(popup.t*1.47)
         if cam.is_position_behind(loc):continue
@@ -559,9 +566,10 @@ func _draw()->void:
         "fish":
             panel(1083,617,429,222)
             txt("静候鱼讯",1298,680,38,GOLD,true,1)
-            txt("水面很静，等浮标下沉…" if fish_timer<0 else "鱼咬钩了！按 E 提竿" if fish_timer<1.65 else "鱼儿溜走了",1298,729,20,MILK,false,1)
+            txt("水面很静，等浮标下沉…" if fish_timer<0 else "鱼咬钩了！按 "+Keys.caption("interact")+" 提竿" if fish_timer<1.65 else "鱼儿溜走了",1298,729,20,MILK,false,1)
             btn("pull","提竿",1136,761,154,47,true)
             btn("resume","收竿",1304,761,154,47)
+        "binding":bindings()
         "saves":
             panel(291,137,1018,632)
             header("江湖行迹","行 旅 录")
@@ -583,3 +591,17 @@ func _draw()->void:
         txt(text,800,182,22,GOLD,false,1)
     if fps_info!="":txt(fps_info,800,886,15,MILK,false,1,true)
 
+
+func movement_keys()->String:
+    return Keys.caption("north")+Keys.caption("west")+Keys.caption("south")+Keys.caption("east")
+func bindings()->void:
+    panel(186,48,1228,807)
+    header("键位设置","选中动作后按下新键    ·    重复键位会互换    ·    Esc 取消")
+    var actions:=Keys.CAPTIONS.keys()
+    for i in actions.size():
+        var action:String=actions[i]
+        var x:=255.+(i%3)*366
+        var y:=251.+floori(i/3.)*66
+        txt(Keys.CAPTIONS[action],x,y+32,20,PAPER)
+        btn("assign:"+action,"请按键" if listen==action else Keys.caption(action),x+132,y,177,46,listen==action,true,21)
+    rows([["defaults","恢复默认",185],["settingsback","返回",142,true]],745)

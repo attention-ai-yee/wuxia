@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/environment/inn.glb" id="1_3gveo"]
+[ext_resource type="PackedScene" path="res://assets/environment/shop.glb" id="2_boebu"]
+
+[node name="Qingxi" type="Node3D" unique_id=923466452]
+
+[node name="Shop00_青溪客栈" type="Node3D" parent="." unique_id=1532820426 instance=ExtResource("1_3gveo")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -20, 2.2, 42)
+metadata/signboard = "青溪客栈"
+metadata/storeys = 2
+
+[node name="Shop01_百草堂" type="Node3D" parent="." unique_id=1813207992 instance=ExtResource("2_boebu")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 0, 2.2, 36)
+metadata/signboard = "百草堂"
+metadata/storeys = 1
+
+[node name="Shop02_墨香斋" type="Node3D" parent="." unique_id=837206482 instance=ExtResource("2_boebu")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -20, 2.2, 31)
+metadata/signboard = "墨香斋"
+metadata/storeys = 1
+
+[node name="Shop03_茶" type="Node3D" parent="." unique_id=396135299 instance=ExtResource("1_3gveo")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 0, 2.2, 48)
+metadata/signboard = "茶"
+metadata/storeys = 2
+
+[node name="Shop04_布" type="Node3D" parent="." unique_id=1565689278 instance=ExtResource("2_boebu")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -22, 2.2, 55)
+metadata/signboard = "布"
+metadata/storeys = 1
+
+[node name="Shop05_酒" type="Node3D" parent="." unique_id=367695315 instance=ExtResource("2_boebu")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 0, 2.5279987, 17)
+metadata/signboard = "酒"
+metadata/storeys = 1

@@ -1,0 +1,40 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/valley.gd" id="1"]
+[ext_resource type="ArrayMesh" path="res://world/qingxi.res" id="2"]
+[ext_resource type="Shader" path="res://world/soil.gdshader" id="3"]
+[ext_resource type="Texture2D" path="res://assets/textures/paving.jpg" id="4"]
+[ext_resource type="PackedScene" path="res://world/regions/qingxi.tscn" id="qingxi"]
+[ext_resource type="PackedScene" path="res://world/regions/changle.tscn" id="changle"]
+[ext_resource type="PackedScene" path="res://world/regions/baiyun.tscn" id="baiyun"]
+[ext_resource type="PackedScene" path="res://world/regions/chixia.tscn" id="chixia"]
+[ext_resource type="PackedScene" path="res://world/regions/taohua.tscn" id="taohua"]
+[ext_resource type="PackedScene" path="res://world/regions/tingzhu.tscn" id="tingzhu"]
+[ext_resource type="PackedScene" path="res://world/regions/nanpu.tscn" id="nanpu"]
+
+[sub_resource type="ShaderMaterial" id="terrain"]
+shader = ExtResource("3")
+shader_parameter/paving = ExtResource("4")
+
+[node name="Valley" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Terrain" type="MeshInstance3D" parent="."]
+mesh = ExtResource("2")
+material_override = SubResource("terrain")
+cast_shadow = 0
+
+[node name="Districts" type="Node3D" parent="."]
+[node name="qingxi" parent="Districts" instance=ExtResource("qingxi")]
+
+[node name="changle" parent="Districts" instance=ExtResource("changle")]
+
+[node name="baiyun" parent="Districts" instance=ExtResource("baiyun")]
+
+[node name="chixia" parent="Districts" instance=ExtResource("chixia")]
+
+[node name="taohua" parent="Districts" instance=ExtResource("taohua")]
+
+[node name="tingzhu" parent="Districts" instance=ExtResource("tingzhu")]
+
+[node name="nanpu" parent="Districts" instance=ExtResource("nanpu")]

@@ -1,0 +1,26 @@
+00:00.328  blend            | Read blend: "G:\repo\wuxia\art\blender\qingxi\costumes.blend"
+INFO Draco is available, use library at G:\soft\blender\blender.shared\bf_intern_draco_bridge.dll
+INFO MeshOptimizer is available, use library at G:\soft\blender\blender.shared\bf_intern_meshopt_bridge.dll
+19:52:27 | INFO: Starting glTF 2.0 export
+19:52:27 | INFO: Extracting primitive: BasketMesh
+19:52:27 | INFO: Primitives created: 4
+19:52:27 | INFO: Extracting primitive: BeadsMesh
+19:52:27 | INFO: Primitives created: 2
+19:52:27 | INFO: Extracting primitive: BeardMesh
+19:52:27 | INFO: Primitives created: 2
+19:52:27 | INFO: Extracting primitive: CrownMesh
+19:52:27 | INFO: Primitives created: 3
+19:52:27 | INFO: Extracting primitive: FlowerMesh
+19:52:27 | INFO: Primitives created: 6
+19:52:27 | INFO: Extracting primitive: MonkMesh
+19:52:27 | INFO: Primitives created: 1
+19:52:27 | INFO: Extracting primitive: ScholarMesh
+19:52:27 | INFO: Primitives created: 4
+19:52:27 | INFO: Extracting primitive: VeilMesh
+19:52:27 | INFO: Primitives created: 2
+19:52:27 | INFO: Finished glTF 2.0 export in 0.06531596183776855 s
+
+EXPORTED costumes G:\repo\wuxia\game\assets\environment\costumes.glb 665324 6ec39a2907edb45e0fd6d09477c4b484de295e1f8ead8f32dc38760712b544dc
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 02:50:58)
+
+Blender quit
