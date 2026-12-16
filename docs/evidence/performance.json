@@ -1,0 +1,54 @@
+{
+  "backend": "forward_plus",
+  "gpu": "NVIDIA GeForce RTX 4060 Ti",
+  "physical_size": "(1920, 1080)",
+  "quality": 2,
+  "resolution": "(1600.0, 900.0)",
+  "runs": {
+    "bridge": {
+      "avg_draws": 1145,
+      "avg_prims": 2004978,
+      "fps": 75.7,
+      "frames": 4540,
+      "max_ms": 39.222,
+      "ms_med": 13.821,
+      "ms_p95": 19.428,
+      "ms_p99": 29.57,
+      "peak_draws": 1402.0,
+      "peak_prims": 2268612.0,
+      "peak_video_mib": 528.9,
+      "worst": "(22.97529, 25.0)"
+    },
+    "combat": {
+      "avg_draws": 1565,
+      "avg_prims": 2122590,
+      "fps": 109.4,
+      "frames": 6564,
+      "max_ms": 34.292,
+      "ms_med": 8.078,
+      "ms_p95": 16.889,
+      "ms_p99": 26.857,
+      "peak_draws": 2662.0,
+      "peak_prims": 4147350.0,
+      "peak_video_mib": 533.8,
+      "worst": "(135.2056, -30.99669)"
+    },
+    "street": {
+      "avg_draws": 1740,
+      "avg_prims": 2855665,
+      "fps": 62.8,
+      "frames": 3766,
+      "max_ms": 34.895,
+      "ms_med": 16.033,
+      "ms_p95": 19.287,
+      "ms_p99": 19.991,
+      "peak_draws": 2260.0,
+      "peak_prims": 3416544.0,
+      "peak_video_mib": 528.9,
+      "worst": "(-10.0, 45.10017)"
+    }
+  },
+  "scale": 1.0,
+  "seconds_per_run": 60.0,
+  "vsync": 0
+}

@@ -1,0 +1,11 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+Vulkan 1.4.351 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 4060 Ti
+
+Jianyin native / NVIDIA GeForce RTX 4060 Ti / forward_plus / Windows
+QA started G:/repo/wuxia/docs/evidence
+World ready in 692 ms · journey
+BENCH street { "frames": 3766, "fps": 62.8, "ms_med": 16.033, "ms_p95": 19.287, "ms_p99": 19.991, "max_ms": 34.895, "worst": "(-10.0, 45.10017)", "avg_draws": 1740, "peak_draws": 2260.0, "avg_prims": 2855665, "peak_prims": 3416544.0, "peak_video_mib": 528.9 }
+BENCH bridge { "frames": 4540, "fps": 75.7, "ms_med": 13.821, "ms_p95": 19.428, "ms_p99": 29.57, "max_ms": 39.222, "worst": "(22.97529, 25.0)", "avg_draws": 1145, "peak_draws": 1402.0, "avg_prims": 2004978, "peak_prims": 2268612.0, "peak_video_mib": 528.9 }
+QA benchmark three enemies: true
+BENCH combat { "frames": 6564, "fps": 109.4, "ms_med": 8.078, "ms_p95": 16.889, "ms_p99": 26.857, "max_ms": 34.292, "worst": "(135.2056, -30.99669)", "avg_draws": 1565, "peak_draws": 2662.0, "avg_prims": 2122590, "peak_prims": 4147350.0, "peak_video_mib": 533.8 }
+QA FINISHED: []

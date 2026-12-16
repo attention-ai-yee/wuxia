@@ -1,12 +1,25 @@
-# 剑隐千山 · 青溪江湖
+# 剑隐千山 · 青溪江湖 2.0
 
-> **新版本开发入口**　已确定使用 Godot + Blender。请先阅读 [DeepSeek 执行方案](DeepSeek-执行方案.md) 和 [迁移与验收手册](docs/migration/迁移与验收.md)。下面记录的是现有 1.1 版的玩法、源码和构建方式，供运行旧版与迁移对照。
+**Godot 原生 Windows 版** 已接入 Blender 蒙皮角色、自由探索、实时交手、委托与独立新档。
+
+- 本机双击 `启动剑隐千山.lnk` 或运行 [剑隐千山.exe](dist/godot/2.0.0-win64/剑隐千山.exe)，保留同目录的 .pck 文件。外部电脑请解压 [Windows x64 完整包](dist/godot/剑隐千山-Godot-2.0.0-Windows-x64.zip)。
+- [玩法与按键](docs/游戏指南.txt) · [Godot 开发手册](docs/Godot开发手册.md) · [开发及验收日志](docs/progress.md)
+- [游戏工程](game/project.godot) · [世界场景](game/world/valley.tscn) · [沈行舟 Blender 母版](art/blender/hero/shen_xingzhou.blend)
+- [青溪镇连续行走](dist/godot/qingxi-journey.mp4) · [问雪峰切磋](dist/godot/sword-duel.mp4)
+
+Godot 版存档在 `%APPDATA%/JianYinQingXi/saves`。按最新要求不导入旧版存档。项目根目录的原生版快捷方式和 1.1 入口并存。
+
+---
+
+## 旧版 1.1 参考
+
+下文记录原有网页和 Electron 版本。维护新版请使用上方 Godot 开发手册。迁移前的 [执行计划](DeepSeek-执行方案.md) 和 [验收计划](docs/migration/迁移与验收.md) 保留作为历史参考，涉及 1.1 档案迁移的条款已按用户要求取消。
 
 在同一张三维地图中走访村镇、寻访剑碑、帮助行人、下水垂钓或与剑客切磋。地图开放顺序由玩家决定。地方、敌人和委托没有关卡依赖。
 
 ## 直接游玩
 
-- 本机双击根目录的 `启动剑隐千山.lnk`，或运行 `dist/JianYin/剑隐千山.exe`。
+- 本机双击根目录的 `启动剑隐千山 · 1.1 旧版.lnk`，或运行 `dist/JianYin/剑隐千山.exe`。
 - 换电脑时，复制 `dist/剑隐千山-Windows-x64.zip` 并解压完整文件夹。游戏尚未做发行签名。
 - 浏览器离线试玩可打开 `剑隐千山.html`。浏览器版和桌面版各自维护本地存档。
 - 键位和游玩说明见 [玩法说明](玩法说明.txt)。在游戏里按 Esc 也可查看键位。

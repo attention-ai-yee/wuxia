@@ -1,168 +1,200 @@
 class_name JYAppearance
 extends Node3D
-const COSTUMES=preload("res://assets/environment/costumes.glb")
-var fade_amount:=0.0
-const MODEL=preload("res://actors/shen.tscn")
-const TONES:={
-    "player":["243e51","141e29","b92320"],
-    "guard":["75201c","3a151d","e65a26"],
-    "rain":["385c75","1e2940","588874"],
-    "master":["fcf5d2","c2c6ce","a91421"],
-    "inn":["654235","483c34","bfa355"],
-    "doctor":["418578","184749","d1b689"],
-    "scribe":["586589","29354a","6487ac"],
-    "boat":["474c49","413326","8f9373"],
-    "shop":["782f39","512c29","a97941"],
-    "hermit":["425048","233b41","a48242"],
-    "monk":["ba7435","67351c","a94320"],
-    "brewer":["c05f78","883954","f0ba78"],
-    "guide":["305563","1b3445","ab5429"],
-    "angler":["2a7186","204a58","eeb770"],
-    "walker":["876039","354f49","e18f59"]
+const COSTUMES = preload("res://assets/environment/costumes.glb")
+var fade_amount := 0.0
+const MODEL = preload("res://actors/shen.tscn")
+const TONES := {
+    "player": ["243e51", "141e29", "b92320"],
+    "guard": ["75201c", "3a151d", "e65a26"],
+    "rain": ["385c75", "1e2940", "588874"],
+    "master": ["fcf5d2", "c2c6ce", "a91421"],
+    "inn": ["654235", "483c34", "bfa355"],
+    "doctor": ["418578", "184749", "d1b689"],
+    "scribe": ["586589", "29354a", "6487ac"],
+    "boat": ["474c49", "413326", "8f9373"],
+    "shop": ["782f39", "512c29", "a97941"],
+    "hermit": ["425048", "233b41", "a48242"],
+    "monk": ["ba7435", "67351c", "a94320"],
+    "brewer": ["c05f78", "883954", "f0ba78"],
+    "guide": ["305563", "1b3445", "ab5429"],
+    "angler": ["2a7186", "204a58", "eeb770"],
+    "walker": ["876039", "354f49", "e18f59"]
 }
-var model:Node3D
-var player:AnimationPlayer
-var tree:AnimationTree
-var skeleton:Skeleton3D
-var parts:Dictionary={}
-var speed:=0.
-var loop_t:=0.
-var current:=""
-var blink:=0.
-var grip:BoneAttachment3D
-var tip:BoneAttachment3D
-var role:String
-var show_hat:bool
-var painted:StandardMaterial3D
-var flash:StandardMaterial3D
-var gait:=0.
+var model: Node3D
+var player: AnimationPlayer
+var tree: AnimationTree
+var skeleton: Skeleton3D
+var parts: Dictionary = {}
+var speed := 0.
+var loop_t := 0.
+var current := ""
+var blink := 0.
+var grip: BoneAttachment3D
+var tip: BoneAttachment3D
+var role: String
+var show_hat: bool
+var painted: StandardMaterial3D
+var flash: StandardMaterial3D
+var gait := 0.
 
-func _init(who:="player")->void:
-    role=who
-    model=MODEL.instantiate()
+
+func _init(who := "player") -> void:
+    role = who
+    model = MODEL.instantiate()
     add_child(model)
-    player=model.get_node("Rig/AnimationPlayer")
-    skeleton=model.find_child("Skeleton3D",true,false)
-    var fighter:=role in ["player","guard","rain","master"]
-    flash=StandardMaterial3D.new()
-    flash.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-    flash.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-    flash.blend_mode=BaseMaterial3D.BLEND_MODE_ADD
-    flash.albedo_color=Color(1,.44,.21,0)
-    var colors:Array=TONES.get(role,TONES.player)
-    for part:MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
-        parts[str(part.name)]=part
-        if not fighter and str(part.name) in ["Scarf","CollarScarf","Qingfeng","Mantle"]:part.visible=false
-        if role!="player" and DisplayServer.get_name()!="headless":
+    player = model.get_node("Rig/AnimationPlayer")
+    skeleton = model.find_child("Skeleton3D", true, false)
+    var fighter := role in ["player", "guard", "rain", "master"]
+    flash = StandardMaterial3D.new()
+    flash.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    flash.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    flash.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+    flash.albedo_color = Color(1, .44, .21, 0)
+    var colors: Array = TONES.get(role, TONES.player)
+    for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+        parts[str(part.name)] = part
+        if not fighter and str(part.name) in ["Scarf", "CollarScarf", "Qingfeng", "Mantle"]:
+            part.visible = false
+        if role != "player" and DisplayServer.get_name() != "headless":
             for i in part.mesh.get_surface_count():
-                var mat:=part.mesh.surface_get_material(i) as StandardMaterial3D
-                if not mat:continue
-                var slot:=-1
-                if mat.resource_name in ["Brocade"]:slot=0
-                if mat.resource_name in ["InkSilk","CraneEmbroidery"]:slot=1
-                if mat.resource_name in ["Satin","Cinnabar","DeepCrimson"]:slot=2
-                if slot<0:continue
-                var cloth:=mat.duplicate() as StandardMaterial3D
-                cloth.albedo_texture=null
-                cloth.albedo_color=Color(colors[slot])
-                part.set_surface_override_material(i,cloth)
-    put_hat(role in ["player","rain","hermit","angler","boat","walker"])
-    if role=="master":scale=Vector3.ONE*1.12
-    if not fighter:scale=Vector3.ONE*.949
-    if role=="monk":
+                var mat := part.mesh.surface_get_material(i) as StandardMaterial3D
+                if not mat:
+                    continue
+                var slot := -1
+                if mat.resource_name in ["Brocade"]:
+                    slot = 0
+                if mat.resource_name in ["InkSilk", "CraneEmbroidery"]:
+                    slot = 1
+                if mat.resource_name in ["Satin", "Cinnabar", "DeepCrimson"]:
+                    slot = 2
+                if slot < 0:
+                    continue
+                var cloth := mat.duplicate() as StandardMaterial3D
+                cloth.albedo_texture = null
+                cloth.albedo_color = Color(colors[slot])
+                part.set_surface_override_material(i, cloth)
+    put_hat(role in ["player", "rain", "hermit", "angler", "boat", "walker"])
+    if role == "master":
+        scale = Vector3.ONE * 1.12
+    if not fighter:
+        scale = Vector3.ONE * .949
+    if role == "monk":
         parts.Hair.hide()
         parts.Topknot.hide()
     match role:
-        "guard","rain":wear("Veil","Head")
-        "master":wear("Crown","Head")
-        "doctor","brewer","angler":
-            wear("Flower","Head")
-            scale=Vector3(.83,.92,.87)
+        "guard", "rain":
+            wear("Veil", "Head")
+        "master":
+            wear("Crown", "Head")
+        "doctor", "brewer", "angler":
+            wear("Flower", "Head")
+            scale = Vector3(.83, .92, .87)
         "scribe":
             parts.Topknot.hide()
-            wear("Scholar","Head")
-        "shop","walker":wear("Basket","Chest")
+            wear("Scholar", "Head")
+        "shop", "walker":
+            wear("Basket", "Chest")
         "hermit":
-            wear("Basket","Chest")
-            wear("Beard","Head")
-        "boat":wear("Beard","Head")
+            wear("Basket", "Chest")
+            wear("Beard", "Head")
+        "boat":
+            wear("Beard", "Head")
         "monk":
-            wear("Monk","Head")
-            wear("Beads","Chest")
-    grip=socket("Grip")
-    tip=socket("BladeTip")
-    for clip in ["Idle","Run","Walk","Guard","Sneak","Fish","Glide"]:
-        player.get_animation(clip).loop_mode=Animation.LOOP_LINEAR
-    var blend:=AnimationNodeBlendSpace1D.new()
-    blend.min_space=0.0
-    blend.max_space=10.64
-    for item in [["Idle",0.],["Walk",5.95],["Run",10.64]]:
-        var node:=AnimationNodeAnimation.new()
-        node.animation=item[0]
-        blend.add_blend_point(node,item[1],-1,item[0])
-    tree=AnimationTree.new()
-    tree.tree_root=blend
+            wear("Monk", "Head")
+            wear("Beads", "Chest")
+    grip = socket("Grip")
+    tip = socket("BladeTip")
+    for clip in ["Idle", "Run", "Walk", "Guard", "Sneak", "Fish", "Glide"]:
+        player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+    var blend := AnimationNodeBlendSpace1D.new()
+    blend.min_space = 0.0
+    blend.max_space = 10.64
+    for item in [["Idle", 0.], ["Walk", 5.95], ["Run", 10.64]]:
+        var node := AnimationNodeAnimation.new()
+        node.animation = item[0]
+        blend.add_blend_point(node, item[1], -1, item[0])
+    tree = AnimationTree.new()
+    tree.tree_root = blend
     add_child(tree)
-    tree.anim_player=tree.get_path_to(player)
-    tree.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-    tree.active=true
-    player.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+    tree.anim_player = tree.get_path_to(player)
+    tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+    tree.active = true
+    player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 
-func socket(bone_name:String)->BoneAttachment3D:
-    var attachment:=BoneAttachment3D.new()
+
+func socket(bone_name: String) -> BoneAttachment3D:
+    var attachment := BoneAttachment3D.new()
     skeleton.add_child(attachment)
-    attachment.bone_name=bone_name
+    attachment.bone_name = bone_name
     return attachment
 
-func put_hat(value:bool)->void:
-    show_hat=value
-    parts.RainHat.visible=value
-    parts.Topknot.visible=not value
-func sword_visible(value:bool)->void:
-    parts.Qingfeng.visible=value
-func pulse()->void:
-    if DisplayServer.get_name()=="headless":return
-    blink=.119
+
+func put_hat(value: bool) -> void:
+    show_hat = value
+    parts.RainHat.visible = value
+    parts.Topknot.visible = not value
+
+
+func sword_visible(value: bool) -> void:
+    parts.Qingfeng.visible = value
+
+
+func pulse() -> void:
+    if DisplayServer.get_name() == "headless":
+        return
+    blink = .119
     for part in parts.values():
-        if part.visible:part.material_overlay=flash
-func animate(dt:float,move_speed:=0.,pose:="",phase:=-1.)->void:
-    if blink>0:
-        blink=maxf(0.,blink-dt)
-        flash.albedo_color=Color(1,.39,.24,blink*3.3)
-        if blink<=0:
-            for part in parts.values():part.material_overlay=null
-    speed=lerpf(speed,move_speed,1.-exp(-dt*17.))
-    if pose=="":
+        if part.visible:
+            part.material_overlay = flash
+
+
+func animate(dt: float, move_speed := 0., pose := "", phase := -1.) -> void:
+    if blink > 0:
+        blink = maxf(0., blink - dt)
+        flash.albedo_color = Color(1, .39, .24, blink * 3.3)
+        if blink <= 0:
+            for part in parts.values():
+                part.material_overlay = null
+    speed = lerpf(speed, move_speed, 1. - exp(-dt * 17.))
+    if pose == "":
         if not tree.active:
             player.stop()
-            tree.active=true
-        tree.set("parameters/blend_position",speed)
-        tree.advance(dt*(clampf(speed/5.6,.52,1.15) if speed>1 else 1.))
+            tree.active = true
+        tree.set("parameters/blend_position", speed)
+        tree.advance(dt * (clampf(speed / 5.6, .52, 1.15) if speed > 1 else 1.))
     else:
-        if tree.active:tree.active=false
-        if current!=pose:
-            player.play(pose,.046)
-            loop_t=0.0
-        loop_t+=dt
-        if phase>=0:
+        if tree.active:
+            tree.active = false
+        if current != pose:
+            player.play(pose, .046)
+            loop_t = 0.0
+        loop_t += dt
+        if phase >= 0:
             player.advance(dt)
-            player.seek(clampf(phase,0.,.999)*player.current_animation_length,true)
-        else:player.advance(dt)
-    current=pose
+            player.seek(clampf(phase, 0., .999) * player.current_animation_length, true)
+        else:
+            player.advance(dt)
+    current = pose
 
 
-func wear(model_name:String,bone_name:String)->void:
-    var items:=COSTUMES.instantiate()
-    var o:MeshInstance3D=items.find_child(model_name,true,false)
+func wear(model_name: String, bone_name: String) -> void:
+    var items := COSTUMES.instantiate()
+    var o: MeshInstance3D = items.find_child(model_name, true, false)
     if o:
-        o.owner=null
+        o.owner = null
         o.get_parent().remove_child(o)
-        var where:=socket(bone_name)
+        var where := socket(bone_name)
         where.add_child(o)
-        o.transform=skeleton.get_bone_global_rest(skeleton.find_bone(bone_name)).affine_inverse()*o.transform
-        parts[model_name]=o
+        o.transform = (
+            skeleton.get_bone_global_rest(skeleton.find_bone(bone_name)).affine_inverse() * o.transform
+        )
+        parts[model_name] = o
     items.free()
-func fade_near(amt:float)->void:
-    if absf(amt-fade_amount)<.005:return
-    fade_amount=amt
-    for model_part:MeshInstance3D in parts.values():model_part.transparency=amt
+
+
+func fade_near(amt: float) -> void:
+    if absf(amt - fade_amount) < .005:
+        return
+    fade_amount = amt
+    for model_part: MeshInstance3D in parts.values():
+        model_part.transparency = amt
