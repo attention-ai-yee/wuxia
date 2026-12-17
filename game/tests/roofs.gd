@@ -51,11 +51,11 @@ func run() -> void:
     var game := Session.new(data)
     fight.setup(game, actor, w)
     await physics_frame
-    var fly := func(frames: int, dir: Vector2) -> void:
+    var fly := func(frames: int, dir: Vector2, held_frames := 0) -> void:
         for i in frames:
-            fight.tick(1. / 60., dir, false, false, false, false, false)
+            fight.tick(1. / 60., dir, false, false, false, false, i < held_frames)
     # Record the full arcs in open space. A held key may glide only after
-    # a second press. Quick and near-apex taps should still reach the inn.
+    # a second press. Holding the second press should always reach the inn.
     for delay in [-1, 2, 12, 22, 32]:
         actor.locate(Vector2(-10, 42), PI / 2)
         var floor_height := actor.position.y
@@ -68,7 +68,15 @@ func run() -> void:
             if frame == delay:
                 fight.press("jump")
                 check(game.qi == 88., "one air step costs 12 qi")
-            fight.tick(1. / 60., Vector2.ZERO, false, false, false, false, delay < 0)
+            fight.tick(
+                1. / 60.,
+                Vector2.ZERO,
+                false,
+                false,
+                false,
+                false,
+                delay < 0 or (frame >= delay and frame < delay + 30)
+            )
             peak = maxf(peak, actor.position.y - floor_height)
             frames += 1
             if actor.jump_count == 0:
@@ -83,6 +91,64 @@ func run() -> void:
             check(game.qi == 100., "normal jump is free")
         else:
             check(peak >= 8.85 and peak <= 9.75, "sufficient double jump height " + str(delay))
+    var last_peak := 0.
+    for held in [0, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 36, 48]:
+        actor.locate(Vector2(-10, 42), PI / 2)
+        var start_y := actor.position.y
+        game.qi = 100.
+        fight.press("jump")
+        fly.call(12, Vector2.ZERO)
+        fight.press("jump")
+        var peak := 0.
+        var phase := 0.
+        var forward := true
+        var constant_energy := true
+        for frame in 195:
+            var speed := actor.vy
+            fight.tick(1. / 60., Vector2.ZERO, false, false, false, false, frame < held)
+            peak = maxf(peak, actor.position.y - start_y)
+            if actor.jump_count == 0:
+                break
+            var pose := (actor.launch_vy - actor.vy) / (2. * actor.launch_vy)
+            if pose < phase - .0001:
+                forward = false
+            phase = pose
+            if frame >= held and absf(actor.vy - speed + Actor.GRAVITY / 60.) > .0001:
+                constant_energy = false
+        print("HOLD ", held, " frames peak=", snappedf(peak, .001))
+        check(forward and constant_energy, "no spin reversal or velocity cut " + str(held))
+        check(
+            not actor.lifting and actor.lift_time == 0. and actor.jump_count == 0,
+            "lift ends on touchdown " + str(held)
+        )
+        if held <= 3:
+            check(peak > 2.2 and peak < 2.7, "small tap " + str(held))
+        elif held <= 30:
+            check(peak > last_peak + .05, "longer hold increases height " + str(held))
+        else:
+            check(absf(peak - last_peak) < .01, "half-second ceiling " + str(held))
+        if held == 15:
+            check(peak > 4.8 and peak < 5.3, "quarter second clears shop")
+        if held == 30:
+            check(peak > 8.7 and peak < 9.45, "half second clears inn")
+        last_peak = peak
+    # Release, press again to glide without a third jump or renewed lift.
+    actor.locate(Vector2(-10, 42), 0.)
+    fight.press("jump")
+    fly.call(12, Vector2.ZERO)
+    fight.press("jump")
+    fly.call(9, Vector2.ZERO, 8)
+    var cut_vy := actor.vy
+    fight.press("jump")
+    fly.call(5, Vector2.ZERO, 5)
+    check(
+        not actor.lifting and absf(actor.vy - cut_vy + 5. * Actor.GRAVITY / 60.) < .001,
+        "release latches the chosen lift"
+    )
+    fly.call(25, Vector2.ZERO, 25)
+    check(actor.view.current == "Glide" and absf(actor.vy + 2.12) < .01, "re-press glides on descent")
+    fly.call(70, Vector2.ZERO)
+    check(actor.jump_count == 0, "release glide to land")
     actor.locate(Vector2(-10, 36), PI / 2)
     fight.press("jump")
     fly.call(14, Vector2.RIGHT)
@@ -99,7 +165,7 @@ func run() -> void:
     fight.press("jump")
     fly.call(13, Vector2.RIGHT)
     fight.press("jump")
-    fly.call(49, Vector2.RIGHT)
+    fly.call(49, Vector2.RIGHT, 15)
     fly.call(86, Vector2.ZERO)
     print("Shop landing ", actor.position, " jumps ", actor.jump_count)
     check(actor.on_roof and actor.position.y > 5.45 and actor.jump_count == 0, "air step to low eave")
@@ -109,7 +175,7 @@ func run() -> void:
     fight.press("jump")
     fly.call(12, Vector2.LEFT)
     fight.press("jump")
-    fly.call(74, Vector2.LEFT)
+    fly.call(74, Vector2.LEFT, 30)
     fly.call(76, Vector2.ZERO)
     print("Second landing ", actor.position, " jumps ", actor.jump_count)
     check(absf(actor.position.y - high) < .38 and actor.jump_count == 0, "two jumps to the inn")
@@ -147,21 +213,21 @@ func run() -> void:
     fight.press("jump")
     fly.call(3, Vector2.LEFT)
     fight.press("jump")
-    fly.call(82, Vector2.LEFT)
+    fly.call(82, Vector2.LEFT, 30)
     fly.call(66, Vector2.ZERO)
-    check(actor.on_roof and actor.position.y > 10.1, "quick double tap also reaches the high ridge")
+    check(actor.on_roof and actor.position.y > 10.1, "early second hold also reaches the high ridge")
     actor.locate(Vector2(-10, 24.7), 0.)
     fight.press("jump")
     fly.call(34, Vector2.UP)
     fight.press("jump")
-    fly.call(15, Vector2.UP)
-    fly.call(110, Vector2.ZERO)
+    fly.call(15, Vector2.UP, 15)
+    fly.call(110, Vector2.ZERO, 15)
     check(actor.on_roof and actor.position.y > 8.42, "town gate canopy")
     actor.locate(Vector2(-10, -14.), 0.)
     fight.press("jump")
     fly.call(20, Vector2.UP)
     fight.press("jump")
-    fly.call(32, Vector2.UP)
+    fly.call(32, Vector2.UP, 21)
     fly.call(130, Vector2.ZERO)
     check(actor.on_roof and actor.position.y > w.db.height(actor.pos()) + 3.47, "pavilion slope")
     # Approach the taller gable squarely. Missing the ridge must leave the
@@ -175,7 +241,7 @@ func run() -> void:
                 fly.call(14, Vector2.DOWN)
                 if air_step:
                     fight.press("jump")
-                fly.call(39, Vector2.DOWN)
+                fly.call(39, Vector2.DOWN, 15 if air_step else 0)
                 fly.call(91, Vector2.ZERO)
                 check(
                     actor.jump_count == 0 and (actor.on_roof or not w.obstructed(actor.pos(), .25)),
@@ -186,14 +252,14 @@ func run() -> void:
     fly.call(12, Vector2.RIGHT)
     check(not actor.on_roof and actor.position.x < -3.1, "short jump does not pass the shop wall")
     fight.press("jump")
-    fly.call(42, Vector2.RIGHT)
+    fly.call(42, Vector2.RIGHT, 15)
     fly.call(80, Vector2.ZERO)
     check(actor.on_roof, "air step while pressed against shop wall")
     actor.locate(Vector2(-16.63, 42), -PI / 2)
     fight.press("jump")
     fly.call(13, Vector2.LEFT)
     fight.press("jump")
-    fly.call(49, Vector2.LEFT)
+    fly.call(49, Vector2.LEFT, 30)
     fly.call(92, Vector2.ZERO)
     check(actor.on_roof, "double jump from directly against inn")
     w.queue_free()

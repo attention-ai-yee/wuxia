@@ -546,7 +546,7 @@ func status_panel() -> void:
             "切换对手",
             "镜头回正"
         ]
-        txt("按 %s 轻跳，朝屋檐连按两次上房，第二次按住可滑翔。右键转动视角，交手时格挡。" % Keys.caption("jump"), 800, 267, 20, PAPER, false, 1)
+        txt("按 %s 轻跳，再按借力。第二下按得越久跳得越高，半秒蓄满，继续按住滑翔。" % Keys.caption("jump"), 800, 267, 20, PAPER, false, 1)
         for i in actions.size():
             var x := 288. + (i % 4) * 265.
             var y := 349. + floori(i / 4.) * 65.
@@ -1171,7 +1171,7 @@ func bar_hud() -> void:
         elif fight.p.jump_count > 0:
             if fight.p.jump_count == 1:
                 second = (
-                    "再按 %s 凌空借力    ·    按住可滑翔" % Keys.caption("jump")
+                    "再按 %s 借力    ·    按得越久跳得越高" % Keys.caption("jump")
                     if game.qi >= 12.
                     else "真气不足    ·    借力需十二点真气"
                 )
@@ -1179,7 +1179,7 @@ func bar_hud() -> void:
                 second = "按住 %s 滑翔    ·    松开落下" % Keys.caption("jump")
         elif game.area() in ["青溪镇", "长乐集"]:
             help = (
-                "%s 移动    %s 疾行    %s 轻跳 · 连按两次上房"
+                "%s 移动    %s 疾行    %s 轻跳 · 第二下长按上房"
                 % [movement_keys(), Keys.caption("sprint"), Keys.caption("jump")]
             )
         if fight.is_active:
@@ -1192,7 +1192,18 @@ func bar_hud() -> void:
         else:
             draw_texture_rect(shadow, Rect2(-15, 781, 631, 95), false)
         txt(help, 55, 818, 18, MILK, false, 0, true)
-        txt(second, 55, 852, 18, MILK, false, 0, true)
+        if not fight.is_active and fight.p.jump_count == 2 and fight.p.vy > 0.:
+            var held := clampf(fight.p.lift_time / JYAgent.LIFT_DURATION, 0., 1.)
+            var colour := GOLD if held >= 1. else JADE
+            txt("借力", 55, 852, 18, MILK, false, 0, true)
+            meter(106, 840, 174, 7, held, colour)
+            stroke(193, 837, 193, 850, MILK, 1.6)
+            var hint := "松开收力" if fight.p.lifting else "按住 %s 滑翔" % Keys.caption("jump")
+            if held >= 1.:
+                hint = "已满    ·    按住滑翔"
+            txt(hint, 298, 852, 18, MILK, false, 0, true)
+        else:
+            txt(second, 55, 852, 18, MILK, false, 0, true)
     if fight.is_active:
         battle_hud()
     elif fight.p.altitude < 1.5:

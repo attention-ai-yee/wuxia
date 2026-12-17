@@ -2,20 +2,29 @@ Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
 Vulkan 1.4.351 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 4060 Ti
 
 Jianyin native / NVIDIA GeForce RTX 4060 Ti / forward_plus / Windows
-QA started G:\repo\wuxia\dist\work\221\native
-World ready in 788 ms · journey
+QA started G:\repo\wuxia\dist\work\222\native
+World ready in 734 ms · journey
 QA move low_jump: true
 HOP rise 1.40249991416931 camera 0.66470003128052
 QA one press gives a low hop and steady camera: true
 QA short hop lands on street: true
 QA one press plays no air step: true
-SHOP (-3.038502, 5.919068, 36.0)
+QA move air_tap: true
+TAP peak 2.44580721855164
+QA quick second press gives small air step: true
+QA move air_half: true
+MEDIUM peak 5.01777052879334 held 0.25
+QA quarter second air step reaches shop height: true
+SHOP (-2.922477, 5.949915, 36.0)
 QA street to shop: true
 QA jump and tiled landing foley: true
 QA capture roof_shop: true
 QA walk up the roof: true
 QA capture roof_ridge: true
-INN (-19.74613, 10.44545, 42.0)
+QA move air_full: true
+FULL peak 9.26463198661804 held 0.5
+QA half second reaches the inn without overshooting: true
+INN (-19.86215, 10.51018, 42.0)
 QA street to inn: true
 QA second wind: true
 QA capture roof_inn: true

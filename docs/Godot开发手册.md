@@ -1,12 +1,12 @@
-# 剑隐千山 · Godot 2.2.1 开发手册
+# 剑隐千山 · Godot 2.2.2 开发手册
 
 以 `game/project.godot` 为正式开发入口。Godot 4.7.1 标准版、GDScript、Forward+、Blender 5.3.1，Windows x86-64。游戏支持离线启动。规则与实时渲染都在 Godot 内完成，不需要浏览器、Node.js、DeepSeek Harness 或 Blender 常驻。
 
 ## 打开与游玩
 
-- 本机直接运行 `dist/godot/2.2.1-ink-win64/剑隐千山.exe`。发布给其他电脑时，把 `剑隐千山-Godot-2.2.1-ink-Windows-x64.zip` 整包解压再运行。
+- 本机直接运行 `dist/godot/2.2.2-ink-win64/剑隐千山.exe`。发布给其他电脑时，把 `剑隐千山-Godot-2.2.2-ink-Windows-x64.zip` 整包解压再运行。
 - [按键与玩法](游戏指南.txt)。默认从青溪镇出发，主菜单「江湖行迹」中有三个独立位置。默认自动保存间隔约 5 秒。设置、键位和进度分开保存。
-- Windows 存档位于 `%APPDATA%\JianYinQingXi\saves`。自动化验收用同一应用目录下的 `qa` 子目录。常规版沿用 2.0 和 2.1 的三个存档位置。`2.2.1-ink` 在 `%APPDATA%\JianYinInkStudy211\saves` 读写旧试色版行迹，首次运行默认青墨淡彩。1.1 使用独立目录，未实现跨引擎导入。
+- Windows 存档位于 `%APPDATA%\JianYinQingXi\saves`。自动化验收用同一应用目录下的 `qa` 子目录。常规版沿用 2.0 和 2.1 的三个存档位置。`2.2.2-ink` 在 `%APPDATA%\JianYinInkStudy211\saves` 读写旧试色版行迹，首次运行默认青墨淡彩。1.1 使用独立目录，未实现跨引擎导入。
 - 若拿到的是开发包，把它解压到可写路径，在 Godot 项目管理器选择 `game/project.godot`。首次导入时会在 `game/.godot` 生成本地缓存，等待导入完成后按 F5。
 
 主菜单的「侠客鉴赏」提供沈行舟的面容、背纹和演武取景。进入江湖后按 Esc → 试剑，可用当前流派练习。按 Esc → 结束试剑，选择「回到江湖」返回出发前的位置。
@@ -27,7 +27,7 @@
 
 [屋顶采样](../game/world/rooftops.gd) 对导入网格的第一层瓦面按局部坐标分格，在瓦面三角形内插值高度。复用同一个模型的房屋共用索引。更换建筑时保留 `GlazedRoof*`、`Canopy*`、`TiledRoof` 的节点名与主瓦面顺序。瓦尖、兽头和屋脊饰件不参与站立高度。登记时只允许绕竖直轴转动，屋身另有水平墙体碰撞。
 
-起跳和借力在 [agent.gd](../game/actors/agent.gd) 处理。平地 60 Hz 实测首跳约 1.40 米，滞空 0.73 秒。第二次按键保留上升动能，快速双按和到最高点再按都能越过 8.33 米的客栈屋脊。第一跳不耗真气，空中借力消耗 12 点真气。支撑面会随瓦坡和屋檐更新，离檐后仍可再借力。存档只在站稳时带 `roof_y`。读档时用位置和高度复核，屋面变动后会回到附近安全点。
+起跳和借力在 [agent.gd](../game/actors/agent.gd) 处理。平地 60 Hz 实测首跳约 1.40 米，滞空 0.73 秒。第二次按键保留上升动能，并立即给予基础抬升。`sustain_lift` 在 0.07 秒至 0.50 秒之间逐帧追加上升动能，松开就停止追加并保留当前速度。短按、按到中线、按满的平地总高度约 2.45、5.02、9.26 米，实际高度随再次起跳的时机变化。借力的按住时间取自物理时钟，暂停时停止加力。滑翔只在下降且真气足够时开启。第一跳不耗真气，空中借力消耗 12 点真气。支撑面会随瓦坡和屋檐更新，离檐后仍可再借力。存档只在站稳时带 `roof_y`。读档时用位置和高度复核，屋面变动后会回到附近安全点。
 
 ### 配乐与音效
 
@@ -100,15 +100,15 @@ $godot = 'G:\godot\Godot_v4.7.1-stable_win64_console.exe'
 & $godot --headless --path game --script res://tests/roofs.gd
 & $godot --headless --path game --script res://tests/audio.gd
 & $blender --background --factory-startup --python-exit-code 1 --python tools/blender/footwork.py
-./tools/release.ps1 -Ink -Tag 2.2.1 -Godot $godot
-python -X utf8 tools/distribute.py build --tag 2.2.1-ink
+./tools/release.ps1 -Ink -Tag 2.2.2 -Godot 'G:\godot\Godot_v4.7.1-stable_win64.exe'
+python -X utf8 tools/distribute.py build --tag 2.2.2-ink
 ./tools/verify_windows.ps1 -Ink
-python -X utf8 tools/distribute.py sources --tag 2.2.1
+python -X utf8 tools/distribute.py sources --tag 2.2.2
 ```
 
-`release.ps1` 支持用 `-Project` 指定不含 .godot 缓存的工程副本。打包工具生成发行校验清单、单独解压的验收副本和临时路径记录。验收脚本会从该副本启动独立 EXE，在专用 QA 存档运行跨镇、重启、地图、野外、反复进出、菜单、试剑、交手和移动防守用例。保留了 2.0 可执行程序时，运行 `./tools/verify_upgrade.ps1` 可通过两个版本的隔离测试档验证读回。性能测试需另传 `-Cases performance`，与固定帧率录像分开进行。
+`release.ps1` 默认以无窗口方式启动 Godot 主程序并读取引擎日志。支持用 `-Project` 指定不含 .godot 缓存的工程副本。打包工具生成发行校验清单、单独解压的验收副本和临时路径记录。验收脚本会从该副本启动独立 EXE，在专用 QA 存档运行跨镇、重启、地图、野外、反复进出、菜单、试剑、交手和移动防守用例。保留了 2.0 可执行程序时，运行 `./tools/verify_upgrade.ps1` 可通过两个版本的隔离测试档验证读回。性能测试需另传 `-Cases performance`，与固定帧率录像分开进行。
 
-在有 FFmpeg 和 FFprobe 的本机，可运行 `./tools/preview.ps1 -Shot hero` 重录主角展示，`-Shot duel` 录制从雪峰起步的实战，`-Shot flying` 录制百草堂至青溪客栈再到墨香斋，`-Shot ink` 录制多地游历。脚本会先检查游戏日志和音视频流，再写入发行目录。
+在有 FFmpeg 和 FFprobe 的本机，可运行 `./tools/preview.ps1 -Shot hero` 重录主角展示，`-Shot duel` 录制从雪峰起步的实战，`-Shot lift` 录制带时间和刻度的控高演示，`-Shot flying` 录制百草堂至青溪客栈再到墨香斋，`-Shot ink` 录制多地游历。脚本会先检查游戏日志和音视频流，再写入发行目录。
 
 Godot 录制可用 `--write-movie` 配合 `--fixed-fps 30`，在引擎参数后添加 `-- --qa G:/repo/wuxia/tests/visual --film` 、`--combat-film` 或 `--hero-film`。切磋录像从预设雪峰位置开始，通过游戏按键触发双方交手。单人录像只对沈行舟取景。不要在日常游玩时传 QA 参数。
 

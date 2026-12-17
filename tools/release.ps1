@@ -1,6 +1,6 @@
 param(
- [string] $Tag = '2.2.1',
- [string] $Godot = 'G:\godot\Godot_v4.7.1-stable_win64_console.exe',
+ [string] $Tag = '2.2.2',
+ [string] $Godot = 'G:\godot\Godot_v4.7.1-stable_win64.exe',
  [string] $Project = '',
  [switch] $Clean,
  [switch] $Ink,
@@ -33,10 +33,16 @@ if($Ink) {
 }
 function Invoke-JianyinEngine([string]$Label,[string[]]$EngineArgs) {
  $log=Join-Path $logs "$Tag-$Label.txt"
- & $Godot --headless --path $Project @EngineArgs *> $log
- if($LASTEXITCODE -ne 0 -or (Select-String -LiteralPath $log -Pattern 'SCRIPT ERROR|ERROR:|SHADER ERROR|crashed with signal' -Quiet)) {
-    Get-Content -LiteralPath $log -Tail 25
-    throw "Godot $Label failed"
+ # Wait for the engine itself and use its UTF-8 log. Paths may include spaces.
+ $params=@('--headless','--path',$Project,'--log-file',$log)
+ # The controller and combat replays advance by one 60 Hz tick per input.
+ if($EngineArgs -contains '--script'){ $params+=@('--fixed-fps','60') }
+ $params+=$EngineArgs
+ $quoted=$params | ForEach-Object { '"'+$_+'"' }
+ $job=Start-Process -FilePath $Godot -ArgumentList $quoted -PassThru -WindowStyle Hidden -Wait
+ if($job.ExitCode -ne 0 -or !(Test-Path -LiteralPath $log) -or (Select-String -LiteralPath $log -Pattern 'SCRIPT ERROR|ERROR:|SHADER ERROR|crashed with signal' -Quiet)) {
+    if(Test-Path -LiteralPath $log){Get-Content -LiteralPath $log -Tail 25}
+    throw "Godot $Label failed with exit code $($job.ExitCode)"
  }
  Get-Content -LiteralPath $log -Tail 3
 }

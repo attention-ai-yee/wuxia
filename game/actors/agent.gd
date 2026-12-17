@@ -10,11 +10,16 @@ var roofs: JYRoofs
 var on_roof := false
 var touchdown := 0
 var landing_speed := 0.
-# At 60 Hz: a normal jump rises 1.40 m in 0.37 s. An air step adds
-# the remaining lift for the 8.33 m ridge without raising the first arc.
+# A first hop rises 1.40 m. The second press takes effect immediately.
+# A tap clears a small obstacle, a sustained press clears the inn ridge.
 const TAKEOFF := 7.85
-const AIR_STEP := 18.68
+const AIR_TAP := 6.72
+const AIR_FULL := 18.35
+const TAP_WINDOW := .07
+const LIFT_DURATION := .50
 const GRAVITY := 21.
+var lifting := false
+var lift_time := 0.
 var jump_base_y := 0.
 var launch_vy := TAKEOFF
 var altitude := 0.
@@ -87,6 +92,8 @@ func locate(p: Vector2, yaw: float) -> void:
     on_roof = false
     vy = 0
     jump_count = 0
+    lifting = false
+    lift_time = 0.
     heading = yaw
     rotation.y = -yaw
     velocity = Vector3.ZERO
@@ -103,11 +110,38 @@ func leap() -> void:
     if jump_count == 0:
         jump_base_y = position.y
     jump_count += 1
-    var boost := TAKEOFF if jump_count == 1 else AIR_STEP if jump_count == 2 else 11.24
+    lifting = jump_count == 2
+    lift_time = 0.
+    var boost := TAKEOFF if jump_count == 1 else AIR_TAP if jump_count == 2 else 11.24
     vy = sqrt(pow(maxf(0., vy), 2.) + boost * boost)
     launch_vy = vy
     on_roof = false
     landing = 0.
+
+
+func release_lift() -> void:
+    # Re-pressing can glide on descent, but cannot restart this boost.
+    lifting = false
+
+
+func sustain_lift(dt: float, held: bool) -> void:
+    if not lifting:
+        return
+    if not held or vy <= 0. or jump_count != 2:
+        release_lift()
+        return
+    # Give only this tick's share of the available kinetic energy. Releasing
+    # leaves the current velocity intact, so the arc continues under gravity.
+    var before := smoothstep(TAP_WINDOW, LIFT_DURATION, lift_time)
+    lift_time = minf(lift_time + dt, LIFT_DURATION)
+    var added := smoothstep(TAP_WINDOW, LIFT_DURATION, lift_time) - before
+    var next_vy := sqrt(vy * vy + added * (AIR_FULL * AIR_FULL - AIR_TAP * AIR_TAP))
+    # Keep the spin and landing pose in phase with the extended ascent.
+    launch_vy += next_vy - vy
+    vy = next_vy
+    if is_equal_approx(lift_time, LIFT_DURATION):
+        lift_time = LIFT_DURATION
+        release_lift()
 
 
 func settle(p: Vector2, yaw: float, saved_height: float) -> bool:
@@ -159,6 +193,8 @@ func vertical(dt: float, glide: bool) -> void:
         landing_speed = -vy
         vy = 0.
         jump_count = 0
+        lifting = false
+        lift_time = 0.
         landing = .18
         touchdown += 1
     else:

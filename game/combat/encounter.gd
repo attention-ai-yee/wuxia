@@ -686,7 +686,7 @@ func ai(e: JYAgent, dt: float) -> void:
 
 
 func tick(
-    dt: float, dir: Vector2, sprint: bool, sneak: bool, attack: bool, defend: bool, glide: bool
+    dt: float, dir: Vector2, sprint: bool, sneak: bool, attack: bool, defend: bool, jump_held: bool
 ) -> void:
     if freeze > 0:
         freeze -= dt
@@ -727,7 +727,8 @@ func tick(
                 break
     expire_commands()
     hero(dt, dir, sprint, sneak, attack, defend)
-    var floating := glide and p.jump_count >= 2 and p.vy < -2.1 and game.qi > 1
+    p.sustain_lift(dt, jump_held)
+    var floating := jump_held and p.jump_count >= 2 and p.vy < -2.1 and game.qi > 1
     if floating:
         game.qi = maxf(0., game.qi - 28 * dt)
     for e in enemies:

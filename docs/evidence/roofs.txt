@@ -3,11 +3,24 @@ Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
 Roof instances 42 shared tile beds 7
 Above ground 4.94100019124926 / 8.33100072565519 slope 1.36410988134383
 JUMP delay=-1 rise=1.402 duration=0.733
-JUMP delay=2 rise=9.603 duration=1.95
-JUMP delay=12 rise=9.582 duration=2.067
-JUMP delay=22 rise=9.556 duration=2.217
-JUMP delay=32 rise=9.26 duration=2.367
+JUMP delay=2 rise=9.286 duration=2.067
+JUMP delay=12 rise=9.262 duration=2.217
+JUMP delay=22 rise=9.234 duration=2.367
+JUMP delay=32 rise=8.937 duration=2.517
+HOLD 0 frames peak=2.444
+HOLD 3 frames peak=2.444
+HOLD 6 frames peak=2.538
+HOLD 9 frames peak=3.058
+HOLD 12 frames peak=3.925
+HOLD 15 frames peak=5.015
+HOLD 18 frames peak=6.198
+HOLD 21 frames peak=7.344
+HOLD 24 frames peak=8.323
+HOLD 27 frames peak=9.006
+HOLD 30 frames peak=9.262
+HOLD 36 frames peak=9.262
+HOLD 48 frames peak=9.262
 Shop landing (-2.806452, 5.983158, 36.0) jumps 0
 Second landing (-19.97818, 10.57011, 42.0) jumps 0
 Neighbor landing (-19.97818, 7.097711, 32.60798) on roof true
-ROOFS 105 passed. Failures []
+ROOFS 149 passed. Failures []

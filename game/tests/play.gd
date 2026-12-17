@@ -34,8 +34,8 @@ func run(host: Node, args: PackedStringArray) -> void:
     print("QA started ", folder)
     if args.has("--ink-colour"):
         app.set_ink(1)
-    if args.has("--roof") or args.has("--roof-read") or args.has("--roof-film"):
-        await rooftop(args.has("--roof-read"), args.has("--roof-film"))
+    if args.has("--roof") or args.has("--roof-read") or args.has("--roof-film") or args.has("--lift-film"):
+        await rooftop(args.has("--roof-read"), args.has("--roof-film"), args.has("--lift-film"))
         finish()
         return
     if args.has("--soundcheck"):
@@ -1160,10 +1160,10 @@ func held_frames(frames: int) -> void:
         await get_tree().physics_frame
 
 
-func rooftop(reload_save: bool, film: bool) -> void:
+func rooftop(reload_save: bool, film: bool, lesson: bool) -> void:
     var sounds: Array[String] = []
     app.audio.heard.connect(func(id: String): sounds.append(id))
-    if film:
+    if film or lesson:
         app.audio.volume = .52
         app.set_ink(1)
     app.start(reload_save)
@@ -1181,8 +1181,14 @@ func rooftop(reload_save: bool, film: bool) -> void:
         return
     if film:
         await tap(KEY_F7)
+    if lesson:
+        # Use the same six wheel steps as the player to frame the full arc.
+        app.zoom += 6. * .404
     app.s.data.hour = 8.37
     await visit(-10, 36, PI * .5)
+    if lesson:
+        app.ui.notify("单按空格    ·    轻跳", 1.7)
+        await held_frames(13)
     await held_frames(36)
     # One press on level paving, then two presses at the same spot so the
     # ordinary jump and the air step can be compared in one continuous shot.
@@ -1205,12 +1211,45 @@ func rooftop(reload_save: bool, film: bool) -> void:
         "short hop lands on street"
     )
     verify(sounds.has("jump") and not sounds.has("air_step"), "one press plays no air step")
+    if lesson:
+        app.ui.notify("第二下轻点    ·    小幅借力", 2.12)
+        await held_frames(23)
     await held_frames(19)
+    # Keep position and interval the same for the short second tap.
+    await tap(KEY_SPACE)
+    await held_frames(10)
+    hold(KEY_SPACE, true)
+    await held_frames(4)
+    hold(KEY_SPACE, false)
+    peak = 0.
+    for i in 74:
+        await get_tree().physics_frame
+        peak = maxf(peak, player.position.y - floor_y)
+        if i == 16:
+            capture_move("air_tap_clean" if film else "air_tap")
+    print("TAP peak ", peak)
+    verify(
+        peak > 2.25 and peak < 2.75 and player.jump_count == 0 and not player.on_roof,
+        "quick second press gives small air step"
+    )
+    if lesson:
+        app.ui.notify("第二下按到半格    ·    约 0.25 秒    ·    登上百草堂", 3.1)
+        await held_frames(35)
+    await held_frames(12)
     hold(KEY_W, true)
     await tap(KEY_SPACE)
     await held_frames(10)
-    await tap(KEY_SPACE)
-    await held_frames(48)
+    hold(KEY_SPACE, true)
+    await held_frames(15)
+    hold(KEY_SPACE, false)
+    peak = 0.
+    for i in 35:
+        await get_tree().physics_frame
+        peak = maxf(peak, player.position.y - floor_y)
+        if i == 1:
+            capture_move("air_half_clean" if film else "air_half")
+    print("MEDIUM peak ", peak, " held ", player.lift_time)
+    verify(peak > 4.55 and peak < 5.7, "quarter second air step reaches shop height")
     hold(KEY_W, false)
     await held_frames(73)
     print("SHOP ", player.position)
@@ -1253,12 +1292,24 @@ func rooftop(reload_save: bool, film: bool) -> void:
         verify(player.pos().distance_to(inn) < .41 and player.on_roof, "continuous street crossing")
     else:
         await visit(-10, 42, -PI * .5)
+        if lesson:
+            app.ui.notify("第二下按满一格    ·    约 0.5 秒    ·    飞上青溪客栈", 3.39)
+            await held_frames(14)
         await held_frames(35)
         hold(KEY_W, true)
         await tap(KEY_SPACE)
         await held_frames(10)
-        await tap(KEY_SPACE)
-        await held_frames(72)
+        hold(KEY_SPACE, true)
+        await held_frames(30)
+        hold(KEY_SPACE, false)
+        peak = 0.
+        for i in 44:
+            await get_tree().physics_frame
+            peak = maxf(peak, player.position.y - floor_y)
+            if i == 2:
+                capture_move("air_full")
+        print("FULL peak ", peak, " held ", player.lift_time)
+        verify(peak > 8.7 and peak < 9.5, "half second reaches the inn without overshooting")
         hold(KEY_W, false)
         await held_frames(69)
     print("INN ", player.position)
@@ -1267,6 +1318,9 @@ func rooftop(reload_save: bool, film: bool) -> void:
     await snap("roof_inn")
     app.save_game()
     verify(absf(app.store.read("journey").get("roof_y", -1) - player.position.y) < .02, "rooftop save")
+    if lesson:
+        app.ui.notify("继续按住可滑翔    ·    松开落下", 1.67)
+        await held_frames(99)
     if not film:
         return
     var previous_yaw: float = app.yaw
@@ -1330,11 +1384,38 @@ func soundcheck() -> void:
     await tap(KEY_SPACE)
     await held_frames(10)
     hold(KEY_SPACE, true)
-    await held_frames(72)
-    verify(mix.beds.gliding > .4 and app.hero.view.current == "Glide", "glide and wind")
+    var glide_start := -1
+    var sync := true
+    var apex_seen := false
+    for i in 88:
+        await get_tree().physics_frame
+        var flying: bool = app.hero.view.current == "Glide"
+        if app.hero.vy < 0.:
+            apex_seen = true
+        if flying and glide_start < 0:
+            glide_start = i + 1
+        if (mix.beds.gliding > .4) != flying or (flying and not apex_seen):
+            sync = false
+        if i in [63, 69, 71, 72, 75, 87]:
+            print(
+                "FLIGHT frame=",
+                i + 1,
+                " vy=",
+                app.hero.vy,
+                " pose=",
+                app.hero.view.current,
+                " wind=",
+                mix.beds.gliding
+            )
+    verify(
+        glide_start > 0 and glide_start < 82 and sync and app.hero.view.current == "Glide", "glide and wind"
+    )
+    verify(app.hero.lift_time == JYAgent.LIFT_DURATION and not app.hero.lifting, "lift caps before gliding")
     hold(KEY_SPACE, false)
-    await held_frames(91)
-    verify(mix.beds.gliding == 0., "wind recedes on landing")
+    await held_frames(3)
+    verify(app.hero.view.current != "Glide" and mix.beds.gliding < .4, "release exits glide and reduces wind")
+    await held_frames(88)
+    verify(mix.beds.gliding == 0. and app.hero.jump_count == 0, "wind recedes on landing")
     await visit(78, -128)
     await interact("challenge")
     await held_frames(5)

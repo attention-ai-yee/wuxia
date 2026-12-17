@@ -179,6 +179,8 @@ func show_screen(which: String) -> void:
         life.end_fishing(hero)
         hero.view.fade_near(0.)
         camera.make_current()
+    if which != "play" and is_instance_valid(hero):
+        hero.release_lift()
     mode = which
     dragging = false
     guard_mouse = false
@@ -749,6 +751,9 @@ func _input(e: InputEvent) -> void:
             elif fight.is_active and e.button_index == MOUSE_BUTTON_XBUTTON2:
                 fight.press("heavy")
         return
+    # Handle key-up even if release and re-press share a physics frame.
+    if e.is_action_released("jump") and is_instance_valid(hero):
+        hero.release_lift()
     if not e is InputEventKey or not e.pressed or e.echo:
         return
     if mode == "binding" and not ui.listen.is_empty():

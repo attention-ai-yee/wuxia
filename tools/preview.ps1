@@ -1,6 +1,6 @@
 param(
-    [ValidateSet('hero','duel','journey','flying','ink')][string]$Shot = 'hero',
-    [string]$Tag = '2.2.1',
+    [ValidateSet('hero','duel','journey','flying','ink','lift')][string]$Shot = 'hero',
+    [string]$Tag = '2.2.2',
     [string]$Godot = 'G:\godot\Godot_v4.7.1-stable_win64_console.exe',
     [int]$Fps = 60
 )
@@ -9,8 +9,8 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
 if($Tag -notmatch '^[a-zA-Z0-9._-]+$' -or $Fps -notin @(30,60)) {throw 'Bad parameters'}
-$prefix = @{hero='shen-xingzhou';duel='sword';journey='qingxi-journey';flying='flying';ink='qingxi-ink'}[$Shot]
-$mode = @{hero='hero-film';duel='combat-film';journey='film';flying='roof-film';ink='ink-film'}[$Shot]
+$prefix = @{hero='shen-xingzhou';duel='sword';journey='qingxi-journey';flying='flying';ink='qingxi-ink';lift='qinggong'}[$Shot]
+$mode = @{hero='hero-film';duel='combat-film';journey='film';flying='roof-film';ink='ink-film';lift='lift-film'}[$Shot]
 $name = "$prefix-$Tag"
 $work = Join-Path $PWD 'dist\work'
 $folder = Join-Path $work "captures-$name"
@@ -23,7 +23,7 @@ $log = Join-Path $logs "$name.txt"
 $frames = $Fps * 64
 $game = Join-Path $PWD 'game'
 $opts = "--path `"$game`" --position -3000,0 --resolution 1440x810 --disable-vsync --fixed-fps $Fps --quit-after $frames --write-movie `"$movie`" --log-file `"$log`" -- --qa `"$folder`" --$mode"
-if ($Shot -in @('duel','ink','flying')) { $opts += ' --ink-colour' }
+if ($Shot -in @('duel','ink','flying','lift')) { $opts += ' --ink-colour' }
 $job=Start-Process -FilePath $Godot -ArgumentList $opts -WindowStyle Hidden -PassThru
 if (!$job.WaitForExit(350000)) {throw "Capture did not finish. PID $($job.Id)"}
 $report = Get-Content -LiteralPath $log -Raw -Encoding utf8
