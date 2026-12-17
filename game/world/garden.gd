@@ -7,6 +7,10 @@ const STEM = preload("res://world/trunk.gdshader")
 const GRAIN = preload("res://assets/environment/outcrops_granite.jpg")
 const BARK = preload("res://assets/environment/outcrops_bark.jpg")
 const PATTERN = preload("res://world/garden.gdshader")
+const WASH_LEAF = preload("res://ink/maple.png")
+const WASH_PINE = preload("res://ink/pine.png")
+const WASH_BAMBOO = preload("res://ink/bamboo.png")
+const WASH_GRASS = preload("res://ink/grass.png")
 const GRASS = preload("res://assets/textures/grass.png")
 const MAPLE = preload("res://assets/textures/maple.png")
 const PINE = preload("res://assets/textures/pine.png")
@@ -36,6 +40,12 @@ func card(tex: Texture2D) -> ShaderMaterial:
     var m := ShaderMaterial.new()
     m.shader = PATTERN
     m.set_shader_parameter("pattern", tex)
+    var ink_tex := (
+        WASH_BAMBOO
+        if tex == BAMBOO
+        else WASH_PINE if tex == PINE else WASH_GRASS if tex == GRASS else WASH_LEAF
+    )
+    m.set_shader_parameter("brushed", ink_tex)
     m.set_shader_parameter("flex", .02 if tex == GRASS else .063)
     return m
 

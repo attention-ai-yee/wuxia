@@ -90,7 +90,7 @@ static func restore(values: Dictionary) -> void:
     for id in values:
         var value: Variant = values[id]
         if (value is int or value is float) and is_finite(value):
-            _set_primary(id, int(value))
+            _set_primary(id, int(value), true)
     setup()
 
 
@@ -101,10 +101,11 @@ static func assign(id: String, k: int) -> bool:
     return true
 
 
-static func _set_primary(id: String, k: int) -> bool:
+static func _set_primary(id: String, k: int, restoring := false) -> bool:
     if (
         k <= 0
         or not CAPTIONS.has(id)
+        or (not restoring and k in [KEY_F6, KEY_F7])
         or k in [KEY_ESCAPE, KEY_F11, KEY_ENTER, KEY_KP_ENTER, KEY_ALT, KEY_META]
     ):
         return false

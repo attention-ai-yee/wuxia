@@ -6,6 +6,8 @@ const Gate = preload("res://assets/environment/gate.glb")
 const Lantern = preload("res://assets/props/lantern.glb")
 const Garden = preload("res://world/garden.gd")
 const LEAF = preload("res://assets/textures/petal.png")
+var atmosphere: Environment
+var daylight_source: DirectionalLight3D
 var actor: JYAppearance
 var camera: Camera3D
 var leaves: MultiMeshInstance3D
@@ -64,12 +66,14 @@ func _ready() -> void:
     env.fog_sky_affect = .08
     env.glow_enabled = true
     env.glow_intensity = .32
+    atmosphere = env
     world.environment = env
     add_child(world)
     var sun := DirectionalLight3D.new()
     sun.light_color = Color("ffc67e")
     sun.light_energy = 1.76
     sun.rotation_degrees = Vector3(-28, 157, 0)
+    daylight_source = sun
     sun.shadow_enabled = true
     sun.directional_shadow_max_distance = 24
     add_child(sun)
@@ -284,3 +288,13 @@ func update(dt: float) -> void:
                 Vector3.ONE * (.053 + .021 * cos(i))
             )
             leaves.multimesh.set_instance_transform(i, Transform3D(basis, v))
+
+
+func palette(active: bool) -> void:
+    atmosphere.fog_density = .0021 if active else .014
+    atmosphere.fog_light_color = Color("b0c3bd") if active else Color("fad8ac")
+    atmosphere.tonemap_exposure = 1. if active else 1.1
+    atmosphere.adjustment_contrast = 1.035 if active else 1.116
+    atmosphere.glow_intensity = .135 if active else .32
+    daylight_source.light_color = Color("ffedcb") if active else Color("ffc67e")
+    daylight_source.light_energy = 1.38 if active else 1.76

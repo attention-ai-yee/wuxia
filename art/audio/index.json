@@ -1,0 +1,338 @@
+{
+  "Anvil_Hit1_v1_Sum": {
+    "kind": "perc",
+    "note": 0,
+    "path": "Percussion/Anvil_Hit1_v1_Sum.wav",
+    "sha256": "ca30b548cc0d04f40686988abe450a3f6f30267cf35d5028f93e2252e2345aea"
+  },
+  "Anvil_Hit1_v3_Sum": {
+    "kind": "perc",
+    "note": 0,
+    "path": "Percussion/Anvil_Hit1_v3_Sum.wav",
+    "sha256": "dafbd5beb79a6eaa00487d46e32f3a9aaf7b3cf1515518d04eeda2248987cc61"
+  },
+  "BDrumNewhit_v4_rr1_Sum": {
+    "kind": "perc",
+    "note": 0,
+    "path": "Percussion/BDrumNewhit_v4_rr1_Sum.wav",
+    "sha256": "ac8082ae1b144f21bde56d2083da4aee9865d3c844c6fa2b54aed1bb86d708a8"
+  },
+  "BDrumNewhit_v6_rr1_Sum": {
+    "kind": "perc",
+    "note": 0,
+    "path": "Percussion/BDrumNewhit_v6_rr1_Sum.wav",
+    "sha256": "ec6226b288e7632c37a9b3d695da47971e7cc2991c8de618cf2bbef92ba799ea"
+  },
+  "spic_A2_v2_RR1": {
+    "kind": "cut",
+    "note": 57,
+    "path": "Strings/Cello Section/spic/spic_A2_v2_RR1.wav",
+    "sha256": "b5b54d2e4b20a3a5fb3af75d34210c3182d636149221cae72950e9d7ef428e89"
+  },
+  "spic_B1_v2_RR1": {
+    "kind": "cut",
+    "note": 47,
+    "path": "Strings/Cello Section/spic/spic_B1_v2_RR1.wav",
+    "sha256": "c65579c480294410ffaf7ea6aabc2981f4a0c3d5083444d2ac99a9c39504bbcc"
+  },
+  "spic_C1_v2_RR1": {
+    "kind": "cut",
+    "note": 36,
+    "path": "Strings/Cello Section/spic/spic_C1_v2_RR1.wav",
+    "sha256": "202e0f78e64db5cc1436a7c19fbc7fe2ec7832c5e9524e5d3020eaf3bb8641e6"
+  },
+  "spic_C3_v2_RR1": {
+    "kind": "cut",
+    "note": 60,
+    "path": "Strings/Cello Section/spic/spic_C3_v2_RR1.wav",
+    "sha256": "5a773a3420944b0b28418e3cd5f40090dfd0455eb5f5799b2579cf38aa7edbf5"
+  },
+  "spic_D2_v2_RR1": {
+    "kind": "cut",
+    "note": 50,
+    "path": "Strings/Cello Section/spic/spic_D2_v2_RR1.wav",
+    "sha256": "912a51965b18eb4738820fb399dcf4a9e817041c3fee1f83f237ce5909a615f1"
+  },
+  "spic_E1_v2_RR1": {
+    "kind": "cut",
+    "note": 40,
+    "path": "Strings/Cello Section/spic/spic_E1_v2_RR1.wav",
+    "sha256": "93c00cf97f9b1427e2b1462ea532ef872367c903d0456a46dfc681d2aa7d4d96"
+  },
+  "spic_G1_v2_RR1": {
+    "kind": "cut",
+    "note": 43,
+    "path": "Strings/Cello Section/spic/spic_G1_v2_RR1.wav",
+    "sha256": "5f46c6ad16b88eea9cde43e080599272650c74f2edc990164aef890dedf46c52"
+  },
+  "susvib_A2_v1_1": {
+    "kind": "bass",
+    "note": 57,
+    "path": "Strings/Cello Section/susvib/susvib_A2_v1_1.wav",
+    "sha256": "47e61f9fb52d8b745c6c3d66aba078b2b5d3efe7e5a83a1ae1a2026b468378a4"
+  },
+  "susvib_B1_v1_1": {
+    "kind": "bass",
+    "note": 47,
+    "path": "Strings/Cello Section/susvib/susvib_B1_v1_1.wav",
+    "sha256": "0a9ab24be588612794930ea923fcfd9fd0f4df3297f24482ce41708a1e8e12c0"
+  },
+  "susvib_C1_v1_1": {
+    "kind": "bass",
+    "note": 36,
+    "path": "Strings/Cello Section/susvib/susvib_C1_v1_1.wav",
+    "sha256": "a51f1df7e6317734f082d7dde0adbdbbe379d16fcf2631d8fd4d5e9bfadd8d73"
+  },
+  "susvib_C3_v1_1": {
+    "kind": "bass",
+    "note": 60,
+    "path": "Strings/Cello Section/susvib/susvib_C3_v1_1.wav",
+    "sha256": "ccc6273a7d9e00635a1eff815d1f8be4240cf49f94c48633242b5eb14f75cd7a"
+  },
+  "susvib_D2_v1_1": {
+    "kind": "bass",
+    "note": 50,
+    "path": "Strings/Cello Section/susvib/susvib_D2_v1_1.wav",
+    "sha256": "c175cf286633d7031e6df471cb68bacd9969a5993638dc167d56d3c4f8758e4c"
+  },
+  "susvib_E1_v1_1": {
+    "kind": "bass",
+    "note": 40,
+    "path": "Strings/Cello Section/susvib/susvib_E1_v1_1.wav",
+    "sha256": "9109e358296a253c589ae596b78cc508ed7c47cc0f0c80b11630d96a7653ff6a"
+  },
+  "susvib_G1_v1_1": {
+    "kind": "bass",
+    "note": 43,
+    "path": "Strings/Cello Section/susvib/susvib_G1_v1_1.wav",
+    "sha256": "99a292e04090e5e95f402b0fe7e37e1abcccaa59baaeef9c0adc3fd7eaa44b4d"
+  },
+  "KSHarp_A2_mf": {
+    "kind": "harp",
+    "note": 45,
+    "path": "Strings/Harp/KSHarp_A2_mf.wav",
+    "sha256": "2873927467123583f2b7eba41b7c4b17ae88e7708296d50afb167f06c31ee5c6"
+  },
+  "KSHarp_A4_mf": {
+    "kind": "harp",
+    "note": 69,
+    "path": "Strings/Harp/KSHarp_A4_mf.wav",
+    "sha256": "eb469695ffa22a7a6d284af6c0c7feb24f36b6702423aae36102efda251ac097"
+  },
+  "KSHarp_B3_mf": {
+    "kind": "harp",
+    "note": 59,
+    "path": "Strings/Harp/KSHarp_B3_mf.wav",
+    "sha256": "9363ae790bf84f4dc09451f07a2c1b074173780848787b93cfe67936df99613e"
+  },
+  "KSHarp_C3_mf": {
+    "kind": "harp",
+    "note": 48,
+    "path": "Strings/Harp/KSHarp_C3_mf.wav",
+    "sha256": "dfe5a06f1fc8706fda7f3c1eb797375927248d1340cae41a04935c0ee6dfa8b4"
+  },
+  "KSHarp_C5_mf": {
+    "kind": "harp",
+    "note": 72,
+    "path": "Strings/Harp/KSHarp_C5_mf.wav",
+    "sha256": "116ca36a4b0a67f2a5f84972b52603f19bdac016b4813786c9f7b076835343e3"
+  },
+  "KSHarp_D4_mf": {
+    "kind": "harp",
+    "note": 62,
+    "path": "Strings/Harp/KSHarp_D4_mf.wav",
+    "sha256": "007933d7610accb84651ffb86c34faa0e8cd9b19bce89b15ef2f3c422fe774e5"
+  },
+  "KSHarp_E3_mf": {
+    "kind": "harp",
+    "note": 52,
+    "path": "Strings/Harp/KSHarp_E3_mf.wav",
+    "sha256": "290bf4c8c40ab4f686bead347894199d01fece156c4ce068589f6a05364718aa"
+  },
+  "LLVln_ArcoVib_A3_p": {
+    "kind": "solo",
+    "note": 57,
+    "path": "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A3_p.wav",
+    "sha256": "a82576a359a1de59de5fe15cd876ffba6ff2282c8ef04ec7c86090150487034f"
+  },
+  "LLVln_ArcoVib_A4_p": {
+    "kind": "solo",
+    "note": 69,
+    "path": "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A4_p.wav",
+    "sha256": "82b8d7f9f17c450f86482482d802aac3c25c9fa318d05747a24cb70357836dde"
+  },
+  "LLVln_ArcoVib_C4_p": {
+    "kind": "solo",
+    "note": 60,
+    "path": "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C4_p.wav",
+    "sha256": "50beb4dac137d634851dc4c555774262c06e116b9c1823959af23f231e8d2380"
+  },
+  "LLVln_ArcoVib_C5_p": {
+    "kind": "solo",
+    "note": 72,
+    "path": "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C5_p.wav",
+    "sha256": "a37ef57ee656335f1e734ef894f348ddaca547ef774cc75c4876e9a64888f4b9"
+  },
+  "LLVln_ArcoVib_E4_p": {
+    "kind": "solo",
+    "note": 64,
+    "path": "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E4_p.wav",
+    "sha256": "3df059d5920126ab47ebd2953b1dcbd72cf7bf6202856384fe4a69b93a96adb2"
+  },
+  "LLVln_ArcoVib_E5_p": {
+    "kind": "solo",
+    "note": 76,
+    "path": "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E5_p.wav",
+    "sha256": "6bae030110477d90d221a2e6f9f8418e4a12a38e8cf19c0d8c3ad1cc3e2100c5"
+  },
+  "LLVln_ArcoVib_G4_p": {
+    "kind": "solo",
+    "note": 67,
+    "path": "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G4_p.wav",
+    "sha256": "5903176d32f058a47d33f9257003ef1b14e01b1fdea2e5786f51f8c06a5f18be"
+  },
+  "LLVln_ArcoVib_G5_p": {
+    "kind": "solo",
+    "note": 79,
+    "path": "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G5_p.wav",
+    "sha256": "fb322edb86eca9a30348860b9e5775cba3cb356b8d1b2efa586208d42c1776c2"
+  },
+  "VlnEns_susVib_A2_v1": {
+    "kind": "ensemble",
+    "note": 57,
+    "path": "Strings/Violin Section/susVib/VlnEns_susVib_A2_v1.wav",
+    "sha256": "f28eb9d3b643c7b5b4116b3aed0ac89f5830254e76a562709dff3ff3c2532357"
+  },
+  "VlnEns_susVib_A3_v1": {
+    "kind": "ensemble",
+    "note": 69,
+    "path": "Strings/Violin Section/susVib/VlnEns_susVib_A3_v1.wav",
+    "sha256": "0a966c083a7924e8ecc4e6565e9dfcc0ac977026bc977f02cbbcd7ef62c0b964"
+  },
+  "VlnEns_susVib_B4_v1": {
+    "kind": "ensemble",
+    "note": 83,
+    "path": "Strings/Violin Section/susVib/VlnEns_susVib_B4_v1.wav",
+    "sha256": "c8cfa08849f9f4043c7f005be12cccab61a7299fa522dbcde8c3389b990f5518"
+  },
+  "VlnEns_susVib_C4_v1": {
+    "kind": "ensemble",
+    "note": 72,
+    "path": "Strings/Violin Section/susVib/VlnEns_susVib_C4_v1.wav",
+    "sha256": "93b0ec7b526e7a5277bd9eaf09ec43d7b096f1eebf9779786b5d9b7e1605b4ff"
+  },
+  "VlnEns_susVib_D3_v1": {
+    "kind": "ensemble",
+    "note": 62,
+    "path": "Strings/Violin Section/susVib/VlnEns_susVib_D3_v1.wav",
+    "sha256": "5f9b14f9377d730f762c3a21ccf1b7cc8ffd4594a68085fbeaa85c69a44dd955"
+  },
+  "VlnEns_susVib_E4_v1": {
+    "kind": "ensemble",
+    "note": 76,
+    "path": "Strings/Violin Section/susVib/VlnEns_susVib_E4_v1.wav",
+    "sha256": "4b361cc73a6846ab80c69e3a4e3b37a7110252162a34465407cd1ab3ad038e2c"
+  },
+  "VlnEns_susVib_F#3_v1": {
+    "kind": "ensemble",
+    "note": 66,
+    "path": "Strings/Violin Section/susVib/VlnEns_susVib_F#3_v1.wav",
+    "sha256": "2cfd9efd5b8abb2fe1a271575af4ab39746eff4aa48ca1e3ef2890dc0c8f040b"
+  },
+  "VlnEns_susVib_G4_v1": {
+    "kind": "ensemble",
+    "note": 79,
+    "path": "Strings/Violin Section/susVib/VlnEns_susVib_G4_v1.wav",
+    "sha256": "aecf4fe09c1cf7a48cc5dbc38e70e7c8d14e6f02c1f606f5ddfe17a45214ab76"
+  },
+  "EthnicLargeMallet_hit_f_1": {
+    "kind": "perc",
+    "note": 0,
+    "path": "VSCO 1 Percussion/drums/other/ethnic/giant/mallet/EthnicLargeMallet_hit_f_1.wav",
+    "sha256": "6703adedf2e1f842cc81b96c9ea2c29c79a4a82ef0a5cffccd976fab6a8ebe82"
+  },
+  "EthnicLargeMallet_hit_mf_1": {
+    "kind": "perc",
+    "note": 0,
+    "path": "VSCO 1 Percussion/drums/other/ethnic/giant/mallet/EthnicLargeMallet_hit_mf_1.wav",
+    "sha256": "ad8c536d579a820f01838d0a70dbd1b80384be293f305ef6c234095795d76265"
+  },
+  "EthnicLargeMallet_hit_pp_1": {
+    "kind": "perc",
+    "note": 0,
+    "path": "VSCO 1 Percussion/drums/other/ethnic/giant/mallet/EthnicLargeMallet_hit_pp_1.wav",
+    "sha256": "e5f47d22d1a6d61ea7db135a88da98a67245725012921c3f61cf2f4ddd456623"
+  },
+  "EthnicLargeSticks_hit_f_1": {
+    "kind": "perc",
+    "note": 0,
+    "path": "VSCO 1 Percussion/drums/other/ethnic/giant/sticks/EthnicLargeSticks_hit_f_1.wav",
+    "sha256": "a39dc8b8c2f816355e1a8038cf9c382b9bc8ae8a79847b2ea5428e3ecde522de"
+  },
+  "EthnicLargeSticks_hit_mf_1": {
+    "kind": "perc",
+    "note": 0,
+    "path": "VSCO 1 Percussion/drums/other/ethnic/giant/sticks/EthnicLargeSticks_hit_mf_1.wav",
+    "sha256": "acd1ad858a9e77e03da3e3396396ec958c35b3f20f2f4a3ccf3cbfd6c87edf36"
+  },
+  "EthnicLargeSticks_hit_pp_1": {
+    "kind": "perc",
+    "note": 0,
+    "path": "VSCO 1 Percussion/drums/other/ethnic/giant/sticks/EthnicLargeSticks_hit_pp_1.wav",
+    "sha256": "db9d36903fc93cfddcf6af2a6e6a24025bbaedd5985a28ea5a67bd07dd8ec49a"
+  },
+  "claves_mf": {
+    "kind": "perc",
+    "note": 0,
+    "path": "VSCO 1 Percussion/varWood/claves_mf.wav",
+    "sha256": "847c3705065a3db91fb5aa9da333040c8a64e16e817d6c4a7dda607a75373bb1"
+  },
+  "claves_mp": {
+    "kind": "perc",
+    "note": 0,
+    "path": "VSCO 1 Percussion/varWood/claves_mp.wav",
+    "sha256": "90ce3fd6deef7ef46d6f42f01628e6b92969c5d83b702f2c182d4a4456a8d454"
+  },
+  "LDFlute_susNV_A3_v1_1": {
+    "kind": "flute",
+    "note": 69,
+    "path": "Woodwinds/Flute/susNV/LDFlute_susNV_A3_v1_1.wav",
+    "sha256": "9a868d56c76ade3cbdd24d216a437f1aa43f423f7b614c1d605d3ef0674d4fc5"
+  },
+  "LDFlute_susNV_A4_v1_1": {
+    "kind": "flute",
+    "note": 81,
+    "path": "Woodwinds/Flute/susNV/LDFlute_susNV_A4_v1_1.wav",
+    "sha256": "0e773bc3b320bd4b65e9fdac0f5df1655430b032df565a97ed887f86256847e8"
+  },
+  "LDFlute_susNV_C3_v1_1": {
+    "kind": "flute",
+    "note": 60,
+    "path": "Woodwinds/Flute/susNV/LDFlute_susNV_C3_v1_1.wav",
+    "sha256": "2059dd4009cb1f48f05fae0f0b0b0ea9c88c6a3a45e62619bb97c6067a07e5f8"
+  },
+  "LDFlute_susNV_C4_v1_1": {
+    "kind": "flute",
+    "note": 72,
+    "path": "Woodwinds/Flute/susNV/LDFlute_susNV_C4_v1_1.wav",
+    "sha256": "fe4928c5771fdf7d829fbbaf46c265565f04e127938fba0eb7fdc7ca82705801"
+  },
+  "LDFlute_susNV_C5_v1_1": {
+    "kind": "flute",
+    "note": 84,
+    "path": "Woodwinds/Flute/susNV/LDFlute_susNV_C5_v1_1.wav",
+    "sha256": "95ee2c0e67c4c26d2ce8c55873046a789b1070ee87c940b2f19b495eeb82f528"
+  },
+  "LDFlute_susNV_E3_v1_1": {
+    "kind": "flute",
+    "note": 64,
+    "path": "Woodwinds/Flute/susNV/LDFlute_susNV_E3_v1_1.wav",
+    "sha256": "86f23f8ff4283b638f91bc0aac9e375143405ef2542c23b61708348ad2798a17"
+  },
+  "LDFlute_susNV_E4_v1_1": {
+    "kind": "flute",
+    "note": 76,
+    "path": "Woodwinds/Flute/susNV/LDFlute_susNV_E4_v1_1.wav",
+    "sha256": "6aa27985ec7d553e2a88a082e555dc26d1bf0928d5017f26d2c6c87c035ef998"
+  }
+}

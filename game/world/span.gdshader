@@ -1,4 +1,5 @@
 shader_type spatial;
+global uniform float jy_ink;
 render_mode cull_disabled;
 uniform float left_y;
 uniform float right_y;
@@ -11,5 +12,9 @@ void vertex(){
 }
 void fragment(){
  ALBEDO=grain?texture(tex,UV).rgb:color.rgb;
- ROUGHNESS=.716;
+ if(jy_ink>.5){
+    float y=dot(ALBEDO,vec3(.29,.593,.117));
+    ALBEDO=mix(vec3(.042,.051,.048),vec3(.572,.494,.331),smoothstep(.0,.345,y));
+ }
+ ROUGHNESS=jy_ink>.5?.95:.716;
 }

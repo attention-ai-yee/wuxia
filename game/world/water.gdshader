@@ -1,4 +1,5 @@
 shader_type spatial;
+global uniform float jy_ink;
 render_mode cull_disabled,unshaded;
 uniform float night=0.;
 varying vec3 wp;
@@ -16,5 +17,19 @@ void fragment(){
  c+=vec3(.82,.81,.54)*smoothstep(2.47,2.94,r);
  c+=vec3(.237,.312,.229)*smoothstep(1.46,0.,edge+.22*wave);
  c*=1.-.75*night;
+ if(jy_ink>.5){
+     // Long open streaks should follow the current, even under the bridge.
+     vec2 plane=p*vec2(.92,4.7);
+     float curl=sin(p.y*.87+p.x*.405+t*.52);
+     float w=sin(plane.y+1.8*sin(.72*plane.x)+.7*curl+t*.62);
+     float grain=sin(1.7*plane.y+sin(plane.x*1.27-t*.36)*2.7+t*.41+1.92*w);
+     float marks=smoothstep(.884,.99,w)*smoothstep(-.4,.77,grain);
+     float gleam=smoothstep(.955,1.,grain)*smoothstep(.12,.98,curl);
+     vec3 tint=mix(vec3(.093,.254,.258),vec3(.44,.633,.556),.26+fresnel*.64+.11*wave);
+     tint=mix(tint,vec3(.032,.118,.126),.325*smoothstep(.21,.91,grain-w));
+     tint=mix(tint,vec3(.75,.862,.756),marks*.75+gleam*.93);
+     tint+=vec3(.34,.368,.262)*(1.-smoothstep(.06,1.1,edge+wave*.23));
+     c=tint*(1.-.759*night);
+ }
  ALBEDO=c;
 }

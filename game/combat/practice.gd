@@ -73,7 +73,6 @@ func restore(host: Node, result: String) -> void:
     actor.show()
     switch_to(host, adventure, actor, encounter, heading)
     host.life.refresh(actor.pos(), encounter)
-    host.audio.is_duel = false
     host.show_screen("spar")
 
 

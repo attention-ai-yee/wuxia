@@ -76,7 +76,10 @@ func _initialize() -> void:
         not Keys.combat_e() and owners(KEY_E) == ["defend"] and owners(KEY_K) == ["interact"],
         "a manually assigned E is never also heavy"
     )
+    Keys.restore({"use": KEY_F6, "attack": KEY_F7})
+    check(owners(KEY_F6) == ["use"] and owners(KEY_F7) == ["attack"], "old F6 and F7 bindings survive")
     Keys.restore({})
+    check(not Keys.assign("jump", KEY_F6) and not Keys.assign("dash", KEY_F7), "reserve visual controls")
     check(
         Keys.combat_e() and Keys.prompt("heavy") == "E / 3" and owners(KEY_C) == ["dash"],
         "restore compact defaults"

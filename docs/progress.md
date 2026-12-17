@@ -1,5 +1,16 @@
 # 青溪江湖 · 原生开发日志
 
+## 2.2.0 · 飞檐与剑声
+
+青溪镇的百草堂可以从街面一跃登檐。朝两层客栈连按两次空格，第二次按住可以滑翔。按住疾行从百草堂跨街落到客栈，再跳上墨香斋，离檐后会自然落回街道。脚下高度随瓦面变化，屋脊上可以存档。塔尖、摊棚没有登记为落脚面。[低屋落点](../tests/visual/roof_shop.jpg) · [客栈屋脊](../tests/visual/roof_inn.jpg) · [读档](../tests/visual/roof_return.jpg)
+
+五首曲目由地带、时辰和战斗状态选择。风声、流水、虫鸣会随环境过渡，白云寺有钟声，风铃亭有风铃。六类脚步包含屋瓦、石地、木桥、泥土、浅水和雪地。挥剑破风先于接触，弹反、极限闪避和收招时配乐短暂降低。[音画设置](../tests/visual/hearing.jpg) · [音源记录](../art/audio/CREDITS.txt)
+
+- [屋面高度与动作](evidence/roofs.txt) 共 74 项。42 块屋面共用 7 份瓦面索引，逐个检查高度，重点路线覆盖斜坡、贴墙、山墙、城门、凉亭、连跳与离檐。另有 [声音](evidence/audio.txt) 113 项、[按键](evidence/bindings.txt) 52 项和 [战斗流程](evidence/combat_flow.txt) 29 项。
+- 从独立目录用本地音源重做 5 首配乐、5 条环境循环和 63 个短音效。WAV 文件与成品逐字节相同，OGG 解码到双声道 16 位 PCM 后与成品完全一致。
+- 重新解压 [常规版](evidence/release.json) 和 [水墨版](evidence/ink-release.json)。各完成 15 组窗口输入回放，常规版 341 项，水墨版 340 项，计入截图写入。差异为常规版在原画起始状态多一次 F6 切换。下方旧版性能数字仍只用于相应版本。
+- [街面上房](evidence/ink-native-roof.txt)、[重启读档](evidence/ink-native-roof-read.txt)、[连续跨街](evidence/ink-native-roof-film.txt)、[声音切换与音量控制](evidence/ink-native-soundcheck.txt)、[画风切换](evidence/ink-native-switch-check.txt)、[问雪峰实战](evidence/ink-native-combat-film.txt) 使用真实程序的按键或鼠标事件回放。另有 [2.1.1 旧档](evidence/upgrade-read.txt) 与 [水墨试色版旧档](evidence/ink-upgrade-read.txt) 的跨版本读取验证，全部使用独立测试档。
+
 ## 2.1.1 · 战斗键位
 
 交手时左手可以留在 WASD 附近。左键或 1 连击，右键或 2 格挡，E 或 3 破势和收招，C 闪避，F 绝招，R 用药，Tab 换敌。探索中的 E 继续互动。战斗中可用鼠标侧键 4、5 闪避和重击，也可点击右下角的招式或标签。上版 J、K、L、Ctrl 仍是默认布局的备用键，自定义绑定优先。[实战](../tests/visual/shortcut_bar.jpg) · [暂停](../tests/visual/pause.jpg) · [改键](../tests/visual/controls.jpg)

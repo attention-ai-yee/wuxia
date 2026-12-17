@@ -1,6 +1,9 @@
 class_name JYEffects
 extends Node3D
 ## Trails sample the actual skinned grip and tip. Ground tell follows the combat clock.
+const FLYING_WHITE = preload("res://ink/arc.gdshader")
+const PAPER_GRAIN = preload("res://ink/xuan.png")
+var paint_mode := 0
 const BRUSH = preload("res://combat/brush.gdshader")
 const ECHO = preload("res://combat/echo.gdshader")
 const THREAT = preload("res://combat/threat.gdshader")
@@ -57,11 +60,16 @@ func ring(inner: float, outer: float, arc: float) -> ArrayMesh:
 
 func burst(at: Vector3, count: int, col: Color) -> void:
     var m := dye(col, .9, true)
+    if paint_mode > 0:
+        m.vertex_color_use_as_albedo = true
+        m.albedo_color = Color.WHITE
+        m.blend_mode = BaseMaterial3D.BLEND_MODE_MIX
     var node := MultiMeshInstance3D.new()
     node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
     node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     var mm := MultiMesh.new()
     mm.transform_format = MultiMesh.TRANSFORM_3D
+    mm.use_colors = paint_mode > 0
     mm.mesh = spark_shape
     mm.instance_count = count
     node.multimesh = mm
@@ -77,6 +85,10 @@ func burst(at: Vector3, count: int, col: Color) -> void:
         )
         var scale_ := Vector3(.012, randf_range(.046, .172), .012) * (1.4 if i % 5 == 0 else .83)
         var basis_ := Basis(Quaternion(Vector3.UP, vel.normalized())).scaled_local(scale_)
+        if paint_mode > 0:
+            if i % 3 != 0:
+                basis_ = basis_.scaled_local(Vector3(1.62, .54 if i % 2 else .96, 1.62))
+            mm.set_instance_color(i, (Color("152829") if i % 3 else col.lightened(.16)).srgb_to_linear())
         mm.set_instance_transform(i, Transform3D(basis_, Vector3.ZERO))
         mm.reset_instance_physics_interpolation(i)
         sparks.append(vel)
@@ -112,7 +124,12 @@ func ink(e: JYAgent, distance: float) -> void:
             surface.set_uv(Vector2(u, v))
             surface.add_vertex(Vector3(r * sin(a), y, -r * cos(a)))
     var m := ShaderMaterial.new()
-    m.shader = BRUSH
+    m.shader = FLYING_WHITE if paint_mode > 0 else BRUSH
+    if paint_mode > 0:
+        m.set_shader_parameter("xuan", PAPER_GRAIN)
+        color = Color("93351e") if e.kind else Color("101d20") if full_force or full else Color("164044")
+        if paint_mode == 2 and not e.kind:
+            color = Color("0c1111")
     m.set_shader_parameter("tint", color)
     m.set_shader_parameter("round_arc", full)
     piece(surface.commit(), m, layer)

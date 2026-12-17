@@ -4,6 +4,7 @@ extends Node
 signal effect(kind: String, who: JYAgent, amount: int)
 signal announcement(text: String)
 signal stopped(outcome: String)
+const SWORD_HEIGHT := 2.3
 var db: JYCatalog = preload("res://data/catalog.tres")
 var game: JYSession
 var p: JYAgent
@@ -50,6 +51,7 @@ func setup(state: JYSession, hero: JYAgent, world: JYValley) -> void:
     game = state
     land = world
     p = hero
+    p.roofs = world.rooftops
     p.cap = game.stats.hp
     p.hp = game.data.hp
     actors = Node3D.new()
@@ -174,8 +176,7 @@ func press(name_: String) -> void:
             if game.qi < 12:
                 return
             game.qi -= 12
-        p.jump_count += 1
-        p.vy = 8.44 if p.jump_count == 1 else 7.93
+        p.leap()
         effect.emit("jump", p, 0)
         return
     if name_ in ["defend", "dash"]:
@@ -230,6 +231,7 @@ func can_chase() -> bool:
         opening > 0
         and is_instance_valid(marked)
         and marked.hp > 0
+        and absf(marked.position.y - p.position.y) <= SWORD_HEIGHT
         and p.pos().distance_squared_to(marked.pos()) <= 7.25 * 7.25
     )
 
@@ -238,6 +240,7 @@ func can_finish() -> bool:
     return (
         is_instance_valid(target)
         and target.hp > 0
+        and absf(target.position.y - p.position.y) <= SWORD_HEIGHT
         and target.state == "Broken"
         and not target.executed
         and target.pos().distance_squared_to(p.pos()) < 5.2 * 5.2
@@ -296,7 +299,11 @@ func swing() -> void:
     strike_count += 1
     effect.emit("slash", p, roundi(reach * 100))
     for e in enemies:
-        if e.hp <= 0 or e.pos().distance_to(p.pos()) > reach:
+        if (
+            e.hp <= 0
+            or e.pos().distance_to(p.pos()) > reach
+            or absf(e.position.y - p.position.y) > SWORD_HEIGHT
+        ):
             continue
         var diff := absf(angle_difference(p.heading, db.bearing(p.pos(), e.pos())))
         if not special and diff > (1.59 if heavy else 2.08 if last else 1.31):
@@ -377,7 +384,11 @@ func swing() -> void:
 func receive(e: JYAgent) -> void:
     var dist := e.pos().distance_to(p.pos())
     effect.emit("slash", e, roundi(e.reach * 100))
-    if p.state in ["Ultimate", "Down", "Finisher"] or guard_grace > 0.:
+    if (
+        absf(e.position.y - p.position.y) > SWORD_HEIGHT
+        or p.state in ["Ultimate", "Down", "Finisher"]
+        or guard_grace > 0.
+    ):
         return
     if p.state == "Dodge":
         if p.elapsed <= .161 and e.covers(dodge_origin, e.pos()):
@@ -709,7 +720,7 @@ func tick(
     streak_timer -= dt
     if streak_timer <= 0:
         streak = 0
-    if not is_active and avoid <= 0:
+    if not is_active and avoid <= 0 and not p.on_roof and p.altitude < 2.:
         for o: Dictionary in db.camps:
             if not o.uid in game.data.defeated and p.pos().distance_to(db.at(o)) < (3.15 if sneak else 9.1):
                 start(o)
@@ -728,7 +739,7 @@ func tick(
         if a.hp > 0:
             for j in range(i + 1, all.size()):
                 var b: JYAgent = all[j]
-                if b.hp <= 0:
+                if b.hp <= 0 or absf(a.position.y - b.position.y) > 1.67:
                     continue
                 var diff := b.pos() - a.pos()
                 if diff.length() < 1.03:
@@ -737,5 +748,5 @@ func tick(
                     b.desired += push
         a.tick(dt, floating and i == 0)
     if is_active and not dying:
-        if closing <= 0. and db.at(camp).distance_to(p.pos()) > 23:
+        if closing <= 0. and (db.at(camp).distance_to(p.pos()) > 23 or p.on_roof):
             finish("escape")

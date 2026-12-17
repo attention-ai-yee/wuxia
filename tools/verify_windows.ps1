@@ -1,25 +1,28 @@
 param(
  [string] $ApplicationPath='',
  [string] $SnapshotPath='',
- [string[]] $Cases=@('route','read','field','world','cycles','menus','spar','combat-film','steps','shortcuts')
+ [switch] $Ink,
+ [string[]] $Cases=@('route','read','field','world','cycles','menus','spar','combat-film','steps','shortcuts','roof','roof-read','roof-film','soundcheck','switch-check')
 )
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 Set-Location -LiteralPath $root
-if(!$ApplicationPath){$ApplicationPath=(Get-Content -LiteralPath dist/work/archive_path.txt -Raw -Encoding utf8).Trim()}
+$prefix=if($Ink){'ink-'}else{''}
+if(!$ApplicationPath){$ApplicationPath=(Get-Content -LiteralPath "dist/work/${prefix}archive_path.txt" -Raw -Encoding utf8).Trim()}
 if(!(Test-Path -LiteralPath $ApplicationPath)){throw '请先执行 tools/distribute.py build'}
 $app=Get-Item -LiteralPath $ApplicationPath
-$manifest=Get-Content -LiteralPath docs/evidence/release.json -Raw -Encoding utf8 | ConvertFrom-Json
+$manifest=Get-Content -LiteralPath "docs/evidence/${prefix}release.json" -Raw -Encoding utf8 | ConvertFrom-Json
 foreach($file in $manifest.files.PSObject.Properties){
  $check=Get-FileHash -LiteralPath (Join-Path $app.DirectoryName $file.Name)
  if($check.Hash -ne $file.Value){throw "校验失败 $($file.Name)"}
 }
-$target=if($SnapshotPath){$SnapshotPath}else{Join-Path $root 'tests/visual'}
+$target=if($SnapshotPath){$SnapshotPath}elseif($Ink){Join-Path $root 'dist/work/ink-check'}else{Join-Path $root 'tests/visual'}
 New-Item -ItemType Directory -Force -Path $target | Out-Null
 foreach($name in $Cases){
- if($name -notin @('route','read','field','world','cycles','menus','spar','combat-film','steps','shortcuts','performance')){throw '未知测试组'}
- $log=Join-Path $root "docs/evidence/native-$name.txt"
+ if($name -notin @('route','read','field','world','cycles','menus','spar','combat-film','steps','shortcuts','performance','roof','roof-read','roof-film','soundcheck','switch-check')){throw '未知测试组'}
+ $log=Join-Path $root "docs/evidence/${prefix}native-$name.txt"
  $more="--$name"
+ if($Ink){$more+=' --ink-profile'}
  $runlen=6500
  $res='1440x810'
  $wait=148000
@@ -30,7 +33,7 @@ foreach($name in $Cases){
  }
  $switches="--position -3000,0 --resolution $res --log-file `"$log`" --quit-after $runlen"
  if($name -eq 'performance'){$switches+=' --disable-vsync'}
- if($name -in @('combat-film','steps','shortcuts')){$switches+=' --fixed-fps 60 --disable-vsync'}
+ if($name -in @('combat-film','steps','shortcuts','roof','roof-read','roof-film','soundcheck','switch-check')){$switches+=' --fixed-fps 60 --disable-vsync'}
  $switches+=" -- --qa `"$target`" $more"
  $test=Start-Process -FilePath $app.FullName -ArgumentList $switches -WorkingDirectory $app.DirectoryName -PassThru -WindowStyle Hidden
  if(!$test.WaitForExit($wait)){throw "测试超时 $name ，进程 $($test.Id)"}

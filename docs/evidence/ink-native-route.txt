@@ -1,0 +1,26 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+Vulkan 1.4.351 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 4060 Ti
+
+Jianyin native / NVIDIA GeForce RTX 4060 Ti / forward_plus / Windows
+QA started G:\repo\wuxia\dist\work\ink220
+World ready in 733 ms · journey
+QA capture arrival: true
+QA walk (-10.0, 44.36415) goal [-10.0, 44.0]: true
+QA capture inn: true
+QA buy medicine: true
+QA walk (-10.0, 31.37329) goal [-10.0, 31.0]: true
+QA capture scholar: true
+QA accept letter: true
+QA walk (-10.0, 25.32411) goal [-10.0, 25.0]: true
+QA walk (10.74801, 25.22495) goal [11.0, 25.0]: true
+QA capture before_bridge: true
+QA walk (29.0134, 25.22495) goal [29.2, 25.0]: true
+QA capture on_bridge: true
+QA walk (87.71039, 25.22495) goal [88.0, 25.0]: true
+QA discover Changle: true
+QA capture market: true
+QA save martial arts: true
+QA save money: true
+QA save location: true
+Route saved { "schema_version": 2, "content_version": "qingxi-2", "started": true, "x": 87.8877182006836, "z": 25.2249450683594, "yaw": 1.5707963267949, "hour": 9.69466666666703, "day": 1, "visited": ["place.qingxi", "place.changle"], "spawn": "place.qingxi", "track": { "id": "place.changle" }, "found": [], "known": ["npc.inn", "npc.scribe"], "contracts": { "quest.letter": "active" }, "defeated": [], "inner": "inner.lingxu", "sword": "sword.liuyun", "ranks": {  }, "hp": 120, "focus": 0, "best": 0, "duels": 0, "wins": 0, "xp": 18, "coins": 7, "potions": 4, "herbs": 0, "fish": 0, "repute": 0, "moonArt": false, "melody": false, "mercy": "", "qi": 100.0 }
+QA FINISHED: []

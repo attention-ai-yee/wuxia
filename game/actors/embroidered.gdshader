@@ -1,4 +1,5 @@
 shader_type spatial;
+global uniform float jy_ink;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 uniform sampler2D weave : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform bool red = false;
@@ -28,4 +29,13 @@ void fragment() {
     SPECULAR = mix(.183,.46,stitch);
     RIM=.081+.083*stitch;
     RIM_TINT=.9;
+    if(jy_ink>.5){
+        float indigo=1.-smoothstep(.042,.233,c.r);
+        ALBEDO=mix(c,c*vec3(.41,.655,.78),indigo);
+        if(red)ALBEDO=c*vec3(.937,.62,.45);
+        METALLIC*=.163;
+        SPECULAR*=.64;
+        RIM*=.62;
+        ROUGHNESS=max(.69,ROUGHNESS);
+    }
 }

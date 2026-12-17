@@ -1,0 +1,8 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+
+Roof instances 42 shared tile beds 7
+Above ground 4.94100019124926 / 8.33100072565519 slope 1.36410988134383
+First landing (-2.806452, 5.983158, 36.0) jumps 0
+Second landing (-19.94446, 10.5561, 42.0) jumps 0
+Neighbor landing (-19.94446, 7.078715, 32.25398) on roof true
+ROOFS 74 passed. Failures []

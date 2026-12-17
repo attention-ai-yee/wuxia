@@ -30,9 +30,11 @@ var lamps: Array[OmniLight3D] = []
 var scenery: Array[Node3D] = []
 var items: Dictionary = {}
 var solids: Array[Rect2] = []
+var rooftops := preload("res://world/rooftops.gd").new()
 var hues: Dictionary = {}
 var seed_rng := RandomNumberGenerator.new()
 var quality := 2
+var ink_level := 0
 var main_camera: Camera3D
 var last_cull := Vector3(999, 999, 999)
 var last_hour := -2.
@@ -260,8 +262,22 @@ func daylight(hour: float, ice := false) -> void:
     sun.light_color = Color("ffdfb4").lerp(Color("ffae72"), amber * .61).lerp(Color("a1caff"), night)
     sun.light_energy = lerpf(2.03, .71, night)
     sun.rotation_degrees = Vector3(-45 + 13 * amber, 146 + (hour - 9.4) * 2.37, 0)
+    var paint := ink_level
+    if paint > 0:
+        var mist := Color("c8d2c8").lerp(Color("34485d"), night)
+        env.ambient_light_color = Color("ebece7").lerp(Color("a5bed7"), night)
+        env.ambient_light_energy = lerpf(.829, .433, night)
+        env.fog_light_color = mist
+        sun.light_color = Color("fff0d6").lerp(Color("d2e5f4"), night)
+        sun.light_energy = lerpf(1.694, .59, night)
+        sky_mat.set_shader_parameter("disc_dir", Vector3(.622, .172, -.745))
+    env.fog_density = .00115 if paint > 0 else .0046
+    env.adjustment_contrast = 1.025 if paint > 0 else 1.13
+    env.adjustment_saturation = .98 if paint > 0 else 1.04
+    env.glow_intensity = .174 if paint > 0 else .42
+    sun.shadow_opacity = .644 if paint > 0 else 1.
     for light in lamps:
-        light.light_energy = lerpf(.31, 4.9, night)
+        light.light_energy = lerpf(.19, 2.65, night) if paint > 0 else lerpf(.31, 4.9, night)
 
 
 func set_quality(value: int) -> void:
@@ -339,7 +355,9 @@ func street() -> void:
         var sign_text: String = g.get_meta("signboard")
         var p := db.xz(g.global_position)
         var sideways := absf(sin(g.global_rotation.y)) > .5
-        obstacle(p, 2.951 if sideways else 4.071, 4.071 if sideways else 2.951, 3.35 * floors)
+        var half := Vector2(2.951, 4.071) if sideways else Vector2(4.071, 2.951)
+        obstacle(p, half.x, half.y, 3.35 * floors)
+        rooftops.register(g, "GlazedRoof*", Rect2(p - half, half * 2.))
         var width := 2.89 if len(sign_text) > 1 else 1.21
         block(g, Vector3(0, 2.86, 3.248), Vector3(width, .819, .139), DARK)
         for s in [-1, 1]:
@@ -353,6 +371,7 @@ func street() -> void:
         var p := Vector2(spec[0], spec[1])
         var g := prop(db.point(p), GATE, 136)
         g.scale = Vector3.ONE * .91
+        rooftops.register(g, "Canopy*")
         label(g, Vector3(0, 5.59, .442), spec[2], .646)
         for side in [-1, 1]:
             for offset in [2.84, 5.61]:
@@ -365,6 +384,7 @@ func street() -> void:
         var g := prop(db.point(p), STALL, 48)
         g.rotation.y = spec[2] * PI * .5
         obstacle(p, .94, 1.66, 2.25)
+        wilds.note_obstruction(g, 1.71)
         if spec[2] > 0:
             var awning: MeshInstance3D = g.find_child("Awning", true, false)
             for i in awning.mesh.get_surface_count():

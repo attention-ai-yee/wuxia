@@ -28,26 +28,27 @@ def archive(file_list, base, dest, prefix):
 
 def pack_game(tag):
     base=DIST/(tag+'-win64')
-    assert all((base/name).exists() for name in ('剑隐千山.exe','剑隐千山.pck','游戏指南.txt','licenses/Godot-LICENSE.txt','licenses/Godot-COPYRIGHT.txt','licenses/OFL-NotoSansSC.txt','licenses/OFL-MaShanZheng.txt'))
+    assert all((base/name).exists() for name in ('剑隐千山.exe','剑隐千山.pck','游戏指南.txt','licenses/Godot-LICENSE.txt','licenses/Godot-COPYRIGHT.txt','licenses/OFL-NotoSansSC.txt','licenses/OFL-MaShanZheng.txt','licenses/VSCO-LICENSE.txt','licenses/CREDITS.txt'))
     files=sorted(p for p in base.rglob('*') if p.is_file() and p.suffix.lower() in {'.exe','.pck','.dll','.txt'})
     assert not any(f.name.lower() in {'electron.exe','node.exe'} for f in files)
     dest=DIST/f'{TITLE}-Godot-{tag}-Windows-x64.zip'
     archive(files,base,dest,TITLE)
     release={'tag':tag,'archive':dest.name,'sha256':sha(dest),'files':{f.relative_to(base).as_posix():sha(f) for f in files}}
     EVIDENCE.mkdir(exist_ok=True,parents=True)
-    (EVIDENCE/'release.json').write_text(json.dumps(release,indent=2,ensure_ascii=False),encoding='utf8')
+    profile='ink-' if tag.endswith('-ink') else ''
+    (EVIDENCE/(profile+'release.json')).write_text(json.dumps(release,indent=2,ensure_ascii=False),encoding='utf8')
     test=Path(tempfile.mkdtemp(prefix='Jianyin Godot QA '))/'解压试玩'
     with zipfile.ZipFile(dest) as z:z.extractall(test)
     exe=test/TITLE/'剑隐千山.exe'
     assert sha(exe)==sha(base/exe.name)
-    (ROOT/'dist/work/archive_path.txt').write_text(str(exe),encoding='utf8')
+    (ROOT/'dist/work'/(profile+'archive_path.txt')).write_text(str(exe),encoding='utf8')
     print('Extracted:',exe)
 
 def pack_sources(tag):
-    required=['game/project.godot','game/export_presets.cfg','art/manifest.json','docs/progress.md','docs/游戏指南.txt','docs/evidence/release.json']
+    required=['game/project.godot','game/export_presets.cfg','tools/audio/songbook.py','art/audio/index.json','art/audio/VSCO-LICENSE.txt','art/manifest.json','docs/progress.md','docs/游戏指南.txt','docs/evidence/release.json']
     for name in required:assert (ROOT/name).exists(),name
     files=[]
-    for folder in ['game','art','tools/blender','tools/migration','tests/visual','docs/evidence']:
+    for folder in ['game','art','tools/blender','tools/migration','tools/audio','tools/ink','tests/visual','docs/evidence']:
         for p in sorted((ROOT/folder).rglob('*')):
             if not p.is_file() or set(p.parts)&{'.godot','node_modules','__pycache__','.git'}:continue
             if p.suffix in {'.tmp','.pyc','.blend1','.log','.env','.pfx'}:continue
@@ -65,7 +66,7 @@ def pack_sources(tag):
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('target',choices=['build','sources'])
-    parser.add_argument('--tag',default='2.1.1')
+    parser.add_argument('--tag',default='2.2.0')
     args=parser.parse_args()
     DIST.mkdir(parents=True,exist_ok=True)
     (ROOT/'dist/work').mkdir(parents=True,exist_ok=True)

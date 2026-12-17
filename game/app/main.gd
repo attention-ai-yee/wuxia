@@ -2,6 +2,7 @@ extends Node
 const Soundtrack = preload("res://systems/music.gd")
 const Feedback = preload("res://combat/effects.gd")
 var audio := Soundtrack.new()
+var painting := preload("res://ink/view.gd").new()
 var fx: JYEffects
 const Bindings = preload("res://app/bindings.gd")
 const Title = preload("res://app/title.gd")
@@ -67,13 +68,21 @@ func _ready() -> void:
         active_slot = "journey"
         settings = {"volume": 0., "quality": 2, "shake": true, "aid": true, "slot": active_slot}
     Bindings.restore(settings.get("keys", {}))
-    audio.volume = settings.volume
+    var ink_profile: bool = (
+        ProjectSettings.get_setting("application/config/custom_user_dir_name", "") == "JianYinInkStudy211"
+    )
+    if test_mode:
+        settings.merge({"music": .84, "effects": .92, "ambience": .73}, true)
+    painting.style = int(settings.get("palette", 1 if ink_profile else 0))
+    audio.configure(settings)
     add_child(audio)
+    add_child(painting)
     var layer := CanvasLayer.new()
     add_child(layer)
     ui = UI.new()
     layer.add_child(ui)
     ui.options = settings
+    ui.paint_mode = painting.style
     ui.command.connect(command)
     print(
         "Jianyin native / ",
@@ -124,6 +133,10 @@ func save_game() -> void:
     ):
         return
     s.move(hero.pos(), yaw)
+    if hero.on_roof:
+        s.data["roof_y"] = hero.position.y
+    else:
+        s.data.erase("roof_y")
     if not store.store(active_slot, s.data):
         ui.notify("保存失败 · " + store.error, 4)
     auto_save = 0
@@ -135,9 +148,9 @@ func mark_save() -> void:
 
 
 func menu() -> void:
-    audio.is_duel = false
     if rehearsal:
         end_practice("escape")
+    audio.title()
     ui.record = {}
     if valley:
         save_game()
@@ -151,6 +164,8 @@ func menu() -> void:
     if not title:
         title = Title.new()
         add_child(title)
+    ui.scenery_only = false
+    title.palette(painting.style > 0)
     title.inspect = false
     title.setup_view("full")
     title.switch(0)
@@ -169,6 +184,10 @@ func show_screen(which: String) -> void:
     guard_mouse = false
     left_action = ""
     ui.set_screen(which)
+    audio.muted_menu = (
+        which in ["pause", "map", "book", "learn", "talk", "spar", "binding"]
+        or (which == "settings" and fight != null and is_instance_valid(fight) and fight.is_active)
+    )
     if s and mode not in ["play", "spar"] and not entering and not rehearsal:
         save_game()
     if valley:
@@ -207,6 +226,7 @@ func start(resume := true) -> void:
     valley = Land.instantiate()
     add_child(valley)
     var started := Time.get_ticks_msec()
+    valley.ink_level = painting.style
     valley.build()
     valley.set_quality(settings.quality)
     life = Life.new()
@@ -217,14 +237,18 @@ func start(resume := true) -> void:
     yaw = s.data.yaw
     pitch = .237
     zoom = 5.39
-    var origin := valley.safe_point(s.pos())
-    hero.locate(origin, yaw)
+    hero.roofs = valley.rooftops
+    var origin := s.pos()
+    if not s.data.has("roof_y") or not hero.settle(origin, yaw, float(s.data.roof_y)):
+        origin = valley.safe_point(s.pos())
+        hero.locate(origin, yaw)
     s.move(origin, yaw)
     fight = Fight.new()
     valley.add_child(fight)
     fight.setup(s, hero, valley)
     ui.fight = fight
     fx = Feedback.new()
+    fx.paint_mode = painting.style
     valley.add_child(fx)
     connect_battle(fight)
     s.changed.connect(mark_save)
@@ -283,15 +307,18 @@ func end_practice(result: String) -> void:
         return
     rehearsal.restore(self, result)
     rehearsal = null
+    audio.update_world(0., hero, s.data.hour, fight, false)
 
 
 func outcome(which: String) -> void:
+    if which == "win":
+        audio.sound("good", .72)
+    elif which == "loss":
+        audio.sound("farewell", .62)
     if rehearsal:
         end_practice(which)
         return
     fx.clear()
-    if which == "win":
-        audio.sound("good")
     if which == "loss":
         yaw = 0.
         set_camera(.05, true)
@@ -301,7 +328,7 @@ func outcome(which: String) -> void:
 
 func effect(kind: String, who: JYAgent, n: int) -> void:
     fx.event(kind, who, n)
-    audio.effect(kind)
+    audio.effect(kind, who)
     if kind in ["strike", "critical", "wound"]:
         ui.pop(who.position + Vector3.UP * 1.55, n, kind)
         shake = .095 if kind != "strike" else .047
@@ -360,7 +387,8 @@ func set_camera(dt: float, cut := false) -> void:
     var k := 1. if cut else 1. - exp(-dt * 7.4)
     framing = lerpf(framing, close_aim, k)
     crowd = lerpf(crowd, pressure, k)
-    var aim := goal + Vector3.UP * (1.413 - hero.altitude * .286 - framing * .191)
+    var air := 0. if hero.on_roof else minf(hero.altitude * .122, .744)
+    var aim := goal + Vector3.UP * (1.413 - air - framing * .191)
     if not cut:
         var speed := 32. if hero.state in ["Dodge", "Pursuit"] else 15.
         var glide := 1. - exp(-dt * lerpf(82., speed, framing))
@@ -372,6 +400,7 @@ func set_camera(dt: float, cut := false) -> void:
     var extra := sin(hero.phase() * PI) if hero.state == "Ultimate" else 0.
     var finisher := sin(hero.phase() * PI) if hero.state == "Finisher" else 0.
     var angle := pitch + framing * .199 + crowd * .122 + extra * .088
+    angle += smoothstep(1.6, 6.4, hero.altitude) * .133
     var reach := (
         zoom
         + extra * .68
@@ -402,7 +431,7 @@ func set_camera(dt: float, cut := false) -> void:
 
 
 func talk() -> void:
-    if fight.is_active or hero.altitude > 1:
+    if fight.is_active or hero.on_roof or hero.altitude > 1:
         return
     var o := s.nearby()
     if o.is_empty():
@@ -432,7 +461,15 @@ func talk() -> void:
                 show_screen("talk")
             else:
                 ui.notify(msg)
-    audio.sound("ui")
+    match o.type:
+        "herb":
+            audio.sound("herb", .524)
+        "chest", "collectible", "box":
+            audio.sound("casket", .608)
+        "lore", "tablet":
+            audio.sound("page", .5)
+        _:
+            audio.sound("ui", .411)
     life.refresh(hero.pos(), fight)
     save_game()
 
@@ -459,7 +496,10 @@ func command(tag: String) -> void:
         return
     var split := tag.split(":", true, 1)
     var k := split[0]
-    audio.sound("ui", .35)
+    if k in ["map", "book", "pages", "learn", "saves"]:
+        audio.sound("page", .417)
+    elif k not in ["relic", "use", "train", "buy", "craft", "return", "hand", "louder", "quieter"]:
+        audio.sound("ui", .345)
     var arg := split[1] if split.size() > 1 else ""
     if rehearsal and k in ["map", "learn", "book", "warp", "train", "equip", "challenge", "spar"]:
         return
@@ -515,16 +555,28 @@ func command(tag: String) -> void:
                 if win.mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
                 else Window.MODE_FULLSCREEN
             )
+        "inkmode":
+            set_ink(painting.style + 1)
         "quality", "shake", "aid", "louder", "quieter":
             if k == "quality":
                 settings.quality = (int(settings.quality) + 1) % 3
                 if valley:
                     valley.set_quality(settings.quality)
             elif k in ["louder", "quieter"]:
-                settings.volume = clampf(settings.volume + (.1 if k == "louder" else -.1), 0., 1.)
+                var group: String = "volume" if arg.is_empty() else arg
+                if group not in ["volume", "music", "ambience", "effects"]:
+                    return
+                settings[group] = snappedf(
+                    clampf(settings[group] + (.1 if k == "louder" else -.1), 0., 1.), .01
+                )
             else:
                 settings[k] = not settings[k]
-            audio.volume = settings.volume
+            audio.configure(settings)
+            if k in ["louder", "quieter"]:
+                if arg == "ambience":
+                    audio.sound("chimes", .231)
+                elif arg != "music":
+                    audio.sound("ui", .457)
             save_options()
         "look":
             title.inspect = true
@@ -571,6 +623,7 @@ func command(tag: String) -> void:
         "train", "equip":
             if Skills.equip(s.data, arg, k == "train"):
                 s.stats = Skills.stats(s.data)
+                audio.sound("learn" if k == "train" else "page", .6)
                 save_game()
         "challenge":
             show_screen("play")
@@ -583,12 +636,20 @@ func command(tag: String) -> void:
             s.accept(db.obj(arg))
         "hand":
             ui.speech = s.deliver(db.obj(arg), ui.subject)
+            if ui.speech != "尚未完成":
+                audio.sound("coins", .538)
         "relic":
             if ui.subject.key == "relic2":
                 audio.sound("string" + arg)
             ui.speech = s.relic(ui.subject, arg)
         "buy", "craft", "return":
+            var coins_before: int = s.data.coins
+            var herbs_before: int = s.data.herbs
             ui.speech = s.transact(k)
+            if s.data.coins != coins_before:
+                audio.sound("coins", .525)
+            elif s.data.herbs != herbs_before:
+                audio.sound("herb", .58)
         "rest", "evening":
             show_screen("play")
             s.rest(k == "evening")
@@ -597,7 +658,10 @@ func command(tag: String) -> void:
         "use":
             if mode == "book":
                 show_screen("play")
+            var before: int = s.data.potions
             ui.notify(s.transact("use"))
+            if s.data.potions < before:
+                audio.sound("heal", .735)
         "pull":
             var won := ui.fish_timer >= 0 and ui.fish_timer < 1.65
             show_screen("play")
@@ -692,6 +756,15 @@ func _input(e: InputEvent) -> void:
         else:
             ui.notify("此键已保留，请换一个键")
         return
+    if (e.physical_keycode == KEY_F7 or e.keycode == KEY_F7) and KEY_F7 not in Bindings.custom.values():
+        if mode == "play" and fight and not fight.is_active:
+            ui.scenery_only = not ui.scenery_only
+            ui.remain = 0.
+            ui.queue_redraw()
+        return
+    if (e.physical_keycode == KEY_F6 or e.keycode == KEY_F6) and KEY_F6 not in Bindings.custom.values():
+        set_ink(painting.style + 1)
+        return
     if e.is_action_pressed("fullscreen"):
         command("fullscreen")
     elif e.is_action_pressed("pause"):
@@ -761,6 +834,7 @@ func _physics_process(dt: float) -> void:
     )
     if mode != "play":
         return
+    audio.update_world(dt, hero, s.data.hour, fight, true)
     s.move(hero.pos(), yaw)
     if rehearsal:
         set_camera(dt)
@@ -771,11 +845,28 @@ func _physics_process(dt: float) -> void:
     set_camera(dt)
     ui.subject = s.nearby() if hero.altitude < 1 else {}
     auto_save += dt
-    if auto_save >= 5. or pending_save:
+    if (auto_save >= 5. or pending_save) and hero.jump_count == 0:
         save_game()
 
 
+func set_ink(which: int) -> void:
+    painting.apply(which)
+    ui.paint_mode = painting.style
+    if is_instance_valid(title):
+        title.palette(painting.style > 0)
+    if is_instance_valid(valley):
+        valley.ink_level = painting.style
+        if is_instance_valid(fx):
+            fx.paint_mode = painting.style
+        valley.daylight(s.data.hour, hero.position.x > 26 and hero.position.z < -85)
+    if not test_mode:
+        settings["palette"] = painting.style
+        save_options()
+        ui.notify("画风    ·    " + painting.NAMES[painting.style], .94)
+
+
 func _process(dt: float) -> void:
+    painting.set_time(valley.night if is_instance_valid(valley) else 0., is_instance_valid(title))
     if is_instance_valid(title):
         title.update(dt)
         ui.look_mode = title.view_mode
@@ -784,9 +875,8 @@ func _process(dt: float) -> void:
         valley.tick(dt, hero.position, s.data.hour)
         life.tick(dt, hero.pos(), fight)
         fx.tick(dt, fight)
-        audio.is_duel = fight.is_active
-        audio.update(dt, hero, s.data.hour)
     if mode == "fish":
+        audio.update_world(dt, hero, s.data.hour, fight, false)
         if ui.fish_timer < 0 and ui.fish_timer + dt >= 0:
             audio.sound("water")
         ui.fish_timer += dt

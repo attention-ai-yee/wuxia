@@ -12,6 +12,12 @@ const SKILL_FIRST := Vector2(1046, 804)
 const SKILL_STEP := 111.
 const SKILL_RADIUS := 42.
 var listen := ""
+const SEAL := preload("res://ink/seal.png")
+const SWEEP := preload("res://ink/sweep.png")
+const INK_BLACK := Color("182724")
+const IVORY := Color("eeeade")
+const VERMILION := Color("ac3227")
+var unpainted := GradientTexture2D.new()
 const INK = preload("res://assets/fonts/brush.ttf")
 const FONT = preload("res://assets/fonts/noto.ttf")
 const Skills = preload("res://systems/skills.gd")
@@ -30,6 +36,8 @@ var font: FontVariation
 var game: JYSession
 var fight: JYEncounter
 var mode := "title"
+var paint_mode := 1
+var scenery_only := false
 var page := 0
 var focus := 0
 var hot := ""
@@ -73,6 +81,12 @@ func _ready() -> void:
     theme = Theme.new()
     theme.default_font = font
     theme.default_font_size = 20
+    unpainted.gradient = Gradient.new()
+    unpainted.gradient.offsets = PackedFloat32Array([0., .25, .58, .85, 1.])
+    unpainted.gradient.colors = PackedColorArray(
+        [Color("f6f2e8fc"), Color("f6f2e8f6"), Color("f5f1e6da"), Color("f4f1e65f"), Color("f4f1e600")]
+    )
+    unpainted.fill_to = Vector2(1., 0.)
     shadow = GradientTexture2D.new()
     shadow.gradient = Gradient.new()
     shadow.gradient.colors = PackedColorArray([Color("09141adb"), Color("0c1d2200")])
@@ -324,15 +338,27 @@ func stamp(x: float, y: float) -> void:
 
 
 func title_screen() -> void:
-    draw_texture_rect(shadow, Rect2(-origin.x / scale_factor, 0, 1040 + origin.x / scale_factor, 900), false)
     var center := 379.
-    txt("剑隐千山", center - 13, 290, 147, MILK, true, 1, true)
-    stamp(662, 193)
-    stroke(161, 348, 266, 348, OCHRE)
-    stroke(489, 348, 594, 348, OCHRE)
-    diamond(268, 348, 4, GOLD)
-    diamond(488, 348, 4, GOLD)
-    txt("青   溪   江   湖", center, 357, 24, GOLD, false, 1)
+    if paint_mode > 0:
+        var left := origin.x / scale_factor
+        var extra := origin.y / scale_factor
+        draw_texture_rect(unpainted, Rect2(-left, -extra, 954 + left, 900 + 2 * extra), false)
+        txt("剑隐千山", center - 13, 291, 149, INK_BLACK, true, 1)
+        stamp(666, 192)
+        draw_texture_rect(SWEEP, Rect2(146, 341, 122, 6), false, Color(INK_BLACK, .63))
+        draw_texture_rect(SWEEP, Rect2(493, 341, 126, 6), false, Color(INK_BLACK, .63))
+        txt("青   溪   江   湖", center, 352, 24, VERMILION, false, 1)
+    else:
+        draw_texture_rect(
+            shadow, Rect2(-origin.x / scale_factor, 0, 1040 + origin.x / scale_factor, 900), false
+        )
+        txt("剑隐千山", center - 13, 290, 147, MILK, true, 1, true)
+        stamp(662, 193)
+        stroke(161, 348, 266, 348, OCHRE)
+        stroke(489, 348, 594, 348, OCHRE)
+        diamond(268, 348, 4, GOLD)
+        diamond(488, 348, 4, GOLD)
+        txt("青   溪   江   湖", center, 357, 24, GOLD, false, 1)
     var list: Array = [
         ["start", "再入江湖" if not save_info.is_empty() else "踏入江湖"],
         ["saves", "江湖行迹"],
@@ -345,6 +371,13 @@ func title_screen() -> void:
         var key: String = list[i][0]
         var active: bool = hot == key or (hot.is_empty() and i == 0)
         controls.append({"cmd": key, "rect": Rect2(center - 150, y, 300, 66)})
+        if paint_mode > 0:
+            if active:
+                draw_texture_rect(SWEEP, Rect2(center - 188, y - 5, 381, 78), false, INK_BLACK)
+                diamond(center - 119, y + 33, 5, IVORY)
+                diamond(center + 117, y + 33, 5, IVORY)
+            txt(list[i][1], center, y + 46, 39 if active else 35, IVORY if active else INK_BLACK, true, 1)
+            continue
         if active:
             draw_texture_rect(wave, Rect2(center - 183, y + 3, 366, 60), false, Color("ffffffdf"))
             diamond(center - 116, y + 34, 5.5, GOLD)
@@ -352,9 +385,23 @@ func title_screen() -> void:
             for j in [y + 3, y + 62]:
                 stroke(center - 96, j, center + 96, j, Color("c9ab6c88"))
         txt(list[i][1], center, y + 46, 39 if active else 35, GOLD if active else MILK, true, 1, true)
+    if paint_mode > 0:
+        if save_info.has("day"):
+            txt("第 %d 日    ·    %s" % [save_info.day, save_info.area], center, 807, 17, INK_BLACK, false, 1)
+        txt(
+            "F6   换画风    /    " + ["原画", "青墨淡彩", "浓墨留朱"][paint_mode] + "       F7   观景",
+            62,
+            855,
+            19,
+            INK_BLACK
+        )
+        draw_texture_rect(SWEEP, Rect2(1370, 818, 201, 61), false, Color(INK_BLACK, .83))
+        txt("F11   全屏", 1467, 855, 18, IVORY, false, 1)
+        return
     if save_info.has("day"):
         txt("第 %d 日    ·    %s" % [save_info.day, save_info.area], center, 807, 17, PALE, false, 1)
-    txt("剑隐千山    /    青溪篇    ·    2.1.1", 53, 858, 16, Color("d2c6ad"), false, 0, true)
+    txt("剑隐千山    /    青溪篇    ·    2.2.0", 53, 858, 16, Color("d2c6ad"), false, 0, true)
+    txt("F6   换画风    /    原画       F7   观景", 1319, 858, 18, MILK, false, 2, true)
     txt("F11   全屏", 1540, 858, 16, MILK, false, 2, true)
 
 
@@ -476,7 +523,7 @@ func status_panel() -> void:
             "移动",
             "疾行",
             "潜行",
-            "腾空与滑翔",
+            "提纵与滑翔",
             "交谈与拾取",
             "江湖舆图",
             "行囊见闻",
@@ -490,7 +537,7 @@ func status_panel() -> void:
             "切换对手",
             "镜头回正"
         ]
-        txt("探索时右键拖动视角，交手时按住右键格挡。战斗中也可直接点击右下角招式。", 800, 267, 21, PAPER, false, 1)
+        txt("朝屋檐按 %s 起跳，连按两次上高楼，第二次按住可滑翔。右键转动视角，交手时格挡。" % Keys.caption("jump"), 800, 267, 20, PAPER, false, 1)
         for i in actions.size():
             var x := 288. + (i % 4) * 265.
             var y := 349. + floori(i / 4.) * 65.
@@ -522,20 +569,32 @@ func status_panel() -> void:
         return
     var settings := [
         ["quality", "画面品质", ["流畅", "标准", "精细"][options.quality]],
+        ["inkmode", "画风 · F6", ["原画", "青墨淡彩", "浓墨留朱"][paint_mode]],
         ["shake", "受击震动", "开启" if options.shake else "关闭"],
         ["aid", "按键提示", "开启" if options.aid else "关闭"],
         ["fullscreen", "屏幕模式", "窗口 / 全屏"]
     ]
-    txt("音量", 491, 281, 24)
-    btn("quieter", "−", 818, 244, 59)
-    txt(str(roundi(options.volume * 100)) + "%", 957, 280, 23, GOLD, false, 1)
-    btn("louder", "＋", 1040, 244, 59)
+    txt("听 声", 302, 263, 33, GOLD, true)
+    txt("观 景", 862, 263, 33, GOLD, true)
+    stroke(799, 235, 799, 679, Color("b6996152"))
     for i in settings.size():
-        var y := 334. + i * 80.
-        stroke(481, y - 15, 1116, y - 15, Color("a48b654d"))
-        txt(settings[i][1], 491, y + 36, 23)
-        btn(settings[i][0], settings[i][2], 819, y, 283, 53, false, true, 24)
-    rows([["binding", "键位设置", 181], ["back", "返 回", 180, true]], 711)
+        var y := 288. + i * 78.
+        stroke(859, y - 10, 1306, y - 10, Color("a48b654d"))
+        txt(settings[i][1], 865, y + 37, 21, PAPER)
+        btn(settings[i][0], settings[i][2], 1036, y, 254, 53, false, true, 23)
+    var channels: Array = ["volume", "music", "ambience", "effects"]
+    for i in channels.size():
+        var group: String = channels[i]
+        var suffix := "" if i == 0 else ":" + group
+        var y := 291. + i * 88.
+        var amount: float = options[group]
+        txt(["总音量", "配乐", "环境声", "动作音效"][i], 303, y + 32, 21, PAPER)
+        btn("quieter" + suffix, "−", 412, y, 49, 46)
+        meter(480, y + 17, 128, 8, amount, JADE if i != 0 else GOLD)
+        txt(str(roundi(amount * 100)) + "%", 678, y + 30, 18, MILK, false, 2)
+        btn("louder" + suffix, "＋", 695, y, 49, 46)
+    txt("动作音效包含剑招提示、脚步与菜单声。", 304, 664, 17, PALE)
+    rows([["binding", "键位设置", 181], ["back", "返 回", 180, true]], 727)
 
 
 func map_pos(p: Vector2) -> Vector2:
@@ -829,9 +888,14 @@ func meter(x: float, y: float, w: float, h: float, amt: float, col: Color) -> vo
 func radar() -> void:
     var c := Vector2(1449, 145)
     var p := game.pos()
-    draw_circle(c, 98, Color("101e26da"), true, -1, true)
-    draw_arc(c, 98, 0, TAU, 100, GOLD, 1.55, true)
-    draw_arc(c, 91, 0, TAU, 100, Color("cfb67a52"), 1, true)
+    if paint_mode > 0:
+        draw_texture_rect(SEAL, Rect2(c - Vector2.ONE * 111., Vector2.ONE * 222.), false, Color("13221ef3"))
+        draw_arc(c, 94, -.41, 5.43, 98, Color("dfd4ae9e"), 1.86, true)
+        draw_texture_rect(SWEEP, Rect2(c.x - 119., c.y + 108., 241., 83.), false, Color("122220dd"))
+    else:
+        draw_circle(c, 98, Color("101e26da"), true, -1, true)
+        draw_arc(c, 98, 0, TAU, 100, GOLD, 1.55, true)
+        draw_arc(c, 91, 0, TAU, 100, Color("cfb67a52"), 1, true)
     var bank := PackedVector2Array()
     var prev: Vector2
     for i in range(-18, 19):
@@ -894,7 +958,10 @@ func enemy_meter(e: JYAgent) -> void:
     var pt := pointer(cam.unproject_position(pivot))
     var active := fight.target == e
     if active:
-        draw_texture_rect(wave, Rect2(474, 23, 652, 105), false)
+        if paint_mode > 0:
+            draw_texture_rect(SWEEP, Rect2(486., -1., 660., 144.), false, Color("111d1bdd"))
+        else:
+            draw_texture_rect(wave, Rect2(474, 23, 652, 105), false)
         txt(tag, 800, 67, 34, MILK, true, 1)
         txt("%d / %d" % [e.hp, e.cap], 1022, 67, 16, PAPER, false, 2)
         txt(state, 578, 67, 19, danger)
@@ -982,7 +1049,15 @@ func battle_hud() -> void:
         )
         if hovered:
             draw_circle(center, SKILL_RADIUS + 3., MILK, false, 1.6, true)
-        draw_circle(center, 38, col.darkened(.38), false, 1., true)
+        if paint_mode > 0:
+            draw_texture_rect(
+                SEAL,
+                Rect2(center - Vector2.ONE * 51., Vector2.ONE * 102.),
+                false,
+                Color("9b321ff5") if pressed else Color("1a2622f4")
+            )
+        else:
+            draw_circle(center, 38, col.darkened(.38), false, 1., true)
         draw_arc(center, 42, -PI / 2, -PI / 2 + TAU * progress, 56, col, 3. if emphasis else 1.5, true)
         if emphasis and ready:
             draw_circle(center, 46. + 1.2 * sin(clock * 12.), Color(col, .62), false, 1.45, true)
@@ -1030,15 +1105,23 @@ func battle_hud() -> void:
         callout = "剑意已满    " + prompts[4] + "   万剑归宗"
         tint = GOLD
     if not callout.is_empty() and options.aid and not fight.dying:
-        draw_texture_rect(wave, Rect2(513, 786, 470, 58), false)
+        if paint_mode > 0:
+            draw_texture_rect(SWEEP, Rect2(536., 771., 413., 86.), false, Color("10201df8"))
+        else:
+            draw_texture_rect(wave, Rect2(513, 786, 470, 58), false)
         txt(callout, 748, 823, 21, tint, false, 1)
 
 
 func bar_hud() -> void:
     var p := game.data
-    draw_texture_rect(shadow, Rect2(-30, 21, 514, 150), false)
-    draw_circle(Vector2(89, 88), 46, Color("772f22e9"))
-    draw_circle(Vector2(89, 88), 40, GOLD, false, 1.4, true)
+    if paint_mode > 0:
+        draw_texture_rect(SWEEP, Rect2(-58., 4., 557., 176.), false, Color("182722d6"))
+        draw_texture_rect(SEAL, Rect2(39., 38., 100., 100.), false, Color("a92d1c"))
+        draw_arc(Vector2(89, 88), 40., -.13, 5.78, 58, Color("f2e9c894"), 1.2, true)
+    else:
+        draw_texture_rect(shadow, Rect2(-30, 21, 514, 150), false)
+        draw_circle(Vector2(89, 88), 46, Color("772f22e9"))
+        draw_circle(Vector2(89, 88), 40, GOLD, false, 1.4, true)
     txt("沈", 89, 105, 49, MILK, true, 1)
     txt("沈行舟", 151, 67, 33, MILK, true)
     txt("%d / %d" % [p.hp, game.stats.hp], 432, 65, 17, MILK, false, 2, true)
@@ -1070,15 +1153,40 @@ func bar_hud() -> void:
             "%s 舆图    %s 见闻    %s 修炼    %s 潜行    Esc 暂歇"
             % [Keys.caption("map"), Keys.caption("book"), Keys.caption("learn"), Keys.caption("sneak")]
         )
+        if fight.p.on_roof:
+            help = (
+                "%s 走瓦    %s 疾行    %s 越脊    右键拖动 视角"
+                % [movement_keys(), Keys.caption("sprint"), Keys.caption("jump")]
+            )
+            second = "踏瓦而行    ·    离开屋檐后仍可按 %s 借力" % Keys.caption("jump")
+        elif fight.p.jump_count > 0:
+            if fight.p.jump_count == 1:
+                second = (
+                    "再按 %s 凌空借力    ·    按住可滑翔" % Keys.caption("jump")
+                    if game.qi >= 12.
+                    else "真气不足    ·    借力需十二点真气"
+                )
+            else:
+                second = "按住 %s 滑翔    ·    松开落下" % Keys.caption("jump")
+        elif game.area() in ["青溪镇", "长乐集"]:
+            help = (
+                "%s 移动    %s 疾行    %s 起跳 · 连按两次上高檐"
+                % [movement_keys(), Keys.caption("sprint"), Keys.caption("jump")]
+            )
         if fight.is_active:
             help = "%s 换敌     %s 回春散 ×%d" % [Keys.caption("cycle"), Keys.caption("use"), p.potions]
             second = "试剑中    ·    Esc 可结束试剑" if sparring else "预警变金时可弹反    ·    疾行远离可脱身"
-        draw_texture_rect(shadow, Rect2(-15, 781, 631, 95), false)
+        if paint_mode > 0:
+            draw_texture_rect(
+                SWEEP, Rect2(-69., 760., 548. if fight.is_active else 632., 136.), false, Color("172521c9")
+            )
+        else:
+            draw_texture_rect(shadow, Rect2(-15, 781, 631, 95), false)
         txt(help, 55, 818, 18, MILK, false, 0, true)
         txt(second, 55, 852, 18, MILK, false, 0, true)
     if fight.is_active:
         battle_hud()
-    else:
+    elif fight.p.altitude < 1.5:
         for o: Dictionary in db.interactives:
             var dist := game.pos().distance_to(db.at(o))
             var person: bool = o.type == "npc"
@@ -1142,7 +1250,7 @@ func bar_hud() -> void:
 
 
 func _draw() -> void:
-    if not layer_enabled:
+    if not layer_enabled or (mode == "play" and scenery_only and fight and not fight.is_active):
         return
     controls.clear()
     scale_factor = minf(size.x / 1600., size.y / 900.)

@@ -101,6 +101,7 @@ func setup(map: JYValley) -> void:
                 land.obstacle(pt + Vector2(side * 2.05, zdir * 1.76), .167, .172, 3.04)
                 land.obstacle(pt + Vector2(side * 2.05, zdir * 1.205), .263, .295, .81)
             land.lantern(shelter, Vector3(1.16 * side, 2.34, -1.7), .489)
+        land.rooftops.register(shelter, "TiledRoof")
         note_obstruction(shelter, 2.74)
     for q in [
         Vector2(-15.42, 39.96),
@@ -550,7 +551,7 @@ func fade_obstructions(p: Vector3, dt: float) -> void:
         var center := db.xz(note.node.global_position)
         var target := 0.
         var radius: float = note.radius
-        if center.distance_squared_to(focus) < 285:
+        if center.distance_squared_to(focus) < 285 and p.y < note.node.global_position.y + 2.85:
             for endpoint in points:
                 var q := Geometry2D.get_closest_point_to_segment(center, eye, endpoint)
                 var dx := q.distance_to(center)

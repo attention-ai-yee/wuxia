@@ -1,4 +1,5 @@
 shader_type spatial;
+global uniform float jy_ink;
 render_mode cull_disabled;
 uniform sampler2D paving : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 varying vec3 wp;
@@ -29,11 +30,28 @@ void fragment(){
  vec3 clay=mix(vec3(.34,.225,.123)*grit,stones*(.76+a*.19),field.y);
  clay=mix(clay,vec3(.529,.553,.61),field.z*.73);
  vec3 base=mix(meadow*grit,clay,path);
+ if(jy_ink>.5){
+   float grey=jy_ink-1.;
+   float wash=.55*value(.46*p+vec2(.11,.52))+.25*value(1.41*p)+.2*value(p*6.);
+   float shade=.50*wash+.5*a;
+   vec3 grass=mix(vec3(.046,.135,.121), vec3(.39,.468,.277),shade);
+   float bank=value(.52*p+vec2(1.31,7.));
+   float reed=value(vec2(p.x*1.41,p.y*17.)+bank*5.);
+   float dry=1.-smoothstep(.24,.31,bank*.41+reed*.25+wash*.34);
+   grass*=.87+.22*reed-.31*dry;
+   grass=mix(grass,vec3(.481,.588,.603),field.z);
+   float joints=smoothstep(.082,.333,stones.r);
+   vec3 paving_wash=mix(vec3(.064,.109,.11), vec3(.484,.466,.416),joints)*(.73+.517*wash);
+   vec3 track=mix(vec3(.351,.327,.252)*grit*(.841+.56*wash),paving_wash,field.y);
+   track=mix(track,vec3(.509,.585,.643),field.z*.65);
+   base=mix(grass*(.882+.154*c),track,smoothstep(.004,.826,field.x+b*.19-.06));
+   base*=.703+.349*grit;
+ }
  ALBEDO=base;
  ROUGHNESS=mix(.95,.69,path*field.y);
  float h0=stones.r;
  float hx=texture(paving,coords+vec2(.002,0.)).r;
  float hz=texture(paving,coords+vec2(0.,.002)).r;
  vec3 delta=vec3(h0-hx,0.,h0-hz)*field.y*path*1.83;
- NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(delta,0.)).xyz);
+ NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(delta,0.)).xyz*(jy_ink>.5?.41:1.));
 }

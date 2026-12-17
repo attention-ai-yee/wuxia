@@ -1,0 +1,27 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+Vulkan 1.4.351 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 4060 Ti
+
+Jianyin native / NVIDIA GeForce RTX 4060 Ti / forward_plus / Windows
+QA started G:\repo\wuxia\dist\work\ink220
+QA master mute: true
+QA music saved: true
+QA music restored: true
+QA ambience saved: true
+QA ambience restored: true
+QA effects saved: true
+QA effects restored: true
+QA master unmute: true
+QA capture hearing: true
+World ready in 1003 ms · journey
+QA town music: true
+QA crossing briefly keeps music: true
+QA bamboo music: true
+QA pavilion bells: true
+QA temple bell: true
+QA waterfall: true
+QA night crickets: true
+QA glide and wind: true
+QA wind recedes on landing: true
+QA mountain duel music: true
+QA parry cue cuts through music: true
+QA FINISHED: []

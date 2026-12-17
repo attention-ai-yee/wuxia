@@ -96,7 +96,10 @@ func decode(text: String) -> Dictionary:
             if not valid_number(r[name]):
                 return failed("坐标或时间异常")
             out[name] = float(r[name])
+    if valid_number(r.get("roof_y")) and absf(r.roof_y) < 150.:
+        out["roof_y"] = float(r.roof_y)
     if absf(out.x) > DB.LIMIT or absf(out.z) > DB.LIMIT:
+        out.erase("roof_y")
         warnings.append("位置越界，转移到青溪镇")
         out.x = -10.0
         out.z = 52.0
@@ -239,12 +242,24 @@ func atomic(path: String, text: String) -> bool:
 
 
 func options() -> Dictionary:
-    var result: Dictionary = {"volume": .44, "quality": 2, "shake": true, "aid": true, "slot": "journey"}
+    var result: Dictionary = {
+        "volume": .44,
+        "music": .84,
+        "effects": .92,
+        "ambience": .73,
+        "quality": 2,
+        "shake": true,
+        "aid": true,
+        "slot": "journey"
+    }
     var r: Variant = parse_text(read_text(filename("settings")))
     if not r is Dictionary:
         return result
-    if valid_number(r.get("volume")):
-        result.volume = clampf(r.volume, 0.0, 1.0)
+    for layer in ["volume", "music", "ambience", "effects"]:
+        if valid_number(r.get(layer)):
+            result[layer] = clampf(r[layer], 0., 1.)
+    if valid_number(r.get("palette")):
+        result["palette"] = clampi(int(r.palette), 0, 2)
     if valid_number(r.get("quality")):
         result.quality = clampi(int(r.quality), 0, 2)
     for key in ["shake", "aid"]:

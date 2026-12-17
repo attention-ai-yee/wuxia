@@ -32,7 +32,31 @@ func run(host: Node, args: PackedStringArray) -> void:
     app = host
     folder = args[args.find("--qa") + 1]
     print("QA started ", folder)
+    if args.has("--ink-colour"):
+        app.set_ink(1)
+    if args.has("--roof") or args.has("--roof-read") or args.has("--roof-film"):
+        await rooftop(args.has("--roof-read"), args.has("--roof-film"))
+        finish()
+        return
+    if args.has("--soundcheck"):
+        await soundcheck()
+        finish()
+        return
+    if args.has("--ink-film"):
+        app.audio.volume = .41
+        await drifting()
+        finish()
+        return
+    if args.has("--switch-check"):
+        await ink_switches(args.has("--ink-profile"))
+        finish()
+        return
+    if args.has("--swatch") or args.has("--plates"):
+        await compare_looks(args.has("--plates"))
+        finish()
+        return
     if args.has("--performance"):
+        app.set_ink(0 if args.has("--orig") else 2 if args.has("--black") else 1)
         await performance(60. if not args.has("--short") else 4.)
         finish()
         return
@@ -959,3 +983,346 @@ func shortcuts() -> void:
     await click("binding")
     await click("defaults")
     verify(app.store.options().keys.is_empty(), "defaults restored")
+
+
+func compare_frames(label: String, full: bool, hide_ui := false) -> void:
+    var running: bool = app.is_processing()
+    var physics: bool = app.is_physics_processing()
+    app.set_process(false)
+    app.set_physics_process(false)
+    app.ui.layer_enabled = not hide_ui
+    app.ui.remain = 0.
+    if app.valley:
+        app.painting.set_time(app.valley.night, false)
+    var views: Array = [0, 1, 2] if full else [1]
+    for mode in views:
+        app.set_ink(mode)
+        app.ui.queue_redraw()
+        for i in 5:
+            await RenderingServer.frame_post_draw
+        var path := folder.path_join(label + "-" + str(mode) + ".jpg")
+        verify(
+            get_viewport().get_texture().get_image().save_jpg(path, .977) == OK,
+            "plate " + label + "-" + str(mode)
+        )
+    app.ui.layer_enabled = true
+    app.set_process(running)
+    app.set_physics_process(physics)
+
+
+func compare_looks(full: bool) -> void:
+    await get_tree().create_timer(.52).timeout
+    await compare_frames("title", full)
+    app.command("look")
+    app.command("near")
+    await get_tree().create_timer(.41).timeout
+    await compare_frames("shen", full, true)
+    app.command("back")
+    app.start(false)
+    while app.entering:
+        await get_tree().process_frame
+    var stops := [
+        ["street", -10, 52, 0., 9.4, .237, 5.39],
+        ["bridge", 11, 25, 1.571, 9.4, .177, 5.39],
+        ["falls", -125, -76, 0., 11., .123, 5.65],
+        ["night", 93, 40, 0., 20., .195, 5.39]
+    ]
+    if full:
+        stops.append_array(
+            [
+                ["water", 43, 113, -1.43, 11., .154, 5.32],
+                ["snow", 78, -121, 0., 12., .161, 5.4],
+                ["grove", -92, 15, 0., 10., .162, 5.39],
+                ["temple", -48, -104, 0., 16., .132, 6.2],
+                ["peak", -23, -36, 1.61, 7.5, .066, 6.27]
+            ]
+        )
+    for v in stops:
+        app.s.data.hour = v[4]
+        app.fight.avoid = 15.
+        await visit(v[1], v[2], v[3])
+        app.pitch = v[5]
+        app.zoom = v[6]
+        app.set_camera(.1, true)
+        await get_tree().create_timer(.246).timeout
+        await compare_frames(v[0], full, v[0] not in ["street", "night"])
+    app.s.data.hour = 10.4
+    await visit(78, -128)
+    await interact("challenge")
+    for i in 130:
+        await get_tree().physics_frame
+        if app.fight.target.impact_in() < .164:
+            await compare_frames("combat", full)
+            break
+    app.set_ink(1)
+
+
+func ink_switches(ink_profile: bool) -> void:
+    var default_style := 1 if ink_profile else 0
+    verify(
+        app.painting.style == default_style and app.ui.paint_mode == default_style,
+        "default palette for edition"
+    )
+    var profile := "JianYinInkStudy211" if ink_profile else "JianYinQingXi"
+    verify(OS.get_user_data_dir().get_file() == profile, "isolated user directory")
+    if not ink_profile:
+        await tap(KEY_F6)
+        verify(app.painting.style == 1, "enter ink from classic")
+    for expected in [2, 0, 1]:
+        await tap(KEY_F6)
+        verify(
+            app.painting.style == expected and app.painting.visible == (expected != 0),
+            "title F6 " + str(expected)
+        )
+    app.start(false)
+    while app.entering:
+        await get_tree().process_frame
+    await tap(KEY_F7)
+    verify(app.ui.scenery_only, "sightseeing hides HUD")
+    await tap(KEY_ESCAPE)
+    verify(app.mode == "pause", "pause accessible while sightseeing")
+    await tap(KEY_ESCAPE)
+    await tap(KEY_F7)
+    verify(not app.ui.scenery_only, "F7 restores HUD")
+    await visit(78, -128)
+    await interact("challenge")
+    await tap(KEY_F7)
+    verify(not app.ui.scenery_only, "F7 ignored in combat")
+    var enemy: JYAgent = app.fight.target
+    for expected in [2, 0, 1]:
+        await tap(KEY_F6)
+        verify(
+            (
+                app.ui.paint_mode == expected
+                and app.valley.ink_level == expected
+                and app.fx.paint_mode == expected
+            ),
+            "live change " + str(expected)
+        )
+        verify(app.fight.is_active and app.fight.target == enemy, "target not interrupted")
+    verify(not app.fight.queued.has("heavy") and not app.fight.queued.has("attack"), "no unintended input")
+    await tap(KEY_ESCAPE)
+    await tap(KEY_F6)
+    verify(app.mode == "pause" and app.painting.style == 2, "pause preview")
+    await tap(KEY_ESCAPE)
+    verify(app.mode == "play" and app.fight.target == enemy, "resume encounter")
+    await get_tree().create_timer(.3).timeout
+
+
+func hold_view(seconds: float) -> void:
+    for i in int(seconds * 60.):
+        await get_tree().physics_frame
+
+
+func drifting() -> void:
+    app.set_ink(1)
+    await hold_view(2.5)
+    app.start(false)
+    while app.entering:
+        await get_tree().process_frame
+    app.ui.remain = 0.
+    await hold_view(.86)
+    await tap(KEY_F7)
+    hold(KEY_W, true)
+    await hold_view(3.67)
+    hold(KEY_W, false)
+    await hold_view(.55)
+    app.s.data.hour = 8.2
+    await visit(10.75, 25.2, PI * .5)
+    app.pitch = .127
+    app.set_camera(.1, true)
+    await hold_view(.6)
+    hold(KEY_W, true)
+    await hold_view(3.56)
+    hold(KEY_W, false)
+    await hold_view(.47)
+    await visit(-92, 15., 0.)
+    app.set_ink(2)
+    app.pitch = .127
+    app.set_camera(.1, true)
+    for i in 229:
+        app.yaw = .71 * smoothstep(0., 1., float(i) / 228.) - .15
+        await get_tree().physics_frame
+    app.set_ink(1)
+    app.s.data.hour = 20.1
+    await visit(93, 40, 0.)
+    app.pitch = .178
+    app.set_camera(.1, true)
+    hold(KEY_W, true)
+    await hold_view(2.68)
+    hold(KEY_W, false)
+    await hold_view(.82)
+    verify(app.mode == "play", "open world traversal in ink")
+
+
+func held_frames(frames: int) -> void:
+    for i in frames:
+        await get_tree().physics_frame
+
+
+func rooftop(reload_save: bool, film: bool) -> void:
+    var sounds: Array[String] = []
+    app.audio.heard.connect(func(id: String): sounds.append(id))
+    if film:
+        app.audio.volume = .52
+        app.set_ink(1)
+    app.start(reload_save)
+    while app.entering:
+        await get_tree().process_frame
+    var player: JYAgent = app.hero
+    if reload_save:
+        await held_frames(25)
+        verify(
+            player.on_roof and player.position.y > 10.1 and player.pos().distance_to(Vector2(-20, 42)) < .6,
+            "inn roof after restart"
+        )
+        verify(app.store.read("journey").has("roof_y"), "tile height survived loading")
+        await snap("roof_return")
+        return
+    if film:
+        await tap(KEY_F7)
+    app.s.data.hour = 8.37
+    await visit(-10, 36, PI * .5)
+    await held_frames(42)
+    hold(KEY_W, true)
+    await tap(KEY_SPACE)
+    await held_frames(60)
+    hold(KEY_W, false)
+    await held_frames(41)
+    print("SHOP ", player.position)
+    verify(player.on_roof and player.jump_count == 0 and player.position.y > 5.45, "street to shop")
+    verify(
+        sounds.has("jump") and sounds.has("land") and app.audio.step_id == "tile",
+        "jump and tiled landing foley"
+    )
+    await snap("roof_shop")
+    hold(KEY_W, true)
+    await held_frames(27)
+    hold(KEY_W, false)
+    await held_frames(12)
+    verify(player.on_roof and player.position.y > 6.7, "walk up the roof")
+    await snap("roof_ridge")
+    if film:
+        # Turn to the inn on the opposite side. All travel after the opening
+        # setup is driven by live controls, including the 20 m street crossing.
+        var inn := Vector2(-20., 42.)
+        var angle: float = app.db.bearing(player.pos(), inn)
+        for i in 119:
+            app.yaw = lerp_angle(PI * .5, angle, smoothstep(0., 117., i))
+            app.pitch = lerpf(.237, .305, smoothstep(0., 117., i))
+            await get_tree().physics_frame
+        app.yaw = angle
+        await held_frames(16)
+        hold(KEY_SHIFT, true)
+        hold(KEY_W, true)
+        await tap(KEY_SPACE)
+        await held_frames(25)
+        hold(KEY_SPACE, true)
+        for i in 100:
+            await get_tree().physics_frame
+            if player.pos().distance_to(inn) < .19:
+                break
+        hold(KEY_SPACE, false)
+        hold(KEY_W, false)
+        hold(KEY_SHIFT, false)
+        await held_frames(70)
+        verify(player.pos().distance_to(inn) < .41 and player.on_roof, "continuous street crossing")
+    else:
+        await visit(-10, 42, -PI * .5)
+        await held_frames(35)
+        hold(KEY_W, true)
+        await tap(KEY_SPACE)
+        await held_frames(10)
+        await tap(KEY_SPACE)
+        await held_frames(72)
+        hold(KEY_W, false)
+        await held_frames(69)
+    print("INN ", player.position)
+    verify(player.on_roof and player.position.y > 10.1 and player.jump_count == 0, "street to inn")
+    verify(sounds.has("air_step"), "second wind")
+    await snap("roof_inn")
+    app.save_game()
+    verify(absf(app.store.read("journey").get("roof_y", -1) - player.position.y) < .02, "rooftop save")
+    if not film:
+        return
+    var previous_yaw: float = app.yaw
+    for i in 97:
+        app.yaw = lerpf(previous_yaw, 0., smoothstep(0., 95., i))
+        await get_tree().physics_frame
+    await held_frames(13)
+    hold(KEY_W, true)
+    await tap(KEY_SPACE)
+    await held_frames(82)
+    hold(KEY_W, false)
+    await held_frames(60)
+    verify(player.on_roof and player.position.y < 8. and player.position.y > 5.6, "land across the alley")
+    await snap("roof_next")
+    for i in 73:
+        app.yaw = lerpf(0., PI * .5, smoothstep(0., 71., i))
+        await get_tree().physics_frame
+    hold(KEY_W, true)
+    await held_frames(57)
+    hold(KEY_W, false)
+    await held_frames(70)
+    verify(not player.on_roof and player.jump_count == 0 and player.altitude == 0., "back on the street")
+    await snap("roof_descent")
+
+
+func soundcheck() -> void:
+    var sounds: Array[String] = []
+    var mix: JYMusic = app.audio
+    mix.heard.connect(func(id: String): sounds.append(id))
+    await click("settings")
+    verify(AudioServer.is_bus_mute(AudioServer.get_bus_index(mix.MIX)), "master mute")
+    await click("louder")
+    for group in ["music", "ambience", "effects"]:
+        var before: float = app.settings[group]
+        await click("quieter:" + group)
+        verify(absf(app.store.options()[group] - before + .1) < .001, group + " saved")
+        await click("louder:" + group)
+        verify(absf(mix.levels[group] - before) < .001, group + " restored")
+    verify(not AudioServer.is_bus_mute(AudioServer.get_bus_index(mix.MIX)), "master unmute")
+    await snap("hearing")
+    await click("back")
+    app.start(false)
+    while app.entering:
+        await get_tree().process_frame
+    verify(mix.current_track == "valley" and mix.streams.valley.playing, "town music")
+    await visit(-92, 8)
+    verify(mix.current_track == "valley", "crossing briefly keeps music")
+    await held_frames(80)
+    verify(mix.current_track == "bamboo" and mix.streams.bamboo.playing, "bamboo music")
+    await visit(-10, -19)
+    verify(sounds.has("chimes") or sounds.has("chimes_b"), "pavilion bells")
+    await visit(-48, -116)
+    await held_frames(80)
+    verify(mix.current_track == "highlands" and sounds.has("temple"), "temple bell")
+    await visit(-125, -82)
+    verify(mix.beds.brook > .56, "waterfall")
+    app.s.data.hour = 22.
+    await visit(-10, 42)
+    await held_frames(90)
+    verify(mix.current_track == "highlands" and mix.beds.crickets > .26, "night crickets")
+    await tap(KEY_SPACE)
+    await held_frames(10)
+    hold(KEY_SPACE, true)
+    await held_frames(72)
+    verify(mix.beds.gliding > .4 and app.hero.view.current == "Glide", "glide and wind")
+    hold(KEY_SPACE, false)
+    await held_frames(91)
+    verify(mix.beds.gliding == 0., "wind recedes on landing")
+    await visit(78, -128)
+    await interact("challenge")
+    await held_frames(5)
+    verify(
+        mix.current_track == "summit" and mix.streams.summit.playing and sounds.has("draw"),
+        "mountain duel music"
+    )
+    var enemy: JYAgent = app.fight.target
+    for i in 160:
+        await get_tree().physics_frame
+        if enemy.impact_in() < .117:
+            click_world(MOUSE_BUTTON_RIGHT)
+            break
+    await held_frames(14)
+    verify(sounds.has("cue") and sounds.has("deflect") and mix.duck > .1, "parry cue cuts through music")

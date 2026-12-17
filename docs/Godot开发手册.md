@@ -1,12 +1,12 @@
-# 剑隐千山 · Godot 2.1.1 开发手册
+# 剑隐千山 · Godot 2.2.0 开发手册
 
 以 `game/project.godot` 为正式开发入口。Godot 4.7.1 标准版、GDScript、Forward+、Blender 5.3.1，Windows x86-64。游戏支持离线启动。规则与实时渲染都在 Godot 内完成，不需要浏览器、Node.js、DeepSeek Harness 或 Blender 常驻。
 
 ## 打开与游玩
 
-- 本机直接运行 `dist/godot/2.1.1-win64/剑隐千山.exe`。发布给其他电脑时，把 `剑隐千山-Godot-2.1.1-Windows-x64.zip` 整包解压再运行。
+- 本机直接运行 `dist/godot/2.2.0-win64/剑隐千山.exe`。发布给其他电脑时，把 `剑隐千山-Godot-2.2.0-Windows-x64.zip` 整包解压再运行。
 - [按键与玩法](游戏指南.txt)。默认从青溪镇出发，主菜单「江湖行迹」中有三个独立位置。默认自动保存间隔约 5 秒。设置、键位和进度分开保存。
-- Windows 存档位于 `%APPDATA%\JianYinQingXi\saves`。自动化验收用同一应用目录下的 `qa` 子目录。2.1 使用与 2.0 相同的三个存档位置。1.1 使用独立目录，未实现跨引擎导入。
+- Windows 存档位于 `%APPDATA%\JianYinQingXi\saves`。自动化验收用同一应用目录下的 `qa` 子目录。常规版沿用 2.0 和 2.1 的三个存档位置。`2.2.0-ink` 在 `%APPDATA%\JianYinInkStudy211\saves` 读写旧试色版行迹，首次运行默认青墨淡彩。1.1 使用独立目录，未实现跨引擎导入。
 - 若拿到的是开发包，把它解压到可写路径，在 Godot 项目管理器选择 `game/project.godot`。首次导入时会在 `game/.godot` 生成本地缓存，等待导入完成后按 F5。
 
 主菜单的「侠客鉴赏」提供沈行舟的面容、背纹和演武取景。进入江湖后按 Esc → 试剑，可用当前流派练习。按 Esc → 结束试剑，选择「回到江湖」返回出发前的位置。
@@ -23,6 +23,19 @@
 | 天光、植被与区域特色 | [valley.gd](../game/world/valley.gd)、[garden.gd](../game/world/garden.gd)、[wilds.gd](../game/world/wilds.gd)、[life.gd](../game/world/life.gd)。含天空、河流、地表、群落、粒子、鹿群行商、NPC 和垂钓。 |
 | 界面与输入 | [main.gd](../game/app/main.gd) 管会话和镜头，[bindings.gd](../game/app/bindings.gd) 注册 InputMap，[interface.gd](../game/ui/interface.gd) 提供原生 Control 界面，[music.gd](../game/systems/music.gd) 混合环境和交战音轨。 |
 
+### 轻功和屋顶
+
+[屋顶采样](../game/world/rooftops.gd) 对导入网格的第一层瓦面按局部坐标分格，在瓦面三角形内插值高度。复用同一个模型的房屋共用索引。更换建筑时保留 `GlazedRoof*`、`Canopy*`、`TiledRoof` 的节点名与主瓦面顺序。瓦尖、兽头和屋脊饰件不参与站立高度。登记时只允许绕竖直轴转动，屋身另有水平墙体碰撞。
+
+起跳和借力在 [agent.gd](../game/actors/agent.gd) 处理。二段按键保留还在上升的动能，接近最高点再按和快速连按都能借力。支撑面会随瓦坡和屋檐更新，离檐后仍可再借力。存档只在站稳时带 `roof_y`。读档时用位置和高度复核，屋面变动后会回到附近安全点。
+
+### 配乐与音效
+
+- [区域选曲](../game/systems/soundscape.gd) 根据坐标、时间、敌人切换五首曲目，河流、夜虫、风声跟随位置和高度。普通跨区有约一秒缓冲，交战会立即换曲。
+- [声音控制](../game/systems/music.gd) 的三个分组汇入总线并限幅。兵刃破风会提前，接触声跟随命中帧。剑招预警有单独的播放通道，弹反、闪避与收招时短暂压低配乐。六种脚步各有三种变化。
+- [配乐](../tools/audio/songbook.py)、[乐器合成](../tools/audio/voices.py)、[环境与动作](../tools/audio/foley.py) 共用 44.1 kHz 采样率。56 个有来源记录的乐器单音保存在 [art/audio](../art/audio/)。日常渲染从本地校验并读取 FLAC。合成器不会下载文件。仅重新制作音源库时使用 `python tools/audio/library.py <VSCO仓库目录>`。
+- `python tools/score.py` 重做全部 73 个文件，也可传 `--track valley`、`--music-only`、`--foley-only` 或 `--duel-only`。修改资源后重新导入游戏。水墨滤镜与笔触素材在 [game/ink](../game/ink/)，纹理生成脚本在 [tools/ink](../tools/ink/)。
+
 ### 沈行舟鉴赏工程
 
 打开 [单人展示工程](../art/showcase/shen_xingzhou_studio.blend)，在时间线按空格播放。全身、面容、背纹、演武四个相机从第 1、67、134、202 帧依次接管。项目内嵌全部 9 张材质图，采用同一套 37 骨角色和 12 个非线性动画片段。展示用布景、机位、灯光和材质调整独立保存。游戏仍从下方母版导出。
@@ -38,7 +51,7 @@
 
 ### 战斗
 
-- 2.1.1 的键位定义见 [bindings.gd](../game/app/bindings.gd)。1、2、3、C 依次对应连击、格挡、重击、闪避。原 J、K、L、Ctrl 在动作仍使用默认主键且旧键未被其他动作占用时有效。E 只在交手时替代重击，并要求互动和重击仍为默认主键。恢复默认会重置所有自定义键位。
+- 2.2.0 的键位定义见 [bindings.gd](../game/app/bindings.gd)。1、2、3、C 依次对应连击、格挡、重击、闪避。原 J、K、L、Ctrl 在动作仍使用默认主键且旧键未被其他动作占用时有效。E 只在交手时替代重击，并要求互动和重击仍为默认主键。恢复默认会重置所有自定义键位。
 - [main.gd](../game/app/main.gd) 记录鼠标按下时瞄准的动作，松开或切换界面时清空。右下角同一套逻辑坐标负责绘制和命中测试，隐藏按键提示后标签不再接收输入。侧键 4、5 仅在战斗时生效。
 - [按键检查](../game/tests/bindings.gd) 覆盖主键、旧键、冲突与恢复。运行 `./tools/verify_windows.ps1 -Cases shortcuts,combat-film,steps,menus` 即可在独立 QA 会话回放。用 `-SnapshotPath` 指定其他截图保存目录。
 
@@ -84,19 +97,24 @@ $godot = 'G:\godot\Godot_v4.7.1-stable_win64_console.exe'
 & $godot --headless --path game --script res://tests/timing.gd
 & $godot --headless --path game --script res://tests/combat_flow.gd
 & $godot --headless --path game --script res://tests/matchups.gd
+& $godot --headless --path game --script res://tests/roofs.gd
+& $godot --headless --path game --script res://tests/audio.gd
 & $blender --background --factory-startup --python-exit-code 1 --python tools/blender/footwork.py
-./tools/release.ps1 -Tag 2.1.1 -Godot $godot
-python -X utf8 tools/distribute.py build --tag 2.1.1
+./tools/release.ps1 -Clean -Tag 2.2.0 -Godot $godot
+python -X utf8 tools/distribute.py build --tag 2.2.0
 ./tools/verify_windows.ps1
-python -X utf8 tools/distribute.py sources --tag 2.1.1
+./tools/release.ps1 -Ink -Godot $godot
+python -X utf8 tools/distribute.py build --tag 2.2.0-ink
+./tools/verify_windows.ps1 -Ink
+python -X utf8 tools/distribute.py sources --tag 2.2.0
 ```
 
 `release.ps1` 支持用 `-Project` 指定不含 .godot 缓存的工程副本。打包工具生成发行校验清单、单独解压的验收副本和临时路径记录。验收脚本会从该副本启动独立 EXE，在专用 QA 存档运行跨镇、重启、地图、野外、反复进出、菜单、试剑、交手和移动防守用例。保留了 2.0 可执行程序时，运行 `./tools/verify_upgrade.ps1` 可通过两个版本的隔离测试档验证读回。性能测试需另传 `-Cases performance`，与固定帧率录像分开进行。
 
-在有 FFmpeg 和 FFprobe 的本机，可运行 `./tools/preview.ps1 -Shot hero` 重录主角展示，或用 `-Shot duel` 录制从雪峰起步的实战。脚本会先检查游戏日志和音视频流，再写入发行目录。
+在有 FFmpeg 和 FFprobe 的本机，可运行 `./tools/preview.ps1 -Shot hero` 重录主角展示，`-Shot duel` 录制从雪峰起步的实战，`-Shot flying` 录制百草堂至青溪客栈再到墨香斋，`-Shot ink` 录制多地游历。脚本会先检查游戏日志和音视频流，再写入发行目录。
 
 Godot 录制可用 `--write-movie` 配合 `--fixed-fps 30`，在引擎参数后添加 `-- --qa G:/repo/wuxia/tests/visual --film` 、`--combat-film` 或 `--hero-film`。切磋录像从预设雪峰位置开始，通过游戏按键触发双方交手。单人录像只对沈行舟取景。不要在日常游玩时传 QA 参数。
 
 ## 版本和授权
 
-原生版 2.1 使用 Godot 4.7.1，授权及第三方清单见 [Godot 许可](../game/Godot-LICENSE.txt)、[Godot 组件](../game/Godot-COPYRIGHT.txt)。Ma Shan Zheng 和 Noto Sans SC 字体随包附带 OFL。游戏模型、贴图装饰与合成音乐在本项目制作。未绑定远程仓库，未做发行代码签名。保留源码、.uid、.import 配置、GLB 和 .blend，忽略 .godot 缓存及发行临时文件。
+原生版 2.2 使用 Godot 4.7.1，授权及第三方清单见 [Godot 许可](../game/Godot-LICENSE.txt)、[Godot 组件](../game/Godot-COPYRIGHT.txt)。Ma Shan Zheng 和 Noto Sans SC 字体随包附带 OFL。游戏模型、贴图装饰、旋律及配器在本项目制作。部分乐器单音取自 [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE)，按 [CC0 1.0](../art/audio/VSCO-LICENSE.txt) 使用。详见 [音源说明](../art/audio/CREDITS.txt)。未绑定远程仓库，未做发行代码签名。保留源码、.uid、.import 配置、GLB 和 .blend，忽略 .godot 缓存及发行临时文件。

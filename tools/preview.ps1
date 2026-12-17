@@ -1,6 +1,6 @@
 param(
-    [ValidateSet('hero','duel','journey')][string]$Shot = 'hero',
-    [string]$Tag = '2.1',
+    [ValidateSet('hero','duel','journey','flying','ink')][string]$Shot = 'hero',
+    [string]$Tag = '2.2',
     [string]$Godot = 'G:\godot\Godot_v4.7.1-stable_win64_console.exe',
     [int]$Fps = 60
 )
@@ -9,8 +9,8 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
 if($Tag -notmatch '^[a-zA-Z0-9._-]+$' -or $Fps -notin @(30,60)) {throw 'Bad parameters'}
-$prefix = @{hero='shen-xingzhou';duel='sword';journey='qingxi-journey'}[$Shot]
-$mode = @{hero='hero-film';duel='combat-film';journey='film'}[$Shot]
+$prefix = @{hero='shen-xingzhou';duel='sword';journey='qingxi-journey';flying='flying';ink='qingxi-ink'}[$Shot]
+$mode = @{hero='hero-film';duel='combat-film';journey='film';flying='roof-film';ink='ink-film'}[$Shot]
 $name = "$prefix-$Tag"
 $work = Join-Path $PWD 'dist\work'
 $folder = Join-Path $work "captures-$name"
@@ -21,9 +21,13 @@ $movie = Join-Path $work "$name.avi"
 $temp = Join-Path $work "$name.mp4"
 $log = Join-Path $logs "$name.txt"
 $frames = $Fps * 64
-& $Godot --path game --position '-3000,0' --disable-vsync --fixed-fps $Fps --quit-after $frames --write-movie $movie -- --qa $folder "--$mode" *> $log
+$game = Join-Path $PWD 'game'
+$opts = "--path `"$game`" --position -3000,0 --resolution 1440x810 --disable-vsync --fixed-fps $Fps --quit-after $frames --write-movie `"$movie`" --log-file `"$log`" -- --qa `"$folder`" --$mode"
+if ($Shot -in @('duel','ink','flying')) { $opts += ' --ink-colour' }
+$job=Start-Process -FilePath $Godot -ArgumentList $opts -WindowStyle Hidden -PassThru
+if (!$job.WaitForExit(350000)) {throw "Capture did not finish. PID $($job.Id)"}
 $report = Get-Content -LiteralPath $log -Raw -Encoding utf8
-if($LASTEXITCODE -ne 0 -or !$report.Contains('QA FINISHED: []') -or $report -match '(?m)ERROR|^QA .*: false|crashed with signal'){
+if($job.ExitCode -ne 0 -or !$report.Contains('QA FINISHED: []') -or $report -match '(?m)ERROR|^QA .*: false|crashed with signal'){
     Get-Content -LiteralPath $log -Last 22
     throw 'Replay failed'
 }

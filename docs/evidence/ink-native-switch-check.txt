@@ -1,0 +1,25 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+Vulkan 1.4.351 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 4060 Ti
+
+Jianyin native / NVIDIA GeForce RTX 4060 Ti / forward_plus / Windows
+QA started G:\repo\wuxia\dist\work\ink220
+QA default palette for edition: true
+QA isolated user directory: true
+QA title F6 2: true
+QA title F6 0: true
+QA title F6 1: true
+World ready in 795 ms · journey
+QA sightseeing hides HUD: true
+QA pause accessible while sightseeing: true
+QA F7 restores HUD: true
+QA F7 ignored in combat: true
+QA live change 2: true
+QA target not interrupted: true
+QA live change 0: true
+QA target not interrupted: true
+QA live change 1: true
+QA target not interrupted: true
+QA no unintended input: true
+QA pause preview: true
+QA resume encounter: true
+QA FINISHED: []

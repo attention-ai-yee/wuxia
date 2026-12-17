@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
+global uniform float jy_ink;
 uniform float progress: hint_range(0.0,1.0) = 0.0;
 uniform bool opportunity = false;
 uniform bool complete = false;
@@ -22,5 +23,13 @@ void fragment() {
     vec3 tint = mix(lacquer, edge, smoothstep(.12,.98,r));
     ALBEDO = mix(tint,warm,leading);
     ALBEDO = mix(ALBEDO,edge,line);
-    ALPHA = (.12 + .045*r + .1*step(r,wave) + leading*.57 + line*.79) * smoothstep(0.,.158,r);
+    float a = (.12 + .045*r + .1*step(r,wave) + leading*.57 + line*.79) * smoothstep(0.,.158,r);
+    if(jy_ink>.5) {
+        float border = max(smoothstep(.949-w,.971,r)*(1.-smoothstep(.974,.988,r)),
+             (1.-smoothstep(.012,.022+w,abs(r-wave)))*(1.-leading));
+        ALBEDO=mix(ALBEDO,vec3(.125,.052,.014),border*.97);
+        ALBEDO=mix(ALBEDO,opportunity?vec3(1.42,.627,.032):vec3(.91,.04,.009),max(outer,leading));
+        a=max(a,max(outer,border)*.91+leading*.18);
+    }
+    ALPHA=clamp(a,0.,1.);
 }

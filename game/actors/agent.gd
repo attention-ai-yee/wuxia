@@ -6,6 +6,12 @@ var view: JYAppearance
 var heading := 0.0
 var desired := Vector2.ZERO
 var impulse := Vector2.ZERO
+var roofs: JYRoofs
+var on_roof := false
+var touchdown := 0
+var landing_speed := 0.
+const TAKEOFF := 14.54
+var launch_vy := TAKEOFF
 var altitude := 0.
 var vy := 0.
 var jump_count := 0
@@ -71,6 +77,9 @@ func locate(p: Vector2, yaw: float) -> void:
     if view.movement:
         view.movement.reset()
     altitude = 0
+    landing = 0.
+    landing_speed = 0.
+    on_roof = false
     vy = 0
     jump_count = 0
     heading = yaw
@@ -81,6 +90,72 @@ func locate(p: Vector2, yaw: float) -> void:
     foot_axis = ""
     impulse = Vector2.ZERO
     reset_physics_interpolation()
+
+
+func leap() -> void:
+    # A second tap while still rising adds lift instead of resetting the
+    # velocity. Fast double taps and a press near the apex both work.
+    jump_count += 1
+    var boost := TAKEOFF if jump_count == 1 else 14.11 if jump_count == 2 else 11.24
+    vy = sqrt(pow(maxf(0., vy), 2.) + boost * boost)
+    launch_vy = vy
+    on_roof = false
+    landing = 0.
+
+
+func settle(p: Vector2, yaw: float, saved_height: float) -> bool:
+    if not roofs:
+        return false
+    var y := roofs.height(p, saved_height + .31)
+    if not is_finite(y) or absf(y - saved_height) > .31 or y <= db.height(p) + .45:
+        return false
+    locate(p, yaw)
+    position.y = y
+    altitude = y - db.height(p)
+    on_roof = true
+    reset_physics_interpolation()
+    return true
+
+
+func vertical(dt: float, glide: bool) -> void:
+    var ground := db.height(pos())
+    if on_roof:
+        var tile := roofs.height(pos(), position.y + .39)
+        if is_finite(tile) and absf(tile - position.y) < .46 and tile > ground:
+            position.y = tile
+            altitude = tile - ground
+            return
+        # Stepping outside the eave starts a real descent, leaving the
+        # remaining air step available.
+        on_roof = false
+        jump_count = 1
+        launch_vy = TAKEOFF
+        vy = 0.
+    if jump_count == 0:
+        position.y = ground
+        altitude = 0.
+        return
+    var before := position.y
+    vy -= 21. * dt
+    if glide:
+        vy = maxf(vy, -2.12)
+    var next_y := before + vy * dt
+    var floor_y := ground
+    if vy <= 0. and roofs and before > ground + .45:
+        var support := roofs.height(pos(), before + .23)
+        if is_finite(support):
+            floor_y = maxf(ground, support)
+    if vy <= 0. and next_y <= floor_y + .001:
+        position.y = floor_y
+        on_roof = floor_y > ground + .001
+        landing_speed = -vy
+        vy = 0.
+        jump_count = 0
+        landing = .18
+        touchdown += 1
+    else:
+        position.y = maxf(next_y, ground)
+    altitude = maxf(0., position.y - ground)
 
 
 func pos() -> Vector2:
@@ -166,19 +241,19 @@ func tick(dt: float, glide := false) -> void:
         move_and_slide()
         position.x = clampf(position.x, -db.LIMIT, db.LIMIT)
         position.z = clampf(position.z, -db.LIMIT, db.LIMIT)
+        if roofs and jump_count > 0 and roofs.blocks_gable(pos(), position.y):
+            # Slide along the gable until the feet clear the tiles.
+            if not roofs.blocks_gable(Vector2(start.x, position.z), position.y):
+                position.x = start.x
+            elif not roofs.blocks_gable(Vector2(position.x, start.y), position.y):
+                position.z = start.y
+            else:
+                position.x = start.x
+                position.z = start.y
     speed = minf(10.64, start.distance_to(pos()) / maxf(dt, .00001))
     impulse = impulse.move_toward(Vector2.ZERO, dt * 42)
     landing = maxf(0, landing - dt)
-    if altitude > 0.0 or vy > 0.0:
-        vy -= 21 * dt
-        if glide:
-            vy = maxf(vy, -2.12)
-        altitude = maxf(0., altitude + vy * dt)
-        if altitude <= 0:
-            vy = 0
-            jump_count = 0
-            landing = .18
-    position.y = db.height(pos()) + altitude
+    vertical(dt, glide)
     rotation.y = lerp_angle(rotation.y, -heading, 1. - exp(-dt * 23.0))
     var pose := state
     var k := phase()
@@ -188,7 +263,7 @@ func tick(dt: float, glide := false) -> void:
             pose = "Glide"
         elif jump_count > 0:
             pose = "DoubleJump" if jump_count > 1 else "Jump"
-            k = clampf((8.44 - vy) / 16.88, 0., 1.)
+            k = clampf((launch_vy - vy) / (2. * launch_vy), 0., 1.)
         elif landing > 0 and speed < 2.:
             pose = "Land"
             k = 1. - landing / .18

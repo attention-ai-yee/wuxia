@@ -1,0 +1,19 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+Vulkan 1.4.351 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 4060 Ti
+
+Jianyin native / NVIDIA GeForce RTX 4060 Ti / forward_plus / Windows
+QA started G:\repo\wuxia\dist\work\ink220
+World ready in 731 ms · journey
+QA brief mouse taps parry and pursue: true
+QA live footwork StepRight: true
+QA live footwork StepLeft: true
+QA move StepLeft: true
+QA live footwork StepBack: true
+QA live footwork StepForward: true
+QA live footwork GuardRight: true
+QA move GuardRight: true
+QA live footwork GuardLeft: true
+QA live footwork GuardBack: true
+QA live footwork GuardForward: true
+QA camera retained target: true
+QA FINISHED: []

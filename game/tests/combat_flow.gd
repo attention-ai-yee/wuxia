@@ -235,6 +235,13 @@ func run() -> void:
     combat.press("ult")
     advance(18)
     check("ultimate" not in events and combat.flow_text == "剑意未满", "insufficient focus is visible")
+    await setup()
+    rival.change("Broken", 2.)
+    combat.marked = rival
+    combat.opening = 1.
+    check(combat.can_finish() and combat.can_chase(), "opening within reach")
+    hero.position.y += 4.2
+    check(not combat.can_finish() and not combat.can_chase(), "no ground finishers or pursuit through a roof")
     land.queue_free()
     await process_frame
     print("COMBAT ", successes, " passed. Failures ", errors)
