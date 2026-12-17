@@ -296,6 +296,8 @@ func event(kind: String, e: JYAgent, amount: int) -> void:
         "cue":
             burst(e.view.grip.global_position, 6, Color("ffd672"))
         "dodge", "jump":
+            if kind == "jump" and e.jump_count == 1:
+                return
             if kind == "dodge":
                 echo(e)
             var m := dye(Color("7dedf2"), .65, true)

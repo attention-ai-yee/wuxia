@@ -400,7 +400,16 @@ func title_screen() -> void:
         return
     if save_info.has("day"):
         txt("第 %d 日    ·    %s" % [save_info.day, save_info.area], center, 807, 17, PALE, false, 1)
-    txt("剑隐千山    /    青溪篇    ·    2.2.0", 53, 858, 16, Color("d2c6ad"), false, 0, true)
+    txt(
+        "剑隐千山    /    青溪篇    ·    " + str(ProjectSettings.get_setting("application/config/version", "")),
+        53,
+        858,
+        16,
+        Color("d2c6ad"),
+        false,
+        0,
+        true
+    )
     txt("F6   换画风    /    原画       F7   观景", 1319, 858, 18, MILK, false, 2, true)
     txt("F11   全屏", 1540, 858, 16, MILK, false, 2, true)
 
@@ -537,7 +546,7 @@ func status_panel() -> void:
             "切换对手",
             "镜头回正"
         ]
-        txt("朝屋檐按 %s 起跳，连按两次上高楼，第二次按住可滑翔。右键转动视角，交手时格挡。" % Keys.caption("jump"), 800, 267, 20, PAPER, false, 1)
+        txt("按 %s 轻跳，朝屋檐连按两次上房，第二次按住可滑翔。右键转动视角，交手时格挡。" % Keys.caption("jump"), 800, 267, 20, PAPER, false, 1)
         for i in actions.size():
             var x := 288. + (i % 4) * 265.
             var y := 349. + floori(i / 4.) * 65.
@@ -1170,7 +1179,7 @@ func bar_hud() -> void:
                 second = "按住 %s 滑翔    ·    松开落下" % Keys.caption("jump")
         elif game.area() in ["青溪镇", "长乐集"]:
             help = (
-                "%s 移动    %s 疾行    %s 起跳 · 连按两次上高檐"
+                "%s 移动    %s 疾行    %s 轻跳 · 连按两次上房"
                 % [movement_keys(), Keys.caption("sprint"), Keys.caption("jump")]
             )
         if fight.is_active:

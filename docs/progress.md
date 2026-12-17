@@ -1,5 +1,12 @@
 # 青溪江湖 · 原生开发日志
 
+## 2.2.1 · 轻跳与借力
+
+水墨版将平地单跳的高度从 4.91 米降到 1.40 米，滞空从 1.38 秒缩短到 0.73 秒。单按不消耗真气，持续按住也只跳一次。镜头上移约 0.66 米，第一跳的风声减轻，脚下气环保留给二段借力。朝百草堂和青溪客栈均可双按空格上房，第二次按住继续滑翔。[街面单跳](../tests/visual/low_jump.jpg)
+
+- [105 项屋面与轻功检查](evidence/roofs.txt) 覆盖首跳高度、滞空、真气消耗、双跳间隔、山墙斜坡与落点。分别在首跳后第 2、12、22、32 个物理帧触发二跳，最高处距起跳点约 9.26 至 9.60 米。
+- 从 [水墨版独立包](evidence/ink-release.json) 解压运行 5 组共 78 项窗口回放，包括截图保存。[街面单跳和上房](evidence/ink-native-roof.txt)、[屋顶重启](evidence/ink-native-roof-read.txt)、[连续跨街](evidence/ink-native-roof-film.txt)、[声音和滑翔](evidence/ink-native-soundcheck.txt)、[野外及三段跳](evidence/ink-native-field.txt) 均通过。测试使用独立存档。
+
 ## 2.2.0 · 飞檐与剑声
 
 青溪镇的百草堂可以从街面一跃登檐。朝两层客栈连按两次空格，第二次按住可以滑翔。按住疾行从百草堂跨街落到客栈，再跳上墨香斋，离檐后会自然落回街道。脚下高度随瓦面变化，屋脊上可以存档。塔尖、摊棚没有登记为落脚面。[低屋落点](../tests/visual/roof_shop.jpg) · [客栈屋脊](../tests/visual/roof_inn.jpg) · [读档](../tests/visual/roof_return.jpg)

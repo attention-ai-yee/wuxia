@@ -10,7 +10,12 @@ var roofs: JYRoofs
 var on_roof := false
 var touchdown := 0
 var landing_speed := 0.
-const TAKEOFF := 14.54
+# At 60 Hz: a normal jump rises 1.40 m in 0.37 s. An air step adds
+# the remaining lift for the 8.33 m ridge without raising the first arc.
+const TAKEOFF := 7.85
+const AIR_STEP := 18.68
+const GRAVITY := 21.
+var jump_base_y := 0.
 var launch_vy := TAKEOFF
 var altitude := 0.
 var vy := 0.
@@ -95,8 +100,10 @@ func locate(p: Vector2, yaw: float) -> void:
 func leap() -> void:
     # A second tap while still rising adds lift instead of resetting the
     # velocity. Fast double taps and a press near the apex both work.
+    if jump_count == 0:
+        jump_base_y = position.y
     jump_count += 1
-    var boost := TAKEOFF if jump_count == 1 else 14.11 if jump_count == 2 else 11.24
+    var boost := TAKEOFF if jump_count == 1 else AIR_STEP if jump_count == 2 else 11.24
     vy = sqrt(pow(maxf(0., vy), 2.) + boost * boost)
     launch_vy = vy
     on_roof = false
@@ -129,6 +136,7 @@ func vertical(dt: float, glide: bool) -> void:
         # remaining air step available.
         on_roof = false
         jump_count = 1
+        jump_base_y = position.y
         launch_vy = TAKEOFF
         vy = 0.
     if jump_count == 0:
@@ -136,7 +144,7 @@ func vertical(dt: float, glide: bool) -> void:
         altitude = 0.
         return
     var before := position.y
-    vy -= 21. * dt
+    vy -= GRAVITY * dt
     if glide:
         vy = maxf(vy, -2.12)
     var next_y := before + vy * dt

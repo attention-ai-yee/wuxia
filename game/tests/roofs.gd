@@ -54,12 +54,55 @@ func run() -> void:
     var fly := func(frames: int, dir: Vector2) -> void:
         for i in frames:
             fight.tick(1. / 60., dir, false, false, false, false, false)
+    # Record the full arcs in open space. A held key may glide only after
+    # a second press. Quick and near-apex taps should still reach the inn.
+    for delay in [-1, 2, 12, 22, 32]:
+        actor.locate(Vector2(-10, 42), PI / 2)
+        var floor_height := actor.position.y
+        var before := actor.touchdown
+        game.qi = 100.
+        fight.press("jump")
+        var peak := 0.
+        var frames := 0
+        for frame in 220:
+            if frame == delay:
+                fight.press("jump")
+                check(game.qi == 88., "one air step costs 12 qi")
+            fight.tick(1. / 60., Vector2.ZERO, false, false, false, false, delay < 0)
+            peak = maxf(peak, actor.position.y - floor_height)
+            frames += 1
+            if actor.jump_count == 0:
+                break
+        print(
+            "JUMP delay=", delay, " rise=", snappedf(peak, .001), " duration=", snappedf(frames / 60., .001)
+        )
+        check(actor.touchdown == before + 1 and actor.jump_count == 0, "one landing " + str(delay))
+        if delay < 0:
+            check(peak >= 1.25 and peak <= 1.55, "low first jump")
+            check(frames >= 40 and frames <= 48, "compact airtime")
+            check(game.qi == 100., "normal jump is free")
+        else:
+            check(peak >= 8.85 and peak <= 9.75, "sufficient double jump height " + str(delay))
     actor.locate(Vector2(-10, 36), PI / 2)
     fight.press("jump")
-    fly.call(62, Vector2.RIGHT)
-    fly.call(44, Vector2.ZERO)
-    print("First landing ", actor.position, " jumps ", actor.jump_count)
-    check(actor.position.y > 5.45 and actor.jump_count == 0, "one jump to low eave")
+    fly.call(14, Vector2.RIGHT)
+    game.qi = 11.
+    fight.press("jump")
+    check(actor.jump_count == 1 and game.qi == 11., "insufficient qi does not trigger an air step")
+    fly.call(50, Vector2.RIGHT)
+    check(
+        not actor.on_roof and actor.jump_count == 0 and actor.position.x < -3.1,
+        "one tap stays below the shop eaves"
+    )
+    game.qi = 100.
+    actor.locate(Vector2(-10, 36), PI / 2)
+    fight.press("jump")
+    fly.call(13, Vector2.RIGHT)
+    fight.press("jump")
+    fly.call(49, Vector2.RIGHT)
+    fly.call(86, Vector2.ZERO)
+    print("Shop landing ", actor.position, " jumps ", actor.jump_count)
+    check(actor.on_roof and actor.position.y > 5.45 and actor.jump_count == 0, "air step to low eave")
     fly.call(28, Vector2.RIGHT)
     check(actor.position.y > 6.71, "walk up ridge")
     actor.locate(Vector2(-10, 42), -PI / 2)
@@ -125,19 +168,27 @@ func run() -> void:
     # actor outside the solid footprint and able to jump again.
     for x in [0., .3, 1.4, 2.7]:
         for z in [27.9, 29.6, 30.9]:
-            actor.locate(Vector2(x, z), PI)
-            fight.press("jump")
-            fly.call(53, Vector2.DOWN)
-            fly.call(88, Vector2.ZERO)
-            check(
-                actor.on_roof or not w.obstructed(actor.pos(), .25),
-                "no gable clipping " + str([x, z, actor.position])
-            )
+            for air_step in [false, true]:
+                actor.locate(Vector2(x, z), PI)
+                game.qi = 100.
+                fight.press("jump")
+                fly.call(14, Vector2.DOWN)
+                if air_step:
+                    fight.press("jump")
+                fly.call(39, Vector2.DOWN)
+                fly.call(91, Vector2.ZERO)
+                check(
+                    actor.jump_count == 0 and (actor.on_roof or not w.obstructed(actor.pos(), .25)),
+                    "no gable clipping " + str([x, z, air_step, actor.position])
+                )
     actor.locate(Vector2(-3.36, 36), PI / 2)
     fight.press("jump")
-    fly.call(51, Vector2.RIGHT)
-    fly.call(55, Vector2.ZERO)
-    check(actor.on_roof, "jump while pressed against shop wall")
+    fly.call(12, Vector2.RIGHT)
+    check(not actor.on_roof and actor.position.x < -3.1, "short jump does not pass the shop wall")
+    fight.press("jump")
+    fly.call(42, Vector2.RIGHT)
+    fly.call(80, Vector2.ZERO)
+    check(actor.on_roof, "air step while pressed against shop wall")
     actor.locate(Vector2(-16.63, 42), -PI / 2)
     fight.press("jump")
     fly.call(13, Vector2.LEFT)

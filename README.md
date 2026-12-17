@@ -1,12 +1,11 @@
-# 剑隐千山 · 青溪江湖 2.2.0
+# 剑隐千山 · 青溪江湖 2.2.1
 
-**Godot 原生 Windows 版**。朝百草堂按住 W，轻点空格上低檐。去青溪客栈时连按两次空格，第二次按住可以滑翔。落在屋顶后能走、停、存档。F6 切换三种画风，F7 隐藏探索界面。系统设置中可调总音量、配乐、环境声和动作音效。
+**Godot 原生 Windows 版**。单按空格轻跳，平地约 1.4 米。朝百草堂或青溪客栈按住 W，连按两次空格上房，第二次按住可以滑翔。落在屋顶后能走、停、存档。F6 切换三种画风，F7 隐藏探索界面。系统设置中可调总音量、配乐、环境声和动作音效。
 
 主菜单进入「侠客鉴赏」可以近看沈行舟的面容与白鹤披风，切到「演武」看慢放。江湖仍可自由探索。进入游戏后，非交手状态下按 Esc，选择「试剑」即可练习弹反、闪避、追击与收招。
 
-- 本机双击 `启动剑隐千山.lnk` 或运行 [剑隐千山.exe](dist/godot/2.2.0-win64/剑隐千山.exe)，保留同目录的 .pck 文件。外部电脑请解压 [Windows x64 完整包](dist/godot/剑隐千山-Godot-2.2.0-Windows-x64.zip)。
-- 想继续水墨试色版的行迹，请打开 [水墨版](dist/godot/2.2.0-ink-win64/剑隐千山.exe)，存档在 `%APPDATA%/JianYinInkStudy211/saves`。也可以解压 [水墨版完整包](dist/godot/剑隐千山-Godot-2.2.0-ink-Windows-x64.zip)。同一个版本里的 F6 只改画风。
-- [飞檐与剑声 · 两段实机合集](dist/godot/飞檐与剑声-2.2.mp4) · [青溪游历](dist/godot/qingxi-ink-2.2.mp4) · [独立试听](dist/godot/听剑-2.2/)
+- 双击 `启动剑隐千山 · 水墨版.lnk` 或运行 [水墨版](dist/godot/2.2.1-ink-win64/剑隐千山.exe)，保留同目录的 .pck 文件。水墨版存档目录为 `%APPDATA%/JianYinInkStudy211/saves`。
+- [Windows x64 完整包](dist/godot/剑隐千山-Godot-2.2.1-ink-Windows-x64.zip) · [轻跳和飞檐实录](dist/godot/flying-2.2.1.mp4) · [青溪游历](dist/godot/qingxi-ink-2.2.mp4) · [独立试听](dist/godot/听剑-2.2/)
 - [玩法与按键](docs/游戏指南.txt) · [Godot 开发手册](docs/Godot开发手册.md) · [开发及验收日志](docs/progress.md)
 - [游戏工程](game/project.godot) · [世界场景](game/world/valley.tscn) · [沈行舟 Blender 母版](art/blender/hero/shen_xingzhou.blend) · [单人鉴赏工程](art/showcase/shen_xingzhou_studio.blend)
 - [沈行舟单人展示](dist/godot/shen-xingzhou-2.1.mp4) · [问雪峰实战 · 2.1.0 录像](dist/godot/sword-2.1.mp4) · [角色背纹](tests/visual/inspect_cape.jpg) · [主角动作](tests/visual/motion_Light1.jpg)

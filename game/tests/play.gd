@@ -1183,12 +1183,36 @@ func rooftop(reload_save: bool, film: bool) -> void:
         await tap(KEY_F7)
     app.s.data.hour = 8.37
     await visit(-10, 36, PI * .5)
-    await held_frames(42)
+    await held_frames(36)
+    # One press on level paving, then two presses at the same spot so the
+    # ordinary jump and the air step can be compared in one continuous shot.
+    var floor_y := player.position.y
+    var pivot_y: float = app.pivot.position.y
+    var peak := 0.
+    var rise := 0.
+    var before := player.touchdown
+    await tap(KEY_SPACE)
+    for i in 52:
+        await get_tree().physics_frame
+        peak = maxf(peak, player.position.y - floor_y)
+        rise = maxf(rise, app.pivot.position.y - pivot_y)
+        if i == 19:
+            capture_move("low_jump")
+    print("HOP rise ", peak, " camera ", rise)
+    verify(peak > 1.3 and peak < 1.5 and rise < .8, "one press gives a low hop and steady camera")
+    verify(
+        player.jump_count == 0 and player.touchdown == before + 1 and not player.on_roof,
+        "short hop lands on street"
+    )
+    verify(sounds.has("jump") and not sounds.has("air_step"), "one press plays no air step")
+    await held_frames(19)
     hold(KEY_W, true)
     await tap(KEY_SPACE)
-    await held_frames(60)
+    await held_frames(10)
+    await tap(KEY_SPACE)
+    await held_frames(48)
     hold(KEY_W, false)
-    await held_frames(41)
+    await held_frames(73)
     print("SHOP ", player.position)
     verify(player.on_roof and player.jump_count == 0 and player.position.y > 5.45, "street to shop")
     verify(

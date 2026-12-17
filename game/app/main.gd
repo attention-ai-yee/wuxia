@@ -387,7 +387,11 @@ func set_camera(dt: float, cut := false) -> void:
     var k := 1. if cut else 1. - exp(-dt * 7.4)
     framing = lerpf(framing, close_aim, k)
     crowd = lerpf(crowd, pressure, k)
-    var air := 0. if hero.on_roof else minf(hero.altitude * .122, .744)
+    # Absorb half of a short hop. Measure from the launch surface so a
+    # small jump on tiles does not dip the camera on the first frame.
+    var air := 0.
+    if hero.jump_count > 0:
+        air = clampf((hero.position.y - hero.jump_base_y) * .51, 0., .744)
     var aim := goal + Vector3.UP * (1.413 - air - framing * .191)
     if not cut:
         var speed := 32. if hero.state in ["Dodge", "Pursuit"] else 15.

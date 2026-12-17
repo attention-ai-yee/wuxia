@@ -279,9 +279,10 @@ func anticipate(actor: JYAgent) -> void:
 func effect(kind: String, actor: JYAgent) -> void:
     match kind:
         "jump":
-            sound(
-                "jump" if actor.jump_count < 2 else "air_step", .539, 1. if actor.jump_count <= 2 else 1.189
-            )
+            if actor.jump_count <= 1:
+                sound("jump", .31, 1.085)
+            else:
+                sound("air_step", .539, 1. if actor.jump_count == 2 else 1.189)
         "dodge":
             sound("dash", .607)
         "wound":
