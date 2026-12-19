@@ -1,5 +1,5 @@
 param(
- [string] $Tag = '2.2.2',
+ [string] $Tag = '2.3.0',
  [string] $Godot = 'G:\godot\Godot_v4.7.1-stable_win64.exe',
  [string] $Project = '',
  [switch] $Clean,

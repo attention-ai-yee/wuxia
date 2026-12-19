@@ -5,36 +5,36 @@
       "hp": 142,
       "outcome": "win",
       "parries": 0,
-      "press_ticks": 530,
+      "press_ticks": 536,
       "pursuits": 0,
-      "seconds": 8.83
+      "seconds": 8.93
     },
     "break": {
-      "finishers": 2,
-      "hp": 150,
+      "finishers": 1,
+      "hp": 145,
       "outcome": "win",
       "parries": 0,
-      "press_ticks": 410,
+      "press_ticks": 419,
       "pursuits": 0,
-      "seconds": 6.83
+      "seconds": 6.98
     },
     "precise": {
       "finishers": 2,
       "hp": 150,
       "outcome": "win",
       "parries": 0,
-      "press_ticks": 410,
+      "press_ticks": 413,
       "pursuits": 0,
-      "seconds": 6.83
+      "seconds": 6.88
     },
     "react": {
-      "finishers": 2,
-      "hp": 150,
+      "finishers": 1,
+      "hp": 145,
       "outcome": "win",
       "parries": 0,
-      "press_ticks": 410,
+      "press_ticks": 419,
       "pursuits": 0,
-      "seconds": 6.83
+      "seconds": 6.98
     }
   },
   "guard": {
@@ -43,36 +43,36 @@
       "hp": 150,
       "outcome": "win",
       "parries": 0,
-      "press_ticks": 171,
+      "press_ticks": 173,
       "pursuits": 0,
-      "seconds": 2.85
+      "seconds": 2.88
     },
     "break": {
-      "finishers": 1,
+      "finishers": 0,
       "hp": 150,
       "outcome": "win",
       "parries": 0,
-      "press_ticks": 178,
+      "press_ticks": 173,
       "pursuits": 0,
-      "seconds": 2.97
+      "seconds": 2.88
     },
     "precise": {
       "finishers": 1,
       "hp": 150,
       "outcome": "win",
       "parries": 0,
-      "press_ticks": 178,
+      "press_ticks": 180,
       "pursuits": 0,
-      "seconds": 2.97
+      "seconds": 3.0
     },
     "react": {
-      "finishers": 1,
+      "finishers": 0,
       "hp": 150,
       "outcome": "win",
       "parries": 0,
-      "press_ticks": 178,
+      "press_ticks": 173,
       "pursuits": 0,
-      "seconds": 2.97
+      "seconds": 2.88
     }
   },
   "master": {
@@ -81,36 +81,36 @@
       "hp": 0,
       "outcome": "loss",
       "parries": 0,
-      "press_ticks": 1330,
+      "press_ticks": 1344,
       "pursuits": 0,
-      "seconds": 22.17
+      "seconds": 22.4
     },
     "break": {
       "finishers": 3,
       "hp": 99,
       "outcome": "win",
       "parries": 0,
-      "press_ticks": 833,
+      "press_ticks": 846,
       "pursuits": 0,
-      "seconds": 13.88
+      "seconds": 14.1
     },
     "precise": {
       "finishers": 4,
       "hp": 150,
       "outcome": "win",
       "parries": 3,
-      "press_ticks": 686,
+      "press_ticks": 688,
       "pursuits": 0,
-      "seconds": 11.43
+      "seconds": 11.47
     },
     "react": {
-      "finishers": 3,
-      "hp": 131,
+      "finishers": 4,
+      "hp": 129,
       "outcome": "win",
-      "parries": 0,
-      "press_ticks": 775,
+      "parries": 1,
+      "press_ticks": 833,
       "pursuits": 0,
-      "seconds": 12.92
+      "seconds": 13.88
     }
   },
   "rain": {
@@ -119,36 +119,36 @@
       "hp": 132,
       "outcome": "win",
       "parries": 0,
-      "press_ticks": 429,
+      "press_ticks": 433,
       "pursuits": 0,
-      "seconds": 7.15
+      "seconds": 7.22
     },
     "break": {
       "finishers": 1,
-      "hp": 139,
+      "hp": 141,
       "outcome": "win",
       "parries": 0,
-      "press_ticks": 269,
+      "press_ticks": 303,
       "pursuits": 0,
-      "seconds": 4.48
+      "seconds": 5.05
     },
     "precise": {
       "finishers": 1,
       "hp": 150,
       "outcome": "win",
       "parries": 0,
-      "press_ticks": 229,
+      "press_ticks": 230,
       "pursuits": 0,
-      "seconds": 3.82
+      "seconds": 3.83
     },
     "react": {
       "finishers": 1,
-      "hp": 139,
+      "hp": 141,
       "outcome": "win",
       "parries": 0,
-      "press_ticks": 269,
+      "press_ticks": 303,
       "pursuits": 0,
-      "seconds": 4.48
+      "seconds": 5.05
     }
   }
 }

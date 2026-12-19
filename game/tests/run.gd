@@ -207,5 +207,37 @@ func checks() -> void:
         reload.contracts.get("quest.qa") == "done" and reload.xp == 13 and reload.coins == 29,
         "data-only extension"
     )
+    check_save_slots()
     print("JY TESTS ", passed, " passed. Failures ", failures)
     quit(0 if failures.is_empty() else 1)
+
+
+func check_save_slots() -> void:
+    var saves := Save.new("user://qa/slots_%s_%s" % [OS.get_process_id(), Time.get_ticks_usec()])
+    check(saves.slots().is_empty(), "empty save list")
+    var previous := saves.fresh()
+    previous.day = 17
+    var raw := JSON.stringify(previous)
+    var protected := {
+        "journey.json": "{",
+        "second.json.bak": raw,
+        "third.json": '{"schema_version":999}',
+        "journey_4.json.tmp": raw,
+        "journey_5.json.damaged": raw
+    }
+    for key in protected:
+        var f := FileAccess.open(saves.directory.path_join(key), FileAccess.WRITE)
+        f.store_string(protected[key])
+        f.close()
+    check(saves.read("second").day == 17 and saves.recovered, "backup-only save is loadable")
+    check(
+        saves.create_journey(saves.fresh()) == "journey_6",
+        "preserve unreadable and recovery files on new game"
+    )
+    check(saves.read("journey_6").day == 1 and not saves.recovered, "fresh game has clean progress")
+    for key in protected:
+        check(saves.read_text(saves.directory.path_join(key)) == protected[key], "preserved " + key)
+    saves.atomic(saves.filename("settings"), JSON.stringify({"slot": "journey_6", "music": .3}))
+    check(saves.options().slot == "journey_6" and saves.slots().size() == 6, "expanded slot setting persists")
+    for bad in ["settings", "../journey", "journey_01", "journey_3", "journey_4.json", "journey_-1"]:
+        check(Save.slot_number(bad) == 0, "reject invalid slot " + bad)

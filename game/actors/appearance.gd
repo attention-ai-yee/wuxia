@@ -31,6 +31,7 @@ var skeleton: Skeleton3D
 var parts: Dictionary = {}
 var speed := 0.
 var loop_t := 0.
+var prior_phase := -1.
 var current := ""
 var blink := 0.
 var grip: BoneAttachment3D
@@ -38,7 +39,11 @@ var tip: BoneAttachment3D
 var role: String
 var show_hat: bool
 var painted: StandardMaterial3D
-var flash: StandardMaterial3D
+const Reaction = preload("res://actors/recoil.gd")
+const RIM = preload("res://actors/impact_rim.gdshader")
+var reaction: Reaction
+var flash: ShaderMaterial
+var flash_length := .1
 var eyelids := -1
 var next_blink := 3.
 var cloth_cache := {}
@@ -51,11 +56,11 @@ func _init(who := "player") -> void:
     player = model.get_node("Rig/AnimationPlayer")
     skeleton = model.find_child("Skeleton3D", true, false)
     var fighter := role in ["player", "guard", "rain", "master"]
-    flash = StandardMaterial3D.new()
-    flash.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-    flash.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-    flash.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-    flash.albedo_color = Color(1, .44, .21, 0)
+    if fighter and DisplayServer.get_name() != "headless":
+        flash = ShaderMaterial.new()
+        flash.shader = RIM
+        flash.render_priority = 1
+        reaction = Reaction.new(skeleton)
     var colors: Array = TONES.get(role, TONES.player)
     var lining: Texture2D
     var robe: MeshInstance3D = model.find_child("CrossCollar", true, false)
@@ -123,7 +128,7 @@ func _init(who := "player") -> void:
     if DisplayServer.get_name() != "headless":
         eyelids = parts.Face.find_blend_shape_by_name("Blink")
         next_blink = 2.2 + float(get_instance_id() % 151) * .01
-        if role == "player":
+        if fighter:
             movement = Motion.new(skeleton, parts.Face)
     put_hat(role in ["player", "rain", "hermit", "angler", "boat", "walker"])
     if role == "master":
@@ -258,19 +263,40 @@ func sword_visible(value: bool) -> void:
     parts.Qingfeng.visible = value
 
 
-func pulse() -> void:
-    if DisplayServer.get_name() == "headless":
+func impact(from: Vector3, power: float, side: float, guarded: bool, col: Color) -> void:
+    if not reaction:
         return
-    blink = .119
+    var dir := global_position - from
+    dir.y = 0.
+    dir = dir.normalized()
+    reaction.strike(global_basis.orthonormalized().inverse() * dir, power, side, guarded)
+    if guarded:
+        return
+    flash_length = .096 + .034 * power
+    blink = flash_length
+    flash.set_shader_parameter("amount", .83)
+    flash.set_shader_parameter("origin", global_position + Vector3.UP * 1.11)
+    flash.set_shader_parameter("tint", col)
+    flash.set_shader_parameter("swipe", (Vector3.UP + dir.cross(Vector3.UP) * side * .73).normalized())
     for part in parts.values():
         if part.visible:
             part.material_overlay = flash
 
 
 func animate(dt: float, move_speed := 0., pose := "", phase := -1.) -> void:
+    if reaction:
+        reaction.restore(skeleton)
     if movement:
         movement.restore(skeleton)
-        movement.transition(skeleton, current, pose)
+        var repeat := (
+            phase >= 0.
+            and prior_phase > phase + .4
+            and not pose.begins_with("Step")
+            and not pose.begins_with("Guard")
+        )
+        movement.transition(skeleton, current, pose, repeat)
+        movement.cache_pose(skeleton)
+        prior_phase = phase
     elif eyelids >= 0:
         next_blink -= dt
         if next_blink < .17:
@@ -280,7 +306,7 @@ func animate(dt: float, move_speed := 0., pose := "", phase := -1.) -> void:
                 next_blink = 2.89 + randf() * 2.83
     if blink > 0:
         blink = maxf(0., blink - dt)
-        flash.albedo_color = Color(1, .39, .24, blink * 3.3)
+        flash.set_shader_parameter("amount", .83 * blink / flash_length)
         if blink <= 0:
             for part in parts.values():
                 part.material_overlay = null
@@ -296,7 +322,7 @@ func animate(dt: float, move_speed := 0., pose := "", phase := -1.) -> void:
         if tree.active:
             tree.active = false
         if current != pose:
-            player.play(pose, .023 if movement and movement.left_blend > 0. else .046)
+            player.play(pose, 0. if movement else .046)
             loop_t = 0.0
         loop_t += dt
         if phase >= 0:
@@ -306,6 +332,10 @@ func animate(dt: float, move_speed := 0., pose := "", phase := -1.) -> void:
             player.advance(dt)
     if movement:
         movement.animate(skeleton, parts.Face, dt, global_rotation.y, move_speed, pose)
+    if reaction:
+        reaction.pose(skeleton, dt)
+        if not movement and eyelids >= 0 and reaction.face > .03:
+            parts.Face.set_blend_shape_value(eyelids, reaction.face)
     current = pose
 
 

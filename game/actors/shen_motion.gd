@@ -19,11 +19,21 @@ var prev_yaw := INF
 var next_blink := 3.03
 var last_pose := ""
 var crossfade: Array[Transform3D] = []
+var outgoing: Array[Transform3D] = []
+var prior: Array[Transform3D] = []
+var prev_dt := .0167
+var turn_lag := 0.
+var lean := 0.
+var speed_last := 0.
+var body_ids: Array[int] = []
+var body_base: Array[Quaternion] = []
 var left_blend := 0.
 var blend_length := .108
 
 
 func _init(skel: Skeleton3D, face: MeshInstance3D) -> void:
+    for bone in ["Spine", "Chest", "Head"]:
+        body_ids.append(skel.find_bone(bone))
     for key in JOINTS:
         var i := skel.find_bone(key)
         assert(i >= 0, "Missing secondary joint " + key)
@@ -39,6 +49,9 @@ func restore(skel: Skeleton3D) -> void:
     for j in base.size():
         skel.set_bone_pose_rotation(ids[j], base[j])
     base.clear()
+    for i in body_base.size():
+        skel.set_bone_pose_rotation(body_ids[i], body_base[i])
+    body_base.clear()
 
 
 func reset() -> void:
@@ -48,39 +61,74 @@ func reset() -> void:
     side_speed = 0.
     fan_speed = 0.
     eyes = 0.
+    turn_lag = 0.
+    lean = 0.
+    speed_last = 0.
+    outgoing.clear()
+    prior.clear()
     crossfade.clear()
     left_blend = 0.
 
 
-func transition(skel: Skeleton3D, before: String, after: String) -> void:
-    if before == after:
+# Cache the outgoing velocity as well as the pose. The next clip keeps a
+# short continuation of the previous motion instead of stopping for a blend.
+func transition(skel: Skeleton3D, before: String, after: String, restart := false) -> void:
+    if before == after and not restart:
         return
     crossfade.clear()
+    outgoing.clear()
     left_blend = 0.
-    if (
-        before.is_empty()
-        or after.is_empty()
-        or before.begins_with("Step")
-        or after.begins_with("Step")
-        or after.begins_with("Guard")
-    ):
-        blend_length = .104 if after.is_empty() or after.begins_with("Step") else .061
-        left_blend = blend_length
-        for i in skel.get_bone_count():
-            crossfade.append(skel.get_bone_pose(i))
+    if prior.size() != skel.get_bone_count():
+        return
+    if before.begins_with("Wind") and after in ["Light1", "Heavy", "Light3"]:
+        return
+    if after.is_empty() or after == "Ready":
+        blend_length = .137
+    elif after.begins_with("Dodge") or after in ["Hurt", "Parry", "Guard"]:
+        blend_length = .063
+    elif after in ["Light1", "Light2", "Pursuit", "Jump", "DoubleJump"]:
+        blend_length = .084
+    elif after == "Broken" or after == "Finisher":
+        blend_length = .113
+    else:
+        blend_length = .101
+    left_blend = blend_length
+    for i in skel.get_bone_count():
+        var a := skel.get_bone_pose(i)
+        var q := a.basis.get_rotation_quaternion()
+        var diff := (prior[i].basis.get_rotation_quaternion().inverse() * q).normalized()
+        if diff.w < 0.:
+            diff = -diff
+        var ahead := Quaternion.IDENTITY.slerp(
+            diff, minf(.024 / maxf(prev_dt, .006), .213 / maxf(.001, diff.get_angle()))
+        )
+        var offset := (a.origin - prior[i].origin).limit_length(.023)
+        outgoing.append(Transform3D(Basis(q * ahead), a.origin + offset))
+        crossfade.append(a)
+
+
+func cache_pose(skel: Skeleton3D) -> void:
+    prior.resize(skel.get_bone_count())
+    for i in prior.size():
+        prior[i] = skel.get_bone_pose(i)
 
 
 func animate(
     skel: Skeleton3D, face: MeshInstance3D, dt: float, yaw: float, speed: float, pose: String
 ) -> void:
     time += dt
+    prev_dt = dt
     if left_blend > 0.:
         left_blend = maxf(0., left_blend - dt)
-        var blend_ := smoothstep(0., blend_length, left_blend)
+        var t := 1. - left_blend / blend_length
+        var follow := clampf(t * blend_length / .024, 0., 1.)
+        var weight := smoothstep(0., 1., t)
         for i in crossfade.size():
-            skel.set_bone_pose(i, skel.get_bone_pose(i).interpolate_with(crossfade[i], blend_))
-        if left_blend == 0.:
+            var departure := crossfade[i].interpolate_with(outgoing[i], follow)
+            skel.set_bone_pose(i, departure.interpolate_with(skel.get_bone_pose(i), weight))
+        if left_blend <= 0.:
             crossfade.clear()
+            outgoing.clear()
     var turn := 0.
     if is_finite(prev_yaw) and dt > 0.:
         turn = clampf(angle_difference(prev_yaw, yaw) / dt, -8., 8.)
@@ -89,9 +137,26 @@ func animate(
     if pose != last_pose:
         if cutting:
             side_speed += 2.4 if pose in ["Light2", "Pursuit"] else -2.1
-        if pose in ["Dodge", "Jump", "DoubleJump", "Pursuit"]:
+        if pose.begins_with("Dodge") or pose in ["Jump", "DoubleJump", "Pursuit"]:
             fan_speed += 3.2
         last_pose = pose
+    # Let the gaze arrive before the shoulders when turning. Tags that lock a
+    # blade to its contact frame damp the turn overlay almost completely.
+    var free := pose.is_empty() or pose.begins_with("Step") or pose in ["Ready", "Sneak"]
+    var weight_turn := 1. if free else .12 if cutting else .38
+    turn_lag = lerpf(turn_lag, clampf(turn / 7., -1., 1.) * weight_turn, 1. - exp(-dt * 14.))
+    var accel := (speed - speed_last) / maxf(dt, .001)
+    speed_last = speed
+    lean = lerpf(lean, clampf(accel / 74., -.7, 1.) if free else .0, 1. - exp(-dt * 11.))
+    for i in body_ids.size():
+        var q := skel.get_bone_pose_rotation(body_ids[i])
+        body_base.append(q)
+        var twist: float = [-.071, -.046, .226][i] * turn_lag
+        var bank: float = [.051, .072, -.079][i] * turn_lag * clampf(speed / 6., .24, 1.)
+        var flex: float = [-.076, -.053, .074][i] * lean
+        skel.set_bone_pose_rotation(
+            body_ids[i], (q * Quaternion.from_euler(Vector3(flex, twist, bank))).normalized()
+        )
     # Bounded critically damped response. A stop lets the loose end settle
     # behind the wearer. A fast change of heading produces lateral lag.
     var gust := .063 * sin(time * 2.3) + .034 * sin(time * 4.7)
@@ -128,7 +193,11 @@ func animate(
         skel.set_bone_pose_rotation(ids[j], (q * bind[j].inverse() * change * bind[j]).normalized())
 
     var tense := (
-        cutting or pose.begins_with("Step") or pose.begins_with("Guard") or pose in ["Ready", "Dodge", "Hurt"]
+        cutting
+        or pose.begins_with("Step")
+        or pose.begins_with("Guard")
+        or pose.begins_with("Dodge")
+        or pose in ["Ready", "Hurt"]
     )
     focus = lerpf(focus, 1. if tense else .072, 1. - exp(-dt * (11. if tense else 4.4)))
     pain = lerpf(pain, 1. if pose == "Hurt" else 0., 1. - exp(-dt * 16.))

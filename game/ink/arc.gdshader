@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded,cull_disabled,blend_mix,depth_draw_never,shadows_disabled,fog_disabled;
 uniform vec4 tint: source_color = vec4(.1,.17,.2,1.);
+uniform vec4 edge_light:source_color=vec4(.52,.89,.79,1.);
 uniform float phase:hint_range(0.,1.)=0.;
 uniform bool round_arc=false;
 uniform sampler2D xuan: repeat_enable, filter_linear_mipmap;
@@ -23,7 +24,10 @@ void fragment(){
     float rim=1.-smoothstep(.0,.017,abs(y-.882-.032*sin(p.x*5.)));
     float chips=step(.662,grain)*(1.-smoothstep(.165,.5,abs(y-.68)));
     vec3 c=mix(tint.rgb, vec3(.081,.232,.248),.22*jy_evening);
-    ALBEDO=mix(c,vec3(1.264,1.19,.936),clamp(pen+rim*.52,0.,1.));
-    float body=(edge*dry+.458*pen+.149*chips+.28*hair*(1.-side)+.42*rim);
-    ALPHA=clamp(body,0.,.96)*smoothstep(.0,.383,fold)*alive;
+    float sweep=round_arc ? 1. : (1.-smoothstep(.44+phase*1.48,.675+phase*1.48,p.x))*smoothstep(-.65+phase*.99,-.23+phase*.99,p.x);
+    float silk=1.-smoothstep(.006,.047,abs(y-.778+.016*sin(p.x*16.)));
+    ALBEDO=mix(c,edge_light.rgb*1.54,clamp(silk*.9+rim*.83,0.,1.));
+    ALBEDO=mix(ALBEDO,vec3(1.46,1.36,.98),clamp(pen+rim*.42,0.,1.));
+    float body=(edge*dry+.613*pen+.183*chips+.39*hair*(1.-side)+.65*rim+.21*silk);
+    ALPHA=clamp(body,0.,.96)*smoothstep(.0,.383,fold)*alive*sweep;
 }

@@ -1,0 +1,48 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+Vulkan 1.4.351 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 4060 Ti
+
+Jianyin native / NVIDIA GeForce RTX 4060 Ti / forward_plus / Windows
+QA started G:\repo\wuxia\dist\work\223\native
+QA capture first_title: true
+QA new game is default without progress: true
+QA capture empty_saves: true
+QA opening save list does not create a file: true
+World ready in 680 ms · journey
+QA world started: true
+QA new journey in first slot: true
+QA back to title: true
+QA first visit to Changle grants discovery experience: true
+QA continue and new are distinct: true
+QA keyboard highlights new game: true
+QA capture new_game_menu: true
+World ready in 620 ms · second
+QA world started: true
+QA second start is a fresh Qingxi session: true
+QA new slot is current after opening: true
+QA back to title: true
+World ready in 616 ms · second
+QA world started: true
+QA continue reads the last active slot: true
+QA back to title: true
+World ready in 628 ms · third
+QA world started: true
+QA mouse click starts a third journey: true
+QA back to title: true
+QA capture three_saves: true
+World ready in 621 ms · journey_4
+QA world started: true
+QA three occupied slots add a fourth: true
+QA unselected journeys retain progress: true
+QA original and backup are byte-identical: true
+QA back to title: true
+QA capture save_pages: true
+QA access earlier save page: true
+World ready in 632 ms · journey
+QA world started: true
+QA loading old journey restores progression: true
+QA switching updates active file only: true
+QA back to title: true
+World ready in 622 ms · journey
+QA world started: true
+QA enter follows selected journey: true
+QA FINISHED: []

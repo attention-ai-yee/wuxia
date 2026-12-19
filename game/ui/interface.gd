@@ -61,8 +61,13 @@ var fish_timer := 0.
 var red_fade := 0.
 var panel_time := 0.
 var popups: Array[Dictionary] = []
+var shown_target := 0
+var health_tail := 1.
+var chip_pause := 0.
+var streak_beat := 0.
 var save_info: Dictionary = {}
-var reserve: Dictionary = {}
+const SAVES_PER_PAGE := 3
+var reserve: Array[Dictionary] = []
 var focus_keyboard := false
 var shadow: GradientTexture2D
 var wave: GradientTexture2D
@@ -121,7 +126,14 @@ func notify(msg: String, duration := 2.3) -> void:
 
 
 func pop(where: Vector3, amount: int, kind: String) -> void:
-    popups.append({"where": where, "n": amount, "t": 0., "k": kind})
+    var lane := 0
+    for marker in popups:
+        if marker.t < .31 and marker.where.distance_squared_to(where) < 4.:
+            lane = 1 - int(marker.lane)
+    popups.append({"where": where, "n": amount, "t": 0., "k": kind, "lane": lane})
+    if kind in ["strike", "critical"]:
+        streak_beat = 1.
+        chip_pause = .131
     if kind == "wound":
         red_fade = .44
 
@@ -195,8 +207,8 @@ func enter() -> void:
         return
     if focus_keyboard:
         command.emit(controls[focus].cmd)
-    elif mode == "title":
-        command.emit("start")
+    elif mode == "title" or mode == "saves":
+        command.emit(hot if not hot.is_empty() else controls[0].cmd)
     elif mode == "pause":
         command.emit("resume")
     elif mode == "talk" or mode == "fish":
@@ -210,6 +222,19 @@ func _process(dt: float) -> void:
     panel_time += dt
     remain -= dt
     red_fade = maxf(0., red_fade - dt * 1.82)
+    chip_pause -= dt
+    streak_beat = move_toward(streak_beat, 0., dt * 5.8)
+    if is_instance_valid(fight) and is_instance_valid(fight.target):
+        var target := fight.target
+        var ratio := target.hp / float(target.cap)
+        if target.get_instance_id() != shown_target:
+            shown_target = target.get_instance_id()
+            health_tail = ratio
+        if chip_pause <= 0.:
+            health_tail = move_toward(health_tail, ratio, dt * .75)
+        health_tail = maxf(health_tail, ratio)
+    else:
+        shown_target = 0
     for i in range(popups.size() - 1, -1, -1):
         popups[i].t += dt
         if popups[i].t > .86:
@@ -360,20 +385,20 @@ func title_screen() -> void:
         diamond(488, 348, 4, GOLD)
         txt("青   溪   江   湖", center, 357, 24, GOLD, false, 1)
     var list: Array = [
-        ["start", "再入江湖" if not save_info.is_empty() else "踏入江湖"],
-        ["saves", "江湖行迹"],
-        ["look", "侠客鉴赏"],
-        ["settings", "系统设置"],
-        ["exit", "退出游戏"]
+        ["new_game", "新建游戏"], ["saves", "读取存档"], ["look", "侠客鉴赏"], ["settings", "系统设置"], ["exit", "退出游戏"]
     ]
+    if not save_info.is_empty():
+        list.push_front(["start", "继续游戏"])
+    var pitch := 62. if list.size() == 6 else 69.
+    var top := 393. if list.size() == 6 else 421.
     for i in list.size():
-        var y := 423. + i * 69
+        var y := top + i * pitch
         var key: String = list[i][0]
         var active: bool = hot == key or (hot.is_empty() and i == 0)
-        controls.append({"cmd": key, "rect": Rect2(center - 150, y, 300, 66)})
+        controls.append({"cmd": key, "rect": Rect2(center - 150, y, 300, pitch)})
         if paint_mode > 0:
             if active:
-                draw_texture_rect(SWEEP, Rect2(center - 188, y - 5, 381, 78), false, INK_BLACK)
+                draw_texture_rect(SWEEP, Rect2(center - 188, y - 2, 381, 69), false, INK_BLACK)
                 diamond(center - 119, y + 33, 5, IVORY)
                 diamond(center + 117, y + 33, 5, IVORY)
             txt(list[i][1], center, y + 46, 39 if active else 35, IVORY if active else INK_BLACK, true, 1)
@@ -385,9 +410,15 @@ func title_screen() -> void:
             for j in [y + 3, y + 62]:
                 stroke(center - 96, j, center + 96, j, Color("c9ab6c88"))
         txt(list[i][1], center, y + 46, 39 if active else 35, GOLD if active else MILK, true, 1, true)
+    var hint := ""
+    if hot == "new_game" or (hot.is_empty() and save_info.is_empty()):
+        hint = "从青溪镇出发" if reserve.is_empty() else "另存新档    ·    保留原有进度"
+    elif hot == "saves":
+        hint = "查看江湖行迹"
+    elif save_info.has("day") and hot in ["", "start"]:
+        hint = "行迹 %02d    ·    第 %d 日    ·    %s" % [save_info.number, save_info.day, save_info.area]
+    txt(hint, center, 802, 18, INK_BLACK if paint_mode > 0 else PALE, false, 1)
     if paint_mode > 0:
-        if save_info.has("day"):
-            txt("第 %d 日    ·    %s" % [save_info.day, save_info.area], center, 807, 17, INK_BLACK, false, 1)
         txt(
             "F6   换画风    /    " + ["原画", "青墨淡彩", "浓墨留朱"][paint_mode] + "       F7   观景",
             62,
@@ -398,8 +429,6 @@ func title_screen() -> void:
         draw_texture_rect(SWEEP, Rect2(1370, 818, 201, 61), false, Color(INK_BLACK, .83))
         txt("F11   全屏", 1467, 855, 18, IVORY, false, 1)
         return
-    if save_info.has("day"):
-        txt("第 %d 日    ·    %s" % [save_info.day, save_info.area], center, 807, 17, PALE, false, 1)
     txt(
         "剑隐千山    /    青溪篇    ·    " + str(ProjectSettings.get_setting("application/config/version", "")),
         53,
@@ -412,6 +441,74 @@ func title_screen() -> void:
     )
     txt("F6   换画风    /    原画       F7   观景", 1319, 858, 18, MILK, false, 2, true)
     txt("F11   全屏", 1540, 858, 16, MILK, false, 2, true)
+
+
+func turn_saves(step: int) -> void:
+    page = clampi(page + step, 0, maxi(0, ceili(float(reserve.size()) / SAVES_PER_PAGE) - 1))
+    controls.clear()
+    focus = 0
+    hot = ""
+    focus_keyboard = false
+    queue_redraw()
+
+
+func save_screen() -> void:
+    var ink := paint_mode > 0
+    var dark := INK_BLACK if ink else MILK
+    var muted := Color("4b5a54") if ink else PALE
+    var accent := VERMILION if ink else GOLD
+    var pad := origin / scale_factor
+    var background := unpainted if ink else shadow
+    draw_texture_rect(background, Rect2(-pad.x, -pad.y, 1270 + pad.x, 900 + 2. * pad.y), false)
+    txt("江湖行迹", 127, 160, 81, dark, true)
+    stamp(480, 91)
+    txt("读 取 存 档", 797, 151, 22, accent, false, 2)
+    stroke(129, 199, 802, 199, Color(dark, .42))
+    var pages := maxi(1, ceili(float(reserve.size()) / SAVES_PER_PAGE))
+    var first := page * SAVES_PER_PAGE
+    if reserve.is_empty():
+        txt("尚无存档", 459, 362, 46, dark, true, 1)
+        txt("新建游戏后，探索进度会自动保存在这里。", 459, 424, 21, muted, false, 1)
+    var selected := false
+    for i in range(first, mini(first + SAVES_PER_PAGE, reserve.size())):
+        var item: Dictionary = reserve[i]
+        var y := 218. + (i - first) * 142.
+        var readable := item.has("day")
+        var key := "slot:" + str(item.slot)
+        if readable:
+            controls.append({"cmd": key, "rect": Rect2(112, y, 700, 126)})
+        var over := readable and (hot == key or (not selected and hot.is_empty()))
+        selected = selected or readable
+        var fg := IVORY if over else dark
+        var sub := Color("dfdaca") if over else muted
+        if over:
+            draw_texture_rect(SWEEP, Rect2(91, y - 1, 758, 131), false, INK_BLACK if ink else Color("233a41"))
+        else:
+            box(124, y, 682, 126, Color("f6f2e8ae") if ink else Color("132830cf"))
+        var line_color := Color(fg, .35)
+        txt("%02d" % item.number, 173, y + 81, 41 if item.number < 100 else 25, fg, true, 1)
+        stroke(221, y + 29, 221, y + 98, line_color)
+        if readable:
+            txt(item.area, 249, y + 56, 35, fg, true)
+            var note := "上次游玩" if item.slot == save_info.get("slot", "") else ""
+            if item.backup:
+                note = "备份可用"
+            if not note.is_empty():
+                txt(note, 448, y + 52, 18, GOLD if over else accent)
+            txt("第 %d 日    ·    修为 %d    ·    %s" % [item.day, item.xp, item.time], 250, y + 93, 19, sub)
+            txt("读取", 748, y + 73, 26, fg, true, 2)
+            diamond(766, y + 63, 4., GOLD if over else accent)
+        else:
+            txt("无法读取", 249, y + 56, 31, fg, true)
+            txt("原文件已保留，可以另开新档。", 249, y + 93, 18, sub)
+    if pages > 1:
+        btn("saves_page:-1", "上一页", 130, 654, 115, 43, false, page > 0, 21)
+        txt("%d   /   %d" % [page + 1, pages], 464, 683, 20, dark, false, 1)
+        btn("saves_page:1", "下一页", 680, 654, 115, 43, false, page + 1 < pages, 21)
+    stroke(129, 728, 802, 728, Color(dark, .42))
+    btn("new_game", "新建游戏", 129, 761, 195, 56, true)
+    btn("back", "返回主菜单", 602, 761, 195, 56)
+    txt("共 %d 份行迹" % reserve.size(), 463, 796, 18, muted, false, 1)
 
 
 func look_screen() -> void:
@@ -539,7 +636,7 @@ func status_panel() -> void:
             "武学修炼",
             "连击与追击",
             "格挡与弹反",
-            "破势与收招",
+            "长按蓄力破势",
             "闪避",
             "剑意绝招",
             "服用回春散",
@@ -976,7 +1073,12 @@ func enemy_meter(e: JYAgent) -> void:
         txt(state, 578, 67, 19, danger)
         diamond(561, 88, 7, GOLD)
         diamond(1039, 88, 7, GOLD)
-        meter(578, 81, 444, 10, e.hp / float(e.cap), Color("d05238"))
+        meter(578, 81, 444, 10, health_tail, Color("f3d49d"))
+        var hp_width := 444. * e.hp / float(e.cap)
+        box(578, 81, hp_width, 10, Color("c3462a"))
+        stroke(578, 81, 578 + hp_width, 81, Color("ff9165"), 1.35)
+        if e.hp > 0:
+            stroke(578 + hp_width, 80, 578 + hp_width, 92, MILK, 1.7)
         if e.state == "Broken":
             meter(590, 99, 420, 5, 1. - e.phase(), JADE)
         else:
@@ -1026,7 +1128,8 @@ func battle_hud() -> void:
     var prompts := []
     for action: String in SKILLS:
         prompts.append(Keys.prompt(action))
-    var glyphs := ["追" if chase else "疾", "守", "斩" if finish else "破", "闪", "绝"]
+    var preparing := hero.charging and hero.charge > 0.
+    var glyphs := ["追" if chase else "疾", "守", "蓄" if preparing else "斩" if finish else "破", "闪", "绝"]
     var actions := [
         hero.state.begins_with("Light") or hero.state == "Pursuit",
         hero.state in ["Parry", "Guard"],
@@ -1047,7 +1150,14 @@ func battle_hud() -> void:
         var col := JADE if ready and emphasis else GOLD if ready else Color("9ca3a4")
         var pressed: bool = actions[i]
         var progress := 1.
-        if i == 4:
+        if i == 2 and preparing:
+            progress = hero.charge
+            col = GOLD
+        elif i == 0 and chase:
+            progress = clampf(fight.opening / .96, 0., 1.)
+        elif i == 2 and finish:
+            progress = 1. - fight.target.phase()
+        elif i == 4:
             progress = p.focus / 100.
         elif i == 3:
             progress = 1. - fight.dodge_lock / .53
@@ -1067,7 +1177,16 @@ func battle_hud() -> void:
             )
         else:
             draw_circle(center, 38, col.darkened(.38), false, 1., true)
-        draw_arc(center, 42, -PI / 2, -PI / 2 + TAU * progress, 56, col, 3. if emphasis else 1.5, true)
+        draw_arc(
+            center,
+            42,
+            -PI / 2,
+            -PI / 2 + TAU * progress,
+            56,
+            col,
+            4.7 if preparing and i == 2 else 3. if emphasis else 1.5,
+            true
+        )
         if emphasis and ready:
             draw_circle(center, 46. + 1.2 * sin(clock * 12.), Color(col, .62), false, 1.45, true)
         txt(glyphs[i], center.x, center.y + 13, 39, MILK if pressed else col, true, 1)
@@ -1090,9 +1209,25 @@ func battle_hud() -> void:
                 false,
                 1
             )
+    if fight.streak > 1 or fight.flow_left > 0.:
+        draw_texture_rect(
+            SWEEP,
+            Rect2(1321., 211. if fight.streak > 1 else 297., 284., 177. if fight.streak > 1 else 87.),
+            false,
+            Color("121e20c9")
+        )
     if fight.streak > 1:
         var v := clampf(fight.streak_timer / 2.2, 0., 1.)
-        txt(str(fight.streak), 1448, 295, 61, GOLD, true, 2, true)
+        txt(
+            str(fight.streak),
+            1448,
+            295,
+            61 + roundi(streak_beat * 11.),
+            GOLD if fight.streak < 10 else Color("ff9564"),
+            true,
+            2,
+            true
+        )
         txt("连击", 1462, 292, 25, MILK, true, 0, true)
         stroke(1372, 308, 1514, 308, Color("31251c95"), 4.)
         stroke(1514 - 142 * v, 308, 1514, 308, GOLD, 2.)
@@ -1103,12 +1238,15 @@ func battle_hud() -> void:
     if threat and hero.state not in ["Dodge", "Parry", "Ultimate", "Finisher"]:
         callout = "弹反  " + prompts[1] + "     ·     闪避  " + prompts[3]
         tint = GOLD
+    elif preparing:
+        callout = "蓄力    ·    松开出剑    ·    满势自动斩出"
+        tint = GOLD
     elif finish:
         callout = "破绽    " + prompts[2] + "   一剑定川"
     elif chase:
         callout = fight.opening_kind + "    " + prompts[0] + "   追击"
     elif blocked:
-        callout = "对手架剑    " + prompts[2] + "   破势"
+        callout = "对手架剑    长按 " + prompts[2] + "  破势"
         tint = GOLD if game.qi >= 30 else PALE
     elif p.focus >= 100:
         callout = "剑意已满    " + prompts[4] + "   万剑归宗"
@@ -1184,7 +1322,9 @@ func bar_hud() -> void:
             )
         if fight.is_active:
             help = "%s 换敌     %s 回春散 ×%d" % [Keys.caption("cycle"), Keys.caption("use"), p.potions]
-            second = "试剑中    ·    Esc 可结束试剑" if sparring else "预警变金时可弹反    ·    疾行远离可脱身"
+            second = (
+                "试剑中    ·    Esc 可结束试剑" if sparring else "长按 %s 蓄力    ·    金色预警时弹反" % Keys.prompt("heavy")
+            )
         if paint_mode > 0:
             draw_texture_rect(
                 SWEEP, Rect2(-69., 760., 548. if fight.is_active else 632., 136.), false, Color("172521c9")
@@ -1256,15 +1396,30 @@ func bar_hud() -> void:
                 1
             )
     for popup: Dictionary in popups:
-        var loc: Vector3 = popup.where + Vector3.UP * (popup.t * 1.47)
+        var t: float = popup.t
+        var loc: Vector3 = popup.where
         if cam.is_position_behind(loc):
             continue
         var pt := pointer(cam.unproject_position(loc))
-        var decay := 1. - smoothstep(.41, .86, popup.t)
-        pt.x += (76. if popup.k == "wound" else -64.) * (1. + .67 * popup.t)
-        pt.y = maxf(pt.y, 154.)
-        var tint := Color("ff7959") if popup.k == "wound" else GOLD if popup.k == "critical" else MILK
-        txt(str(popup.n), pt.x, pt.y, 48 if popup.k == "critical" else 35, Color(tint, decay), true, 1, true)
+        var decay := 1. - smoothstep(.31, .754, t)
+        var defended: bool = popup.k == "guard"
+        var big: bool = popup.k == "critical"
+        var hurt: bool = popup.k == "wound"
+        var dir := 1. if hurt or popup.lane == 1 else -1.
+        pt.x = clampf(pt.x + dir * (78. + 49. * (1. - exp(-t * 4.))), 85., 1520.)
+        pt.y = maxf(pt.y - 27. - 74. * (1. - exp(-t * 4.)) + 24. * t * t, 144.)
+        var ink_color := Color("151d1e") if not hurt else Color("5c1511")
+        var text_color := Color("ff7862") if hurt else JADE if defended else GOLD if big else MILK
+        var n := (35 if big else 26 if defended else 30) + roundi(12. * (1. - smoothstep(.013, .21, t)))
+        var label := ("挡 " if defended else "−" if hurt else "") + str(popup.n)
+        var width := float(n) * (.64 * label.length() + 1.39)
+        draw_texture_rect(
+            SWEEP,
+            Rect2(pt.x - width * .57, pt.y - n * .99, width * 1.16, n * 1.37),
+            false,
+            Color(ink_color, .87 * decay)
+        )
+        txt(label, pt.x, pt.y, n, Color(text_color, decay), true, 1, true)
     if red_fade > 0:
         box(-800, -800, 3200, 2600, Color(.7, .06, .02, red_fade * .44))
 
@@ -1276,7 +1431,7 @@ func _draw() -> void:
     scale_factor = minf(size.x / 1600., size.y / 900.)
     origin = (size - Vector2(1600, 900) * scale_factor) / 2
     draw_set_transform(origin, 0, Vector2.ONE * scale_factor)
-    if mode in ["pause", "map", "book", "learn", "settings", "saves", "choice", "confirm", "binding", "spar"]:
+    if mode in ["pause", "map", "book", "learn", "settings", "choice", "confirm", "binding", "spar"]:
         box(-800, -700, 3200, 2400, Color("07121ce6"))
     match mode:
         "title":
@@ -1318,23 +1473,7 @@ func _draw() -> void:
         "binding":
             bindings()
         "saves":
-            panel(291, 137, 1018, 632)
-            header("江湖行迹", "行 旅 录")
-            for i in 3:
-                var slot: String = ["journey", "second", "third"][i]
-                var v: Dictionary = reserve.get(slot, {})
-                var y := 267 + i * 122.
-                box(368, y, 860, 107, Color("192f38"))
-                txt(["壹", "贰", "叁"][i], 412, y + 70, 41, GOLD, true, 1)
-                txt(
-                    "尚未启程" if v.is_empty() else v.area + "    ·    第 %d 日   ·   修为 %d" % [v.day, v.xp],
-                    467,
-                    y + 64,
-                    23,
-                    MILK
-                )
-                btn("slot:" + slot, "启程" if v.is_empty() else "继续", 1042, y + 28, 144, 52, true)
-            rows([["back", "返回山门", 185]], 664)
+            save_screen()
         "loading":
             box(-800, -700, 3200, 2400, DARK)
             txt("剑隐千山", 800, 440, 92, GOLD, true, 1)

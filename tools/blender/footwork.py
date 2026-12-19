@@ -46,7 +46,7 @@ def adjust(rig, action):
         left,right=(low("Leg"+j,dg) for j in "LR")
         sole=min(left,right)
         ground=.002
-        if action.name in ('Run','Dodge','Jog'):
+        if action.name in ('Run','Jog') or action.name.startswith('Dodge'):
             # Keep the flight portion of a running stride or a burst step.
             ground+=max(0.,sole-.061)*(.28 if action.name=='Run' else .22 if action.name=='Jog' else .81)
         offset=0. if airborne else ground-sole
@@ -85,7 +85,7 @@ def assess(rig):
         worst=round(1000*np.max(foot),2)
         skirt=round(1000*np.min(v[:,2:]),2)
         print('CONTACT',act.name,'frames',len(samples),'max lifted sole mm',worst,'min cloth mm',skirt)
-        assert worst<=(80. if act.name in ('Dodge','Run','Jog') else 6.), act.name
+        assert worst<=(80. if act.name in ('Run','Jog') or act.name.startswith('Dodge') else 6.), act.name
         assert skirt>=-.6, act.name
         assert np.min(foot)>-.001, act.name
 

@@ -4,6 +4,9 @@ extends RefCounted
 var DB: JYCatalog = preload("res://data/catalog.tres")
 const Skills = preload("res://systems/skills.gd")
 const SCHEMA := 2
+# Keep existing filenames. Subsequent journeys never recycle an occupied slot.
+const FIRST_SLOTS := ["journey", "second", "third"]
+const SAVE_ENDINGS := [".json", ".json.bak", ".json.damaged", ".json.tmp"]
 const INT_FIELDS := [
     "day", "xp", "coins", "potions", "herbs", "fish", "repute", "best", "duels", "wins", "focus", "hp"
 ]
@@ -170,6 +173,58 @@ func failed(reason: String) -> Dictionary:
     return {}
 
 
+static func slot_id(number: int) -> String:
+    if number < 1:
+        return ""
+    return FIRST_SLOTS[number - 1] if number <= FIRST_SLOTS.size() else "journey_" + str(number)
+
+
+static func slot_number(slot: String) -> int:
+    var fixed := FIRST_SLOTS.find(slot)
+    if fixed >= 0:
+        return fixed + 1
+    if not slot.begins_with("journey_"):
+        return 0
+    var suffix := slot.trim_prefix("journey_")
+    if not suffix.is_valid_int():
+        return 0
+    var number := suffix.to_int()
+    return number if number > FIRST_SLOTS.size() and str(number) == suffix else 0
+
+
+func slots() -> Array[String]:
+    var result: Array[String] = []
+    var dir := DirAccess.open(directory)
+    if dir == null:
+        return result
+    for entry in dir.get_files():
+        var slot := entry.get_slice(".", 0)
+        if slot_number(slot) > 0 and entry.substr(slot.length()) in SAVE_ENDINGS and slot not in result:
+            result.append(slot)
+    return result
+
+
+func create_journey(data: Dictionary) -> String:
+    # Freshly check the files at click time. Even a backup with a missing
+    # primary, or an unreadable save, owns its place in the list.
+    var dir := DirAccess.open(directory)
+    if not dir:
+        error = "无法打开存档目录"
+        return ""
+    var number := 1
+    while true:
+        var slot := slot_id(number)
+        var occupied := false
+        for suffix in SAVE_ENDINGS:
+            if dir.file_exists(slot + suffix) or dir.dir_exists(slot + suffix):
+                occupied = true
+                break
+        if not occupied:
+            return slot if store(slot, data) else ""
+        number += 1
+    return ""
+
+
 func filename(slot: String) -> String:
     return directory.path_join(slot.validate_filename() + ".json")
 
@@ -183,6 +238,7 @@ func read_text(path: String) -> String:
 
 func read(slot: String) -> Dictionary:
     recovered = false
+    error = ""
     var path := filename(slot)
     if not FileAccess.file_exists(path) and not FileAccess.file_exists(path + ".bak"):
         return {}
@@ -267,6 +323,6 @@ func options() -> Dictionary:
             result[key] = r[key]
     if r.get("keys") is Dictionary:
         result["keys"] = r["keys"]
-    if r.get("slot", "") in ["journey", "second", "third"]:
-        result.slot = str(r.slot).validate_filename().left(64)
+    if r.get("slot") is String and slot_number(r.slot) > 0:
+        result.slot = r.slot
     return result

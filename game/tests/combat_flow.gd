@@ -87,6 +87,7 @@ func run() -> void:
 
     await setup()
     advance(96, Vector2.ZERO, false, true)
+    check(not events.has("wound"), "a held guard does not play a normal wound")
     check("block" in events and not "parry" in events, "held guard is a normal block after the first window")
     check(
         game.data.hp < game.stats.hp and game.qi <= 78., "sustained blocking costs qi and allows chip damage"
@@ -242,6 +243,52 @@ func run() -> void:
     check(combat.can_finish() and combat.can_chase(), "opening within reach")
     hero.position.y += 4.2
     check(not combat.can_finish() and not combat.can_chase(), "no ground finishers or pursuit through a roof")
+    await setup(1)
+    var contacts: Array[String] = []
+    combat.contact.connect(
+        func(_a: JYAgent, _b: JYAgent, result: String, n: int): contacts.append(result + "/" + str(n))
+    )
+    combat.press("heavy")
+    advance(27)
+    check(contacts == ["Heavy/38"] and rival.posture == 40, "tap heavy unchanged")
+    await setup(1)
+    contacts.clear()
+    combat.contact.connect(
+        func(_a: JYAgent, _b: JYAgent, result: String, n: int): contacts.append(result + "/" + str(n))
+    )
+    combat.press("heavy")
+    for i in 30:
+        combat.tick(DT, Vector2.ZERO, false, false, false, false, false, true)
+    check(hero.charging and hero.charge > .5 and rival.hp == rival.cap, "held heavy gathers before impact")
+    for i in 32:
+        combat.tick(DT, Vector2.ZERO, false, false, false, false, false, true)
+    check(
+        contacts == ["Charged/59"] and rival.state == "Broken" and combat.charged_hits == 1,
+        "a full charge breaks a fresh guard"
+    )
+    check(
+        events.count("charge") == 1 and events.count("charged") == 1 and game.qi == 70.,
+        "one cost and cue per charge"
+    )
+    await setup(1)
+    combat.press("heavy")
+    for i in 18:
+        combat.tick(DT, Vector2.ZERO, false, false, false, false, false, true)
+    advance(22)
+    check(
+        rival.hp < rival.cap - 38 and rival.hp > rival.cap - 59 and not hero.charging,
+        "release early for a partial strike"
+    )
+    await setup(1)
+    combat.press("heavy")
+    for i in 19:
+        combat.tick(DT, Vector2.ZERO, false, false, false, false, false, true)
+    combat.press("dash")
+    advance(8, Vector2.RIGHT)
+    check(
+        hero.state == "Dodge" and hero.charge == 0. and moves.is_empty(),
+        "dodge cancels a charge before impact"
+    )
     land.queue_free()
     await process_frame
     print("COMBAT ", successes, " passed. Failures ", errors)

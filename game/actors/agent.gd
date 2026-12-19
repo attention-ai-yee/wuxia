@@ -1,5 +1,7 @@
 class_name JYAgent
 extends CharacterBody3D
+const Footing = preload("res://actors/plant.gd")
+var footing: Footing
 const Visual = preload("res://actors/appearance.gd")
 var db: JYCatalog = preload("res://data/catalog.tres")
 var view: JYAppearance
@@ -31,6 +33,8 @@ var elapsed := 0.
 var duration := 0.
 var struck := false
 var combo := 0
+var charge := 0.
+var charging := false
 var cooldown := 0.
 var kind: int = 0
 var hp: int = 120
@@ -47,6 +51,8 @@ var direction := Vector2.ZERO
 var speed := 0.0
 var foot_phase := 0.
 var foot_axis := ""
+var walk_velocity := Vector2.ZERO
+var dodge_pose := "Dodge"
 var recovering := false
 var desired_pose := ""
 var disabled := false
@@ -70,6 +76,8 @@ func _init(id := 0) -> void:
     hp = cap
     view = Visual.new(["player", "guard", "rain", "master"][id])
     add_child(view)
+    if DisplayServer.get_name() != "headless":
+        footing = Footing.new(view.skeleton)
     collision_layer = 2
     collision_mask = 1
     motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
@@ -84,8 +92,12 @@ func _init(id := 0) -> void:
 
 func locate(p: Vector2, yaw: float) -> void:
     position = db.point(p)
+    if footing:
+        footing.reset(view.skeleton)
     if view.movement:
         view.movement.reset()
+    if view.reaction:
+        view.reaction.reset(view.skeleton)
     altitude = 0
     landing = 0.
     landing_speed = 0.
@@ -100,6 +112,7 @@ func locate(p: Vector2, yaw: float) -> void:
     desired = Vector2.ZERO
     foot_phase = 0.
     foot_axis = ""
+    walk_velocity = Vector2.ZERO
     impulse = Vector2.ZERO
     reset_physics_interpolation()
 
@@ -270,6 +283,14 @@ func covers(where: Vector2, from: Vector2) -> bool:
 
 func change(action: String, length := 0.) -> void:
     state = action
+    if action == "Dodge":
+        var local := direction.rotated(-heading)
+        if absf(local.x) > .64:
+            dodge_pose = "DodgeRight" if local.x > 0. else "DodgeLeft"
+        else:
+            dodge_pose = "DodgeForward" if local.y < 0. else "Dodge"
+    charge = 0.
+    charging = false
     duration = length
     elapsed = 0.
     struck = false
@@ -279,7 +300,18 @@ func tick(dt: float, glide := false) -> void:
     if disabled:
         return
     var start := pos()
-    var stride := desired + impulse
+    var stride := desired
+    if state in ["", "Guard"] and jump_count == 0:
+        # A few ticks to transfer the weight of a planted foot. Dashing,
+        # being struck and jumping bypass ground acceleration.
+        var braking := (
+            desired.length_squared() < walk_velocity.length_squared() or desired.dot(walk_velocity) < 0.
+        )
+        walk_velocity = walk_velocity.move_toward(desired, (116. if braking else 86.) * dt)
+        stride = walk_velocity
+    else:
+        walk_velocity = Vector2.ZERO
+    stride += impulse
     if stride.length_squared() > .0001:
         velocity = Vector3(stride.x, 0, stride.y)
         move_and_slide()
@@ -298,8 +330,11 @@ func tick(dt: float, glide := false) -> void:
     impulse = impulse.move_toward(Vector2.ZERO, dt * 42)
     landing = maxf(0, landing - dt)
     vertical(dt, glide)
-    rotation.y = lerp_angle(rotation.y, -heading, 1. - exp(-dt * 23.0))
-    var pose := state
+    var quick_turn := arcing() or state in ["Guard", "Parry", "Dodge", "Wind"]
+    var limit := (22. if quick_turn else 11.7) * dt
+    var turn := angle_difference(rotation.y, -heading) * (1. - exp(-dt * (25. if quick_turn else 16.)))
+    rotation.y += clampf(turn, -limit, limit)
+    var pose := dodge_pose if state == "Dodge" else state
     var k := phase()
     if pose == "":
         k = -1
@@ -322,7 +357,7 @@ func tick(dt: float, glide := false) -> void:
     # Select the planted direction from motion after collision resolution.
     # Keep the step phase across direction changes, including transitions into
     # a moving guard. Sprinting and open exploration retain their normal gait.
-    if kind == 0 and engaged and pose in ["", "Guard"] and speed > 1.2 and speed <= 6.25 and jump_count == 0:
+    if engaged and pose in ["", "Guard"] and speed > 1.2 and speed <= 6.25 and jump_count == 0:
         var travel := (pos() - start).rotated(-heading)
         if (
             absf(travel.x) > absf(travel.y) * 1.124
@@ -348,6 +383,13 @@ func tick(dt: float, glide := false) -> void:
     else:
         view.position.y = 0.
         view.rotation.z = 0.
+    if footing:
+        footing.restore(view.skeleton)
     view.animate(dt, speed, pose, k)
+    if footing:
+        var grounded := (
+            jump_count == 0 and state not in ["Down", "Dodge", "Pursuit", "Ultimate", "Hurt"] and speed < 7.1
+        )
+        footing.apply(view.skeleton, dt, grounded and (engaged or arcing() or speed < .05))
     desired = Vector2.ZERO
     desired_pose = ""

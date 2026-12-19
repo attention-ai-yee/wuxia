@@ -12,17 +12,17 @@ var live: Array[Dictionary] = []
 var tells: Dictionary = {}
 var ribbons: Dictionary = {}
 var clock := 0.
-var spark_shape := SphereMesh.new()
+const Stroke = preload("res://combat/brushwork.gd")
+const Fan = preload("res://combat/sword_fan.gd")
+const EDGE = preload("res://combat/edge.gdshader")
+var strokes := Stroke.new()
+var contacts: Array[Dictionary] = []
 var target_ring: MeshInstance3D
-var restored := false
 
 
 func _ready() -> void:
     physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-    spark_shape.radial_segments = 5
-    spark_shape.rings = 3
-    spark_shape.height = 2
-    spark_shape.radius = 1
+    add_child(strokes)
     target_ring = piece(ring(.598, .638, TAU), dye(Color("ffd471"), .92))
 
 
@@ -58,46 +58,51 @@ func ring(inner: float, outer: float, arc: float) -> ArrayMesh:
     return st.commit()
 
 
-func burst(at: Vector3, count: int, col: Color) -> void:
-    var m := dye(col, .9, true)
-    if paint_mode > 0:
-        m.vertex_color_use_as_albedo = true
-        m.albedo_color = Color.WHITE
-        m.blend_mode = BaseMaterial3D.BLEND_MODE_MIX
-    var node := MultiMeshInstance3D.new()
-    node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-    node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    var mm := MultiMesh.new()
-    mm.transform_format = MultiMesh.TRANSFORM_3D
-    mm.use_colors = paint_mode > 0
-    mm.mesh = spark_shape
-    mm.instance_count = count
-    node.multimesh = mm
-    node.material_override = m
-    add_child(node)
-    node.position = at
-    node.reset_physics_interpolation()
-    var sparks: Array[Vector3] = []
-    for i in count:
-        var vel := (
-            Vector3(randf_range(-1, 1), randf_range(-.48, 1.2), randf_range(-1, 1)).normalized()
-            * randf_range(1.3, 7.4)
+func contact(source: JYAgent, victim: JYAgent, result: String, side: float) -> void:
+    contacts.append({"source": source, "victim": victim, "result": result, "side": side})
+
+
+func resolve_contact(record: Dictionary) -> void:
+    if not is_instance_valid(record.source) or not is_instance_valid(record.victim):
+        return
+    var a: JYAgent = record.source
+    var b: JYAgent = record.victim
+    var action: String = record.result
+    var center := b.position + Vector3.UP * 1.14
+    var dir := b.position - a.position
+    dir.y = 0.
+    if dir.length_squared() < .01:
+        dir = Vector3(a.face_dir().x, 0., a.face_dir().y)
+    dir = dir.normalized()
+    # Read the sampled blades after this physics frame has posed both rigs.
+    var grip := a.view.grip.global_position
+    var tip := a.view.tip.global_position
+    var at := center - dir * .195
+    if action in ["Parry", "Guard"]:
+        var stopped := b if action == "Parry" else a
+        for cut in live:
+            if cut.type == "ink" and cut.source == stopped.get_instance_id():
+                cut.t = cut.duration * .6
+        var blades := Geometry3D.get_closest_points_between_segments(
+            grip, tip, b.view.grip.global_position, b.view.tip.global_position
         )
-        var scale_ := Vector3(.012, randf_range(.046, .172), .012) * (1.4 if i % 5 == 0 else .83)
-        var basis_ := Basis(Quaternion(Vector3.UP, vel.normalized())).scaled_local(scale_)
-        if paint_mode > 0:
-            if i % 3 != 0:
-                basis_ = basis_.scaled_local(Vector3(1.62, .54 if i % 2 else .96, 1.62))
-            mm.set_instance_color(i, (Color("152829") if i % 3 else col.lightened(.16)).srgb_to_linear())
-        mm.set_instance_transform(i, Transform3D(basis_, Vector3.ZERO))
-        mm.reset_instance_physics_interpolation(i)
-        sparks.append(vel)
-    live.append({"type": "burst", "obj": node, "sparks": sparks, "mat": m, "duration": .34, "t": 0.})
+        var middle := center - dir * minf(.776, a.position.distance_to(b.position) * .48)
+        at = middle + ((blades[0] + blades[1]) * .5 - middle).limit_length(.484)
+    elif action == "Evade":
+        at = center - dir * .424
+    elif action != "Ultimate":
+        var closest := Geometry3D.get_closest_point_to_segment(center, grip, tip)
+        at += (closest - at).limit_length(.253)
+    strokes.contact(at, dir, b.position, action, record.side)
 
 
 func ink(e: JYAgent, distance: float) -> void:
     var full := e.state == "Ultimate" or e.nova
     var full_force := e.state in ["Heavy", "Finisher", "Pursuit"]
+    if not full:
+        distance = minf(distance, 2.54 if full_force else 2.34)
+    else:
+        distance = 5.37 if e.nova else 4.61
     var color := Color("ff7843") if e.kind else Color("ffcb58") if full or full_force else Color("87eeff")
     if e.state == "Pursuit":
         color = Color("5affc2")
@@ -105,12 +110,15 @@ func ink(e: JYAgent, distance: float) -> void:
     if e.state == "Light3":
         tilt = .057
     if e.state in ["Heavy", "Finisher"]:
-        tilt = 1.027
+        tilt = -1.012 if e.state == "Finisher" else 1.16
     var dir := -1 if e.state in ["Light2", "Pursuit"] else 1
-    var arc := TAU if full else 3.537 if e.state == "Light3" else 2.49 if full_force else 2.855
+    var arc := TAU if full else 3.46 if e.state == "Light3" else 1.69 if full_force else 2.24
     var layer := Node3D.new()
     add_child(layer)
     layer.position = e.position + Vector3.UP * (1.07 if full else 1.128)
+    if not full:
+        var face := e.face_dir()
+        layer.position += Vector3(face.x, 0., face.y) * .13
     layer.basis = Basis(Vector3.UP, -e.heading) * Basis(Vector3.BACK, tilt)
     var surface := SurfaceTool.new()
     surface.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
@@ -127,19 +135,23 @@ func ink(e: JYAgent, distance: float) -> void:
     m.shader = FLYING_WHITE if paint_mode > 0 else BRUSH
     if paint_mode > 0:
         m.set_shader_parameter("xuan", PAPER_GRAIN)
+        m.set_shader_parameter(
+            "edge_light", Stroke.RED if e.kind else Stroke.GOLD if full_force or full else strokes.style()
+        )
         color = Color("93351e") if e.kind else Color("101d20") if full_force or full else Color("164044")
         if paint_mode == 2 and not e.kind:
             color = Color("0c1111")
     m.set_shader_parameter("tint", color)
     m.set_shader_parameter("round_arc", full)
     piece(surface.commit(), m, layer)
-    layer.scale = Vector3.ONE * .74
+    layer.scale = Vector3.ONE * .87
     live.append(
         {
             "type": "ink",
+            "source": e.get_instance_id(),
             "obj": layer,
             "mat": m,
-            "duration": .381 if full else .263 if full_force else .194,
+            "duration": .372 if full else .276 if full_force else .212,
             "t": 0.,
             "dir": dir
         }
@@ -213,99 +225,54 @@ func footprint(e: JYAgent, d: Dictionary, parry: float) -> void:
         mesh.surface_end()
 
 
-func feather_light() -> ArrayMesh:
-    var st := SurfaceTool.new()
-    st.begin(Mesh.PRIMITIVE_TRIANGLES)
-    # A long faceted dart of light with swept plumes. Its vertex colours shade
-    # the core and let the tip dissolve without a solid, glowing crossbar.
-    for side in [-1., 1.]:
-        for plane in 2:
-            var points := [
-                Vector2(.0, -.96),
-                Vector2(.041, -.728),
-                Vector2(.035, .68),
-                Vector2(.0, 1.131),
-                Vector2(.0, -.23),
-                Vector2(.0, .742),
-                Vector2(.111, -.45),
-                Vector2(.044, -.536),
-                Vector2(.137, -.223)
-            ]
-            for t: int in [0, 1, 4, 4, 1, 2, 4, 2, 5, 5, 2, 3, 1, 6, 7, 6, 7, 8]:
-                var a: Vector2 = points[t]
-                var r: float = a.x * side
-                var fade := .12 if t == 0 else .89 if t in [3, 4, 5] else .39 if t < 6 else .34
-                st.set_color(Color(1., 1., 1., fade))
-                st.add_vertex(Vector3(r, a.y, 0.) if plane == 0 else Vector3(0., a.y, r))
-    return st.commit()
+func blades(e: JYAgent, duel: JYEncounter) -> void:
+    var fan := Fan.new()
+    add_child(fan)
+    fan.build(e, duel, strokes.style())
+    strokes.ground(e.position, 3.35, strokes.style(), 3, .913, .96)
+    live.append({"type": "blades", "obj": fan, "actor": e, "duration": e.duration, "t": 0.})
 
 
-func blades(e: JYAgent) -> void:
-    var root := Node3D.new()
-    add_child(root)
-    root.position = e.position
-    var m := dye(Color("65e3e7"), .79, true)
-    var shimmer := dye(Color("ffbc67"), .79, true)
-    m.vertex_color_use_as_albedo = true
-    shimmer.vertex_color_use_as_albedo = true
-    var models: Array = []
-    var feather := feather_light()
-    for j in 18:
-        var pivot := Node3D.new()
-        root.add_child(pivot)
-        pivot.rotation.y = j * TAU / 18.
-        var ray := piece(feather, m if j % 3 else shimmer, pivot)
-        models.append(ray)
-    live.append(
-        {
-            "type": "blades",
-            "obj": root,
-            "models": models,
-            "mat": m,
-            "other": shimmer,
-            "duration": .878,
-            "t": 0.
-        }
-    )
-    var k := dye(Color("d3fbef"), .76, true)
-    for radius in [1.87, 1.98]:
-        var disc := piece(ring(radius - .027, radius, TAU), k)
-        disc.position = e.position + Vector3.UP * .118
-        live.append({"type": "slash", "obj": disc, "mat": k, "duration": .47, "t": 0.})
-
-
-func event(kind: String, e: JYAgent, amount: int) -> void:
-    var pos := e.position + Vector3.UP * 1.09
+func event(kind: String, e: JYAgent, amount: int, duel: JYEncounter) -> void:
+    var face := Vector3(e.face_dir().x, 0., e.face_dir().y)
     match kind:
-        "critical", "strike", "wound", "parry", "block", "kill", "break":
-            var hue := (
-                Color("83ffff")
-                if kind in ["parry", "block"]
-                else Color("ff6036") if kind == "wound" else Color("ffcf72")
-            )
-            burst(pos, 17 if kind == "strike" else 29, hue)
+        "break":
+            strokes.ground(e.position, 1.84, Stroke.GOLD, 1, .52, .84)
+            strokes.spray(e.position + Vector3.UP * .58, Vector3.UP * .3, Stroke.GOLD, 11, .67)
+        "kill":
+            strokes.steam(e.position, -face, 7)
+        "charged":
+            strokes.flare(e.view.tip.global_position, .94, Stroke.GOLD, 3, .74, .27)
+        "charge":
+            strokes.ground(e.position, 1.19, Stroke.GOLD, 1, .48, .74)
         "slash":
             ink(e, amount * .01)
         "finisher", "pursuit":
             echo(e, kind == "finisher")
         "finish":
-            burst(pos, 41, Color("ffba41"))
+            strokes.ground(e.position, 2.3, Stroke.GOLD, 1, .51, .78)
         "evade":
             echo(e)
-            burst(pos, 11, Color("7fffd8"))
+            strokes.ground(e.position, 1.38, Stroke.JADE, 1, .39)
         "cue":
-            burst(e.view.grip.global_position, 6, Color("ffd672"))
+            var point := e.view.tip.global_position
+            strokes.flare(point, .685, Stroke.GOLD, 3, .462, .225)
+            strokes.spray(point, Vector3.UP, Stroke.GOLD, 7, .49)
         "dodge", "jump":
             if kind == "jump" and e.jump_count == 1:
                 return
             if kind == "dodge":
                 echo(e)
+                if e.jump_count == 0:
+                    strokes.steam(e.position, -Vector3(e.direction.x, 0., e.direction.y), 5, .8)
+                    strokes.ground(e.position, .82, Stroke.JADE, 1, .264, .69)
+                return
             var m := dye(Color("7dedf2"), .65, true)
             var item := piece(ring(.71, .84, TAU), m)
             item.position = e.position + Vector3.UP * .087
             live.append({"type": "slash", "obj": item, "mat": m, "duration": .313, "t": 0.})
         "ultimate":
-            blades(e)
+            blades(e, duel)
         "wind":
             warning(e)
 
@@ -315,15 +282,25 @@ func tail(actor: JYAgent, dt: float) -> void:
     if not fast and not ribbons.has(actor):
         return
     if not ribbons.has(actor):
-        ribbons[actor] = {
-            "obj":
-            piece(ImmediateMesh.new(), dye(Color("ffd995") if actor.kind else Color("96eafe"), .57, true)),
-            "pts": []
-        }
+        var pen := ShaderMaterial.new()
+        pen.shader = EDGE
+        pen.render_priority = 4
+        pen.set_shader_parameter("xuan", PAPER_GRAIN)
+        pen.set_shader_parameter(
+            "tint",
+            (
+                Stroke.RED
+                if actor.kind
+                else Stroke.GOLD if actor.state in ["Heavy", "Finisher"] else strokes.style()
+            )
+        )
+        ribbons[actor] = {"obj": piece(ImmediateMesh.new(), pen), "pts": []}
     var data: Dictionary = ribbons[actor]
     var pts: Array = data.pts
     if fast:
-        pts.append([actor.view.grip.global_position, actor.view.tip.global_position, clock])
+        var tip := actor.view.tip.global_position
+        if pts.is_empty() or tip.distance_squared_to(pts.back()[1]) > .000022:
+            pts.append([actor.view.grip.global_position, tip, clock])
     while pts.size() and clock - pts.front()[2] > .116:
         pts.pop_front()
     var mesh: ImmediateMesh = data.obj.mesh
@@ -332,7 +309,9 @@ func tail(actor: JYAgent, dt: float) -> void:
         mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
         for p in pts:
             var taper := clampf((clock - p[2]) / .116, 0., 1.)
-            mesh.surface_add_vertex(p[0].lerp(p[1], .45 + .55 * taper))
+            mesh.surface_set_uv(Vector2(1. - taper, 0.))
+            mesh.surface_add_vertex(p[0].lerp(p[1], .18 + .69 * taper))
+            mesh.surface_set_uv(Vector2(1. - taper, 1.))
             mesh.surface_add_vertex(p[1])
         mesh.surface_end()
     elif not fast:
@@ -341,6 +320,8 @@ func tail(actor: JYAgent, dt: float) -> void:
 
 
 func clear() -> void:
+    contacts.clear()
+    strokes.clear()
     for d in tells.values():
         d.root.queue_free()
     for d in ribbons.values():
@@ -355,6 +336,16 @@ func clear() -> void:
 
 func tick(dt: float, duel: JYEncounter) -> void:
     clock += dt
+    strokes.mode = paint_mode
+    strokes.school = duel.game.data.sword
+    for hit in contacts:
+        resolve_contact(hit)
+    contacts.clear()
+    strokes.tick(dt, duel)
+    for unit in ribbons.keys():
+        if not is_instance_valid(unit) or (unit != duel.p and unit not in duel.enemies):
+            ribbons[unit].obj.queue_free()
+            ribbons.erase(unit)
     target_ring.visible = duel.target != null
     if duel.target:
         target_ring.position = duel.target.position + Vector3.UP * .072
@@ -371,17 +362,25 @@ func tick(dt: float, duel: JYEncounter) -> void:
             tail(e, dt)
     for i in range(live.size() - 1, -1, -1):
         var d: Dictionary = live[i]
-        d.t += dt
+        d.t += dt * (.39 if duel.freeze > 0. and d.type == "ink" else 1.)
         var k: float = clampf(d.t / d.duration, 0, 1)
         if k >= 1:
             d.obj.queue_free()
             live.remove_at(i)
             continue
         var root: Node3D = d.obj
+        if d.type == "blades":
+            if is_instance_valid(d.actor) and d.actor.state == "Ultimate":
+                d.t = d.actor.elapsed
+                d.obj.pose(d.actor.phase())
+            else:
+                root.queue_free()
+                live.remove_at(i)
+            continue
         if d.type == "ink":
             d.mat.set_shader_parameter("phase", k)
-            root.scale = Vector3.ONE * (.74 + .41 * (1. - pow(1. - k, 3)))
-            root.rotate_y(float(d.dir) * dt * 3.12)
+            root.scale = Vector3.ONE * (.87 + .28 * (1. - pow(1. - k, 3)))
+            root.rotate_y(float(d.dir) * dt * 1.84)
             continue
         if d.type == "echo":
             d.mat.set_shader_parameter("tint", Color(d.color, pow(1. - k, 1.5) * .87))
@@ -392,23 +391,3 @@ func tick(dt: float, duel: JYEncounter) -> void:
             "slash":
                 root.scale = Vector3.ONE * (.65 + .48 * (1. - pow(1. - k, 3)))
                 root.rotate_y(-dt * 3.7)
-            "burst":
-                var mm: MultiMesh = d.obj.multimesh
-                for j in d.sparks.size():
-                    var trans := mm.get_instance_transform(j)
-                    trans.origin += d.sparks[j] * dt * (1. - k * .71)
-                    d.sparks[j].y -= dt * 8.
-                    mm.set_instance_transform(j, trans)
-            "blades":
-                var t := smoothstep(.324, .89, k)
-                d.other.albedo_color.a = 1. - k * k
-                root.rotation.y = 1.84 * sin(k * PI * .47)
-                for j in d.models.size():
-                    var sword: Node3D = d.models[j]
-                    sword.position = Vector3(
-                        0,
-                        1.1 + 1.32 * sin(minf(k / .37, 1.) * PI * .5) - 1.94 * t + .197 * sin(j),
-                        -1.34 - .65 * k - 5.28 * t
-                    )
-                    sword.rotation = Vector3(-.165 - .62 * k - t * 1.39, j * .27, .23 * (1. - t))
-                    sword.scale = Vector3(1., .75 + .25 * sin(j), 1.) * minf(1, k * 5.) * (1. - t * .26)

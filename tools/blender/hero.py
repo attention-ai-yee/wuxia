@@ -6,7 +6,7 @@ from studio import *
 import tailor
 import footwork
 from travel import GAITS, gait, airborne
-from choreography import battle_pose, BATTLE, BATTLE_CLIPS, stride_pose, STEP_CLIPS
+from choreography import record_pose, battle_pose, BATTLE, BATTLE_CLIPS, stride_pose, STEP_CLIPS
 coll=setup()
 navy=material("InkSilk","182939",.62)
 coat=material("Brocade","264155",.62,texture="damask.jpg")
@@ -317,24 +317,7 @@ def keypose(name,k,frame):
         rot,centre=stride_pose(name,k)
     else:
         rot,centre=locomotion(name,k)
-    for side in ['L','R']:
-        knee=rot['Thigh'+side]@V(((.018 if side=='R' else -.018),-.412,-.041))
-        # A flexed hip lifts the front fold. Let the distal hem hang back down
-        # instead of carrying the whole garment out as a rigid triangle.
-        if name not in ('Glide','Fish','Idle'):
-            rise=smooth((-knee.z-.11)/.32)
-            rot['Hem'+side]=rot.get('Hem'+side,Q())@Q(-.418*rise)
-    for b in rig.pose.bones:
-        b.rotation_mode='QUATERNION'
-        q=basis[b.name]
-        value=q@rot.get(b.name,Q())@q.inverted()
-
-        if frame>0 and value.dot(b.rotation_quaternion)<0:value.negate()
-        b.rotation_quaternion=value
-        b.keyframe_insert(data_path='rotation_quaternion',frame=frame,group=b.name)
-        if b.name=='Pelvis':
-            b.location=q@V(centre)
-            b.keyframe_insert(data_path='location',frame=frame,group=b.name)
+    record_pose(rig,basis,name,rot,centre,frame)
 def actions():
     rig.animation_data_create()
     for name,n in [('Idle',84),('Jump',23),('DoubleJump',19),('Glide',36),('Land',8),('Fish',48)]+BATTLE_CLIPS+STEP_CLIPS+[(k,v[0]) for k,v in GAITS.items()]:

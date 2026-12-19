@@ -1,19 +1,19 @@
 Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
 
 guard attack win HP 150 sec 2.9 parries 0 pursuit 0 finisher 0
-guard break win HP 150 sec 3.0 parries 0 pursuit 0 finisher 1
-guard react win HP 150 sec 3.0 parries 0 pursuit 0 finisher 1
+guard break win HP 150 sec 2.9 parries 0 pursuit 0 finisher 0
+guard react win HP 150 sec 2.9 parries 0 pursuit 0 finisher 0
 guard precise win HP 150 sec 3.0 parries 0 pursuit 0 finisher 1
 rain attack win HP 132 sec 7.2 parries 0 pursuit 0 finisher 0
-rain break win HP 139 sec 4.5 parries 0 pursuit 0 finisher 1
-rain react win HP 139 sec 4.5 parries 0 pursuit 0 finisher 1
+rain break win HP 141 sec 5.0 parries 0 pursuit 0 finisher 1
+rain react win HP 141 sec 5.0 parries 0 pursuit 0 finisher 1
 rain precise win HP 150 sec 3.8 parries 0 pursuit 0 finisher 1
-master attack loss HP 0 sec 22.2 parries 0 pursuit 0 finisher 0
-master break win HP 99 sec 13.9 parries 0 pursuit 0 finisher 3
-master react win HP 131 sec 12.9 parries 0 pursuit 0 finisher 3
-master precise win HP 150 sec 11.4 parries 3 pursuit 0 finisher 4
-camp attack win HP 142 sec 8.8 parries 0 pursuit 0 finisher 0
-camp break win HP 150 sec 6.8 parries 0 pursuit 0 finisher 2
-camp react win HP 150 sec 6.8 parries 0 pursuit 0 finisher 2
-camp precise win HP 150 sec 6.8 parries 0 pursuit 0 finisher 2
+master attack loss HP 0 sec 22.4 parries 0 pursuit 0 finisher 0
+master break win HP 99 sec 14.1 parries 0 pursuit 0 finisher 3
+master react win HP 129 sec 13.9 parries 1 pursuit 0 finisher 4
+master precise win HP 150 sec 11.5 parries 3 pursuit 0 finisher 4
+camp attack win HP 142 sec 8.9 parries 0 pursuit 0 finisher 0
+camp break win HP 145 sec 7.0 parries 0 pursuit 0 finisher 1
+camp react win HP 145 sec 7.0 parries 0 pursuit 0 finisher 1
+camp precise win HP 150 sec 6.9 parries 0 pursuit 0 finisher 2
 Scenario errors 0

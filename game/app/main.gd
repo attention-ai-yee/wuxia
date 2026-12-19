@@ -38,8 +38,12 @@ var zoom := 5.46
 var free_look := 0.
 var dragging := false
 var guard_mouse := false
+var heavy_mouse := false
 var auto_save := 0.
 var shake := 0.
+var hit_side := 1.
+var push_in := 0.
+var dodge_frame := 0.
 var framing := 0.
 var crowd := 0.
 var frame_target: JYAgent
@@ -65,7 +69,6 @@ func _ready() -> void:
     settings = store.options()
     active_slot = settings.slot
     if test_mode:
-        active_slot = "journey"
         settings = {"volume": 0., "quality": 2, "shake": true, "aid": true, "slot": active_slot}
     Bindings.restore(settings.get("keys", {}))
     var ink_profile: bool = (
@@ -101,18 +104,43 @@ func _ready() -> void:
             qa.call_deferred("run", self, launch_args)
 
 
-func summary(d: Dictionary) -> Dictionary:
-    if d.is_empty():
-        return {}
-    var site := db.closest(Vector2(d.x, d.z), db.places)
-    return {"area": site.name, "day": d.day, "xp": d.xp}
-
-
 func list_saves() -> void:
     ui.reserve.clear()
-    for slot in ["journey", "second", "third"]:
-        ui.reserve[slot] = summary(store.read(slot))
-    ui.save_info = ui.reserve.get(active_slot, {})
+    ui.save_info = {}
+    for slot in store.slots():
+        var data := store.read(slot)
+        var path := store.filename(slot) + (".bak" if store.recovered else "")
+        var stamp := FileAccess.get_modified_time(path) if FileAccess.file_exists(path) else 0
+        var item := {"slot": slot, "number": Store.slot_number(slot), "stamp": stamp}
+        if not data.is_empty():
+            var site := db.closest(Vector2(data.x, data.z), db.places)
+            var local_time := Time.get_datetime_string_from_unix_time(
+                stamp + int(Time.get_time_zone_from_system().bias) * 60, true
+            )
+            item.merge(
+                {
+                    "area": site.name,
+                    "day": data.day,
+                    "xp": data.xp,
+                    "time": local_time.left(16),
+                    "backup": store.recovered
+                }
+            )
+            if slot == active_slot:
+                ui.save_info = item
+        ui.reserve.append(item)
+    ui.reserve.sort_custom(
+        func(a: Dictionary, b: Dictionary) -> bool:
+            if a.stamp == b.stamp:
+                return a.number > b.number
+            return a.stamp > b.stamp
+    )
+    if ui.save_info.is_empty():
+        for item in ui.reserve:
+            if item.has("day"):
+                active_slot = item.slot
+                ui.save_info = item
+                break
 
 
 func save_options() -> void:
@@ -184,6 +212,9 @@ func show_screen(which: String) -> void:
     mode = which
     dragging = false
     guard_mouse = false
+    heavy_mouse = false
+    if which != "play" and is_instance_valid(hero):
+        hero.charging = false
     left_action = ""
     ui.set_screen(which)
     audio.muted_menu = (
@@ -205,14 +236,31 @@ func show_screen(which: String) -> void:
             hero.view.sword_visible(true)
 
 
-func start(resume := true) -> void:
-    if entering:
+func start(resume := true, requested_slot := "") -> void:
+    if entering or mode not in ["title", "saves"]:
         return
-    var d: Dictionary = store.read(active_slot) if resume else {}
-    var backup := store.recovered
-    if d.is_empty() and FileAccess.file_exists(store.filename(active_slot)) and resume:
-        ui.notify("该行迹无法读取，原文件保留。请选另一空位。", 3.)
-        return
+    var d: Dictionary
+    var first := not resume
+    var backup := false
+    if first:
+        d = store.fresh()
+        var created := store.create_journey(d)
+        if created.is_empty():
+            ui.notify("无法创建存档，请检查磁盘空间和写入权限。", 3.)
+            return
+        active_slot = created
+    else:
+        var slot := active_slot if requested_slot.is_empty() else requested_slot
+        if Store.slot_number(slot) == 0:
+            return
+        d = store.read(slot)
+        if d.is_empty():
+            list_saves()
+            ui.set_screen(mode)
+            ui.notify("无法读取这份存档。请另选存档或新建游戏。", 3.)
+            return
+        backup = store.recovered
+        active_slot = slot
     entering = true
     show_screen("loading")
     await get_tree().process_frame
@@ -222,8 +270,7 @@ func start(resume := true) -> void:
         title = null
     if valley:
         valley.queue_free()
-    var first := d.is_empty()
-    s = Session.new(store.fresh() if first else d)
+    s = Session.new(d)
     ui.game = s
     valley = Land.instantiate()
     add_child(valley)
@@ -283,8 +330,10 @@ func start(resume := true) -> void:
     pivot.reset_physics_interpolation()
     entering = false
     show_screen("play")
-    save_options()
-    save_game()
+    auto_save = 0.
+    pending_save = false
+    if not first:
+        save_game()
     print("World ready in ", Time.get_ticks_msec() - started, " ms · ", active_slot)
     if backup:
         ui.notify("已从上一份有效备份恢复")
@@ -296,10 +345,12 @@ func start(resume := true) -> void:
         ui.notify("原落点受阻，已移动至附近安全位置")
     else:
         ui.notify("重回 " + s.area(), 1.42)
+    save_options()
 
 
 func connect_battle(duel: JYEncounter) -> void:
     duel.effect.connect(effect)
+    duel.contact.connect(weapon_contact)
     duel.announcement.connect(ui.notify)
     duel.stopped.connect(outcome)
 
@@ -328,12 +379,40 @@ func outcome(which: String) -> void:
     life.refresh(hero.pos(), fight)
 
 
+func weapon_contact(source: JYAgent, victim: JYAgent, result: String, damage: int) -> void:
+    var force := (
+        .53
+        if result in ["Light1", "Light2", "Guard"]
+        else 1.12 if result in ["Finisher", "Charged", "Ultimate"] else .82
+    )
+    var side: float = -1. if source.state in ["Light2", "Pursuit"] or result == "Parry" else 1.
+    var col := Color("ff693b") if victim == hero else Color("ffce70") if force > .7 else Color("7bd6ca")
+    fx.contact(source, victim, result, side)
+    if result != "Evade":
+        victim.view.impact(source.position, force, side, result == "Guard", col)
+    if damage > 0:
+        var tag := (
+            "guard"
+            if result == "Guard"
+            else "wound" if victim == hero else "critical" if force > .7 else "strike"
+        )
+        ui.pop(victim.position + Vector3.UP * 1.55, damage, tag)
+    hit_side = side
+    if result in ["Parry", "Finisher", "Charged", "Ultimate"]:
+        shake = .119
+        push_in = maxf(push_in, 1. if result != "Parry" else .81)
+    elif result == "Guard":
+        shake = maxf(shake, .038)
+    elif result == "Evade":
+        push_in = maxf(push_in, .28)
+    else:
+        shake = maxf(shake, force * .087)
+        push_in = maxf(push_in, force * .48)
+
+
 func effect(kind: String, who: JYAgent, n: int) -> void:
-    fx.event(kind, who, n)
+    fx.event(kind, who, n, fight)
     audio.effect(kind, who)
-    if kind in ["strike", "critical", "wound"]:
-        ui.pop(who.position + Vector3.UP * 1.55, n, kind)
-        shake = .095 if kind != "strike" else .047
     if kind in ["parry", "ultimate", "finish"]:
         shake = .113
 
@@ -371,7 +450,7 @@ func set_camera(dt: float, cut := false) -> void:
         if absf(error) < .017:
             turn_rate = 0.
         orbit_speed = lerpf(orbit_speed, turn_rate, 1. - exp(-dt * 14.))
-        yaw += orbit_speed * dt
+        yaw += orbit_speed * dt * (.21 if fight.freeze > 0. else 1.)
         if cut:
             yaw = angle_to
             orbit_speed = 0.
@@ -385,6 +464,12 @@ func set_camera(dt: float, cut := false) -> void:
         goal.y = lerpf(goal.y, target.position.y, .182)
     else:
         orbit_speed = 0.
+    if cut:
+        dodge_frame = 0.
+        push_in = 0.
+        shake = 0.
+    var dodging := hero.state == "Dodge" and locked
+    dodge_frame = lerpf(dodge_frame, 1. if dodging else 0., 1. - exp(-dt * (20. if dodging else 6.2)))
     var close_aim := 1. if locked else 0.
     var k := 1. if cut else 1. - exp(-dt * 7.4)
     framing = lerpf(framing, close_aim, k)
@@ -394,9 +479,9 @@ func set_camera(dt: float, cut := false) -> void:
     var air := 0.
     if hero.jump_count > 0:
         air = clampf((hero.position.y - hero.jump_base_y) * .51, 0., .744)
-    var aim := goal + Vector3.UP * (1.413 - air - framing * .191)
+    var aim := goal + Vector3.UP * (1.413 - air - framing * .232 - dodge_frame * .106)
     if not cut:
-        var speed := 32. if hero.state in ["Dodge", "Pursuit"] else 15.
+        var speed := 41. if hero.state in ["Dodge", "Pursuit"] else 17.
         var glide := 1. - exp(-dt * lerpf(82., speed, framing))
         aim.x = lerpf(pivot.position.x, aim.x, glide)
         aim.z = lerpf(pivot.position.z, aim.z, glide)
@@ -405,11 +490,13 @@ func set_camera(dt: float, cut := false) -> void:
     pivot.rotation.y = -yaw
     var extra := sin(hero.phase() * PI) if hero.state == "Ultimate" else 0.
     var finisher := sin(hero.phase() * PI) if hero.state == "Finisher" else 0.
-    var angle := pitch + framing * .199 + crowd * .122 + extra * .088
+    var angle := pitch + framing * .109 + crowd * .155 + extra * .095 + dodge_frame * .053
     angle += smoothstep(1.6, 6.4, hero.altitude) * .133
     var reach := (
         zoom
-        + extra * .68
+        - framing * .314
+        + dodge_frame * .73
+        + extra * .86
         + crowd * .77
         - finisher * .33
         + framing * .49 * smoothstep(1.54, 3.44, separation.length())
@@ -419,13 +506,15 @@ func set_camera(dt: float, cut := false) -> void:
     angle = maxf(angle, asin(clampf((db.height(behind) + .51 - aim.y) / reach, -.84, .84)))
     boom.rotation.x = -angle
     boom.spring_length = reach
-    camera.fov = 53.5 + crowd * 3.4 + extra * 4. - finisher * 2.
+    var kick := push_in if settings.shake else 0.
+    camera.fov = 53.5 + crowd * 3.4 + extra * 4. - finisher * 2. + dodge_frame * 2.1 - kick * 2.93
+    push_in *= exp(-dt * 13.)
     shake = maxf(0., shake - dt * .79)
     # Apply a tiny decaying kick in screen space. It cannot feed back into
     # camera smoothing, lock direction, or the player's movement vector.
     var strength := shake if settings.shake else 0.
-    camera.h_offset = .33 * strength * sin(shake * 135.)
-    camera.v_offset = .46 * strength * sin(shake * 87.)
+    camera.h_offset = hit_side * (.27 * strength * sin(shake * 127.) + .022 * kick)
+    camera.v_offset = .34 * strength * sin(shake * 85.) + .018 * kick
     var close := camera.global_position.distance_to(aim)
     var fade := 1. - smoothstep(.45, 1.52, close)
     if target and separation.length() < 3.71:
@@ -520,7 +609,10 @@ func command(tag: String) -> void:
         "leavepractice":
             end_practice("escape")
         "start":
-            start()
+            if mode == "title":
+                start()
+        "new_game":
+            start(false)
         "exit":
             shutdown()
         "saves":
@@ -528,8 +620,11 @@ func command(tag: String) -> void:
             previous = "title"
             show_screen("saves")
         "slot":
-            active_slot = arg
-            start()
+            if mode == "saves" and not arg.is_empty():
+                start(true, arg)
+        "saves_page":
+            if mode == "saves":
+                ui.turn_saves(int(arg))
         "home":
             menu()
         "resume":
@@ -719,6 +814,8 @@ func _input(e: InputEvent) -> void:
                 left_action = ""
             if e.button_index == MOUSE_BUTTON_RIGHT:
                 guard_mouse = false
+            elif e.button_index == MOUSE_BUTTON_XBUTTON2:
+                heavy_mouse = false
             dragging = false
             return
         if e.button_index == MOUSE_BUTTON_LEFT and mode != "play" and ui.click(e.position):
@@ -749,6 +846,7 @@ func _input(e: InputEvent) -> void:
             elif fight.is_active and e.button_index == MOUSE_BUTTON_XBUTTON1:
                 fight.press("dash")
             elif fight.is_active and e.button_index == MOUSE_BUTTON_XBUTTON2:
+                heavy_mouse = true
                 fight.press("heavy")
         return
     # Handle key-up even if release and re-press share a physics frame.
@@ -839,7 +937,13 @@ func _physics_process(dt: float) -> void:
         sneak,
         left_action == "attack" or Input.is_action_pressed("attack"),
         guard_mouse or left_action == "defend" or Input.is_action_pressed("defend"),
-        Input.is_action_pressed("jump")
+        Input.is_action_pressed("jump"),
+        (
+            heavy_mouse
+            or left_action == "heavy"
+            or Input.is_action_pressed("heavy")
+            or (fight.is_active and Bindings.combat_e() and Input.is_action_pressed("interact"))
+        )
     )
     if mode != "play":
         return

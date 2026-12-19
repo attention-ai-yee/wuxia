@@ -101,6 +101,13 @@ func run() -> void:
             "Light1",
             "Light2",
             "Light3",
+            "Dodge",
+            "DodgeLeft",
+            "DodgeRight",
+            "DodgeForward",
+            "Heavy",
+            "Parry",
+            "Broken",
             "Pursuit",
             "Finisher",
             "Guard"

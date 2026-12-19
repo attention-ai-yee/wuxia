@@ -2,9 +2,14 @@ class_name JYEncounter
 extends Node
 ## Single source of move timings and hit windows. No damage from animation callbacks.
 signal effect(kind: String, who: JYAgent, amount: int)
+# A connected action is distinct from a swing. It carries both combatants,
+# even in a crowd where the attacker is not the camera's lock target.
+signal contact(source: JYAgent, victim: JYAgent, result: String, damage: int)
 signal announcement(text: String)
 signal stopped(outcome: String)
 const SWORD_HEIGHT := 2.3
+const CHARGE_START := .16
+const CHARGE_SECONDS := .45
 var db: JYCatalog = preload("res://data/catalog.tres")
 var game: JYSession
 var p: JYAgent
@@ -29,6 +34,7 @@ var parries := 0
 var dodges := 0
 var pursuits := 0
 var finishers := 0
+var charged_hits := 0
 var opening := 0.
 var opening_kind := ""
 var marked: JYAgent
@@ -247,7 +253,7 @@ func can_finish() -> bool:
     )
 
 
-func hurt(e: JYAgent, raw: float, stun: int, push: float, big: bool) -> void:
+func hurt(e: JYAgent, raw: float, stun: int, push: float, big: bool, counter := false) -> void:
     if e.hp <= 0:
         return
     var n := roundi(raw * (1.45 if e.state == "Broken" else 1.))
@@ -255,9 +261,15 @@ func hurt(e: JYAgent, raw: float, stun: int, push: float, big: bool) -> void:
     streak += 1
     streak_timer = 2.2
     game.data.best = maxi(streak, game.data.best)
-    e.view.pulse()
-    effect.emit("critical" if big else "strike", e, n)
-    freeze = .067 if big else .033
+    var result := "Parry" if counter else "Charged" if p.state == "Heavy" and p.charge >= .999 else p.state
+    if result == "Charged":
+        charged_hits += 1
+    contact.emit(p, e, result, n)
+    if not counter:
+        effect.emit("critical" if big else "strike", e, n)
+    freeze = maxf(
+        freeze, .093 if result == "Charged" else .067 if big else .039 if p.state == "Light2" else .033
+    )
     e.impulse = p.pos().direction_to(e.pos()) * sqrt(push * 84.)
     if e.hp == 0:
         e.change("Down", .78)
@@ -325,8 +337,9 @@ func swing() -> void:
             else:
                 e.posture = maxi(1, e.posture - 3)
             p.impulse = -p.face_dir() * 3.4
+            contact.emit(p, e, "Guard", 0)
             effect.emit("block", e, 0)
-            freeze = .043
+            freeze = maxf(freeze, .043)
             flourish("对手架剑")
             continue
         if heavy or special or pursuit:
@@ -349,15 +362,19 @@ func swing() -> void:
             impact = 39
             push = .39
         elif heavy:
-            amount = 38. * s.heavy + s.extra
-            impact = s["break"]
-            push = 1.13
+            # Commit to the planted wind-up to increase poise damage and reach
+            # the guard-break threshold without changing a tapped heavy.
+            var power := smoothstep(0., 1., p.charge)
+            amount = (38. * s.heavy + s.extra) * (1. + .56 * power)
+            impact = int(s["break"]) + roundi(40. * power)
+            push = 1.13 + .54 * power
         else:
             amount = [16., 19., 29.][p.combo]
             impact = 28 if last else 13
             push = .88 if last else .22
+        var executing: bool = finishing and e == target and e.executed
         hurt(e, amount * s.atk, impact, push, special or heavy or last or pursuit)
-        if finishing and e.executed:
+        if executing:
             freeze = .102
             effect.emit("finish", e, 0)
         if (
@@ -395,6 +412,7 @@ func receive(e: JYAgent) -> void:
             dodges += 1
             reward_window(e, "踏影")
             game.data.focus = mini(100, game.data.focus + 22)
+            contact.emit(e, p, "Evade", 0)
             effect.emit("evade", p, 0)
             freeze = .061
         return
@@ -405,6 +423,7 @@ func receive(e: JYAgent) -> void:
     )
     if blocking and p.elapsed <= game.stats.parry:
         if e.nova and dist > 4.8:
+            contact.emit(e, p, "Guard", 0)
             effect.emit("block", p, 0)
             return
         parries += 1
@@ -413,7 +432,7 @@ func receive(e: JYAgent) -> void:
         e.stack = 0
         game.data.focus = mini(100, game.data.focus + 35 + game.stats.focus)
         game.qi = minf(100, game.qi + 24)
-        hurt(e, game.stats.counter * game.stats.atk, 70, 1., true)
+        hurt(e, game.stats.counter * game.stats.atk, 70, 1., true, true)
         effect.emit("parry", e, 0)
         p.change("Parry", .21)
         reward_window(e, "听风")
@@ -421,7 +440,8 @@ func receive(e: JYAgent) -> void:
         freeze = .105
         return
     var damage: int = [0, 13, 19, 23][e.kind] + (9 if e.power else 0)
-    if blocking and game.qi >= 22:
+    var braced := blocking and game.qi >= 22.
+    if braced:
         damage = ceili(damage * .17)
         game.qi -= 22
         effect.emit("block", p, 0)
@@ -431,17 +451,40 @@ func receive(e: JYAgent) -> void:
         guard_lock = .29
         streak = 0
         freeze = .064
-    p.view.pulse()
     game.data.hp = maxi(0, game.data.hp - damage)
-    effect.emit("wound", p, damage)
-    p.impulse = db.forward(e.heading) * (4.2 if blocking else 7.9)
+    contact.emit(e, p, "Guard" if braced else "Wound", damage)
+    if not braced:
+        effect.emit("wound", p, damage)
+    p.impulse = db.forward(e.heading) * (4.2 if braced else 7.9)
     if not game.data.hp:
         p.change("Down", 1.4)
         dying = 1.42
 
 
-func hero(dt: float, dir: Vector2, sprint: bool, sneak: bool, attack: bool, defend: bool) -> void:
+func heavy_windup(dt: float, held: bool) -> void:
+    if not p.charging:
+        return
+    if not held:
+        p.charging = false
+        return
+    if p.elapsed < CHARGE_START:
+        return
+    if p.charge == 0.:
+        effect.emit("charge", p, 0)
+    p.charge = minf(1., p.charge + dt / CHARGE_SECONDS)
+    p.elapsed = CHARGE_START + .026 * p.charge
+    if p.charge >= .9999:
+        p.charge = 1.
+        p.charging = false
+        effect.emit("charged", p, 0)
+        flourish("蓄力破势", .62)
+
+
+func hero(
+    dt: float, dir: Vector2, sprint: bool, sneak: bool, attack: bool, defend: bool, heavy_held := false
+) -> void:
     p.elapsed += dt
+    heavy_windup(dt, heavy_held)
     guard_lock = maxf(0., guard_lock - dt)
     dodge_lock = maxf(0., dodge_lock - dt)
     if p.elapsed >= p.duration and p.state != "" and p.state != "Guard":
@@ -515,6 +558,7 @@ func hero(dt: float, dir: Vector2, sprint: bool, sneak: bool, attack: bool, defe
             queued.erase("heavy")
             game.qi -= 30
             p.change("Heavy", .76)
+            p.charging = heavy_held
             next = 0
         elif guard_requested and guard_lock <= 0 and not (can_chase() and buffered("attack")):
             queued.erase("defend")
@@ -541,7 +585,8 @@ func hero(dt: float, dir: Vector2, sprint: bool, sneak: bool, attack: bool, defe
             if not target or sprint or p.pos().distance_to(target.pos()) > 5:
                 p.heading = atan2(dir.x, -dir.y)
     if p.state == "Dodge":
-        p.desired = p.direction * (5.1 + 19.2 * pow(1. - p.phase(), .82))
+        var t := p.phase()
+        p.desired = p.direction * (4.96 / p.duration) * (.1 + .9 * 12. * t * (1. - t) * (1. - t))
     if p.state == "Guard":
         # A tap faces the nearest incoming threat, even when a different
         # opponent is locked. A held guard never refreshes a parry window.
@@ -560,6 +605,8 @@ func hero(dt: float, dir: Vector2, sprint: bool, sneak: bool, attack: bool, defe
                 p.face_dir()
                 * clampf((offset.length() - 1.54) * 12.75, 0., 30. if p.state == "Pursuit" else 14.)
             )
+        elif target and p.charging and p.charge > 0.:
+            p.aim(target.pos())
         elif target and p.phase() < .39 and p.pos().distance_to(target.pos()) > 1.56:
             if p.phase() < .245:
                 p.aim(target.pos())
@@ -686,7 +733,14 @@ func ai(e: JYAgent, dt: float) -> void:
 
 
 func tick(
-    dt: float, dir: Vector2, sprint: bool, sneak: bool, attack: bool, defend: bool, jump_held: bool
+    dt: float,
+    dir: Vector2,
+    sprint: bool,
+    sneak: bool,
+    attack: bool,
+    defend: bool,
+    jump_held: bool,
+    heavy_held := false
 ) -> void:
     if freeze > 0:
         freeze -= dt
@@ -726,7 +780,7 @@ func tick(
                 start(o)
                 break
     expire_commands()
-    hero(dt, dir, sprint, sneak, attack, defend)
+    hero(dt, dir, sprint, sneak, attack, defend, heavy_held)
     p.sustain_lift(dt, jump_held)
     var floating := jump_held and p.jump_count >= 2 and p.vy < -2.1 and game.qi > 1
     if floating:

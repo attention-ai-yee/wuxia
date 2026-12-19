@@ -1,12 +1,12 @@
-# 剑隐千山 · Godot 2.2.2 开发手册
+# 剑隐千山 · Godot 2.3.0 开发手册
 
 以 `game/project.godot` 为正式开发入口。Godot 4.7.1 标准版、GDScript、Forward+、Blender 5.3.1，Windows x86-64。游戏支持离线启动。规则与实时渲染都在 Godot 内完成，不需要浏览器、Node.js、DeepSeek Harness 或 Blender 常驻。
 
 ## 打开与游玩
 
-- 本机直接运行 `dist/godot/2.2.2-ink-win64/剑隐千山.exe`。发布给其他电脑时，把 `剑隐千山-Godot-2.2.2-ink-Windows-x64.zip` 整包解压再运行。
-- [按键与玩法](游戏指南.txt)。默认从青溪镇出发，主菜单「江湖行迹」中有三个独立位置。默认自动保存间隔约 5 秒。设置、键位和进度分开保存。
-- Windows 存档位于 `%APPDATA%\JianYinQingXi\saves`。自动化验收用同一应用目录下的 `qa` 子目录。常规版沿用 2.0 和 2.1 的三个存档位置。`2.2.2-ink` 在 `%APPDATA%\JianYinInkStudy211\saves` 读写旧试色版行迹，首次运行默认青墨淡彩。1.1 使用独立目录，未实现跨引擎导入。
+- 本机直接运行 `dist/godot/2.3.0-ink-win64/剑隐千山.exe`。发布给其他电脑时，把 `剑隐千山-Godot-2.3.0-ink-Windows-x64.zip` 整包解压再运行。
+- [按键与玩法](游戏指南.txt)。默认从青溪镇出发，主菜单有「新建游戏」「读取存档」，有可用存档时还显示「继续游戏」。默认自动保存间隔约 5 秒。设置、键位和进度分开保存。
+- Windows 存档位于 `%APPDATA%\JianYinQingXi\saves`。自动化验收用同一应用目录下的 `qa` 子目录。常规版沿用 2.0 和 2.1 的三个存档位置。`2.3.0-ink` 在 `%APPDATA%\JianYinInkStudy211\saves` 读写旧试色版行迹，首次运行默认青墨淡彩。1.1 使用独立目录，未实现跨引擎导入。
 - 若拿到的是开发包，把它解压到可写路径，在 Godot 项目管理器选择 `game/project.godot`。首次导入时会在 `game/.godot` 生成本地缓存，等待导入完成后按 F5。
 
 主菜单的「侠客鉴赏」提供沈行舟的面容、背纹和演武取景。进入江湖后按 Esc → 试剑，可用当前流派练习。按 Esc → 结束试剑，选择「回到江湖」返回出发前的位置。
@@ -17,11 +17,15 @@
 | --- | --- |
 | 建筑与场景 | [完整地形](../game/world/valley.tscn) 实例化 [七个建筑区域](../game/world/regions/)。直接在各区域移动房屋实例，保留 signboard、storeys 元数据。位置、旋转与运行时碰撞相连，移动后重新做道路测试。 |
 | 人物、地名、委托、交互、营地 | [catalog.tres](../game/data/catalog.tres) 是运行时唯一内容清单。[catalog.gd](../game/data/catalog.gd) 解析稳定 ID、提供地图与地表计算。区域内实际房屋位置以 tscn 为准，catalog 中的 houses 仅供重建布局草稿。 |
-| 交互和进度 | [session.gd](../game/systems/session.gd)、[skills.gd](../game/systems/skills.gd)、[save_store.gd](../game/systems/save_store.gd)。会话持有动态状态，catalog 只读。三槽、上一份备份、坏档隔离和新版本保护。 |
+| 交互和进度 | [session.gd](../game/systems/session.gd)、[skills.gd](../game/systems/skills.gd)、[save_store.gd](../game/systems/save_store.gd)。会话持有动态状态，catalog 只读。新档自动另存，前三个位置用满后使用 journey_4 等编号，保留备份及异常文件。 |
 | 移动和动作 | [agent.gd](../game/actors/agent.gd) 使用 CharacterBody3D 胶囊碰撞，地表高度另由地形与桥面统一采样。[外观场景](../game/actors/shen.tscn) 与 [外观控制器](../game/actors/appearance.gd) 管理角色骨骼、挂件、动作混合和材质。 |
 | 实时战斗 | [encounter.gd](../game/combat/encounter.gd) 只根据物理帧结算，负责战斗状态、攻击阈值和敌人 AI。[effects.gd](../game/combat/effects.gd) 根据实际剑柄和剑尖轨迹画剑光，不重复结算伤害。 |
 | 天光、植被与区域特色 | [valley.gd](../game/world/valley.gd)、[garden.gd](../game/world/garden.gd)、[wilds.gd](../game/world/wilds.gd)、[life.gd](../game/world/life.gd)。含天空、河流、地表、群落、粒子、鹿群行商、NPC 和垂钓。 |
 | 界面与输入 | [main.gd](../game/app/main.gd) 管会话和镜头，[bindings.gd](../game/app/bindings.gd) 注册 InputMap，[interface.gd](../game/ui/interface.gd) 提供原生 Control 界面，[music.gd](../game/systems/music.gd) 混合环境和交战音轨。 |
+
+### 2.3 动作和交手
+
+运行 `tools/blender/refresh_motion.py` 可在 `dist/work/motion` 生成动作母版副本并检查脚底和衣摆。保留人工编辑过的原件，核对动作后再导出。关节曲线与脚步目标见 [choreography.py](../tools/blender/choreography.py)。游戏端 [shen_motion.gd](../game/actors/shen_motion.gd) 衔接动作，[plant.gd](../game/actors/plant.gd) 限制支撑脚滑动，[recoil.gd](../game/actors/recoil.gd) 处理受力。[brushwork.gd](../game/combat/brushwork.gd) 和 [sword_fan.gd](../game/combat/sword_fan.gd) 只负责表现。蓄力、破势和扣血仍由战斗逻辑结算。
 
 ### 轻功和屋顶
 
@@ -100,10 +104,10 @@ $godot = 'G:\godot\Godot_v4.7.1-stable_win64_console.exe'
 & $godot --headless --path game --script res://tests/roofs.gd
 & $godot --headless --path game --script res://tests/audio.gd
 & $blender --background --factory-startup --python-exit-code 1 --python tools/blender/footwork.py
-./tools/release.ps1 -Ink -Tag 2.2.2 -Godot 'G:\godot\Godot_v4.7.1-stable_win64.exe'
-python -X utf8 tools/distribute.py build --tag 2.2.2-ink
+./tools/release.ps1 -Ink -Tag 2.3.0 -Godot 'G:\godot\Godot_v4.7.1-stable_win64.exe'
+python -X utf8 tools/distribute.py build --tag 2.3.0-ink
 ./tools/verify_windows.ps1 -Ink
-python -X utf8 tools/distribute.py sources --tag 2.2.2
+python -X utf8 tools/distribute.py sources --tag 2.3.0
 ```
 
 `release.ps1` 默认以无窗口方式启动 Godot 主程序并读取引擎日志。支持用 `-Project` 指定不含 .godot 缓存的工程副本。打包工具生成发行校验清单、单独解压的验收副本和临时路径记录。验收脚本会从该副本启动独立 EXE，在专用 QA 存档运行跨镇、重启、地图、野外、反复进出、菜单、试剑、交手和移动防守用例。保留了 2.0 可执行程序时，运行 `./tools/verify_upgrade.ps1` 可通过两个版本的隔离测试档验证读回。性能测试需另传 `-Cases performance`，与固定帧率录像分开进行。

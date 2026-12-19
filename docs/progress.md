@@ -1,5 +1,13 @@
 # 青溪江湖 · 原生开发日志
 
+## 2.3.0 · 新建行迹与战斗动作试玩
+
+[新建游戏](../tests/visual/new_game_menu.jpg) 会独立保存。前三个位置用满后继续增加，在[读档页](../tests/visual/save_pages.jpg)翻页切换。水墨版新档测试使用隔离目录，不操作个人存档。
+
+重新烘焙战斗、架势和步法，增加分方向闪避。E 或 3 轻点重击、按住蓄力，蓄力中可以用 C 闪避。剑刃接触、格挡、弹反、破势与万剑归宗使用不同效果。[弹反](../tests/visual/deflect.jpg) · [收招](../tests/visual/finisher.jpg)
+
+从 [Windows 水墨包](evidence/ink-release.json) 解压运行 [35 项新档与读档检查](evidence/ink-native-new-game.txt) 和 [12 项问雪峰实战检查](evidence/ink-native-combat-film.txt)，包含截图写入。实战回放以按键击败谢孤鸿。未做本版长时间性能测试。
+
 ## 2.2.2 · 按住借力，松开收力
 
 首次起跳仍是 1.40 米。第二次按空格时立即借力，短按留在低处，按到借力条中线可登百草堂，按满可以上两层客栈。继续按住会在下降时滑翔，关掉按键提示就不会显示借力条。

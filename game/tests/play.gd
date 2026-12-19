@@ -38,6 +38,10 @@ func run(host: Node, args: PackedStringArray) -> void:
         await rooftop(args.has("--roof-read"), args.has("--roof-film"), args.has("--lift-film"))
         finish()
         return
+    if args.has("--new-game"):
+        await new_game_flow()
+        finish()
+        return
     if args.has("--soundcheck"):
         await soundcheck()
         finish()
@@ -86,9 +90,9 @@ func run(host: Node, args: PackedStringArray) -> void:
         await cycles()
         finish()
         return
-    if args.has("--combat-film"):
+    if args.has("--combat-film") or args.has("--clean-form"):
         app.audio.volume = .54
-        await blade_film()
+        await blade_film(args.has("--clean-form"))
         finish()
         return
     if args.has("--world"):
@@ -254,7 +258,7 @@ func route() -> void:
     await click("resume")
     await tap(KEY_ESCAPE)
     await click("home")
-    var data: Dictionary = app.store.read("journey")
+    var data: Dictionary = app.store.read(app.active_slot)
     verify(data.get("inner", "") == "inner.lingxu", "save martial arts")
     verify(data.get("coins") == 7, "save money")
     verify(data.get("x", 0.) >= 87., "save location")
@@ -619,13 +623,24 @@ func capture_move(label: String) -> void:
     verify(shot.save_jpg(folder.path_join(label + ".jpg"), .97) == OK, "move " + label)
 
 
-func blade_film() -> void:
+func blade_film(clean := false) -> void:
     app.start(false)
     while app.entering:
         await get_tree().process_frame
     await visit(78, -128)
     await interact("challenge")
     var duel: JYEncounter = app.fight
+    var observer: Camera3D
+    var center := Vector3.ZERO
+    if clean:
+        app.fx.hide()
+        app.ui.layer_enabled = false
+        observer = Camera3D.new()
+        app.valley.add_child(observer)
+        observer.fov = 39.
+        observer.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+        observer.make_current()
+        center = (duel.target.position + duel.p.position) * .5
     var captured := {}
     var hit_press := -1
     var sidestep := 0
@@ -640,6 +655,16 @@ func blade_film() -> void:
         var e := duel.target
         if not e:
             continue
+        if clean:
+            var dest := duel.p.position.lerp(e.position, .5)
+            center = center.lerp(dest, .18)
+            var view := Vector3(-.89, .214, .4).normalized()
+            observer.position = (
+                center
+                + Vector3.UP * .974
+                + view * clampf(4. + duel.p.pos().distance_to(e.pos()) * .44, 4.35, 7.1)
+            )
+            observer.look_at(center + Vector3.UP * 1.07)
         if sidestep > 0:
             sidestep -= 1
             if sidestep == 0:
@@ -698,6 +723,9 @@ func blade_film() -> void:
                 throttle = 9
         throttle -= 1
     hold(KEY_D, false)
+    verify(
+        duel.p.footing.corrections > 0 and duel.p.footing.greatest_shift <= .169, "bounded ground correction"
+    )
     verify(duel.parries > 0, "parry by tapping 2")
     verify(duel.dodges > 0, "perfect dodge by C")
     verify(duel.pursuits > 0 and duel.finishers > 0, "pursuit and finisher")
@@ -1176,7 +1204,7 @@ func rooftop(reload_save: bool, film: bool, lesson: bool) -> void:
             player.on_roof and player.position.y > 10.1 and player.pos().distance_to(Vector2(-20, 42)) < .6,
             "inn roof after restart"
         )
-        verify(app.store.read("journey").has("roof_y"), "tile height survived loading")
+        verify(app.store.read(app.active_slot).has("roof_y"), "tile height survived loading")
         await snap("roof_return")
         return
     if film:
@@ -1317,7 +1345,7 @@ func rooftop(reload_save: bool, film: bool, lesson: bool) -> void:
     verify(sounds.has("air_step"), "second wind")
     await snap("roof_inn")
     app.save_game()
-    verify(absf(app.store.read("journey").get("roof_y", -1) - player.position.y) < .02, "rooftop save")
+    verify(absf(app.store.read(app.active_slot).get("roof_y", -1) - player.position.y) < .02, "rooftop save")
     if lesson:
         app.ui.notify("继续按住可滑翔    ·    松开落下", 1.67)
         await held_frames(99)
@@ -1431,3 +1459,117 @@ func soundcheck() -> void:
             break
     await held_frames(14)
     verify(sounds.has("cue") and sounds.has("deflect") and mix.duck > .1, "parry cue cuts through music")
+
+
+func await_world() -> void:
+    while app.entering:
+        await get_tree().process_frame
+    await held_frames(4)
+    verify(app.mode == "play", "world started")
+
+
+func go_home() -> void:
+    await tap(KEY_ESCAPE)
+    await click("home")
+    await held_frames(4)
+    verify(app.mode == "title", "back to title")
+
+
+func new_game_flow() -> void:
+    # A separate QA namespace lets the first-run path be exercised repeatedly.
+    var saves := JYSave.new("user://qa/new_game_%s_%s" % [OS.get_process_id(), Time.get_ticks_usec()])
+    app.store = saves
+    app.active_slot = "journey"
+    app.menu()
+    await snap("first_title")
+    verify(
+        app.ui.controls[0].cmd == "new_game" and app.ui.save_info.is_empty(),
+        "new game is default without progress"
+    )
+    await click("saves")
+    await snap("empty_saves")
+    verify(saves.slots().is_empty(), "opening save list does not create a file")
+    await tap(KEY_ESCAPE)
+    await tap(KEY_ENTER)
+    await await_world()
+    verify(
+        app.active_slot == "journey" and app.s.data.xp == 0 and saves.read("journey").day == 1,
+        "new journey in first slot"
+    )
+    app.s.data.day = 7
+    app.s.data.coins = 613
+    app.s.data.xp = 209
+    app.s.data.melody = true
+    await visit(93, 40)
+    await go_home()
+    var saved_xp: int = saves.read("journey").xp
+    verify(saved_xp == 227, "first visit to Changle grants discovery experience")
+    var file := saves.filename("journey")
+    var hash1 := FileAccess.get_sha256(file)
+    var prev1 := FileAccess.get_sha256(file + ".bak")
+    verify(
+        app.ui.controls[0].cmd == "start" and app.ui.controls[1].cmd == "new_game",
+        "continue and new are distinct"
+    )
+    await tap(KEY_DOWN)
+    verify(app.ui.hot == "new_game", "keyboard highlights new game")
+    await snap("new_game_menu")
+    await tap(KEY_ENTER)
+    await await_world()
+    verify(
+        (
+            app.active_slot == "second"
+            and app.s.data.day == 1
+            and app.s.data.xp == 0
+            and not app.s.data.melody
+            and app.hero.pos().distance_to(Vector2(-10, 52)) < .1
+        ),
+        "second start is a fresh Qingxi session"
+    )
+    verify(saves.options().slot == "second", "new slot is current after opening")
+    app.s.data.coins = 75
+    await go_home()
+    await click("start")
+    await await_world()
+    verify(app.s.data.coins == 75 and app.active_slot == "second", "continue reads the last active slot")
+    await go_home()
+    await click("new_game")
+    await await_world()
+    verify(app.active_slot == "third" and app.s.data.coins == 22, "mouse click starts a third journey")
+    app.s.data.xp = 61
+    await go_home()
+    await click("saves")
+    await snap("three_saves")
+    await click("new_game")
+    await await_world()
+    verify(
+        app.active_slot == "journey_4" and saves.slots().size() == 4 and saves.options().slot == "journey_4",
+        "three occupied slots add a fourth"
+    )
+    verify(
+        saves.read("second").coins == 75 and saves.read("third").xp == 61,
+        "unselected journeys retain progress"
+    )
+    verify(
+        FileAccess.get_sha256(file) == hash1 and FileAccess.get_sha256(file + ".bak") == prev1,
+        "original and backup are byte-identical"
+    )
+    await go_home()
+    await click("saves")
+    await snap("save_pages")
+    await click("saves_page:1")
+    verify(app.ui.page == 1, "access earlier save page")
+    await click("slot:journey")
+    await await_world()
+    verify(
+        app.s.data.day == 7 and app.s.data.xp == saved_xp and app.s.data.coins == 613 and app.s.data.melody,
+        "loading old journey restores progression"
+    )
+    verify(
+        saves.options().slot == "journey" and saves.read("journey_4").xp == 0,
+        "switching updates active file only"
+    )
+    await go_home()
+    await tap(KEY_ENTER)
+    await await_world()
+    verify(app.active_slot == "journey" and app.s.data.day == 7, "enter follows selected journey")
