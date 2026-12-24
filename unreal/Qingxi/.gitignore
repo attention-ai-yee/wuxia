@@ -1,0 +1,13 @@
+/Binaries/
+/DerivedDataCache/
+/Intermediate/
+/Saved/
+/.vs/
+*.sln
+/Content/Qingxi/
+/Content/Type/
+/Content/LocalSurvey/
+/SourceArt/
+/Content/Developers/
+*.suo
+*.VC.db

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>剑隐千山 · 青溪直战（2D无缝大地图）</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- 左上 HUD：沈行舟圆形水墨头像 + 毛笔血气条 + 行囊 + 江湖行记 -->
+  <div id="hud-top-left" class="hud-layer">
+    <div class="hero-status-bar">
+      <div class="portrait-medallion" title="沈行舟">
+        <img src="./assets/sprites/shen_portrait.png" alt="沈行舟" />
+      </div>
+      <div class="vitals-wrap">
+        <div class="brush-bar-row" title="气血">
+          <div class="brush-bar-track">
+            <div id="hp-fill" class="brush-bar-fill hp-fill"></div>
+          </div>
+          <span id="hp-text" class="vital-num">120/120</span>
+        </div>
+        <div class="brush-bar-row" title="内息（用于轻功与绝学）">
+          <div class="brush-bar-track">
+            <div id="qi-fill" class="brush-bar-fill qi-fill"></div>
+          </div>
+          <span id="qi-text" class="vital-num">100/100</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="pouch-strip">
+      <div class="pouch-item" title="银两"><span class="pouch-tag">银</span><span id="silver-val">30</span></div>
+      <div class="pouch-item" title="草药"><span class="pouch-tag">药</span><span id="herb-val">0</span></div>
+      <div class="pouch-item" title="柳叶飞镖"><span class="pouch-tag">镖</span><span id="dart-val">18</span></div>
+      <div class="pouch-item" title="青锋剑阶"><span class="pouch-tag">剑</span><span id="sword-tier">凡铁</span></div>
+      <button id="btn-weather" class="ink-mini-btn" title="切换秋阳/夜雨/江雾 [T]">秋阳</button>
+      <button id="btn-bgm" class="ink-mini-btn" title="开关古风配乐与音效 [M]">乐开</button>
+      <button id="btn-help" class="ink-mini-btn" title="操作说明 [H]">？</button>
+    </div>
+
+    <div id="quest-panel" class="quest-slip">
+      <div class="quest-header">
+        <span>江湖行记</span>
+        <span id="reputation-seal" class="mini-seal">初入江湖</span>
+      </div>
+      <ul id="quest-list"></ul>
+    </div>
+  </div>
+
+  <!-- 右上 HUD：水墨堪舆小地图 + 竖写地名 + 朱印 -->
+  <div id="hud-top-right" class="hud-layer">
+    <div class="minimap-scroll">
+      <canvas id="minimapCanvas" width="196" height="126"></canvas>
+      <div class="minimap-legend">
+        <span><i class="dot dot-player"></i>舟</span>
+        <span><i class="dot dot-enemy"></i>寇</span>
+        <span><i class="dot dot-npc"></i>人</span>
+        <span><i class="dot dot-loot"></i>物</span>
+      </div>
+    </div>
+    <div class="region-calligraphy">
+      <div id="region-name" class="vertical-title">青溪渡</div>
+      <div class="red-seal">青溪<br/>剑隐</div>
+    </div>
+  </div>
+
+  <!-- 区域切换浮现题字 -->
+  <div id="region-banner" class="region-banner hidden">
+    <div id="region-banner-title" class="region-banner-title">青溪渡</div>
+    <div id="region-banner-sub" class="region-banner-sub">秋水石桥 · 渡口长街</div>
+  </div>
+
+  <!-- 护镖状态条 -->
+  <div id="escort-hud" class="escort-hud hidden">
+    <div class="escort-title">护送药镖车前往回春谷</div>
+    <div class="escort-bars">
+      <span>车况</span>
+      <div class="escort-track"><div id="escort-hp-fill" class="escort-hp-fill"></div></div>
+      <span id="escort-progress-text">路程 0%</span>
+    </div>
+  </div>
+
+  <!-- 交互提示浮标 -->
+  <div id="interact-prompt" class="interact-prompt hidden">
+    <span class="key-cap">E / F</span>
+    <span id="interact-text">与掌柜攀谈</span>
+  </div>
+
+  <!-- 底部直按瞬发招式栏（无需先选再左键！） -->
+  <div id="hud-bottom" class="hud-layer">
+    <div id="active-slot-label" class="active-slot-label">左键普攻连斩 · 按1飞镖 · 按2横扫 · 按3/右键轻功 · 按4/Q饮酒 · 按5/R铁蒺藜</div>
+    <div id="hotbar" class="hotbar"></div>
+  </div>
+
+  <!-- 底部宣纸对话/商店弹窗 -->
+  <div id="dialogue-box" class="dialogue-box hidden">
+    <div class="dialogue-head">
+      <span id="dialogue-speaker" class="dialogue-speaker">酒肆掌柜</span>
+      <span id="dialogue-role" class="dialogue-role">青溪镇 · 青溪酒肆</span>
+      <button id="dialogue-close" class="dialogue-close" title="关闭 [Esc]">✕</button>
+    </div>
+    <p id="dialogue-text" class="dialogue-text"></p>
+    <div id="dialogue-actions" class="dialogue-actions"></div>
+  </div>
+
+  <!-- 操作说明弹窗 -->
+  <div id="help-modal" class="modal-overlay hidden">
+    <div class="scroll-card">
+      <h2>剑隐千山 · 青溪直战 操作指南</h2>
+      <div class="help-grid">
+        <div><strong>WASD / 方向键</strong>：无缝漫游（按住 Shift 疾跑）</div>
+        <div><strong>鼠标左键（按住）</strong>：青锋直剑三连斩（可卸来箭）</div>
+        <div><strong>1 键（可按住）</strong>：直接连发柳叶飞镖</div>
+        <div><strong>2 键</strong>：直接瞬发墨锋横扫 / 青溪剑舞</div>
+        <div><strong>3 / 右键 / 空格</strong>：掠影轻功瞬步闪避（无敌帧）</div>
+        <div><strong>4 / Q 键</strong>：直接饮酒葫芦回血回气</div>
+        <div><strong>5 / R 键</strong>：直接撒铁蒺藜迟滞追兵</div>
+        <div><strong>E / F 键</strong>：攀谈、交易、接镖、采药、开箱</div>
+        <div><strong>T / M 键</strong>：切换秋阳夜雨江雾 / 开关配乐音效</div>
+      </div>
+      <p class="help-tip">提示：本版复用原仓全套手绘连环画场景、人物与真实古风音轨。西岸青溪镇为安全区；过石拱桥向东进听竹林采药、往东南去回春谷找苏女医习剑、往东北闯赤沙寨斩雷震天！</p>
+      <button id="help-close-btn" class="seal-btn">知晓了</button>
+    </div>
+  </div>
+
+  <!-- 开场画卷（底层大世界实时流淌） -->
+  <div id="title-overlay" class="modal-overlay title-backdrop">
+    <div class="scroll-card title-card">
+      <div class="title-seal-badge">连环<br/>直战</div>
+      <h1 class="game-title">剑隐千山 · 青溪渡</h1>
+      <p class="game-subtitle">2D 广角无缝大地图 · 原仓全套手绘素材 & 真实古风音轨</p>
+      <div class="title-features">
+        <span>青溪酒肆长街</span>
+        <span>·</span>
+        <span>秋水石拱桥</span>
+        <span>·</span>
+        <span>听竹林采药</span>
+        <span>·</span>
+        <span>回春谷悟剑</span>
+        <span>·</span>
+        <span>赤沙寨斩魁</span>
+      </div>
+      <p class="title-desc">
+        无切屏、无回合等待——在连环画江南长卷中自由游历，鼠标左键连斩、按键 1~5 直接瞬发暗器与绝学，体验自然流畅的江湖直战。
+      </p>
+      <div class="title-controls-mini">
+        <span><b>WASD</b> 移动</span>
+        <span><b>左键</b> 普攻连斩</span>
+        <span><b>1</b> 飞镖</span>
+        <span><b>2</b> 横扫</span>
+        <span><b>右键/空格</b> 轻功</span>
+        <span><b>4/Q</b> 饮酒</span>
+        <span><b>5/R</b> 铁蒺藜</span>
+        <span><b>E/F</b> 交互</span>
+      </div>
+      <button id="btn-start-game" class="seal-btn seal-btn-lg">踏入江湖</button>
+    </div>
+  </div>
+
+  <!-- 阵亡 / 凯旋浮层 -->
+  <div id="end-overlay" class="modal-overlay hidden">
+    <div class="scroll-card">
+      <h2 id="end-title">力竭重伤</h2>
+      <p id="end-desc"></p>
+      <div class="end-actions">
+        <button id="btn-respawn" class="seal-btn">在青溪酒肆醒来</button>
+        <button id="btn-continue" class="ink-outline-btn hidden">继续游历江湖</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

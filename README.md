@@ -1,4 +1,20 @@
-# 剑隐千山 · 青溪江湖 2.3.0
+# 剑隐千山 · 青溪江湖
+
+## UE 5.9 · 青溪试剑 0.2.4
+
+本机双击 `启动剑隐千山 · UE5.lnk` 或 [Qingxi.exe](dist/unreal/Win64-0.2.4/Qingxi.exe) 进入长街。外带时用 [Windows 完整包](dist/unreal/Jianyin-UE5-0.2.4-Win64.zip)，保留随附的 Engine 和 Qingxi 文件夹。
+
+[两人站姿](dist/unreal/Unreal/Qingxi-Standing.png) · [角色 Blender 文件](dist/unreal/Blender/Qingxi-Swordsmen.blend)
+
+[动作衔接对比录像](dist/unreal/Unreal/Qingxi-Flow-Compare.mp4) 使用相同的按键时序。试试缓步转身、冲刺反向、松开方向键收步，再在跑动中轻点左键。站立和缓步时以正手持剑，剑尖斜向前下方。
+
+**按 T 邀谢孤鸿切磋，按 X 收剑离开。** 看见金圈时轻点右键弹反，接左键追击，破势后按 E 终结。左键持续轻剑，按住 E 蓄力，C 闪避，F 绝招，R 回春。战前用 1、2、3 分别切换内功、剑法、难度。按 Tab 看招式说明。
+
+WASD 移动，鼠标转向，左 Shift 疾跑，Z 切换缓步，Q 回正或切换锁定。空格轻跳，第二跳按得越久升得越高。V 回长街，B 去月下渡口。F6 看演武，F7 和 F8 自由看景。[详细操作](unreal/Qingxi/试玩说明.txt) · [实机走跑与交手录像](dist/unreal/Unreal/Qingxi-Sparring.mp4)
+
+UE 版已接入单人切磋、内功和剑法搭配，冒险养成、多人围攻、委托和存档仍在 Godot 版。后续开发请看 [UE 工程入口](unreal/Qingxi/README.md)、[原生项目](unreal/Qingxi/Qingxi.uproject) 和 [原生工程包](dist/unreal/Qingxi-Native.zip)。美术母版沿用 `art/blender`。
+
+## Godot 2.3.0 · 水墨版
 
 **Godot 原生 Windows 版**。主菜单点「新建游戏」自动另存，点「继续游戏」返回上次游玩的行迹。「读取存档」里可以翻页切换。进入江湖后按 Esc → 试剑，轻点 E 或 3 重击，按住蓄力，方向键位 WASD 配合 C 闪避。
 

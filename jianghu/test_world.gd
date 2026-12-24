@@ -1,0 +1,35 @@
+extends SceneTree
+
+const World = preload("res://world.gd")
+const Combat = preload("res://combat.gd")
+func _init():
+	var w=World.new()
+	assert(w.local_event())
+	var starting=w.d.duplicate(true)
+	var snapshots=[]
+	for choice in [0,1,2,3]:
+		w.d=starting.duplicate(true)
+		if choice==0: w.resolve(true,0)
+		if choice==1: w.resolve(false,1)
+		if choice==2: w.resolve(true,0,true)
+		if choice==3: w.advance(5)
+		assert(w.d.last==1)
+		assert(w.resolve(true,0)=="")
+		var a=w.d.duplicate(true)
+		snapshots.append(a)
+		assert(w.save_to("user://p0test.dat"))
+		w.advance(14)
+		assert(w.restore("user://p0test.dat"))
+		assert(w.d==a)
+		w.advance(84)
+		print("7d ",choice," silver=",w.d.silver," price=",w.price()," owner=",w.d.owner," runs=",w.d.last," reputation=",w.d.rep)
+		assert(w.d.last>=4)
+	assert(snapshots[0].stock>snapshots[1].stock and snapshots[0].owner!=snapshots[1].owner)
+	for k in 2000:
+		w.advance(1)
+		assert(w.d.last<=w.d.serial and w.d.serial<=w.d.last+1)
+		assert(w.d.herbs>=0 and w.d.herbs<=12)
+	print("long sim ",w.d.last)
+	assert(w.d.last>110)
+	print("PASS world")
+	quit()

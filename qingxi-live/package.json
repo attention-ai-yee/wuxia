@@ -1,0 +1,10 @@
+{
+  "name": "qingxi-live",
+  "version": "1.0.0",
+  "description": "剑隐千山 · 青溪直战 — 2D广角俯视无缝大地图自然战斗版",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node server.mjs"
+  }
+}
