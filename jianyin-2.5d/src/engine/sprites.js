@@ -1,6 +1,6 @@
 // 立绘批次：同一张图的所有实例一次画完，并同时提供阴影投射与水面倒影
 import * as THREE from 'three';
-import { G, LIGHT_GLSL, STRETCH } from './common.js';
+import { G, LIGHT_GLSL, STRETCH, PITCH } from './common.js';
 
 const quad = new THREE.PlaneGeometry(1, 1, 2, 10);
 quad.translate(0, .5, 0);
@@ -81,6 +81,12 @@ void main(){ common_(); vec2 p=pose(); float h=(aPos.y-aPos.w)/${STRETCH.toFixed
   vec2 q=normalize(vec2(uShadowDir.y,-uShadowDir.x)); if(q.x<0.) q=-q; vec2 across=mix(vec2(1.,0.),q,max(uKind,step(.05,aFx.x)*.75)); across*=mix(1.,.8,uKind);
   vec3 w=vec3(aPos.x+p.x*across.x+h*uShadowDir.x*uLen, 0., aPos.z+aSize.w-.17*uKind+p.x*across.y+h*uShadowDir.y*uLen); vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`;
 const SHADOW_F = VARY + `void main(){ float a=smoothstep(.3,.6,texture2D(map,vUv).a)*vFx.w; if(a<.05) discard; gl_FragColor=vec4(a*mix(1.,.72,vH),0.,0.,a); }`;
+// 房屋墙脚的接触暗部：沿着画里墙脚的轮廓落地，斜的墙脚也贴得住。FWD 是暗部往前晕开的米数
+const FWD = .9, DROP = (1 / Math.sin(PITCH)).toFixed(4);
+const BASE_V = ATTRS + `varying float vH1;
+void main(){ common_(); vec2 p=pose(); vH1=aSize.y; vec3 w=vec3(aPos.x+p.x, 0., aPos.z+aSize.w+${FWD}-p.y*${DROP}); vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`;
+const BASE_F = VARY + `varying float vH1; float at(float h){ return h<0.?0.:step(.5,texture2D(map,vec2(vUv.x,h/vH1)).a); }
+void main(){ float h=vUv.y*vH1-${FWD}/${DROP}; if(h>1.1) discard; float a=at(h)*(1.-at(h-.12)); for(int i=1;i<=6;i++){ float o=float(i)/6.; if(at(h)<.5) a=max(a,at(h+o*${FWD}/${DROP})*(1.-o)*(1.-o*.5)); } gl_FragColor=vec4(0.,a*.85*vFx.w,0.,0.); }`;
 const REFL_V = ATTRS + `uniform float uWater;
 void main(){ common_(); vec2 p=pose(); float y=uWater-(aPos.y-uWater)-p.y*${STRETCH.toFixed(5)}*.8;
   vec3 w=vec3(aPos.x+p.x+sin(y*5.+uTime*2.2)*.07, y, aPos.z+aSize.w); vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`;
@@ -91,7 +97,7 @@ export const BOUNCE = { value: new THREE.Vector3(1, 1, 1) };
 const FIELDS = ['aPos', 'aSize', 'aUv', 'aFx', 'aTint', 'aPup'];
 
 export class SpriteBatch {
-  /** opt: cap 容量, dynamic 每帧更新, shadow 投影长度(0=不投影), reflect 是否倒影, kind 1=人物 */
+  /** opt: cap 容量, dynamic 每帧更新, shadow 投影长度(0=不投影), reflect 是否倒影, base 墙脚暗部, kind 1=人物 */
   constructor(tex, opt = {}) {
     this.cap = opt.cap || 1; this.n = 0; this.dynamic = !!opt.dynamic;
     const g = this.geo = new THREE.InstancedBufferGeometry();
@@ -109,6 +115,7 @@ export class SpriteBatch {
     this.mesh = mk(MAIN_V, MAIN_F, { alphaToCoverage: true });
     this.mesh.renderOrder = 5;
     this.shadow = opt.shadow === 0 ? null : mk(SHADOW_V, SHADOW_F, { depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
+    this.base = opt.base ? mk(BASE_V, BASE_F, { depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }) : null;
     this.refl = opt.reflect ? mk(REFL_V, REFL_F, {}) : null;
     if (this.refl) this.refl.renderOrder = 1;
   }
@@ -126,6 +133,6 @@ export class SpriteBatch {
   }
   setAlpha(i, v) { if (Math.abs(this.a.aFx.getW(i) - v) > .004) { this.a.aFx.setW(i, v); this.a.aFx.needsUpdate = true; } }
   flush() { this.geo.instanceCount = this.n; for (const f of FIELDS) this.a[f].needsUpdate = true; }
-  attach(world) { world.scene.add(this.mesh); if (this.shadow) world.shadowScene.add(this.shadow); if (this.refl) world.scene.add(this.refl); return this; }
-  dispose(keep) { for (const m of [this.mesh, this.shadow, this.refl]) if (m) { m.removeFromParent(); if (!keep) m.material.dispose(); } this.geo.dispose(); }
+  attach(world) { world.scene.add(this.mesh); if (this.shadow) world.shadowScene.add(this.shadow); if (this.base) world.shadowScene.add(this.base); if (this.refl) world.scene.add(this.refl); return this; }
+  dispose(keep) { for (const m of [this.mesh, this.shadow, this.base, this.refl]) if (m) { m.removeFromParent(); if (!keep) m.material.dispose(); } this.geo.dispose(); }
 }

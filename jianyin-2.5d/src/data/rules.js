@@ -14,3 +14,12 @@ export const TIER = {
 export const FOE_RULE = { wind: .36, flash: .17, recover: .18 };
 /** 人物与身边地面的明度差下限（0 到 1），低于它就看不清人 */
 export const SCENE_RULE = { contrast: .06 };
+/** 建筑道具与人的比例。man 是主角在画面上的身高；part 是图里可量的部位占整图高度的比例；range 是该部位该有几个人高 */
+export const PROP_RULE = {
+  man: 1.79, door: [1.1, 1.8], counter: [.4, .62], fence: [.45, .9],
+  part: {
+    tavern: ['door', .285], manor: ['door', .311], herbshop: ['door', .288], cottage: ['door', .407], escort: ['door', .414], fortgate: ['door', .449], winestreet: ['door', .325], archway: ['gate', .77],
+    apothecary: ['counter', .185], stall: ['counter', .45], teastall: ['counter', .28], table: ['counter', .57], well: ['counter', .36], fence: ['fence', .95], rail: ['fence', .95], quay: ['fence', .95],
+  },
+  gate: [1.8, 3], level: .3,
+};
