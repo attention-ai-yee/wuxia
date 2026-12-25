@@ -2,13 +2,13 @@
 import * as THREE from 'three';
 import { G, bakeNoise, PITCH, FOV, CAM_DIST, VIEW_W, VIEW_N, VIEW_S, STRETCH, clamp, lerp, rng, pathDist } from './common.js';
 import { A } from './assets.js';
-import { SpriteBatch } from './sprites.js';
+import { SpriteBatch, BOUNCE } from './sprites.js';
 import { buildTerrain, buildWater, buildDeck, deckHeight, buildStairs, stairHeight } from './terrain.js';
 import { Fx } from './fx.js';
 
 THREE.ColorManagement.enabled = false;
 const FS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }';
-const LAMPS = 160;
+const LAMPS = 160, CONTACTS = 256;
 
 // 场景件的默认高度（米）、摆动、投影长度
 const PROP = {
@@ -45,8 +45,16 @@ export class View {
       vertexShader: 'attribute vec3 lp,lc; varying vec2 p; varying vec3 c; void main(){ p=position.xy; c=lc; gl_Position=projectionMatrix*viewMatrix*vec4(lp.x+position.x*lp.z,0.,lp.y+position.y*lp.z,1.); }',
       fragmentShader: 'varying vec2 p; varying vec3 c; void main(){ float r=length(p); if(r>1.) discard; float k=1.-r; gl_FragColor=vec4(c*k*k*(.5+k),1.); }' }));
     m.frustumCulled = false; this.lightScene.add(m); this.ln = 0;
+    // 接触暗部：前半是本帧的人物，后半是静物墙根
+    const cg = this.cgeo = new THREE.InstancedBufferGeometry(); cg.index = q.index; cg.setAttribute('position', q.attributes.position); this.ca = new THREE.InstancedBufferAttribute(new Float32Array(CONTACTS * 4), 4).setUsage(THREE.DynamicDrawUsage); this.cb = new THREE.InstancedBufferAttribute(new Float32Array(CONTACTS), 1).setUsage(THREE.DynamicDrawUsage); cg.setAttribute('ca', this.ca); cg.setAttribute('cb', this.cb);
+    const cm = new THREE.Mesh(cg, new THREE.ShaderMaterial({ transparent: true, depthTest: false, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, side: THREE.DoubleSide,
+      vertexShader: 'attribute vec4 ca; attribute float cb; varying vec2 p; varying float k; void main(){ p=position.xy; k=cb; gl_Position=projectionMatrix*viewMatrix*vec4(ca.x+p.x*ca.z,0.,ca.y+p.y*ca.w,1.); }',
+      fragmentShader: 'varying vec2 p; varying float k; void main(){ float r=length(p); if(r>1.) discard; float a=1.-r*r; gl_FragColor=vec4(0.,a*sqrt(a)*k,0.,0.); }' }));
+    cm.frustumCulled = false; this.shadowScene.add(cm); this.cn = 0; this.feet = [];
   }
   lamp(x, z, rad, col, k = 1) { if (this.ln >= LAMPS) return; if (this.map?.snow) k *= .42; const i = this.ln++; this.lp.setXYZ(i, x, z, rad); this.lc.setXYZ(i, col[0] * k, col[1] * k, col[2] * k); }
+  /** 贴地的接触暗部：x z 半宽 半深 浓度 */
+  contact(x, z, rx, rz, k) { if (this.cn >= CONTACTS) return; const i = this.cn++; this.ca.setXYZW(i, x, z, rx, rz); this.cb.setX(i, k); }
   _post() {
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.ps = new THREE.Scene(); this.ps.add(this.quad); this.pc = new THREE.Camera();
     const S = (f, u) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: FS, fragmentShader: f, depthTest: false, depthWrite: false });
@@ -91,7 +99,8 @@ export class View {
     if (map.water) { this.water = buildWater(map, this.ter); this.scene.add(this.water.mesh); }
     this.decks = (map.decks || []).map(k => { const d = buildDeck(k, G.uWater.value); this.scene.add(d.mesh); return d; });
     for (const k of map.stairs || []) { const d = buildStairs(k); this.scene.add(d.mesh); this.decks.push(d); }
-    const by = {}; this.lamps = []; this.occl = [];
+    const gd = map.ground || {}, tone = map.snow ? [.93, .97, 1.08] : (gd.cSlab || [1, 1, 1]).map((v, i) => v * [.98, .9, .76][i]), mx = Math.max(...tone); BOUNCE.value.set(...tone.map(v => v / mx * .96));
+    const by = {}; this.feet = []; this.lamps = []; this.occl = [];
     for (const p of map.props) {
       const def = PROP[p.k]; if (!def) throw new Error('未知场景件 ' + p.k);
       const key = def[0], [pw, ph] = A.meta.world[key], h = (p.h || def[1]) * (p.s || 1), w = h * pw / ph * (p.sx || 1);
@@ -104,6 +113,7 @@ export class View {
       for (const [p, def] of L2) {
         const y = p.y ?? this.ground(p.x, p.z);
         const i = b.add({ x: p.x, y: y - (flat ? 1 : .06), z: p.z, w: p.w, h: p.H, face: p.f || 1, sway: def[2] || 0, tint: p.tint, ground: p.float ? G.uWater.value : y });
+        const post = { lanterns: .43, archway: .34 }[p.k]; if (post) for (const s of [-1, 1]) this.feet.push([p.x + s * post * p.w, p.z - .1, .55, .35, .7]); else if (!flat && !p.float) this.feet.push([p.x, p.z - (big ? .5 : .1), p.w * (big ? .56 : def[2] ? .2 : .52), big ? 1.5 : def[2] ? .7 : .6, big ? .8 : .7]);
         if (p.H > 2.6 && !flat) this.occl.push({ b, i, x: p.x, z: p.z, w: p.w, h: p.H, y, a: 1, big });
         if (p.float) this.occl.push({ b, i, bob: true, y, ph: p.x });
       }
@@ -126,7 +136,7 @@ export class View {
   sprite(key, s) { this.batch(key).add(s); }
 
   // ---------- 每帧 ----------
-  begin(time) { G.uTime.value = time; for (const k in this.dyn) this.dyn[k].reset(); this.fx.begin(); this.ln = 0; }
+  begin(time) { G.uTime.value = time; for (const k in this.dyn) this.dyn[k].reset(); this.fx.begin(); this.ln = 0; this.cn = 0; }
   look(x, y, z, dt, snap) {
     const m = this.map, f = this.focus, k = snap ? 1 : 1 - Math.exp(-dt * 7), hx = 11 * Math.min(1.25, this.cam.aspect / 1.6);
     f.x = lerp(f.x, clamp(x, -m.w / 2 + hx, m.w / 2 - hx), k); f.y = lerp(f.y, y, k * .6 + (snap ? .4 : 0)); f.z = lerp(f.z, clamp(z, -m.d / 2 + 9, m.d / 2 - 6), k);
@@ -155,10 +165,12 @@ export class View {
   render() {
     const r = this.r, t = G.uTime.value; r.info.reset();
     for (const l of this.lamps) if (Math.abs(l.x - this.focus.x) < 34 && Math.abs(l.z - this.focus.z) < 40) { const fl = l.steady ? 1 : .88 + .12 * Math.sin(t * 7 + l.x) * Math.sin(t * 11.3 + l.z); this.lamp(l.x, l.z, l.r || 4.5, l.c || [1, .55, .22], (l.k ?? .8) * fl); }
+    for (const f of this.feet) if (Math.abs(f[0] - this.focus.x) < 34 && Math.abs(f[1] - this.focus.z) < 40) this.contact(...f);
+    this.cgeo.instanceCount = this.cn; this.ca.needsUpdate = this.cb.needsUpdate = true;
     this.lgeo.instanceCount = this.ln; this.lp.needsUpdate = this.lc.needsUpdate = true;
     this.fx.draw(); this.fx.flush(); for (const k in this.dyn) this.dyn[k].flush();
     const cc = _d.copy(r.getClearColor(_c));
-    r.setClearColor(0, 1); r.setRenderTarget(this.rtShadow); r.clear(); r.render(this.shadowScene, this.top);
+    r.setClearColor(0, 0); r.setRenderTarget(this.rtShadow); r.clear(); r.render(this.shadowScene, this.top);
     r.setRenderTarget(this.rtLight); r.clear(); r.render(this.lightScene, this.top); r.setClearColor(cc, 1);
     r.setRenderTarget(this.rtMain); r.clear(); r.render(this.scene, this.cam);
     const [a, b, c, d] = this.rtB; this._pass(this.mDown, this.rtMain, a, 1, 1); this._pass(this.mBlur, a, b, 1, 0); this._pass(this.mBlur, b, a, 0, 1);

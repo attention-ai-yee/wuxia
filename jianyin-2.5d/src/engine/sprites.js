@@ -12,15 +12,15 @@ attribute vec4 aUv;    // 图集偏移与缩放
 attribute vec4 aFx;    // 摆动 倾斜 受击闪白 不透明度
 attribute vec4 aTint;  // 染色 rgb + 换衣强度
 attribute vec4 aPup;   // 步态相位 步幅 压缩 自发光
-uniform float uTime, uWind; varying vec2 vUv; varying vec4 vTint; varying vec4 vFx; varying vec3 vW; varying float vH; varying vec2 vFoot; varying float vGlow;
+uniform float uTime, uWind; varying vec2 vUv; varying vec4 vTint; varying vec4 vFx; varying vec3 vW; varying float vH; varying vec2 vFoot; varying float vGlow; varying float vS;
 vec2 pose(){
   float y=position.y; vec2 p=vec2(position.x*aSize.x, y*aSize.y);
   float s=sign(aSize.x), w=abs(aSize.x);
   // 单张立绘的走路：上身起伏，下摆左右错步
   float low=max(0.,.45-y)/.45;
-  p.x+=sin(aPup.x)*aPup.y*low*.16*w*(position.x>0.?1.:-1.);
-  p.y+=abs(sin(aPup.x))*aPup.y*.05*aSize.y*min(1.,y*3.);
-  p.y+=max(0.,sin(aPup.x)*(position.x>0.?1.:-1.))*aPup.y*low*.07*aSize.y;
+  p.x+=sin(aPup.x)*aPup.y*low*.05*w*(position.x>0.?1.:-1.);
+  p.y+=abs(sin(aPup.x))*aPup.y*.03*aSize.y*min(1.,y*3.);
+  p.y+=max(0.,sin(aPup.x)*(position.x>0.?1.:-1.))*aPup.y*low*.045*aSize.y;
   p.y*=1.-aPup.z; p.x*=1.+aPup.z*.6;
   p.x+=aFx.y*s*y*aSize.y;
   float ph=aPos.x*.7+aPos.z*.9;
@@ -30,9 +30,9 @@ vec2 pose(){
   float c=cos(aSize.z*s), n=sin(aSize.z*s);
   return vec2(p.x*c+p.y*n, p.y*c-p.x*n);
 }
-void common_(){ vUv=aUv.xy+uv*aUv.zw; vTint=aTint; vFx=aFx; vH=position.y; vFoot=aPos.xz; vGlow=aPup.w; }
+void common_(){ vUv=aUv.xy+uv*aUv.zw; vTint=aTint; vFx=aFx; vH=position.y; vFoot=aPos.xz; vGlow=aPup.w; vS=sign(aSize.x); }
 `;
-const VARY = `varying vec2 vUv; varying vec4 vTint; varying vec4 vFx; varying vec3 vW; varying float vH; varying vec2 vFoot; varying float vGlow; uniform sampler2D map;`;
+const VARY = `varying vec2 vUv; varying vec4 vTint; varying vec4 vFx; varying vec3 vW; varying float vH; varying vec2 vFoot; varying float vGlow; varying float vS; uniform sampler2D map;`;
 
 const MAIN_V = ATTRS + `void main(){ common_(); vec2 p=pose(); vec3 w=vec3(aPos.x+p.x, aPos.y+p.y*${STRETCH.toFixed(5)}, aPos.z+aSize.w); vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`;
 const RECOLOR = `
@@ -43,7 +43,7 @@ vec3 dress(vec3 c, vec4 t){
   return mix(c, c*t.rgb*1.12, cloth*t.a);
 }`;
 const MAIN_F = LIGHT_GLSL + VARY + RECOLOR + /* glsl */`
-uniform vec2 uTexel; uniform float uSnow, uKind; uniform vec2 uShadowDir;
+uniform vec2 uTexel; uniform float uSnow, uKind; uniform vec3 uBounce; uniform vec2 uShadowDir;
 void main(){
   vec4 t=texture2D(map,vUv);
   float fw=max(fwidth(t.a),.0001);
@@ -57,27 +57,40 @@ void main(){
     float s=(1.-up)*.9+smoothstep(.35,.8,l+noise(vUv/uTexel*.05)*.35-.1)*smoothstep(.15,1.,vH)*.55;
     c=mix(c,vec3(.93,.95,.98),clamp(s,0.,.92)*uSnow*(1.-uKind));
   }
+  float side=0., rim=0.;
+  if(uKind>.5){
+    // 从剪影的模糊透明度估出朝向：迎光一侧暖亮，背光一侧冷暗，人物就有了体积
+    vec2 d=uTexel*11.; float ax=textureLod(map,vUv+vec2(d.x,0.),3.5).a-textureLod(map,vUv-vec2(d.x,0.),3.5).a, ay=textureLod(map,vUv+vec2(0.,d.y),3.5).a-textureLod(map,vUv-vec2(0.,d.y),3.5).a;
+    side=clamp(ay*.55-ax*vS*sign(uShadowDir.x)*1.1,-1.,1.); rim=smoothstep(.98,.55,textureLod(map,vUv,3.).a);
+    // 粗黑描边化进衣色里，与场景的细线条一致
+    vec3 soft=dress(textureLod(map,vUv,2.6).rgb,vTint); if(vTint.a<.001) soft*=vTint.rgb; float ink=smoothstep(.3,.08,dot(t.rgb,vec3(.33)))*rim; c=mix(c,soft*.72,ink*.6);
+  }
   vec2 foot=vFoot-uShadowDir*.45;
-  float sh=shadowAt(foot,2.5);
+  float sh=max(shadowAt(foot,2.5),cloudAt(vFoot));
   vec3 lamp=lampAt(vFoot+vec2(0.,.4));
   // 贴地处压暗，消除人物“浮”在地上的感觉
-  c*=mix(.72,1.,smoothstep(0.,.16,vH));
-  c=lit(c,sh*mix(.85,.45,uKind),lamp*(1.-vH*.35));
+  c*=mix(uKind>.5?.5:.66,1.,smoothstep(0.,uKind>.5?.2:.16,vH));
+  if(uKind>.5){ c*=mix(.84,1.,smoothstep(.1,.75,vH)); sh=clamp(sh+max(0.,side)*.75,0.,1.); c*=1.+max(0.,-side)*.2; c=mix(c,c*uBounce,.42*(1.-vH*.55)); }
+  c=lit(c,sh*mix(.85,.62,uKind),lamp*(1.-vH*.35));
   c+=vec3(1.,.93,.78)*.06*smoothstep(.55,1.,vH)*(1.-sh);
   c=fogged(c,vec3(vW.x,vW.y,vFoot.y));
   c=mix(c,vec3(1.,.95,.86),vFx.z*.62);
   c+=t.rgb*vGlow;
   gl_FragColor=vec4(c,a*vFx.w);
 }`;
-const SHADOW_V = ATTRS + `uniform vec2 uShadowDir; uniform float uLen;
+const SHADOW_V = ATTRS + `uniform vec2 uShadowDir; uniform float uLen, uKind;
 void main(){ common_(); vec2 p=pose(); float h=(aPos.y-aPos.w)/${STRETCH.toFixed(5)}+p.y;
-  vec3 w=vec3(aPos.x+p.x+h*uShadowDir.x*uLen, 0., aPos.z+aSize.w+h*uShadowDir.y*uLen); vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`;
-const SHADOW_F = VARY + `void main(){ float a=smoothstep(.3,.6,texture2D(map,vUv).a)*vFx.w; if(a<.05) discard; gl_FragColor=vec4(a*mix(1.,.72,vH)); }`;
+  // 人物与草木按“正对着光”的剪影投影，影子才有身形，不是一条细线
+  vec2 q=normalize(vec2(uShadowDir.y,-uShadowDir.x)); if(q.x<0.) q=-q; vec2 across=mix(vec2(1.,0.),q,max(uKind,step(.05,aFx.x)*.75)); across*=mix(1.,.8,uKind);
+  vec3 w=vec3(aPos.x+p.x*across.x+h*uShadowDir.x*uLen, 0., aPos.z+aSize.w-.17*uKind+p.x*across.y+h*uShadowDir.y*uLen); vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`;
+const SHADOW_F = VARY + `void main(){ float a=smoothstep(.3,.6,texture2D(map,vUv).a)*vFx.w; if(a<.05) discard; gl_FragColor=vec4(a*mix(1.,.72,vH),0.,0.,a); }`;
 const REFL_V = ATTRS + `uniform float uWater;
 void main(){ common_(); vec2 p=pose(); float y=uWater-(aPos.y-uWater)-p.y*${STRETCH.toFixed(5)}*.8;
   vec3 w=vec3(aPos.x+p.x+sin(y*5.+uTime*2.2)*.07, y, aPos.z+aSize.w); vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`;
 const REFL_F = LIGHT_GLSL + VARY + RECOLOR + `void main(){ vec4 t=texture2D(map,vUv); if(t.a<.4) discard; gl_FragColor=vec4(fogged(lit(dress(t.rgb,vTint),.25,vec3(0.)),vW),1.); }`;
 
+/** 地面反光色，换图时更新：人物下半身会沾上脚下土地的颜色 */
+export const BOUNCE = { value: new THREE.Vector3(1, 1, 1) };
 const FIELDS = ['aPos', 'aSize', 'aUv', 'aFx', 'aTint', 'aPup'];
 
 export class SpriteBatch {
@@ -94,7 +107,7 @@ export class SpriteBatch {
     }
     g.instanceCount = 0;
     const im = tex.image || { width: 1024, height: 1024 };
-    const u = { ...G, map: { value: tex }, uTexel: { value: new THREE.Vector2(1 / im.width, 1 / im.height) }, uKind: { value: opt.kind || 0 }, uLen: { value: opt.shadow ?? 1 } };
+    const u = { ...G, map: { value: tex }, uTexel: { value: new THREE.Vector2(1 / im.width, 1 / im.height) }, uKind: { value: opt.kind || 0 }, uBounce: BOUNCE, uLen: { value: opt.shadow ?? 1 } };
     const mk = (v, f, o) => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, vertexShader: v, fragmentShader: f, side: THREE.DoubleSide, ...o })); m.frustumCulled = false; return m; };
     this.mesh = mk(MAIN_V, MAIN_F, { alphaToCoverage: true });
     this.mesh.renderOrder = 5;

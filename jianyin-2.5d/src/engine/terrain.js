@@ -41,7 +41,7 @@ void main(){
     float wet=smoothstep(uWater+.55,uWater,vW.y); w*=1.-wet*.45;
     c=mix(w,c,smoothstep(.62,.8,vN.y));
   }
-  float sh=shadowAt(p,2.); sh=max(sh,smoothstep(.56,.74,fbm(p*.07+vec2(uTime*.012,3.)))*.5);
+  float sh=shadowAt(p,2.); sh=max(sh,cloudAt(p)); c*=1.-contactAt(p)*vec3(.74,.71,.64);
   c=lit(c,sh*.95,lampAt(p));
   gl_FragColor=vec4(fogged(c,vW),1.);
 }`;
@@ -195,5 +195,6 @@ function stoneMat(wood) {
       if(vK>2.5) c=mix(c,vec3(.33,.38,.24),smoothstep(.5,.75,fbm(vW.xy*1.2+vW.zz))*.5);
       if(vK<1.5) c=mix(c,vec3(.9,.93,.97),uSnow*smoothstep(.4,.6,fbm(vW.xz))*.85);
       c*=.9+.2*fbm(vW.xz*.9);
-      c=lit(c,shadowAt(vW.xz,2.)*.9,lampAt(vW.xz)); gl_FragColor=vec4(fogged(c,vW),1.); }` });
+      if(vK<.5) c*=1.-contactAt(vW.xz)*vec3(.74,.71,.64);
+      c=lit(c,max(shadowAt(vW.xz,2.)*.9,cloudAt(vW.xz)),lampAt(vW.xz)); gl_FragColor=vec4(fogged(c,vW),1.); }` });
 }
