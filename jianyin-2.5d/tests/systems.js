@@ -69,4 +69,53 @@ export const tests = {
     const bad = [], { game: g, ui } = J(); begin(full()); ui.shop('试', ['wild', 'glove', 'lake', 'frost', 'dragon', 'book:zixia', 'pill', 'pill5', 'wine']); const s = g.save, m = s.silver; const b = [...ui.win.querySelectorAll('button:not(.x):not([disabled])')]; b.find(q => q.textContent.startsWith('380')).click(); if (s.silver !== m - 380 || !('lake' in s.weapons)) bad.push('买剑不对'); ui.forge(); const w = s.weapons.iron; ui.win.querySelector('.list button:not([disabled])').click(); if (s.weapons.iron !== w + 1) bad.push('锻造不对');
     for (const k of ['bag', 'arts', 'map', 'menu']) { ui.close(); ui.open(k); if (!ui.win) bad.push(k + ' 打不开'); } ui.close(); return bad;
   },
+  // ---------- 规范检查：数值都来自 src/data/rules.js，新人物、新武学、新敌招、新地图自动纳入 ----------
+  async 人物规范() {
+    const bad = [], { A, FOES, HAND, POSE, RULES: { BODY_RULE: B } } = J(), M = A.meta, S = M.cell[0], fighters = new Map([['hero', 'sword'], ...Object.values(FOES).map(f => [f.sheet, f.wpn])]);
+    for (const [key, m] of Object.entries(M.char)) {
+      const P = POSE[key] || {}, get = k => { const v = P[k] ?? m[k]; if (v === undefined) return; if (!Array.isArray(v)) return [v]; return P[k] ? v : Array.from({ length: v[1] }, (_, i) => v[0] + i); };
+      const need = B.frames[fighters.has(key) ? 'fighter' : 'villager'], im = A.tex[key].image, c = new OffscreenCanvas(im.width, im.height), x = c.getContext('2d', { willReadFrequently: true }); x.translate(0, im.height); x.scale(1, -1); x.drawImage(im, 0, 0);
+      const cw = im.width / m.cols, ch = im.height / m.rows, k = S / cw, box = f => { const d = x.getImageData((f % m.cols) * cw, Math.floor(f / m.cols) * ch, cw, ch).data; let t = 1e9, b = -1, l = 1e9, r = -1; const rows = []; for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) if (d[(j * cw + i) * 4 + 3] > 128) { t = Math.min(t, j); b = j; l = Math.min(l, i); r = Math.max(r, i); (rows[j] ||= []).push(i); } return { t: t * k, b: (b + 1) * k, l: l * k, r: (r + 1) * k, rows }; };
+      const idle = box(P.idle || 0), H = idle.b - idle.t; if (H < B.height[0] || H > B.height[1]) bad.push(`${key} 身高 ${H.toFixed(0)}，应在 ${B.height}`); if (idle.b < B.sole[0] || idle.b > B.sole[1]) bad.push(`${key} 站立脚底 ${idle.b.toFixed(0)}，应在 ${B.sole}`);
+      const mid = idle.rows.slice(Math.round((idle.t + H * .38) / k), Math.round((idle.t + H * .55) / k)).flat().sort((a, b) => a - b), w = mid[mid.length >> 1] * k - S / 2; if (Math.abs(w) > B.waist) bad.push(`${key} 腰线偏离锚点 ${w.toFixed(0)}`);
+      for (const n of need) { const fr = get(n); if (!fr) { bad.push(`${key} 缺动作 ${n}`); continue; } for (const f of fr) { if (f >= m.n) { bad.push(`${key} ${n} 帧号越界`); continue; } const q = box(f); if (q.t <= 1 || q.l <= 1 || q.r >= S - 1 || q.b >= M.cell[1]) bad.push(`${key} ${n} 第 ${f} 帧被裁边`); if (n === 'walk' && (q.b < B.walkSole[0] || q.b > B.walkSole[1])) bad.push(`${key} 走路第 ${f} 帧脚底 ${q.b.toFixed(0)}，悬空或陷地`); if (n !== 'walk' && n !== 'run' && (q.b < B.walkSole[0] || q.b > B.walkSole[1])) bad.push(`${key} ${n} 脚底 ${q.b.toFixed(0)}`);
+        if (fighters.get(key) && !(HAND[key]?.[f] || m.hand?.[f])) bad.push(`${key} ${n} 第 ${f} 帧没有持兵器的手位`); } }
+      if (!(m.wcycle > 0) || (need.includes('run') && !(m.rcycle > 0))) bad.push(`${key} 没有标步幅`);
+    }
+    return bad;
+  },
+  武学规范() {
+    const bad = [], { game: g, SKILLS, RULES: { TIER } } = J(); begin(full({ map: 'grove', main: 4 })); const s = g.save, f = g.foes[0], p = g.player; g.foes = [f];
+    for (const [id, d] of Object.entries(SKILLS)) {
+      const t = TIER[d.tier]; if (!t) { bad.push(`${d.name} 没有定分量`); continue; } steps(260, () => { p.inv = 1; }); g.zones = []; g.shots = []; g.queue = []; s.slots[0] = id; p.act = null; p.hurt = 0; p.shield = 0; p.kx = p.kz = 0; g.place(p, f.x - 2, f.z); f.hp = f.maxHp = 1e6; f.invul = f.poison = f.burn = 0; f.aggro = false; f.act = null; p.qi = 999; p.cds = {}; const q = J().view.project(f.x, 1, f.z); g.mouse.x = q.x; g.mouse.y = q.y; g.freeze = g.slow = 0; steps(1, () => { p.inv = 1; });
+      const h = f.hp, n = g.fx.list.length; g.cast(0); const w = p.act?.wind ?? 0; if (w < t.wind[0] || w > t.wind[1]) bad.push(`${d.name} 起手 ${w} 秒，不在 ${d.tier} 的 ${t.wind}`); if (t.cue && !g.fx.list.slice(n).some(e => e.follow === p && e.fade === 'in')) bad.push(`${d.name} 没有聚气提示`);
+      let hit = 0; for (let i = 1; i < 90 && !hit; i++) { p.inv = 1; g.freeze = 0; g.update(1 / 60); if (f.hp < h) hit = i / 60; } if (hit && hit < w - .02) bad.push(`${d.name} 还在起手就已命中（${hit.toFixed(2)} 秒）`); if (!hit && !['move', 'guard'].includes(d.type)) bad.push(`${d.name} 一秒半内没有命中`);
+    }
+    return bad;
+  },
+  敌招规范() {
+    const bad = [], { game: g, FOES, RULES: { FOE_RULE: R }, makeFoe } = J(); begin(full({ map: 'temple', main: 17 })); const p = g.player, real = g.hurtPlayer; g.place(p, 0, 6); const X = p.x, Z = p.z;
+    for (const [kind, d] of Object.entries(FOES)) d.moves.concat(d.rage || []).forEach((m, i) => {
+      if (['summon', 'heal'].includes(m.t)) return; const f = makeFoe(kind, X + Math.max(1.6, (m.min || 0) + .4), Z, 12, { aggro: true, seen: 99, leashless: true, rest: 0 }); f.moves = [m]; f.boss = 0; g.foes = [f]; g.shots = []; g.zones = []; g.queue = []; g.freeze = g.slow = 0; let t0 = 0, t = 0, flash = 0, hit = 0; g.hurtPlayer = () => { if (t0 && !hit) hit = t - t0; return true; };
+      for (; t < 4 && !hit; t += 1 / 60) { p.hp = g.stats.maxHp; p.act = null; g.cine = false; g.place(p, X, Z); g.freeze = 0; g.update(1 / 60); if (f.act && !t0) t0 = t; if (f.act?.cue && !flash) flash = t - t0; }
+      const nm = `${d.name} ${m.t}`; if (!t0) bad.push(`${nm} 没有出手`); else if (hit && hit < R.wind - .03) bad.push(`${nm} 预兆只有 ${hit.toFixed(2)} 秒`); if (t0 && !flash && m.t !== 'blink') bad.push(`${nm} 没有出手闪光`);
+    });
+    g.hurtPlayer = real; return bad;
+  },
+  场景规范() {
+    const bad = [], { game: g, view, THREE, RULES: { SCENE_RULE: R } } = J(), gl = document.getElementById('gl'), ctx = gl.getContext('webgl2'); void THREE;
+    const shot = () => { view.render(); const d = new Uint8Array(gl.width * gl.height * 4); ctx.readPixels(0, 0, gl.width, gl.height, ctx.RGBA, ctx.UNSIGNED_BYTE, d); return d; };
+    for (const [id, main] of [['town', 0], ['grove', 4], ['valley', 7], ['fort', 9], ['temple', 11], ['wudang', 13], ['snow', 15]]) {
+      begin(full({ map: id, main })); g.foes = []; g.banner = null; const p = g.player, s = () => gl.width / view.w;
+      const spots = [['入口', p.x, p.z], ...g.npcs.filter(n => n.talk).slice(0, 3).map(n => [n.name + '身旁', n.x + 1.4, n.z + .4]), ...g.herbs.slice(0, 2).map((h, i) => [`草药${i + 1}旁`, h.x, h.z + .6])];
+      for (const [name, x0, z0] of spots) {
+        g.place(p, x0, z0); g.near = null; p.vel = 0; steps(45); g.paused = true; p.alpha = 1; g.update(0); const a = shot(); p.alpha = 0; g.update(0); const b = shot(); p.alpha = 1; g.paused = false;
+        // 只看衣身那一段：头发和鞋总是深色，会把平均值拉平
+        const q = s(), c = view.project(p.x, p.gy, p.z), h = view.project(p.x, p.gy + 2.4, p.z), A = [0, 0, 0], B = [0, 0, 0], y0 = (view.h - c.y) * q, y1 = (view.h - h.y) * q; let n = 0;
+        for (let y = Math.round(y0 + (y1 - y0) * .32); y < y0 + (y1 - y0) * .62; y++) for (let x = Math.round((c.x - 25) * q); x < (c.x + 25) * q; x++) { const i = (y * gl.width + x) * 4, e = Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]); if (e > 14) { n++; for (let k = 0; k < 3; k++) { A[k] += a[i + k]; B[k] += b[i + k]; } } }
+        const v = n ? Math.hypot(A[0] - B[0], A[1] - B[1], A[2] - B[2]) / n / 255 : 0, need = 90 * (view.h / 360) ** 2; (window.__contrast ||= {})[id + name] = [n, +v.toFixed(3)]; if (n < need) bad.push(`${id} ${name}：主角被挡住了（只露出 ${n} 点）`); else if (v < R.contrast) bad.push(`${id} ${name}：主角与地面只差 ${v.toFixed(3)}，看不清`);
+      }
+    }
+    return bad;
+  },
 };

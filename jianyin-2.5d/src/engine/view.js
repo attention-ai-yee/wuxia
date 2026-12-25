@@ -152,11 +152,12 @@ export class View {
     for (const k in A.tex) this.r.initTexture(A.tex[k]); this.r.initTexture(G.uNoise.value); this.load(map); this.look(0, 0, 0, 0, true); for (const [k, tex] of keys) this.batch(k, tex && { tex, cap: 32 }).add({ x: 0, z: 0, w: 1, h: 1 });
     this.fx.put(0, 0, 1, 0, 1, 1); this.lamp(0, 0, 2, [1, 1, 1]); this.render(); this.keep = true;
   }
-  occlude(p, dt) {
+  /** who: 要保证看得见的人。前面的树木房屋在画面上挡住了他们就变透明；snap 用于刚进图，立即到位 */
+  occlude(who, dt, snap) {
     for (const o of this.occl) {
       if (o.bob) { o.b.a.aPos.setY(o.i, o.y + Math.sin(G.uTime.value * 1.1 + o.ph) * .06); o.b.a.aPos.needsUpdate = true; continue; }
-      const dz = o.z - p.z, hide = dz > .15 && dz < o.h * 1.25 && Math.abs(o.x - p.x) < o.w * (o.big ? .52 : .4);
-      const t = hide ? (o.big ? .38 : .34) : 1; if (Math.abs(o.a - t) < .01) continue; o.a = lerp(o.a, t, 1 - Math.exp(-dt * 9)); if (Math.abs(o.a - t) < .012) o.a = t; o.b.setAlpha(o.i, o.a);
+      const hide = who.some(p => { const dz = o.z - p.z; return dz > .15 && dz < o.h * 1.5 && Math.abs(o.x - p.x) < o.w * .52 + .25; });
+      const t = hide ? (o.big ? .38 : .34) : 1; if (Math.abs(o.a - t) < .01) continue; o.a = snap ? t : lerp(o.a, t, 1 - Math.exp(-dt * 9)); if (Math.abs(o.a - t) < .012) o.a = t; o.b.setAlpha(o.i, o.a);
     }
   }
   project(x, y, z, out = { x: 0, y: 0 }) { const v = _v.set(x, y, z).project(this.cam); out.x = (v.x * .5 + .5) * this.w; out.y = (.5 - v.y * .5) * this.h; return out; }

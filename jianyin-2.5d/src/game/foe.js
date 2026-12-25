@@ -5,6 +5,7 @@ import { COL } from '../data/arts.js';
 import { arc, scr, Y } from './combat.js';
 import { dust } from './skills.js';
 import { clamp, angDiff } from '../engine/common.js';
+import { FOE_RULE } from '../data/rules.js';
 
 const WARN = [1, .2, .1];
 let uid = 1;
@@ -45,13 +46,15 @@ export function wake(g, f) { f.aggro = true; f.seen = 6; f.rest = .2 + Math.rand
 function slide(g, f, dt) { if (Math.abs(f.kx) + Math.abs(f.kz) > .05) { g.move(f, f.kx * dt, f.kz * dt); const k = Math.exp(-dt * 7); f.kx *= k; f.kz *= k; } }
 function go(g, f, dx, dz, sp, dt, dead) { const l = Math.hypot(dx, dz); if (l < dead) { f.pose = 'idle'; return true; } const ok = g.move(f, dx / l * sp * dt, dz / l * sp * dt); f.dist += sp * dt; f.pose = sp > 2.6 ? 'run' : 'walk'; if (Math.abs(dx) > .1) f.face = dx > 0 ? 1 : -1; f.dir = Math.abs(dz) > Math.abs(dx) * 1.6 ? (dz > 0 ? 'front' : 'back') : 'side'; return ok; }
 
-function begin(g, f, m, ang) { f.act = { m, t: 0, ang, n: 0, wind: m.wind * (f.phase ? .82 : .95), super: f.armor || f.boss }; f.face = Math.cos(ang) >= 0 ? 1 : -1; f.dir = 'side'; if (m.t === 'rain') f.act.pts = Array.from({ length: m.n }, (_, i) => ({ d: i * .22 })); if (m.t === 'heal') g.text(f.x, f.gy + 3, f.z, '运功疗伤', { c: '#b8f09a' }); }
+function begin(g, f, m, ang) { f.act = { m, t: 0, ang, n: 0, wind: Math.max(FOE_RULE.wind, m.wind * (f.phase ? .82 : .95)), super: f.armor || f.boss }; f.face = Math.cos(ang) >= 0 ? 1 : -1; f.dir = 'side'; if (m.t === 'rain') f.act.pts = Array.from({ length: m.n }, (_, i) => ({ d: i * .22 })); if (m.t === 'heal') g.text(f.x, f.gy + 3, f.z, '运功疗伤', { c: '#b8f09a' }); }
 const end = (f, rest = .7) => { f.act = null; f.rest = rest * (f.boss ? (f.phase ? .4 : .65) : 1.1) + Math.random() * .4; };
 function stepAct(g, f, dt, d, ang) {
   const a = f.act, m = a.m, p = g.player, fx = g.fx; a.t += dt; const w = a.wind, wt = clamp(a.t / w, 0, 1), dmg = f.atkV * (m.dmg || 1), y = f.gy + .06, col = f.kind === 'master' || f.kind === 'blood' ? COL.blood : f.wpn ? [.95, .9, .82] : COL.gold;
   const melee = (R, half, dir, mul = 1, o) => { if (Math.hypot(p.x - f.x, p.z - f.z) < R + .35 && Math.abs(angDiff(Math.atan2(p.z - f.z, p.x - f.x), dir)) < half && (p.air || 0) < 1.3) return g.hurtPlayer(dmg * mul, f, o); };
   const swing = (k) => { f.wa = a.n % 2 ? 2.4 - k * 2.6 : -.6 + k * 2.8; };
-  if (a.t < w) { if (a.t < w * .55 && m.t !== 'charge') { a.ang += clamp(angDiff(ang, a.ang), -4 * dt, 4 * dt); f.face = Math.cos(a.ang) >= 0 ? 1 : -1; } f.pose = 'wind'; f.wa = -.5; f.glow = wt * .12; } else f.glow = 0;
+  if (a.t < w) { if (a.t < w * .55 && m.t !== 'charge') { a.ang += clamp(angDiff(ang, a.ang), -4 * dt, 4 * dt); f.face = Math.cos(a.ang) >= 0 ? 1 : -1; } f.pose = 'wind'; f.wa = -.5; f.glow = wt * .12;
+    // 出手前一瞬兵器闪光：所有敌招同一个信号，看见就该闪或弹反
+    if (!a.cue && m.t !== 'heal' && m.t !== 'summon' && m.t !== 'blink' && a.t > w - FOE_RULE.flash) { a.cue = 1; fx.spawn({ type: T.STAR, x: f.hx ?? f.x, y: f.hy ?? f.gy + 1.5, z: f.z, w: f.boss ? 2.6 : 1.9, life: FOE_RULE.flash, up: 1, color: [1, .62, .4], zb: 5 }); } } else f.glow = 0;
   switch (m.t) {
     case 'slash': case 'combo': {
       const step = .42, n = m.n || 1; if (a.t < w) { fx.put(T.CONE, f.x, y, f.z, m.r * 2, m.r * 2, { rot: a.ang, t: wt, color: WARN, a: .75, add: .25 }); return; }

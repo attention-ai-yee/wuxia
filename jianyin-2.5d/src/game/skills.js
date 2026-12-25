@@ -11,7 +11,7 @@ export { dust };
 
 export const CAST = {
   luohan(g, p, r) {
-    const n = r ? 9 : 6, dir = p.aim; g.act({ dur: .16 * n / 1.35 + .28, super: true, flurry: .115 });
+    const n = r ? 9 : 6, dir = p.aim; g.act({ dur: .16 * n / 1.35 + .28, super: true, flurry: .115, wind: .06 });
     for (let i = 0; i < n; i++) g.after(.06 + i * .115, () => {
       if (p.hp <= 0) return; const last = i === n - 1, a = p.aim, [x, z] = spin(p.x, p.z, a, 1.3 + Math.random() * .3); p.kx += Math.cos(a) * 3.4; p.kz += Math.sin(a) * 3.4;
       g.audio.play(last ? 'weight' : 'strike', last ? 1 : .5, last ? .8 : 1.3); g.fx.spawn({ type: last ? T.PALM : T.STAR, x, y: p.gy + 1 + Math.random() * .7, z, w: last ? 3 : 1.5, grow: last ? 1.5 : 1, life: last ? .4 : .14, up: 1, color: COL.gold, rot: last && p.face < 0 ? Math.PI : 0, zb: 3 }); g.fx.spawn({ type: T.BEAM, x: p.x + Math.cos(a) * 1.1, y: p.gy + 1.1 + Math.random() * .5, z: p.z + Math.sin(a) * 1.1, w: 2.2, h: .5, rot: a, life: .12, color: COL.gold });
@@ -19,9 +19,9 @@ export const CAST = {
     }); void dir;
   },
   jingang(g, p, r) {
-    g.act({ dur: .52, wind: .2, super: true }); g.fx.spawn({ type: T.SOFT, x: 0, y: 0, z: 0, w: 1.6, life: .24, fade: 'in', up: 1, color: COL.gold, follow: p, ox: Math.cos(p.aim) * .5, oy: 1.6, oz: Math.sin(p.aim) * .3, zb: 3 }); g.audio.zap(220, 900, .2, .15);
+    g.act({ dur: .52, wind: .2, super: true }); g.audio.zap(220, 900, .2, .15);
     g.after(.2, () => {
-      const a = p.aim, L = 12, [hx, hz] = hand(p), fire = r && p.inner === 'zixia', y = p.gy + Y, c = fire ? COL.fire : COL.gold; g.audio.zap(900, 90, .5, .4, 'sawtooth', .8); g.audio.play('weight', .8, 1.2); g.view.shake = .6; p.kx = -Math.cos(a) * 3; p.kz = -Math.sin(a) * 3;
+      const a = p.aim, L = 12, [hx, hz] = hand(p), fire = r && p.inner === 'zixia', y = p.gy + Y, c = fire ? COL.fire : COL.gold; g.audio.zap(900, 90, .5, .4, 'sawtooth', .8); g.audio.play('weight', .8, 1.2); p.kx = -Math.cos(a) * 3; p.kz = -Math.sin(a) * 3;
       const mx = hx + Math.cos(a) * L / 2, mz = hz + Math.sin(a) * L / 2; g.fx.spawn({ type: T.BEAM, x: mx, y, z: mz, w: L, h: 1.9, rot: a, life: .34, color: c }); g.fx.spawn({ type: T.BEAM, x: mx, y: y + .02, z: mz, w: L, h: .7, rot: a, life: .42, color: [1, .95, .7] }); g.fx.spawn({ type: T.RING, x: hx, y, z: hz, w: .8, up: 1, grow: 3, life: .3, color: c });
       for (let i = 0; i < 5; i++) { const [x, z] = spin(hx, hz, a, 1 + i * 2.4); g.flashLight(x, z, c, 1.4, 4, .35); }
       const seen = new Set(); for (const f of [...g.foes]) { const dx = f.x - hx, dz = f.z - hz, l = dx * Math.cos(a) + dz * Math.sin(a), d = Math.abs(-dx * Math.sin(a) + dz * Math.cos(a)); if (!f.dead && l > -1 && l < L && d < .75 + f.rad) seen.add(f); }
@@ -31,7 +31,7 @@ export const CAST = {
     });
   },
   taiji(g, p, r) {
-    const tj = r && p.inner === 'taijixin', R = tj ? 4.6 : 3.7, life = tj ? 5.6 : 4.2; g.act({ dur: .5, wind: .1, a0: -.6, a1: 7.4, super: true }); g.audio.play('circlecut', .9, .8); g.audio.zap(160, 320, .8, .2, 'sine', .5); g.buff('taiji', life, '太极剑圈');
+    const tj = r && p.inner === 'taijixin', R = tj ? 4.6 : 3.7, life = tj ? 5.6 : 4.2; g.act({ dur: .56, wind: .16, a0: -.6, a1: 7.4, super: true }); g.audio.play('circlecut', .9, .8); g.audio.zap(160, 320, .8, .2, 'sine', .5); g.buff('taiji', life, '太极剑圈');
     g.fx.spawn({ type: T.RING, x: p.x, y: p.gy + .2, z: p.z, w: 1, grow: R * 2, life: .5, color: COL.cyan });
     g.zone({ life, every: .34, follow: p, R, id: 'taiji',
       step(z, dt) { const rr = R * clamp(z.t * 4, 0, 1); for (const f of g.foes) { const d = Math.hypot(f.x - p.x, f.z - p.z); if (!f.dead && d < rr + 1.4 && !f.boss) { const a = Math.atan2(f.z - p.z, f.x - p.x); f.slow = .3; g.move(f, (-Math.cos(a) * .9 - Math.sin(a) * 1.3) * dt, (-Math.sin(a) * .9 + Math.cos(a) * 1.3) * dt); } }
@@ -43,7 +43,7 @@ export const CAST = {
   },
   liumai(g, p, r) {
     const bei = r && p.inner === 'beiming', n = bei ? 12 : 6, gap = bei ? .055 : .085; g.act({ dur: .2 + n * gap, wind: .06, walk: .5 });
-    const cs = [[.55, .92, 1], [.7, 1, .75], [1, .85, .5], [.8, .68, 1], [1, .66, .62], [.95, .97, 1]];
+    const cs = [[.5, .88, 1], [.62, .95, .95], [.72, .9, 1], [.5, .82, .95], [.66, .97, 1], [.86, .96, 1]];
     for (let i = 0; i < n; i++) g.after(.08 + i * gap, () => { const [x, z] = hand(p), a = p.aim + (i % 2 ? 1 : -1) * (.12 + (i >> 1) * .13), c = cs[i % 6]; g.audio.zap(700 + i * 90, 260, .16, .16, 'triangle', .6); g.fx.spawn({ type: T.STAR, x, y: p.gy + 1.3, z, w: 1.1, life: .12, up: 1, color: c });
       g.shoot({ team: 'p', x, z, vx: Math.cos(a) * 19, vz: Math.sin(a) * 19, homing: 5.5, life: 1.1, color: c, lamp: 2.6, o: { mul: g.sk('liumai'), type: 'finger', color: c, kb: 2, elx: r && p.inner === 'jiuyin' ? 2 : 1 }, onHit() { if (bei) p.qi = Math.min(g.stats.maxQi, p.qi + 2.2); },
         draw(s, fx) { const d = Math.atan2(s.vz, s.vx); fx.put(T.BEAM, s.x - Math.cos(d) * .9, s.wy, s.z - Math.sin(d) * .9, 2.8, .62, { rot: d, color: c }); fx.put(T.SOFT, s.x, s.wy, s.z, .8, .8, { up: 1, color: c }); } }); });
@@ -56,25 +56,25 @@ export const CAST = {
       if (t && !t.dead) { g.hitFoe(t, { mul: g.sk('yiyang'), type: 'finger', dir: a, kb: 0, stun: r ? 3 : 2, color: c, pierce: true, poise: 40 }); g.fx.spawn({ type: T.LOTUS, x: t.x, y: t.gy + 2.5, z: t.z, w: 1.3, life: 1.8, color: c, fade: 'in' }); } });
   },
   lingbo(g, p, r) {
-    g.buff('lingbo', 5, '凌波微步'); g.audio.play('dash', .9, 1.3); g.audio.zap(300, 700, .5, .14, 'sine', .7); g.zone({ life: 5, every: .07, follow: p, tick(z) { p.ghosts.push({ x: p.x, z: p.z, air: p.air || 0, face: p.face, pose: p.pose, dir: p.dir, dist: p.dist, t: 0, tint: [.45, .95, .8, 0] }); if (p.pose !== 'idle') g.fx.spawn({ type: T.RING, x: p.x, y: p.gy + .05, z: p.z, w: .5, grow: 3, life: .5, color: COL.jade, a: .4 }); const now = z.t; g.area(p.x, p.z, 1, f => { if ((f.lingT || -9) + .8 < now || (f.lingT || 0) > now) { f.lingT = now; g.hitFoe(f, { mul: .55, type: 'move', kb: 2, dir: p.aim, color: COL.jade }); if (r) { p.qi = Math.min(g.stats.maxQi, p.qi + 5); g.heal(4, true); } } }); } });
+    g.buff('lingbo', 5, '凌波微步'); g.audio.play('dash', .9, 1.3); g.audio.zap(300, 700, .5, .14, 'sine', .7); g.zone({ life: 5, every: .07, follow: p, tick(z) { p.ghosts.push({ x: p.x, z: p.z, air: p.air || 0, face: p.face, pose: p.pose, dir: p.dir, dist: p.dist, gait: p.gait, t: 0, tint: [.45, .95, .8, 0] }); if (p.pose !== 'idle') g.fx.spawn({ type: T.RING, x: p.x, y: p.gy + .05, z: p.z, w: .5, grow: 3, life: .5, color: COL.jade, a: .4 }); const now = z.t; g.area(p.x, p.z, 1, f => { if ((f.lingT || -9) + .8 < now || (f.lingT || 0) > now) { f.lingT = now; g.hitFoe(f, { mul: .55, type: 'move', kb: 2, dir: p.aim, color: COL.jade }); if (r) { p.qi = Math.min(g.stats.maxQi, p.qi + 5); g.heal(4, true); } } }); } });
   },
   podao(g, p, r) {
     const tg = g.aimPoint(6.5), dx = tg.x - p.x, dz = tg.z - p.z; g.act({ dur: .78, wind: .4, a0: -.9, a1: 2.1, super: true, leap: { dx, dz, t: .42, h: 2.6 }, inv: .4 }); g.audio.play('dash', .8, .8);
-    g.after(.42, () => { const [x, z] = spin(p.x, p.z, p.aim, 1.2), gy = p.gy; g.audio.play('heavycut', 1, .8); g.audio.play('weight', 1, .7); g.view.shake = 1; g.freeze = .08; g.fx.spawn({ type: T.CRACK, x, y: gy + .06, z, w: 8, life: 1.6, color: [1, .5, .2] }); g.fx.spawn({ type: T.RING, x, y: gy + .15, z, w: 1.5, grow: 5, life: .4, color: COL.fire }); arc(g, p, p.aim, 3.4, COL.fire, { life: .3 }); dust(g, x, z, 14); g.flashLight(x, z, COL.fire, 2, 7); g.area(x, z, 3.5, f => g.hitFoe(f, { mul: g.sk('podao'), type: 'saber', dir: Math.atan2(f.z - z, f.x - x), kb: 10, color: COL.fire, poise: 60, pierce: true })); if (r) for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; fireZone(g, x + Math.cos(a) * 2, z + Math.sin(a) * 1.6, 1.4, 4, .22); } });
+    g.after(.42, () => { const [x, z] = spin(p.x, p.z, p.aim, 1.2), gy = p.gy; g.audio.play('heavycut', 1, .8); g.audio.play('weight', 1, .7); g.freeze = .08; g.fx.spawn({ type: T.CRACK, x, y: gy + .06, z, w: 8, life: 1.6, color: [1, .5, .2] }); g.fx.spawn({ type: T.RING, x, y: gy + .15, z, w: 1.5, grow: 5, life: .4, color: COL.fire }); arc(g, p, p.aim, 3.4, COL.fire, { life: .3 }); dust(g, x, z, 14); g.flashLight(x, z, COL.fire, 2, 7); g.area(x, z, 3.5, f => g.hitFoe(f, { mul: g.sk('podao'), type: 'saber', dir: Math.atan2(f.z - z, f.x - x), kb: 10, color: COL.fire, poise: 60, pierce: true })); if (r) for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; fireZone(g, x + Math.cos(a) * 2, z + Math.sin(a) * 1.6, 1.4, 4, .22); } });
   },
   xuefeng(g, p, r) {
-    const life = r ? 2.6 : 1.7; g.act({ dur: life, spin: true, super: true, walk: .95 }); g.zone({ life, every: .17, follow: p, tick(z) { g.audio.play('slash', .45, .9); arc(g, p, z.t * 17, 3, [1, .22, .16], { life: .22, y: .8 + Math.random() * .5 }); g.area(p.x, p.z, 2.9, f => { const d = g.hitFoe(f, { mul: g.sk('xuefeng'), type: 'saber', dir: Math.atan2(f.z - p.z, f.x - p.x), kb: 1.6, color: COL.red, poise: 9 }); if (d) g.heal(d * (r ? .16 : .08), true); }); g.view.lamp(p.x, p.z, 5, COL.red, .8); } });
+    const life = r ? 2.6 : 1.7; g.act({ dur: life, wind: .16, spin: true, super: true, walk: .95 }); g.zone({ life, every: .17, follow: p, tick(z) { g.audio.play('slash', .45, .9); arc(g, p, z.t * 17, 3, [1, .22, .16], { life: .22, y: .8 + Math.random() * .5 }); g.area(p.x, p.z, 2.9, f => { const d = g.hitFoe(f, { mul: g.sk('xuefeng'), type: 'saber', dir: Math.atan2(f.z - p.z, f.x - p.x), kb: 1.6, color: COL.red, poise: 9 }); if (d) g.heal(d * (r ? .16 : .08), true); }); g.view.lamp(p.x, p.z, 5, COL.red, .8); } });
   },
   xianglong(g, p, r) {
-    g.act({ dur: .62, wind: .26, super: true }); g.audio.zap(90, 260, .4, .35, 'sawtooth', .9); g.fx.spawn({ type: T.RING, x: p.x, y: p.gy + .1, z: p.z, w: 4, grow: .3, life: .26, color: COL.gold });
-    g.after(.27, () => { const [x, z] = hand(p); g.view.shake = .9; g.audio.play('weight', 1, .6); g.audio.zap(400, 60, .8, .5, 'sawtooth', 1); p.kx = -Math.cos(p.aim) * 4; p.kz = -Math.sin(p.aim) * 4; g.fx.spawn({ type: T.PALM, x, y: p.gy + 1.4, z, w: 2.2, grow: 1.6, life: .26, up: 1, rot: p.face < 0 ? Math.PI : 0, color: COL.gold }); for (const da of r ? [-.38, 0, .38] : [0]) { const a = p.aim + da, k = da ? .5 : 1;
+    g.act({ dur: .62, wind: .26, super: true }); g.audio.zap(90, 260, .4, .35, 'sawtooth', .9);
+    g.after(.27, () => { const [x, z] = hand(p); g.audio.play('weight', 1, .6); g.audio.zap(400, 60, .8, .5, 'sawtooth', 1); p.kx = -Math.cos(p.aim) * 4; p.kz = -Math.sin(p.aim) * 4; g.fx.spawn({ type: T.PALM, x, y: p.gy + 1.4, z, w: 2.2, grow: 1.6, life: .26, up: 1, rot: p.face < 0 ? Math.PI : 0, color: COL.gold }); for (const da of r ? [-.38, 0, .38] : [0]) { const a = p.aim + da, k = da ? .5 : 1;
       g.shoot({ team: 'p', x, z, vx: Math.cos(a) * 14, vz: Math.sin(a) * 14, life: 1, r: 1.25 * (da ? .8 : 1), pierce: true, ghost: true, color: COL.gold, lamp: 6, o: { mul: g.sk('xianglong') * k, type: 'fist', color: COL.gold, kb: 13, poise: 60 * k, pierce: true }, draw(s, fx, dt) { const s2 = da ? .75 : 1; fx.put(T.DRAGON, s.x - Math.cos(a) * 1.8, s.wy + .2, s.z - Math.sin(a) * 1.8, 7 * s2, 2.7 * s2 * (Math.cos(a) < 0 ? -1 : 1), { rot: a, color: COL.gold }); fx.put(T.SOFT, s.x, s.wy, s.z, 2.4 * s2, 2.4 * s2, { up: 1, color: [1, .8, .4], a: .7 }); s.d = (s.d || 0) + dt; if (s.d > .06) { s.d = 0; g.fx.spawn({ type: T.CRACK, x: s.x, y: s.gy + .05, z: s.z, w: 2.4, life: .8, color: [1, .6, .2], a: .7 }); } } }); } });
   },
   jinzhong(g, p, r) {
-    g.act({ dur: .35, wind: .3 }); p.shield = g.stats.maxHp * (.32 + .06 * (p.skills.jinzhong - 1)) * (r ? 1.6 : 1); p.shieldT = 8; g.buff('jinzhong', 8, '金钟罩'); g.audio.play('chime', 1, .55); g.fx.spawn({ type: T.LOTUS, x: p.x, y: p.gy + .08, z: p.z, w: 4, life: .8, color: COL.gold }); g.flashLight(p.x, p.z, COL.gold, 1.5, 6, .5);
+    g.act({ dur: .42, wind: .2 }); p.shield = g.stats.maxHp * (.32 + .06 * (p.skills.jinzhong - 1)) * (r ? 1.6 : 1); p.shieldT = 8; g.buff('jinzhong', 8, '金钟罩'); g.audio.play('chime', 1, .55); g.fx.spawn({ type: T.LOTUS, x: p.x, y: p.gy + .08, z: p.z, w: 4, life: .8, color: COL.gold }); g.flashLight(p.x, p.z, COL.gold, 1.5, 6, .5);
   },
   dugu(g, p, r) {
-    const n = 5 + (r && p.inner === 'taijixin' ? 3 : 0); g.act({ dur: .14 * n + .3, super: true, hide: true, inv: .14 * n + .2 }); let last = null; g.audio.play('draw', .9, 1.2);
+    const n = 5 + (r && p.inner === 'taijixin' ? 3 : 0); g.act({ dur: .14 * n + .3, wind: .05, super: true, hide: true, inv: .14 * n + .2 }); let last = null; g.audio.play('draw', .9, 1.2);
     for (let i = 0; i < n; i++) g.after(.05 + i * .14, () => { const cand = g.foes.filter(f => !f.dead && !f.hidden && Math.hypot(f.x - p.x, f.z - p.z) < 9.5).sort((a, b) => (a === last) - (b === last) || Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); const f = cand[0], ox = p.x, oz = p.z; let a = p.aim; if (f) { last = f; a = Math.atan2(f.z - p.z, f.x - p.x); }
       const L = f ? Math.hypot(f.x - p.x, f.z - p.z) + 1.5 : 3; g.dashTo(p.x + Math.cos(a) * L, p.z + Math.sin(a) * L); p.aim = a; p.face = Math.cos(a) >= 0 ? 1 : -1; const l2 = Math.hypot(p.x - ox, p.z - oz), y = p.gy + 1.1; g.fx.spawn({ type: T.BEAM, x: (ox + p.x) / 2, y, z: (oz + p.z) / 2, w: l2 + 1.5, h: .8, rot: a, life: .3, color: [.86, .93, 1] }); g.audio.play('backcut', .7, 1.3); if (f) { arc(g, f, a + (i % 2 ? 1 : -1), 2.4, [.9, .95, 1], { flip: i % 2, life: .2 }); g.hitFoe(f, { mul: g.sk('dugu') * (i === n - 1 ? 2 : 1), type: 'sword', dir: a, kb: i === n - 1 ? 8 : .5, color: COL.white, poise: 20, crit: .15 }); if (r && p.inner === 'zixia') fireZone(g, f.x, f.z, 1.4, 3, .2); } });
   },

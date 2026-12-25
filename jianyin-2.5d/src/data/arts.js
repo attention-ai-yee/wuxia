@@ -4,18 +4,18 @@ export const COL = { gold, cyan, ink, jade, red: [1, .28, .16], fire: [1, .5, .1
 
 /** need: 需要的兵器类型；type 决定受哪些内功加成 */
 export const SKILLS = {
-  luohan:   { name: '罗汉拳', glyph: '拳', type: 'fist', cost: 16, cd: 4, mul: .62, color: gold, desc: '欺身直进，六记快拳连成一气，末拳震退。', src: '自幼所学' },
-  jingang:  { name: '大力金刚指', glyph: '指', type: 'finger', cost: 24, cd: 5, mul: 2.5, color: gold, desc: '凝劲一指，金芒贯穿一线之敌，破去护体与架势。', src: '白老郎中' },
-  taiji:    { name: '太极剑', glyph: '太', type: 'sword', need: 'sword', cost: 32, cd: 11, mul: .5, color: cyan, desc: '以剑画圆，阴阳图随身流转四息，牵引敌人、化去飞矢。', src: '沈镖头' },
-  liumai:   { name: '六脉神剑', glyph: '脉', type: 'finger', cost: 30, cd: 6.5, mul: .85, color: cyan, desc: '六道无形剑气自指端连发，追索敌人。', src: '段公子' },
-  huayu:    { name: '漫天花雨', glyph: '雨', type: 'hidden', cost: 18, cd: 5, mul: .55, color: [.7, .9, .5], desc: '十二枚飞针扇面撒出，中者染毒。', src: '竹林秘匣 / 书摊' },
-  yiyang:   { name: '一阳指', glyph: '阳', type: 'finger', cost: 20, cd: 7, mul: 1.6, color: [1, .9, .55], desc: '隔空点穴，定住敌人两息，并为自己疗伤。', src: '赤沙寨秘箱 / 书摊' },
-  lingbo:   { name: '凌波微步', glyph: '凌', type: 'move', cost: 22, cd: 14, mul: 0, color: jade, desc: '五息之内身法如烟：疾行、闪避不耗次数，擦身而过削敌。', src: '书摊' },
-  podao:    { name: '破军刀', glyph: '破', type: 'saber', need: 'saber', cost: 28, cd: 7, mul: 2.9, color: [1, .5, .25], desc: '腾身跃起，一刀劈落，震裂大地。', src: '赤沙寨主' },
-  xuefeng:  { name: '血刀旋风', glyph: '旋', type: 'saber', need: 'saber', cost: 34, cd: 10, mul: .55, color: [1, .25, .2], desc: '人刀合一旋身疾斩，每次命中吸取气血。', src: '赤沙寨主' },
-  xianglong:{ name: '降龙掌', glyph: '龙', type: 'fist', cost: 38, cd: 9, mul: 3.1, color: gold, desc: '亢龙有悔，龙形掌劲横贯而出，沿途之敌尽被掀飞。', src: '少室山' },
-  jinzhong: { name: '金钟罩', glyph: '钟', type: 'guard', cost: 30, cd: 16, mul: 1.2, color: gold, desc: '金钟护体，吸收伤害；破碎或期满时向四周震荡。', src: '少室山' },
-  dugu:     { name: '独孤九剑', glyph: '独', type: 'sword', need: 'sword', cost: 40, cd: 12, mul: 1.05, color: [.86, .92, 1], desc: '有进无退，身化剑光在众敌之间连闪数剑。', src: '武当谢孤鸿' },
+  luohan:   { name: '罗汉拳', tier: 'light', glyph: '拳', type: 'fist', cost: 16, cd: 4, mul: .62, color: gold, desc: '欺身直进，六记快拳连成一气，末拳震退。', src: '自幼所学' },
+  jingang:  { name: '大力金刚指', tier: 'mid', glyph: '指', type: 'finger', cost: 24, cd: 5, mul: 2.5, color: gold, desc: '凝劲一指，金芒贯穿一线之敌，破去护体与架势。', src: '白老郎中' },
+  taiji:    { name: '太极剑', tier: 'mid', glyph: '太', type: 'sword', need: 'sword', cost: 32, cd: 11, mul: .5, color: cyan, desc: '以剑画圆，阴阳图随身流转四息，牵引敌人、化去飞矢。', src: '沈镖头' },
+  liumai:   { name: '六脉神剑', tier: 'light', glyph: '脉', type: 'finger', cost: 30, cd: 6.5, mul: .85, color: cyan, desc: '六道无形剑气自指端连发，追索敌人。', src: '段公子' },
+  huayu:    { name: '漫天花雨', tier: 'light', glyph: '雨', type: 'hidden', cost: 18, cd: 5, mul: .55, color: [.7, .9, .5], desc: '十二枚飞针扇面撒出，中者染毒。', src: '竹林秘匣 / 书摊' },
+  yiyang:   { name: '一阳指', tier: 'light', glyph: '阳', type: 'finger', cost: 20, cd: 7, mul: 1.6, color: [1, .9, .55], desc: '隔空点穴，定住敌人两息，并为自己疗伤。', src: '赤沙寨秘箱 / 书摊' },
+  lingbo:   { name: '凌波微步', tier: 'move', glyph: '凌', type: 'move', cost: 22, cd: 14, mul: 0, color: jade, desc: '五息之内身法如烟：疾行、闪避不耗次数，擦身而过削敌。', src: '书摊' },
+  podao:    { name: '破军刀', tier: 'heavy', glyph: '破', type: 'saber', need: 'saber', cost: 28, cd: 7, mul: 2.9, color: [1, .5, .25], desc: '腾身跃起，一刀劈落，震裂大地。', src: '赤沙寨主' },
+  xuefeng:  { name: '血刀旋风', tier: 'mid', glyph: '旋', type: 'saber', need: 'saber', cost: 34, cd: 10, mul: .55, color: [1, .25, .2], desc: '人刀合一旋身疾斩，每次命中吸取气血。', src: '赤沙寨主' },
+  xianglong:{ name: '降龙掌', tier: 'heavy', glyph: '龙', type: 'fist', cost: 38, cd: 9, mul: 3.1, color: gold, desc: '亢龙有悔，龙形掌劲横贯而出，沿途之敌尽被掀飞。', src: '少室山' },
+  jinzhong: { name: '金钟罩', tier: 'mid', glyph: '钟', type: 'guard', cost: 30, cd: 16, mul: 1.2, color: gold, desc: '金钟护体，吸收伤害；破碎或期满时向四周震荡。', src: '少室山' },
+  dugu:     { name: '独孤九剑', tier: 'light', glyph: '独', type: 'sword', need: 'sword', cost: 40, cd: 12, mul: 1.05, color: [.86, .92, 1], desc: '有进无退，身化剑光在众敌之间连闪数剑。', src: '武当谢孤鸿' },
 };
 export const SKILL_MAX = 5;
 
