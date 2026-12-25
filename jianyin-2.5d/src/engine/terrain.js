@@ -34,8 +34,10 @@ void main(){
     w*=.62+.3*mid+.12*max(0.,-vN.x);
     if(uRock>.5){ // 天然崖壁：皴法式的层叠岩面
       vec3 e2=texture2D(tDirt,vec2(hor*.16,vW.y*.3)).rgb; float g=dot(e2,vec3(.33)), a=fbm(vec2(hor*.35,vW.y*.5));
-      float cr=abs(fbm(vec2(hor*1.1+a*1.5,vW.y*.32+a))-.5), cs=abs(fbm(vec2(hor*.5+7.,vW.y*1.3+a*2.))-.5);  // 竖向裂隙与横向层理
-      w=mix(vec3(g),e2,.35)*vec3(1.02,1.,.95)*cWall*(.62+.45*a); w*=.55+.45*smoothstep(0.,.035,cr); w*=.78+.22*smoothstep(0.,.03,cs); w*=.86+.3*max(0.,-vN.x); }
+      // 斧劈皴：竖向长、横向碎的石面，按左右起伏给明暗，不勾线
+      vec2 k=vec2(hor*.95+a*1.2,vW.y*.5-a*.6); float r0=fbm(k), r1=fbm(k+vec2(.1,.03)), r2=fbm(k*vec2(3.1,2.2)+5.), r3=fbm(k*vec2(3.1,2.2)+vec2(5.16,5.04));
+      float relief=clamp((r0-r1)*3.4+(r2-r3)*1.3,-.42,.34), streak=fbm(vec2(hor*4.6,vW.y*.55+a*2.));
+      w=mix(vec3(g),e2,.35)*vec3(1.02,1.,.95)*cWall*(.66+.42*a); w*=.92+relief; w*=.8+.34*streak; w*=.8+.24*smoothstep(.3,.55,r0); w*=.86+.3*max(0.,-vN.x); }
     w=mix(w,vec3(.36,.42,.25),smoothstep(.55,.75,fbm(vec2(hor*.8,vW.y*2.)))*(uRock>.5?.22:.5));
     w=mix(w,vec3(.9,.93,.97),uSnow*smoothstep(.62,.7,mid)*.6);
     float wet=smoothstep(uWater+.55,uWater,vW.y); w*=1.-wet*.45;
@@ -107,21 +109,25 @@ export function buildWater(map, ter) {
   const u = { ...G, tH: { value: ht }, uExt: { value: new THREE.Vector4(ter.x0, ter.z0, ter.W, ter.D) }, uDeep: { value: new THREE.Vector3(...(w.deep || [.16, .38, .37])) }, uShal: { value: new THREE.Vector3(...(w.shallow || [.46, .66, .56])) }, uFlow: { value: new THREE.Vector2(...(w.flow || [0, .5])) }, uIce: { value: w.ice || 0 } };
   const m = new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: true, vertexShader: 'varying vec3 vW; void main(){ vW=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }', fragmentShader: LIGHT_GLSL + /* glsl */`
   varying vec3 vW; uniform sampler2D tH; uniform vec4 uExt; uniform vec3 uDeep,uShal; uniform vec2 uFlow; uniform float uIce;
+  float ripple(vec2 p,vec2 s,float o){ vec2 g=p*s; g.x+=fract(floor(g.y)*.37)*1.; vec2 id=floor(g), u=fract(g)-.5; float r=fract(sin(dot(id,vec2(12.9,78.2))+o)*437.5), q=fract(r*17.3);
+    float y=u.y+(u.x*u.x*1.5-.16)*(q>.5?1.:-1.)+(q-.5)*.3, w=.07*smoothstep(.48,-.25,u.x+(q-.5)*.3);
+    return smoothstep(w,w*.3,abs(y))*smoothstep(.5,.34,abs(u.x))*step(.52,r)*smoothstep(-.1,.8,sin(uTime*.9+r*40.)); }
   void main(){
     vec2 p=vW.xz; float h=texture2D(tH,(p-uExt.xy)/uExt.zw).r*8.-4.; float dep=vW.y-h; if(dep<-.05) discard;
     vec2 f=normalize(uFlow+1e-4), q=vec2(dot(p,f),dot(p,vec2(-f.y,f.x)));   // 顺流坐标
     float t=uTime*length(uFlow);
     float n1=fbm(vec2(q.x*.45-t*.5,q.y*1.5)), n2=fbm(vec2(q.x*.9-t*.9,q.y*3.4)+4.);
     vec3 c=mix(uShal,uDeep,smoothstep(.1,1.5,dep+n1*.5-.2));
-    // 国画式水纹：细长的亮线与暗线
-    float a=abs(n2-.5), line=smoothstep(.035,.0,a), dark=smoothstep(.05,.0,abs(n1-.42));
+    c=mix(c,vec3(dot(c,vec3(.33)))*vec3(.98,1.06,1.04),.3);   // 压低艳度，和岸边的草木土石同一个调子
+    c*=.9+n2*.24;
+    // 国画式水纹：疏落的短弧，起笔重收笔轻，明灭着顺流而下
+    float line=ripple(p-f*t*.9,vec2(.5,1.7),0.)+ripple(p-f*t*1.2+3.7,vec2(.85,2.6),5.)*.6;
     float sh=shadowAt(p,3.);
-    c=mix(c,uDeep*.8,dark*.35);
-    c+=line*.2*(1.-sh*.7)*vec3(1.,.97,.85);
+    c+=line*.3*(1.-sh*.6)*vec3(1.,.98,.9);
     float foam=smoothstep(.34,.0,dep-.12*sin(uTime*1.3+n1*9.)-.05);
     c=mix(c,vec3(.93,.95,.9),foam*.55);
-    float spark=smoothstep(.8,.86,noise(p*vec2(3.,7.)+vec2(uTime*.8,-uTime*.5)))*smoothstep(.45,.6,n1);
-    c+=spark*.5*(1.-sh)*uSun;
+    float spark=smoothstep(.8,.86,noise(p*vec2(5.,13.)+vec2(uTime*.8,-uTime*.5)))*smoothstep(.5,.66,n1);
+    c+=spark*.32*(1.-sh)*uSun;
     c=mix(c,vec3(.8,.88,.94)*(.86+n1*.25),uIce*smoothstep(.2,.6,n1+.25));
     vec3 lamp=lampAt(p+vec2(sin(p.y*6.+uTime*3.)*.25,-1.2));
     c=lit(c,sh*.7,vec3(0.))+lamp*.55;
