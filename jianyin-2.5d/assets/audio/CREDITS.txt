@@ -13,3 +13,5 @@ Creative Commons Zero 1.0 Universal (CC0)
 https://creativecommons.org/publicdomain/zero/1.0/
 See VSCO-LICENSE.txt for the full dedication.
 The source package includes the sample ledger and the compact instrument bank under art/audio.
+
+sfx/ 下的音效由 tools/make_sfx.py 生成。其中鼓、铁砧、木梆取自上述 VSCO 2 CE 单音，其余为本项目合成。

@@ -68,6 +68,9 @@ export function buildTerrain(map) {
   const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height);
   x.setTransform(PX, 0, 0, PX, -x0 * PX, -z0 * PX); x.globalCompositeOperation = 'source-over'; x.lineCap = x.lineJoin = 'round';
   map.paint(brush(x));
+  // 每米一点的小图，查脚下是不是石板
+  const lc = document.createElement('canvas'); lc.width = Math.round(W); lc.height = Math.round(D); const lx = lc.getContext('2d', { willReadFrequently: true }); lx.drawImage(c, 0, 0, lc.width, lc.height); const px = lx.getImageData(0, 0, lc.width, lc.height).data;
+  const slab = (px0, pz0) => px[(clamp(Math.floor(pz0 - z0), 0, lc.height - 1) * lc.width + clamp(Math.floor(px0 - x0), 0, lc.width - 1)) * 4] / 255;
   const splat = new THREE.CanvasTexture(c); splat.colorSpace = THREE.NoColorSpace;
   const col = v => ({ value: new THREE.Vector3(...(v || [1, 1, 1])) }), t = map.ground || {};
   const u = { ...G, uRock: { value: map.rock ? 1 : 0 }, tSlab: { value: A.tex[t.slab || 'slabs'] }, tDirt: { value: A.tex.dirt }, tGrass: { value: A.tex.grass }, tMoss: { value: A.tex.moss }, tWall: { value: A.tex.brick }, tSplat: { value: splat }, uExt: { value: new THREE.Vector4(x0, z0, W, D) }, cSlab: col(t.cSlab), cDirt: col(t.cDirt), cGrass: col(t.cGrass), cMoss: col(t.cMoss), cWall: col(t.cWall) };
@@ -77,7 +80,7 @@ export function buildTerrain(map) {
     const fx = clamp((px - x0) / CELL, 0, nx - 1.001), fz = clamp((pz - z0) / CELL, 0, nz - 1.001), i = fx | 0, j = fz | 0, a = fx - i, b = fz - j;
     return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b;
   };
-  return { mesh, height, splat, H, nx, nz, x0, z0, W, D, canvas: c, dispose(keep) { g.dispose(); if (!keep) mat.dispose(); splat.dispose(); } };
+  return { mesh, height, slab, splat, H, nx, nz, x0, z0, W, D, canvas: c, dispose(keep) { g.dispose(); if (!keep) mat.dispose(); splat.dispose(); } };
 }
 
 // 画地表用的笔刷：R 石板 G 草 B 苔

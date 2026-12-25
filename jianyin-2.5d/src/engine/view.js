@@ -131,6 +131,11 @@ export class View {
     let y = this.ter.height(x, z); for (const k of this.map.decks || []) { const d = deckHeight(k, x, z); if (d !== null) y = Math.max(y, d); }
     for (const k of this.map.stairs || []) { const d = stairHeight(k, x, z); if (d !== null) y = d; } return y;
   }
+  /** 脚下是什么地面：soil 泥草 tile 石 wood 木 snow 雪 water 浅水，脚步声按它选 */
+  surface(x, z) {
+    const m = this.map, y = this.ter.height(x, z); for (const k of m.decks || []) { const d = deckHeight(k, x, z); if (d !== null && d >= y) return k.wood ? 'wood' : 'tile'; }
+    for (const k of m.stairs || []) if (stairHeight(k, x, z) !== null) return 'tile'; if (m.water && y < m.water.y + .3) return 'water'; return this.ter.slab(x, z) > .5 ? 'tile' : m.snow ? 'snow' : 'soil';
+  }
   /** 每帧更新的立绘批次（人物、兵器、掉落物） */
   batch(key, opt) { return this.dyn[key] ||= new SpriteBatch(opt?.tex || A.tex[key], { cap: 48, dynamic: true, kind: 1, shadow: 1, reflect: !!this.map.water, ...opt }).attach(this); }
   sprite(key, s) { this.batch(key).add(s); }

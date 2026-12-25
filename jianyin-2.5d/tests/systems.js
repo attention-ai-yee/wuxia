@@ -155,4 +155,26 @@ export const tests = {
     } finally { Math.random = rnd; g.keys.clear(); g.mouse.l = false; }
     return bad;
   },
+  async 声音规范() {
+    const bad = [], { game: g, SOUNDS, AMBIENT, SOUND_RULE: R, SKILLS, FOES, makeFoe } = J(), code = await (await fetch('game.js')).text(), A = g.audio;
+    for (const [, id] of code.matchAll(/audio\.play\("(\w+)"(?!\+)/g)) if (!SOUNDS[id]) bad.push(`代码里用了没登记的声音 ${id}`);
+    for (const [id, s] of Object.entries(SOUNDS)) {
+      const r = R[s.c]; if (!r) bad.push(`${id} 没有分类`); else if (s.v < r[0] || s.v > r[1]) bad.push(`${id} 音量 ${s.v} dB，${s.c} 类应在 ${r[0]} 到 ${r[1]}`);
+      if (['swing', 'hit', 'step'].includes(s.c) && s.f.length < R.repeat) bad.push(`${id} 常响，至少要 ${R.repeat} 个变体`);
+      if (id !== 'fall') for (const f of s.f) {   // fall 先有衣风再落地，开头本来就轻
+        const res = await fetch(`assets/audio/sfx/${f}.ogg`); if (!res.ok) { bad.push(`缺文件 ${f}`); continue; } const raw = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await res.arrayBuffer());
+        const o = new OfflineAudioContext(1, raw.length + 4410, 44100), n = o.createBufferSource(), h = o.createBiquadFilter(); n.buffer = raw; h.type = 'highpass'; h.frequency.value = 150; h.Q.value = -3; n.connect(h).connect(o.destination); n.start(); const x = (await o.startRendering()).getChannelData(0), y = raw.getChannelData(0);
+        let e = 0, m = 0, pk = 0; for (let i = 0; i < x.length; i++) { e += x[i] ** 2 - (i >= 2205 ? x[i - 2205] ** 2 : 0); m = Math.max(m, e); } for (const v of y) pk = Math.max(pk, Math.abs(v)); const lead = y.findIndex(v => Math.abs(v) > pk * .1) / 44100, db = 10 * Math.log10(m / 2205);
+        if (Math.abs(db + 12) > 2.5) bad.push(`${f} 响度 ${db.toFixed(1)} dB，应在 -12 左右`); if (pk > 1.12) bad.push(`${f} 爆音`); if (lead > (s.c === 'skill' && f.startsWith('qi_') ? .15 : R.delay + .015)) bad.push(`${f} 按下 ${(lead * 1000) | 0} 毫秒后才出声`);
+      }
+    }
+    // 每张图都有环境声，脚下的地面都有脚步声
+    for (const id of ['town', 'grove', 'valley', 'fort', 'temple', 'wudang', 'snow']) { begin(full({ map: id })); if (!AMBIENT[id]?.loop.length) bad.push(`${id} 没有环境声`); g.foes = []; A.log = []; g.keys.add('KeyD'); steps(90); g.keys.clear(); if (!A.log.some(([k]) => k.startsWith('step_'))) bad.push(`${id} 走路没有脚步声`); }
+    // 每门武学、每个敌人出招都要有自己的声音
+    begin(full({ map: 'temple', main: 17 })); const p = g.player; g.place(p, 0, 6); g.foes = [];
+    for (const [id, d] of Object.entries(SKILLS)) { steps(200); g.zones = []; g.save.slots[0] = id; p.act = null; p.qi = 999; p.cds = {}; p.hurt = 0; A.log = []; g.cast(0); steps(60); if (!A.log.some(([k]) => SOUNDS[k].c !== 'step' && !k.startsWith('qi_'))) bad.push(`${d.name} 没有自己的声音`); }
+    const real = g.hurtPlayer; g.hurtPlayer = () => true;
+    for (const [kind, d] of Object.entries(FOES)) for (const m of d.moves.concat(d.rage || [])) { const f = makeFoe(kind, p.x + Math.max(1.6, (m.min || 0) + .4), p.z, 12, { aggro: true, seen: 99, leashless: true, rest: 0 }); f.moves = [m]; f.boss = 0; if (m.t === 'heal') f.hp = f.maxHp * .3; g.foes = [f]; g.shots = []; g.zones = []; g.queue = []; g.freeze = g.slow = 0; A.log = []; for (let i = 0; i < 260; i++) { p.hp = g.stats.maxHp; p.inv = 1; g.update(1 / 60); } if (!A.log.some(([k]) => k !== 'cue' && !['step', 'hit'].includes(SOUNDS[k].c))) bad.push(`${d.name} ${m.t} 出招没有声音`); }
+    g.hurtPlayer = real; A.log = null; return bad;
+  },
 };
