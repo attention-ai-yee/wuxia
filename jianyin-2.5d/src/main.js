@@ -31,7 +31,9 @@ function main() {
     game.keys.add(e.code); game.press(e.code);
   });
   addEventListener('keyup', e => game.keys.delete(e.code));
-  let auto = 0; const frame = now => { const dt = Math.min(.1, (now - last) / 1000); last = now; tick(dt); requestAnimationFrame(frame); };
+  let auto = 0, slow = 0, n = 0; const frame = now => { const dt = Math.min(.1, (now - last) / 1000); last = now; tick(dt); requestAnimationFrame(frame);
+    // 帧率持续偏低时自动降一档画质
+    if (!game.paused && document.hasFocus() && ++n > 120) { slow = dt > .026 ? slow + 1 : Math.max(0, slow - 1.5); if (slow > 150 && ui.set.q > 0) { ui.set.q--; ui.applySet(); slow = 0; n = 0; game.toast(`已切换到「${['流畅', '均衡'][ui.set.q]}」画质，可在设置里改回`, 'tip'); } } };
   const tick = dt => { if (!game.map) return; game.update(dt); view.render(); hud.draw(game, dt); if (!game.paused) { auto += dt; if (auto > 60) { auto = 0; if (game.player.hp > 0) game.persist(true); } } };
   if (!location.hash.includes('manual')) requestAnimationFrame(frame);
   window.__jy = { game, view, ui, hud, tick, A, THREE };

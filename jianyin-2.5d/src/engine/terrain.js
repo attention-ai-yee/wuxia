@@ -33,8 +33,10 @@ void main(){
     vec3 w=texture2D(tWall,vec2(hor*.2,vW.y*.2)).rgb*cWall;
     w*=.62+.3*mid+.12*max(0.,-vN.x);
     if(uRock>.5){ // 天然崖壁：皴法式的层叠岩面
-      float a=fbm(vec2(hor*.55,vW.y*1.1)), k=fbm(vec2(hor*1.9+a*3.,vW.y*.8+a*5.)); w=mix(vec3(.4,.39,.38),vec3(.78,.75,.68),smoothstep(.25,.75,a*.5+k*.6))*cWall; w*=.62+.38*smoothstep(.0,.07,abs(k-.5)); w*=.8+.3*max(0.,-vN.x); }
-    w=mix(w,vec3(.36,.42,.25),smoothstep(.55,.75,fbm(vec2(hor*.8,vW.y*2.)))*.5);
+      vec3 e2=texture2D(tDirt,vec2(hor*.16,vW.y*.3)).rgb; float g=dot(e2,vec3(.33)), a=fbm(vec2(hor*.35,vW.y*.5));
+      float cr=abs(fbm(vec2(hor*1.1+a*1.5,vW.y*.32+a))-.5), cs=abs(fbm(vec2(hor*.5+7.,vW.y*1.3+a*2.))-.5);  // 竖向裂隙与横向层理
+      w=mix(vec3(g),e2,.35)*vec3(1.02,1.,.95)*cWall*(.62+.45*a); w*=.55+.45*smoothstep(0.,.035,cr); w*=.78+.22*smoothstep(0.,.03,cs); w*=.86+.3*max(0.,-vN.x); }
+    w=mix(w,vec3(.36,.42,.25),smoothstep(.55,.75,fbm(vec2(hor*.8,vW.y*2.)))*(uRock>.5?.22:.5));
     w=mix(w,vec3(.9,.93,.97),uSnow*smoothstep(.62,.7,mid)*.6);
     float wet=smoothstep(uWater+.55,uWater,vW.y); w*=1.-wet*.45;
     c=mix(w,c,smoothstep(.62,.8,vN.y));

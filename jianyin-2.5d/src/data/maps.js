@@ -140,7 +140,7 @@ function fort() {
   m.add('fortgate', -14, -.4, { h: 6.6 }).add('fortgate', 20, -20, { h: 7 }).add('cottage', 2, -13, { tint: [1, .9, .8, 0] }).add('cottage', 32, 3, { f: -1, tint: [1, .9, .8, 0] }).add('cottage', -28, -14, { h: 4.8, tint: [1, .9, .8, 0] });
   m.row('fence', 1, 3, -8.8, 2.2); m.add('baskets', 6.4, -7.4).add('cart', 25, 9).add('jars', 29, 1.8).add('table', 26, 14).add('baskets', -24, -11.6).add('cart', 0, 9, { f: -1 }).add('lion', 13.8, -11.6, { y: 1.6 }).add('lion', 26.4, -11.6, { y: 1.6, f: -1 }).add('lanterns', 9.6, -16.6).add('signpost', -38, 9);
   m.scatter(['rock'], 22, [-42, -24, 42, 30], 5, { s: 1.1, tint: [.98, .87, .76, 0] }).scatter(['pine', 'maple'], 13, [-42, -22, 42, 28], 6).scatter(['bush'], 14, [-42, -22, 42, 28], 3, { tint: [1.05, .9, .62, 0] }).border(['rock', 'pine', 'rock', 'maple'], { y: 2 });
-  m.fires = [[6, 6], [-26, 8.6], [26, 17], [12, -13.4], [28, -13.4]]; for (const [x, z] of m.fires) m.lamp(x, z, 6, 1);
+  m.fires = [[6, 6], [-26, 8.6], [26, 17], [11, -12.2], [29.2, -12.2]]; for (const [x, z] of m.fires) m.lamp(x, z, 6, 1);
   m.exits = [{ x: -42, z: 6.5, to: 'grove', at: [46.5, -2], label: '听竹林' }];
   m.spawns = [['thug', -30, 5, 3], ['archer', -20, 9, 2], ['brute', -4, 3, 2], ['blade', 4, 4, 3], ['archer', 8, -6, 2], ['thug', 24, 12, 3], ['brute', 22, 14, 1], ['assassin', -26, -9, 3], ['blade', 14, 0, 2]]; m.boss = { kind: 'chief', x: 20, z: -14.6 };
   m.chests = [{ id: 'f1', x: 30, z: 14, loot: { silver: 120, item: 'jade_blood' } }, { id: 'f2', x: -29, z: -10.4, loot: { silver: 90, book: 'yiyang' } }]; m.herbs = [{ x: 34, z: 20 }, { x: -36, z: -4 }];
@@ -195,7 +195,7 @@ function snow() {
   m.add('escort', 20, -20.4, { h: 7.4, tint: [.86, .86, .94, 0] }).add('manor', 3, -20.6, { tint: [.9, .92, 1, 0] }).add('manor', 37, -20.6, { f: -1, tint: [.9, .92, 1, 0] }).add('archway', 20, 2.4, { h: 6.2 }).add('lion', 14.6, -9.4).add('lion', 25.4, -9.4, { f: -1 }).add('lanterns', 9.4, -13).add('lanterns', 31, -13).add('cottage', 32, 9, { f: -1 }).add('cart', -26, 4).add('signpost', -34, 24);
   for (const x of [4, 11, 29.6, 37]) m.add('bank', x, -6.8, { h: 2.6, sx: .36 });
   m.scatter(['pine', 'pine', 'pine', 'camphor'], 40, [-42, -22, 42, 30], 4.6).scatter(['rock'], 16, [-42, -22, 42, 30], 5).scatter(['bush'], 12, [-42, -20, 42, 30], 3).border(['pine', 'pine', 'rock'], { y: 2.5 });
-  m.fires = [[14, -12], [26, -12], [-22, 9.6]]; for (const [x, z] of m.fires) m.lamp(x, z, 6, 1.1); m.lamp(9.4, -12, 5, .8, [1, .3, .2]).lamp(31, -12, 5, .8, [1, .3, .2]);
+  m.fires = [[11.4, -10.4], [28.6, -10.4], [-22, 9.6]]; for (const [x, z] of m.fires) m.lamp(x, z, 5.5, .7); m.lamp(9.4, -12, 4, .4, [1, .4, .25]).lamp(31, -12, 4, .4, [1, .4, .25]);
   m.exits = [{ x: -39, z: 23, to: 'wudang', at: [25, 17], label: '武当云台' }];
   m.spawns = [['blood', -24, 8, 3], ['disciple', -6, 0, 2], ['assassin', 2, 2, 3], ['blood', 10, 5, 3], ['brute', 14, 2, 2], ['archer', 26, 2, 3], ['blood', 30, 15, 3], ['poison', -30, -8, 3]]; m.boss = { kind: 'master', x: 20, z: -14.6 };
   m.herbs = [{ x: -34, z: 6 }, { x: 34, z: 20 }]; m.chests = [{ id: 'n1', x: 33, z: 18, loot: { silver: 260, item: 'jade_frost' } }, { id: 'n2', x: -32, z: -10, loot: { silver: 180, pill: 3 } }];

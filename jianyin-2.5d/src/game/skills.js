@@ -6,7 +6,7 @@ import { angDiff, clamp } from '../engine/common.js';
 
 const spin = (x, z, d, r) => [x + Math.cos(d) * r, z + Math.sin(d) * r];
 const hand = p => [p.x + Math.cos(p.aim) * .9, p.z + Math.sin(p.aim) * .9];
-function dust(g, x, z, n = 8, c = [.62, .54, .42], s = 3) { const y = g.view.ground(x, z); g.fx.burst(n, (i, r) => ({ type: T.SMOKE, x: x + (r() - .5) * .8, y: y + .3, z: z + (r() - .5) * .5, w: .7 + r() * .8, grow: 2, up: 1, life: .5 + r() * .4, color: c, a: .4, add: 0, v: [(r() - .5) * s * 2, r() * 1.4, (r() - .5) * s], drag: 3 })); }
+function dust(g, x, z, n = 8, c = [.62, .54, .42], s = 3) { const y = g.view.ground(x, z); g.fx.burst(n, (i, r) => ({ type: T.SMOKE, x: x + (r() - .5) * .8, y: y + .3, z: z + (r() - .5) * .5, w: .7 + r() * .8, grow: 2, up: 1, life: .5 + r() * .4, color: c, a: .2, add: 0, v: [(r() - .5) * s * 2, r() * 1.4, (r() - .5) * s], drag: 3 })); }
 export { dust };
 
 export const CAST = {
