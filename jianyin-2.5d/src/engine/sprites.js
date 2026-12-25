@@ -117,5 +117,5 @@ export class SpriteBatch {
   setAlpha(i, v) { if (Math.abs(this.a.aFx.getW(i) - v) > .004) { this.a.aFx.setW(i, v); this.a.aFx.needsUpdate = true; } }
   flush() { this.geo.instanceCount = this.n; for (const f of FIELDS) this.a[f].needsUpdate = true; }
   attach(world) { world.scene.add(this.mesh); if (this.shadow) world.shadowScene.add(this.shadow); if (this.refl) world.scene.add(this.refl); return this; }
-  dispose() { for (const m of [this.mesh, this.shadow, this.refl]) if (m) { m.removeFromParent(); m.material.dispose(); } this.geo.dispose(); }
+  dispose(keep) { for (const m of [this.mesh, this.shadow, this.refl]) if (m) { m.removeFromParent(); if (!keep) m.material.dispose(); } this.geo.dispose(); }
 }

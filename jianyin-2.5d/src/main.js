@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { loadAssets, A } from './engine/assets.js';
 import { View } from './engine/view.js';
 import { Audio } from './engine/audio.js';
-import { initWeapons } from './game/actor.js';
+import { initWeapons, WTEX } from './game/actor.js';
+import { makeMap } from './data/maps.js';
 import { Game } from './game/game.js';
 import { Hud } from './ui/hud.js';
 import { UI } from './ui/panels.js';
@@ -16,11 +17,11 @@ try {
 
 function main() {
   const view = new View($('gl')), audio = new Audio(), game = new Game(view, audio), hud = new Hud($('hud')), ui = new UI($('ui'), game, audio);
-  initWeapons(); chestTex(); hud.resize(); ui.applySet(); boot.remove(); ui.showTitle();
+  initWeapons(); chestTex(); hud.resize(); ui.applySet(); view.warm(makeMap('town'), [['hero'], ...Object.keys(WTEX).map(k => ['wpn_' + k, WTEX[k]])]); boot.remove(); ui.showTitle();
   const M = game.mouse; let last = performance.now();
   addEventListener('resize', () => { view.resize(); hud.resize(); });
   addEventListener('mousemove', e => { M.x = e.clientX; M.y = e.clientY; });
-  addEventListener('mousedown', e => { M.x = e.clientX; M.y = e.clientY; if (e.target.closest?.('#ui *') || game.paused) return; if (e.button === 0) M.l = true; if (e.button === 2) M.r = true; });
+  addEventListener('mousedown', e => { M.x = e.clientX; M.y = e.clientY; if (e.target.closest?.('#ui *') || game.paused) return; if (e.button === 0) { M.l = true; game.tap(); } if (e.button === 2) M.r = true; });
   addEventListener('mouseup', e => { if (e.button === 0) M.l = false; if (e.button === 2) M.r = false; });
   addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('blur', () => { game.keys.clear(); M.l = M.r = false; if (!ui.title && !ui.busy && game.map && game.player.hp > 0) ui.open('menu'); });
@@ -31,9 +32,19 @@ function main() {
     game.keys.add(e.code); game.press(e.code);
   });
   addEventListener('keyup', e => game.keys.delete(e.code));
-  let auto = 0, slow = 0, n = 0; const frame = now => { const dt = Math.min(.1, (now - last) / 1000); last = now; tick(dt); requestAnimationFrame(frame);
-    // 帧率持续偏低时自动降一档画质
-    if (!game.paused && document.hasFocus() && ++n > 120) { slow = dt > .026 ? slow + 1 : Math.max(0, slow - 1.5); if (slow > 150 && ui.set.q > 0) { ui.set.q--; ui.applySet(); slow = 0; n = 0; game.toast(`已切换到「${['流畅', '均衡'][ui.set.q]}」画质，可在设置里改回`, 'tip'); } } };
+  let auto = 0, sm = 1 / 60, debt = 0, avg = 1 / 60, slow = 0, best = null;
+  const frame = now => {
+    const raw = Math.min(.1, (now - last) / 1000); last = now;
+    // 抹平逐帧时间的细小抖动，欠下的时间慢慢补上，移动和镜头更匀
+    let dt = raw; if (Math.abs(raw - sm) < .006) { sm += (raw - sm) * .12; debt += raw - sm; const c = debt * .1; debt -= c; dt = sm + c; } else { sm = raw; debt = 0; }
+    tick(dt); requestAnimationFrame(frame); if (!game.paused && document.hasFocus()) pace(raw);
+  };
+  /** 跑不满五十帧时逐级降低内部分辨率；降了没有用（例如屏幕本身只有三十赫兹）就退回去，不再尝试 */
+  const pace = raw => {
+    if (view.fixed) return; avg += (raw - avg) * (1 - Math.exp(-raw / .6)); slow = avg > .02 ? slow + raw : 0; if (slow < 2.4) return; slow = 0;
+    if (best && avg > best.avg * .93) { view.auto = best.auto; view.fixed = true; view.resize(); return; }
+    if (view.auto <= .55) return; best = { avg, auto: view.auto }; view.auto = Math.max(.55, view.auto - .15); view.resize();
+  };
   const tick = dt => { if (!game.map) return; game.update(dt); view.render(); hud.draw(game, dt); if (!game.paused) { auto += dt; if (auto > 60) { auto = 0; if (game.player.hp > 0) game.persist(true); } } };
   if (!location.hash.includes('manual')) requestAnimationFrame(frame);
   window.__jy = { game, view, ui, hud, tick, A, THREE };

@@ -9,8 +9,8 @@ import { clamp, angDiff } from '../engine/common.js';
 const WARN = [1, .2, .1];
 let uid = 1;
 export function makeFoe(kind, x, z, lv, o = {}) {
-  const d = FOES[kind], s = foeScale(lv), hp = Math.round(d.hp * (d.boss ? 1 + Math.max(0, lv - (o.base ?? lv)) * .1 : s.hp));
-  return { id: uid++, kind, ...d, moves: d.moves, lv, x, z, hx0: x, hz0: z, maxHp: hp, hp, atkV: d.atk * (d.boss ? 1.55 : s.atk * 1.35), rad: .42 * (d.scale || 1), poise: d.poise || 34, poiseV: d.poise || 34, face: Math.random() < .5 ? 1 : -1, dir: 'side', dist: Math.random() * 5, pose: 'idle', cds: {}, kx: 0, kz: 0, think: Math.random(), orbit: Math.random() < .5 ? 1 : -1, home: true, ...o };
+  const d = FOES[kind], s = foeScale(lv), hp = Math.round(d.hp * (d.boss ? 1.9 : 1.65) * (d.boss ? 1 + Math.max(0, lv - (o.base ?? lv)) * .1 : s.hp));
+  return { id: uid++, kind, ...d, moves: d.moves, lv, x, z, hx0: x, hz0: z, maxHp: hp, hp, atkV: d.atk * (d.boss ? 1.75 : s.atk * 1.5), rad: .42 * (d.scale || 1), poise: d.poise || 34, poiseV: d.poise || 34, face: Math.random() < .5 ? 1 : -1, dir: 'side', dist: Math.random() * 5, pose: 'idle', cds: {}, kx: 0, kz: 0, think: Math.random(), orbit: Math.random() < .5 ? 1 : -1, home: true, ...o };
 }
 export function stepFoe(g, f, dt) {
   const p = g.player; f.flash = Math.max(0, (f.flash || 0) - dt * 6); f.inv0 = 0;
@@ -21,7 +21,7 @@ export function stepFoe(g, f, dt) {
   f.dye2 = f.frozen > 0 ? [.6, .85, 1.2, 0] : null; f.wa = undefined;
   slide(g, f, dt); if (f.frozen > 0) return true;
   if (f.stagger > 0 || f.stun > 0) { f.act = null; f.pose = f.stagger > 0 ? 'hurt' : 'idle'; f.jx = f.stun > 0 ? Math.sin(f.stun * 40) * .02 : 0; if (Math.random() < dt * 5) g.fx.spawn({ type: T.STAR, x: f.x + (Math.random() - .5), y: f.gy + 2.4, z: f.z, w: .6, life: .3, up: 1, color: COL.gold }); return true; } f.jx = 0;
-  if (f.hurt > 0) { f.pose = 'hurt'; return true; }
+  if (f.hurt > 0) { f.pose = 'hurt'; f.jx = Math.sin(f.hurt * 95) * .14 * f.hurt; return true; }
   const dx = p.x - f.x, dz = p.z - f.z, d = Math.hypot(dx, dz), ang = Math.atan2(dz, dx), up = p.hp > 0;
   if (f.act) { stepAct(g, f, dt, d, ang); return true; }
   if (!f.aggro) {
@@ -41,11 +41,11 @@ export function stepFoe(g, f, dt) {
   for (const q of g.foes) if (q !== f && !q.dead) { const ex = f.x - q.x, ez = f.z - q.z, e = Math.hypot(ex, ez); if (e < 1.5 && e > .01) { mx += ex / e * (1.5 - e); mz += ez / e * (1.5 - e); } }
   if (Math.random() < dt * .3) f.orbit *= -1; if (!go(g, f, mx, mz, sp * (d < want + 1.5 ? .55 : 1), dt, .15)) f.orbit *= -1; f.face = dx >= 0 ? 1 : -1; f.dir = 'side'; return true;
 }
-export function wake(g, f) { f.aggro = true; f.seen = 6; f.rest = .4 + Math.random() * .7; g.text(f.x, f.gy + 2.8, f.z, '！', { c: '#ff7a4d', big: true }); for (const q of g.foes) if (!q.aggro && !q.boss && !q.dead && Math.hypot(q.x - f.x, q.z - f.z) < 6.5) { q.aggro = true; q.seen = 6; q.rest = .6 + Math.random(); } if (f.boss) g.bossStart(f); }
+export function wake(g, f) { f.aggro = true; f.seen = 6; f.rest = .2 + Math.random() * .5; g.text(f.x, f.gy + 2.8, f.z, '！', { c: '#ff7a4d', big: true }); for (const q of g.foes) if (!q.aggro && !q.boss && !q.dead && Math.hypot(q.x - f.x, q.z - f.z) < 6.5) { q.aggro = true; q.seen = 6; q.rest = .4 + Math.random() * .8; } if (f.boss) g.bossStart(f); }
 function slide(g, f, dt) { if (Math.abs(f.kx) + Math.abs(f.kz) > .05) { g.move(f, f.kx * dt, f.kz * dt); const k = Math.exp(-dt * 7); f.kx *= k; f.kz *= k; } }
 function go(g, f, dx, dz, sp, dt, dead) { const l = Math.hypot(dx, dz); if (l < dead) { f.pose = 'idle'; return true; } const ok = g.move(f, dx / l * sp * dt, dz / l * sp * dt); f.dist += sp * dt; f.pose = sp > 2.6 ? 'run' : 'walk'; if (Math.abs(dx) > .1) f.face = dx > 0 ? 1 : -1; f.dir = Math.abs(dz) > Math.abs(dx) * 1.6 ? (dz > 0 ? 'front' : 'back') : 'side'; return ok; }
 
-function begin(g, f, m, ang) { f.act = { m, t: 0, ang, n: 0, wind: m.wind * (f.phase ? .85 : 1), super: f.armor || f.boss }; f.face = Math.cos(ang) >= 0 ? 1 : -1; f.dir = 'side'; if (m.t === 'rain') f.act.pts = Array.from({ length: m.n }, (_, i) => ({ d: i * .22 })); if (m.t === 'heal') g.text(f.x, f.gy + 3, f.z, '运功疗伤', { c: '#b8f09a' }); }
+function begin(g, f, m, ang) { f.act = { m, t: 0, ang, n: 0, wind: m.wind * (f.phase ? .82 : .95), super: f.armor || f.boss }; f.face = Math.cos(ang) >= 0 ? 1 : -1; f.dir = 'side'; if (m.t === 'rain') f.act.pts = Array.from({ length: m.n }, (_, i) => ({ d: i * .22 })); if (m.t === 'heal') g.text(f.x, f.gy + 3, f.z, '运功疗伤', { c: '#b8f09a' }); }
 const end = (f, rest = .7) => { f.act = null; f.rest = rest * (f.boss ? (f.phase ? .4 : .65) : 1.1) + Math.random() * .4; };
 function stepAct(g, f, dt, d, ang) {
   const a = f.act, m = a.m, p = g.player, fx = g.fx; a.t += dt; const w = a.wind, wt = clamp(a.t / w, 0, 1), dmg = f.atkV * (m.dmg || 1), y = f.gy + .06, col = f.kind === 'master' || f.kind === 'blood' ? COL.blood : f.wpn ? [.95, .9, .82] : COL.gold;

@@ -14,7 +14,7 @@ const POSE = {
   xie: { idle: 0, walk: [1, 2], run: [1, 2], wind: 3, strike: 4, hurt: 5 },
   blade: { idle: 0, walk: [1, 0], run: [1], wind: 1, strike: 2, hurt: 0 }, thug: { idle: 0, walk: [1, 0], run: [1], wind: 1, strike: 2, hurt: 0 },
 };
-const WTEX = {};
+export const WTEX = {};
 const WLEN = { sword: 1.42, saber: 1.35, staff: 2.2, dagger: .72, bow: 1.45 };
 export function initWeapons() {
   const mk = (n, w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.lineJoin = g.lineCap = 'round'; f(g, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; WTEX[n] = t; };
@@ -44,13 +44,16 @@ export function drawActor(view, a, dt) {
   }
   if (pose === 'idle') squash += Math.sin(performance.now() * .0021 + a.x) * .006;
   let yy = y; if (pose === 'dead') { rot = -1.45 * clamp((a.deadT || 0) * 4, 0, 1); yy += .1; }
+  // 姿势之间平滑过渡；转身时像纸片一样翻面，不会突然跳变
+  const e = 1 - Math.exp(-(dt || 0) * (pose === 'strike' ? 38 : 24)); lean = a.sLean = lerp(a.sLean ?? lean, lean, e); squash = a.sSq = lerp(a.sSq ?? squash, squash, e); squash += (a.flash || 0) * .07;
+  const to = (a.face || 1) < 0 ? -1 : 1; a.sFace = lerp(a.sFace ?? to, to, 1 - Math.exp(-(dt || 0) * 26)); const face = Math.abs(a.sFace) < .22 ? to * .22 : a.sFace;
   const ax = a.x + (a.jx || 0);
-  const sp = { x: ax, y: yy - 12 * k * STRETCH, ground: y0, z: a.z, w: 640 * k, h: 512 * k, face: a.face || 1, uv: [(f % m.cols) / m.cols, 1 - (Math.floor(f / m.cols) + 1) / m.rows, 1 / m.cols, 1 / m.rows], tint: a.dye, flash: a.flash || 0, alpha: a.alpha ?? 1, lean, squash, phase, stride, rot, glow: a.glow || 0, sway: P ? 0 : .12 };
+  const sp = { x: ax, y: yy - 12 * k * STRETCH, ground: y0, z: a.z, w: 640 * k, h: 512 * k, face, uv: [(f % m.cols) / m.cols, 1 - (Math.floor(f / m.cols) + 1) / m.rows, 1 / m.cols, 1 / m.rows], tint: a.dye, flash: a.flash || 0, alpha: a.alpha ?? 1, lean, squash, phase, stride, rot, glow: a.glow || 0, sway: P ? 0 : .12 };
   view.sprite(key, sp);
   a.hx = ax; a.hy = yy + 1.1; a.hz = a.z;
   const w = a.wpn; if (w && pose !== 'dead') {
     const h = HAND[key]?.[f] || [62, 226], L = WLEN[w] * s, tex = WTEX[w], im = tex.image, ang = (a.wa ?? REST[w]) + lean;
-    const hx = ax + (a.face || 1) * (h[0] * k + lean * h[1] * k), hy = yy + (h[1] * (1 - squash) + (phase ? Math.abs(Math.sin(phase)) * stride * 18 : 0)) * k * STRETCH;
+    const hx = ax + face * (h[0] * k + lean * h[1] * k), hy = yy + (h[1] * (1 - squash) + (phase ? Math.abs(Math.sin(phase)) * stride * 18 : 0)) * k * STRETCH;
     const grip = w === 'staff' ? .42 : w === 'bow' ? .5 : .13;   // 握点在兵器上的位置
     const back = a.wback ? -.06 : .06;
     view.batch('wpn_' + w, { tex, cap: 32 }).add({ x: hx - (a.face || 1) * Math.sin(ang) * L * grip, y: hy - Math.cos(ang) * L * grip * STRETCH, ground: y0, z: a.z + back, w: L * im.width / im.height, h: L, face: a.face || 1, rot: ang, alpha: a.alpha ?? 1, flash: a.flash || 0, glow: a.wglow || 0 });

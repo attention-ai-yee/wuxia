@@ -29,7 +29,11 @@ export const Combat = {
       f.poiseV -= (o.poise ?? o.mul * 16) * (crit ? 1.4 : 1);
       const heavy = f.armor || f.boss;
       if (f.poiseV <= 0) { f.stagger = f.boss ? 2.6 : 1.7; f.poiseV = f.poise; f.act = null; this.audio.play('weight', .8, .9); this.text(f.x, f.gy + 3.1, f.z, '破绽', { c: '#ffb13d', big: true }); this.freeze = Math.max(this.freeze, .09); }
-      else if (!heavy || (!f.act && !f.boss)) { if (!(f.act?.super)) { f.act = null; f.hurt = .28; } }
+      else if (!heavy || (!f.act && !f.boss)) {
+        // 蓄势过半的敌人不会被轻招打断；连续受击后会短暂稳住身形，不能一直压着打
+        const late = f.act && f.act.t > f.act.wind * .5 && o.mul < 1.4; if (this.time - (f.hurtAt ?? -9) > 1.6) f.hurtN = 0;
+        if (!f.act?.super && !late && (f.hurtN || 0) < 2) { f.act = null; f.hurt = .28; f.hurtN = (f.hurtN || 0) + 1; f.hurtAt = this.time; }
+      }
       const kb = (o.kb ?? 2.2) * (f.boss ? .25 : f.armor ? .5 : 1); if (o.dir !== undefined) { f.kx = Math.cos(o.dir) * kb; f.kz = Math.sin(o.dir) * kb; if (kb > 6 && !heavy) f.vy = 3.4; }
       if (o.stun && !f.boss) f.stun = Math.max(f.stun || 0, o.stun); else if (o.stun) f.stun = Math.max(f.stun || 0, o.stun * .3);
     }
@@ -37,7 +41,7 @@ export const Combat = {
     return d;
   },
   hitFx(f, o, crit) {
-    const c = o.color || COL.white, y = f.gy + 1.35; this.freeze = Math.max(this.freeze, crit ? .06 : o.mul > 1.4 ? .055 : .028); this.view.shake = Math.max(this.view.shake, crit ? .42 : clamp(o.mul * .2, .12, .5));
+    const c = o.color || COL.white, y = f.gy + 1.35; this.freeze = Math.max(this.freeze, crit ? .075 : o.mul > 1.4 ? .065 : .034); if (o.dir !== undefined) this.view.kick(o.dir, crit ? 1.5 : clamp(o.mul * .7, .3, 1.3)); this.view.shake = Math.max(this.view.shake, crit ? .42 : clamp(o.mul * .2, .12, .5));
     this.fx.spawn({ type: T.STAR, x: f.x, y, z: f.z, w: crit ? 2.6 : 1.6, life: .16, up: 1, rot: Math.random() * 3, color: c, zb: 4 });
     this.fx.burst(crit ? 9 : 5, (i, r) => ({ type: T.SPARK, x: f.x, y, z: f.z, w: .5, h: .09, up: 1, life: .22 + r() * .15, color: c, rot: r() * 6.3, v: [Math.cos(o.dir || r() * 6) * 6 + (r() - .5) * 8, r() * 6, Math.sin(o.dir || r() * 6) * 6 + (r() - .5) * 8], g: 12, zb: 4 }));
     this.fx.burst(3, (i, r) => ({ type: T.INK, x: f.x + (r() - .5), y: f.gy + .04, z: f.z + (r() - .5), w: .5 + r() * .9, life: 3, color: [.13, .08, .07], a: .5, add: 0, seed: r() * 9 }));
@@ -63,7 +67,7 @@ export const Combat = {
     p.hp -= dmg; this.taken = (this.taken || 0) + dmg; p.flash = 1; p.inv = .35; p.combo = 0; this.hurtV = Math.min(1, .35 + dmg / st.maxHp * 2.4); this.view.shake = Math.max(this.view.shake, .5); this.audio.play('wound', .8, .8); this.text(p.x, p.gy + 2.5, p.z, dmg, { c: '#ff6a55', big: dmg > st.maxHp * .15 });
     p.rage = Math.min(100, p.rage + 5); if (!p.act?.super && !p.guard) { p.hurt = .22; p.act = null; p.kx = Math.cos(dir) * 5; p.kz = Math.sin(dir) * 5; }
     if (o.el === 'poison') { p.poison = 4; p.poisonD = st.maxHp * .012; } if (o.el === 'chill') p.chill = 2.2; if (o.el === 'burn') { p.burn = 2.5; p.burnD = st.maxHp * .015; }
-    if (p.hp <= 0) this.playerDown(); return true;
+    this.view.kick(dir, 1.4); this.freeze = Math.max(this.freeze, .05); if (p.hp <= 0) this.playerDown(); return true;
   },
   parried(from, o, dir) {
     const p = this.player; p.inv = .3; p.qi = Math.min(this.stats.maxQi, p.qi + (p.jade === 'jade_cloud' ? 26 : 14)); p.rage = Math.min(100, p.rage + 12); this.freeze = .11; this.view.shake = .45; this.audio.play('deflect', 1); this.audio.play('reversal', .5, 1.2);

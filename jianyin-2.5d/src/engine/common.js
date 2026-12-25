@@ -20,6 +20,7 @@ export const G = {
   uShadowDir: { value: new THREE.Vector2(0.95, 0.5) },
   uShadowTex: { value: null },
   uLightTex: { value: null },
+  uNoise: { value: null },
   uSnow: { value: 0 },
   uWind: { value: 1 },
   uWater: { value: -99 },
@@ -53,7 +54,7 @@ vec3 fogged(vec3 c, vec3 w){
 float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 float noise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
-float fbm(vec2 p){ return noise(p)*.5+noise(p*2.03+7.1)*.28+noise(p*4.1+3.7)*.22; }
+uniform sampler2D uNoise; float fbm(vec2 p){ return texture2D(uNoise,p*.03125).r; } // 预先烘好的云纹，逐像素现算太费显卡
 `;
 
 export function rng(seed) {
@@ -71,3 +72,12 @@ export function segDist(px, pz, ax, az, bx, bz) {
   return Math.hypot(px - ax - dx * t, pz - az - dz * t);
 }
 export const pathDist = (p, x, z) => { let d = 1e9; for (let i = 1; i < p.length; i++) d = Math.min(d, segDist(x, z, p[i - 1][0], p[i - 1][1], p[i][0], p[i][1])); return d; };
+
+/** 三个倍频叠成的无缝云纹，周期 32 格 */
+export function bakeNoise() {
+  const N = 512, out = new Uint16Array(N * N), grid = {}, r = rng(4177);
+  for (const n of [32, 64, 128]) grid[n] = Float32Array.from({ length: n * n }, r);
+  const at = (n, u, v) => { const i = Math.floor(u), j = Math.floor(v); let a = u - i, b = v - j; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); const g = grid[n], i1 = (i + 1) % n, j1 = (j + 1) % n; return (g[j * n + i] * (1 - a) + g[j * n + i1] * a) * (1 - b) + (g[j1 * n + i] * (1 - a) + g[j1 * n + i1] * a) * b; };
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = x / N, v = y / N; out[y * N + x] = THREE.DataUtils.toHalfFloat(at(32, u * 32, v * 32) * .5 + at(64, u * 64, v * 64) * .28 + at(128, u * 128, v * 128) * .22); }
+  const t = new THREE.DataTexture(out, N, N, THREE.RedFormat, THREE.HalfFloatType); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+}
