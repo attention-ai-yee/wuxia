@@ -46,7 +46,7 @@ export class View {
       fragmentShader: 'varying vec2 p; varying vec3 c; void main(){ float r=length(p); if(r>1.) discard; float k=1.-r; gl_FragColor=vec4(c*k*k*(.5+k),1.); }' }));
     m.frustumCulled = false; this.lightScene.add(m); this.ln = 0;
   }
-  lamp(x, z, rad, col, k = 1) { if (this.ln >= LAMPS) return; const i = this.ln++; this.lp.setXYZ(i, x, z, rad); this.lc.setXYZ(i, col[0] * k, col[1] * k, col[2] * k); }
+  lamp(x, z, rad, col, k = 1) { if (this.ln >= LAMPS) return; if (this.map?.snow) k *= .42; const i = this.ln++; this.lp.setXYZ(i, x, z, rad); this.lc.setXYZ(i, col[0] * k, col[1] * k, col[2] * k); }
   _post() {
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.ps = new THREE.Scene(); this.ps.add(this.quad); this.pc = new THREE.Camera();
     const S = (f, u) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: FS, fragmentShader: f, depthTest: false, depthWrite: false });
