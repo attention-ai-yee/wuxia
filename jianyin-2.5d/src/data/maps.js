@@ -57,7 +57,7 @@ function town() {
     .add('tavern', -24, -19, { y: 1.75 }).add('manor', 0, -20, { f: -1 }).add('apothecary', 17, -19).add('manor', 34, -20).add('cottage', -40, -18).add('hills', -30, -44, { s: 1.1 }).add('hills', 5, -46, { s: 1.2, f: -1 }).add('hills', 40, -44, { s: 1.1 });
   for (const x of [-38.4, -25.2]) m.add('bank', x, -5.05, { h: 2.15, sx: .66 }); m.add('bank', -18.4, -5.05, { h: 2.15, sx: .32 });
   for (const x of [-3.2, 3.6, 10.4, 17.2]) m.add('bank', x, -5.05, { h: 2.15, sx: .38 }); for (const x of [30.4, 38, 45.6]) m.add('bank', x, -5.05, { h: 2.15, sx: .4 });
-  m.add('cottage', 37, -1.2, { h: 4.9 }).add('teastall', -22, -1.6).add('umbrella', -30.5, -1.4).add('stall', 5, -2.2).add('table', -17, .2).add('table', -25.6, .8).add('jars', -5.6, -3.6).add('baskets', 12.4, -3.5).add('well', 20, 4.6).add('lanterns', 17, -2.8, { h: 3.2 }).add('lanterns', -36.5, -2.5)
+  m.add('cottage', 37, -1.2).add('teastall', -22, -1.6).add('umbrella', -30.5, -1.4).add('stall', 5, -2.2).add('table', -17, .2).add('table', -25.6, .8).add('jars', -5.6, -3.6).add('baskets', 12.4, -3.5).add('well', 20, 4.6).add('lanterns', 17, -2.8, { h: 3.2 }).add('lanterns', -36.5, -2.5)
     .add('jars', -20, -7.6, { y: 1.25 }).add('baskets', 15, -7.4).add('lion', 19.4, -7).add('lion', 28.6, -7, { f: -1 }).add('signpost', 40.8, 4.2).add('signpost', -40, 4.4, { f: -1 }).add('herbcart', 29.4, 3.6).add('archway', 43.2, 1.8, { h: 6 }).add('archway', -43, 1.8, { h: 6 });
   m.add('maple', -4, 6.6, { s: .85 }).add('willow', -28, 7).add('willow', 28, 6.8, { f: -1 }).add('ginkgo', 38, 6).add('willow', 5.4, 7, { s: .8 }).add('ginkgo', -38.5, 6, { s: .9 }).add('maple', 21, 21, { f: -1 }).add('willow', -8, 20).add('maple', -27, 21).add('ginkgo', 36, 20.4);
   m.add('boat', -15, 11.6, { float: 1, y: -1.05 }).add('boat2', -3, 14.6, { float: 1, y: -1.05, f: -1 }).add('boat2', 25, 12, { float: 1, y: -1.05 }).add('boat', 38, 15.4, { float: 1, y: -1.05, f: -1 }).add('dock', -21, 10.6, { y: -1.15 });
@@ -115,7 +115,7 @@ function valley() {
   m.decks = [{ axis: 'x', c: [22.2, 9], len: 10, wid: 3.4, rise: 1, base: .1 }];
   m.clear = [[-16, -12, 8], [-24, 12, 4], [4, 8, 5], [36, -2, 8], [6, 22, 5], [8, -12, 4]];
   m.paint = b => { b.fill('grass'); for (let i = 0; i < 14; i++) b.blob('moss', (m.r() - .5) * 100, (m.r() - .5) * 70, 4 + m.r() * 6, 3 + m.r() * 4, .85, .7); roadsPaint(m, b); b.blob('dirt', -16, -11, 9, 3.6, .7, .9); b.blob('dirt', 36, -2, 7, 5, .7, .85); };
-  m.add('cottage', -18, -14).add('herbshop', -34, -14, { h: 5 }).add('well', -8.5, -9.6).add('baskets', -11.6, -12).add('fence', -25.4, -9.4).add('fence', -8, -7.8).add('herbcart', -24.4, -11).add('signpost', -33, 20);
+  m.add('cottage', -18, -14).add('herbshop', -34, -14).add('well', -8.5, -9.6).add('baskets', -11.6, -12).add('fence', -25.4, -9.4).add('fence', -8, -7.8).add('herbcart', -24.4, -11).add('signpost', -33, 20);
   m.add('rock', 10.4, -19, { s: 1.5 }).add('rock', 25.6, -19, { s: 1.6, f: -1 }).add('rock', 13, -20.4, { s: 1.2 }).add('rock', 29, -9, { s: .9 }); m.falls = { x: 18, z: -19.6, w: 5.2, h: 4.2, y: -.75 };
   m.scatter(['peach', 'peach', 'peach', 'willow', 'camphor'], 34, [-42, -20, 42, 30], 5).scatter(['bush'], 44, [-42, -20, 42, 30], 2.4).scatter(['rock'], 6, [-40, -18, 40, 28], 7, { s: .7 }).border(['peach', 'pine', 'camphor', 'peach'], { y: 2.5 });
   m.lamp(-18, -12, 4.5, .5); m.fires = [];
@@ -137,8 +137,8 @@ function fort() {
   m.stairs = [{ x: 18, wid: 6, z0: -10.4, z1: -6.8, y0: 1.6, y1: .05 }];
   m.clear = [[-30, 6, 6], [6, 2, 12], [20, -15, 11], [24, 12, 8], [-26, -10, 6]];
   m.paint = b => { b.fill('dirt'); for (let i = 0; i < 18; i++) b.blob(i % 2 ? 'grass' : 'moss', (m.r() - .5) * 100, (m.r() - .5) * 74, 3 + m.r() * 6, 2 + m.r() * 4, .9, .5); b.rect('slab', 9, -20, 31, -11, 1.5); b.blob('slab', 18, -2, 5, 5, .8, .8); };
-  m.add('fortgate', -14, -.4, { h: 6.6 }).add('fortgate', 20, -20, { h: 7 }).add('cottage', 2, -13, { tint: [1, .9, .8, 0] }).add('cottage', 32, 3, { f: -1, tint: [1, .9, .8, 0] }).add('cottage', -28, -14, { h: 4.8, tint: [1, .9, .8, 0] });
-  m.row('fence', 1, 3, -8.8, 2.2); m.add('baskets', 6.4, -7.4).add('cart', 25, 9).add('jars', 29, 1.8).add('table', 26, 14).add('baskets', -24, -11.6).add('cart', 0, 9, { f: -1 }).add('lion', 13.8, -11.6, { y: 1.6 }).add('lion', 26.4, -11.6, { y: 1.6, f: -1 }).add('lanterns', 9.6, -16.6).add('signpost', -38, 9);
+  m.add('fortgate', -14, -.4, { h: 6.6 }).add('fortgate', 20, -20, { h: 7 }).add('cottage', -1.4, -13, { tint: [1, .9, .8, 0] }).add('cottage', 29, 0, { f: -1, tint: [1, .9, .8, 0] }).add('cottage', -28, -14, { tint: [1, .9, .8, 0] });
+  m.row('fence', 1, 3, -8.8, 2.2); m.add('baskets', 6.4, -7.4).add('cart', 25, 9).add('jars', 24, .5).add('table', 26, 14).add('baskets', -24, -11.6).add('cart', 0, 9, { f: -1 }).add('lion', 13.8, -11.6, { y: 1.6 }).add('lion', 26.4, -11.6, { y: 1.6, f: -1 }).add('lanterns', 9.6, -16.6).add('signpost', -38, 9);
   m.scatter(['rock'], 22, [-42, -24, 42, 30], 5, { s: 1.1, tint: [.98, .87, .76, 0] }).scatter(['pine', 'maple'], 13, [-42, -22, 42, 28], 6).scatter(['bush'], 14, [-42, -22, 42, 28], 3, { tint: [1.05, .9, .62, 0] }).border(['rock', 'pine', 'rock', 'maple'], { y: 2 });
   m.fires = [[6, 6], [-26, 8.6], [26, 17], [11, -12.2], [29.2, -12.2]]; for (const [x, z] of m.fires) m.lamp(x, z, 6, 1);
   m.exits = [{ x: -42, z: 6.5, to: 'grove', at: [46.5, -2], label: '听竹林' }];
@@ -155,7 +155,7 @@ function temple() {
   m.stairs = [{ x: 0, wid: 8, z0: 11.4, z1: 15, y0: 1.5, y1: 0 }, { x: 0, wid: 8, z0: -7.4, z1: -3.8, y0: 3, y1: 1.5 }];
   m.roads = [[[[0, 36], [0, 14]], 5, 'slab'], [[[0, -4], [0, 10]], 5, 'slab'], [[[26, 2], [36, -2]], 3]]; m.clear = [[0, 2, 14], [0, -14, 11], [0, 24, 5]];
   m.paint = b => { b.fill('grass'); for (let i = 0; i < 14; i++) b.blob(i % 2 ? 'moss' : 'dirt', (m.r() - .5) * 96, (m.r() - .5) * 80, 4 + m.r() * 6, 3 + m.r() * 4, .85, .7); b.rect('slab', -21, -20, 21, -8, 1); b.rect('slab', -19, -6, 19, 11, 1.2); roadsPaint(m, b, 'dirt'); };
-  m.add('escort', 0, -17.6, { h: 7.4 }).add('manor', -20, -17, { h: 6.2 }).add('manor', 20, -17, { h: 6.2, f: -1 }).add('archway', 0, 17.4, { h: 6.4 }).add('lion', -5.4, 16).add('lion', 5.4, 16, { f: -1 }).add('lion', -5.4, -8.4).add('lion', 5.4, -8.4, { f: -1 });
+  m.add('escort', 0, -17.6, { h: 7.4 }).add('manor', -20, -17).add('manor', 20, -17, { f: -1 }).add('archway', 0, 17.4, { h: 6.4 }).add('lion', -5.4, 16).add('lion', 5.4, 16, { f: -1 }).add('lion', -5.4, -8.4).add('lion', 5.4, -8.4, { f: -1 });
   for (const x of [-15.6, -7.6, 7.6, 15.6]) { m.add('bank', x, 12.5, { h: 2.5, sx: .33 }).add('bank', x, -6.3, { h: 2.5, sx: .33 }); } for (const x of [-26, 26]) m.add('bank', x, 12.5, { h: 2.5, sx: .56 }).add('bank', x, -6.3, { h: 2.5, sx: .56 });
   m.add('ginkgo', -15, 6, { s: 1.15 }).add('ginkgo', 15, 6, { s: 1.1, f: -1 }).add('pine', -13, -10.4).add('pine', 13, -10.4, { f: -1 }).add('jars', -17.6, -3.6).add('well', 16.6, -3).add('ginkgo', -8, 22).add('maple', 9, 23).add('signpost', 4, 30);
   m.scatter(['ginkgo', 'pine', 'maple', 'camphor'], 36, [-38, -24, 38, 33], 5).scatter(['bush'], 26, [-38, -24, 38, 33], 3).scatter(['rock'], 7, [-38, -24, 38, 33], 7, { s: .8 }).border(['pine', 'ginkgo', 'camphor'], { y: 3 });

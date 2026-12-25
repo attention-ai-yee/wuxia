@@ -11,11 +11,11 @@ const FS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,
 const LAMPS = 160, CONTACTS = 256;
 
 // 场景件的默认高度（米）、摆动、投影长度
-const PROP = {
+export const PROP = {
   pine: ['w0', 6.4, .5], ginkgo: ['w1', 6.2, 1], bamboo: ['w2', 6.4, 1.3], peach: ['w3', 5.2, 1], rock: ['w4', 3], bush: ['w5', 1.35, .5],
   willow: ['x0', 7, 1.2], maple: ['x1', 6.2, 1], bamboo2: ['x2', 7.2, 1.2], camphor: ['x3', 7.4, .7],
-  tavern: ['b_tavern', 6.6], apothecary: ['b_apothecary', 5.4], escort: ['b_escort', 5.8], cottage: ['b_cottage', 5.2], fortgate: ['b_gate_fort', 6], winestreet: ['b_winestreet', 7.4], archway: ['b_archway', 5.6], manor: ['b_manor', 6], herbshop: ['b_herbshop', 6],
-  boat: ['p_boat', 2.6], boat2: ['p_boat2', 2.7], dock: ['p_dock', 2.6], stall: ['p_stall', 2.9], signpost: ['p_signpost', 2.1], well: ['p_well', 2.9], baskets: ['p_baskets', 1.05], fence: ['p_fence', 1.5], table: ['p_table', 1.45], quay: ['p_quay', 1.1], rail: ['p_rail', 1], lion: ['p_lion', 2.1], jars: ['p_jars', 1.5], teastall: ['p_teastall', 3.4], umbrella: ['p_umbrella', 3.3], lanterns: ['p_lanterns', 3.6], stairs: ['p_stairs', 2.2], bank: ['p_bank', 1.7], rocks: ['p_rocks', 1.3], cart: ['p_cart', 1.7], herbcart: ['p_herbcart', 1.6], hills: ['bg_hills', 17],
+  tavern: ['b_tavern', 7.3], apothecary: ['b_apothecary', 5.4], escort: ['b_escort', 5.8], cottage: ['b_cottage', 5.2], fortgate: ['b_gate_fort', 6], winestreet: ['b_winestreet', 7.4], archway: ['b_archway', 5.6], manor: ['b_manor', 6.7], herbshop: ['b_herbshop', 7.1],
+  boat: ['p_boat', 2.6], boat2: ['p_boat2', 2.7], dock: ['p_dock', 2.6], stall: ['p_stall', 2.4], signpost: ['p_signpost', 2.1], well: ['p_well', 2.9], baskets: ['p_baskets', 1.05], fence: ['p_fence', 1.5], table: ['p_table', 1.45], quay: ['p_quay', 1.1], rail: ['p_rail', 1], lion: ['p_lion', 2.1], jars: ['p_jars', 1.5], teastall: ['p_teastall', 3.4], umbrella: ['p_umbrella', 3.3], lanterns: ['p_lanterns', 3.6], stairs: ['p_stairs', 2.2], bank: ['p_bank', 1.7], rocks: ['p_rocks', 1.3], cart: ['p_cart', 1.7], herbcart: ['p_herbcart', 1.6], hills: ['bg_hills', 17],
 };
 
 export class View {
@@ -108,12 +108,12 @@ export class View {
     }
     for (const key in by) {
       const L2 = by[key], big = key.startsWith('b_'), flat = key === 'bg_hills';
-      const b = new SpriteBatch(A.tex[key], { cap: L2.length, shadow: flat ? 0 : big ? .4 : .75, reflect: !!map.water && !flat }).attach(this);
+      const b = new SpriteBatch(A.tex[key], { cap: L2.length, shadow: flat ? 0 : big ? .3 : .75, base: big && key !== 'b_archway', reflect: !!map.water && !flat }).attach(this);
       L2.sort((a, c) => c[0].z - a[0].z);
       for (const [p, def] of L2) {
         const y = p.y ?? this.ground(p.x, p.z);
         const i = b.add({ x: p.x, y: y - (flat ? 1 : .06), z: p.z, w: p.w, h: p.H, face: p.f || 1, sway: def[2] || 0, tint: p.tint, ground: p.float ? G.uWater.value : y });
-        const post = { lanterns: .43, archway: .34 }[p.k]; if (post) for (const s of [-1, 1]) this.feet.push([p.x + s * post * p.w, p.z - .1, .55, .35, .7]); else if (!flat && !p.float) this.feet.push([p.x, p.z - (big ? .5 : .1), p.w * (big ? .56 : def[2] ? .2 : .52), big ? 1.5 : def[2] ? .7 : .6, big ? .8 : .7]);
+        const post = { lanterns: .43, archway: .34 }[p.k]; if (post) for (const s of [-1, 1]) this.feet.push([p.x + s * post * p.w, p.z - .1, .55, .35, .7]); else if (!flat && !p.float && !big) this.feet.push([p.x, p.z - .1, p.w * (def[2] ? .2 : .52), def[2] ? .7 : .6, .7]);
         if (p.H > 2.6 && !flat) this.occl.push({ b, i, x: p.x, z: p.z, w: p.w, h: p.H, y, a: 1, big });
         if (p.float) this.occl.push({ b, i, bob: true, y, ph: p.x });
       }

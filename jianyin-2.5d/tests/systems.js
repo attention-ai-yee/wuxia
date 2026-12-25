@@ -118,4 +118,18 @@ export const tests = {
     }
     return bad;
   },
+  布景规范() {
+    const bad = [], { game: g, view, RULES: { PROP_RULE: R } } = J();
+    for (const [id, main] of [['town', 0], ['grove', 4], ['valley', 7], ['fort', 9], ['temple', 11], ['wudang', 13], ['snow', 15]]) {
+      begin(full({ map: id, main })); const m = g.map, house = m.props.filter(p => ['tavern', 'apothecary', 'escort', 'cottage', 'fortgate', 'winestreet', 'manor', 'herbshop'].includes(p.k)), at = p => `${id} ${p.k}(${p.x}, ${p.z})`;
+      for (const p of m.props) { const d = R.part[p.k]; if (!d) continue; const n = p.H * d[1] / R.man, [a, b] = R[d[0]]; if (n < a || n > b) bad.push(`${at(p)} 的${{ door: '门', gate: '门洞', counter: '台面', fence: '栏杆' }[d[0]]}有 ${n.toFixed(2)} 个人高，应在 ${a} 到 ${b}`); }
+      for (const p of house) {
+        if (!R.part[p.k]) bad.push(`${p.k} 没有登记比例`);
+        const y = p.y ?? view.ground(p.x, p.z); let lo = 0, hi = 0; for (let t = -.44; t <= .441; t += .08) for (const dz of [-.4, .3, .9]) { const e = view.ground(p.x + t * p.w, p.z + dz) - y; lo = Math.min(lo, e); hi = Math.max(hi, e); }
+        if (hi > R.level || lo < -R.level) bad.push(`${at(p)} 墙脚地面不平（${lo.toFixed(2)} 到 ${hi.toFixed(2)}）`);
+        for (const q of house) if (q !== p && q.x > p.x && Math.abs(q.z - p.z) < 3 && q.x - p.x < (p.w + q.w) * .47) bad.push(`${at(p)} 和 ${q.k} 叠在一起`);
+      }
+    }
+    return bad;
+  },
 };
