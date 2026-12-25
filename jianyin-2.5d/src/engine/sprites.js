@@ -11,16 +11,12 @@ attribute vec4 aSize;  // 宽(负数=朝左) 高 旋转 前后偏移
 attribute vec4 aUv;    // 图集偏移与缩放
 attribute vec4 aFx;    // 摆动 倾斜 受击闪白 不透明度
 attribute vec4 aTint;  // 染色 rgb + 换衣强度
-attribute vec4 aPup;   // 步态相位 步幅 压缩 自发光
+attribute vec4 aPup;   // 前两位留空，压缩 自发光
 uniform float uTime, uWind; varying vec2 vUv; varying vec4 vTint; varying vec4 vFx; varying vec3 vW; varying float vH; varying vec2 vFoot; varying float vGlow; varying float vS;
 vec2 pose(){
   float y=position.y; vec2 p=vec2(position.x*aSize.x, y*aSize.y);
   float s=sign(aSize.x), w=abs(aSize.x);
   // 单张立绘的走路：上身起伏，下摆左右错步
-  float low=max(0.,.45-y)/.45;
-  p.x+=sin(aPup.x)*aPup.y*low*.05*w*(position.x>0.?1.:-1.);
-  p.y+=abs(sin(aPup.x))*aPup.y*.03*aSize.y*min(1.,y*3.);
-  p.y+=max(0.,sin(aPup.x)*(position.x>0.?1.:-1.))*aPup.y*low*.045*aSize.y;
   p.y*=1.-aPup.z; p.x*=1.+aPup.z*.6;
   p.x+=aFx.y*s*y*aSize.y;
   float ph=aPos.x*.7+aPos.z*.9;
@@ -124,7 +120,7 @@ export class SpriteBatch {
     const u = s.uv; if (u) a.aUv.setXYZW(i, u[0], u[1], u[2], u[3]); else a.aUv.setXYZW(i, 0, 0, 1, 1);
     a.aFx.setXYZW(i, s.sway || 0, s.lean || 0, s.flash || 0, s.alpha ?? 1);
     const t = s.tint; if (t) a.aTint.setXYZW(i, t[0], t[1], t[2], t[3] || 0); else a.aTint.setXYZW(i, 1, 1, 1, 0);
-    a.aPup.setXYZW(i, s.phase || 0, s.stride || 0, s.squash || 0, s.glow || 0);
+    a.aPup.setXYZW(i, 0, 0, s.squash || 0, s.glow || 0);
     return i;
   }
   setAlpha(i, v) { if (Math.abs(this.a.aFx.getW(i) - v) > .004) { this.a.aFx.setW(i, v); this.a.aFx.needsUpdate = true; } }
