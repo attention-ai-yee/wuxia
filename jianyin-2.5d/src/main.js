@@ -7,6 +7,7 @@ import { makeFoe } from './game/foe.js';
 import { FOES } from './data/foes.js';
 import { SKILLS } from './data/arts.js';
 import * as RULES from './data/rules.js';
+import { SOUNDS, AMBIENT, SOUND_RULE } from './data/sounds.js';
 import { makeMap } from './data/maps.js';
 import { Game } from './game/game.js';
 import { Hud } from './ui/hud.js';
@@ -51,7 +52,7 @@ function main() {
   };
   const tick = dt => { if (!game.map) return; game.update(dt); view.render(); hud.draw(game, dt); if (!game.paused) { auto += dt; if (auto > 60) { auto = 0; if (game.player.hp > 0) game.persist(true); } } };
   if (!location.hash.includes('manual')) requestAnimationFrame(frame);
-  window.__jy = { game, view, ui, hud, tick, A, THREE, HAND, POSE, FOES, SKILLS, RULES, makeFoe };
+  window.__jy = { game, view, ui, hud, tick, A, THREE, HAND, POSE, FOES, SKILLS, RULES, SOUNDS, AMBIENT, SOUND_RULE, makeFoe };
 }
 function chestTex() {
   const c = document.createElement('canvas'); c.width = 256; c.height = 176; const g = c.getContext('2d'); g.lineJoin = 'round'; g.strokeStyle = '#2c211a'; g.lineWidth = 5; const w = g.createLinearGradient(0, 40, 0, 170); w.addColorStop(0, '#9a6a3c'); w.addColorStop(1, '#5f3c22');
