@@ -66,9 +66,10 @@ void main(){
   vec3 lamp=lampAt(vFoot+vec2(0.,.4));
   // 贴地处压暗，消除人物“浮”在地上的感觉
   c*=mix(uKind>.5?.5:.66,1.,smoothstep(0.,uKind>.5?.2:.16,vH));
-  if(uKind>.5){ c*=mix(.84,1.,smoothstep(.1,.75,vH)); sh=clamp(sh+max(0.,side)*.75,0.,1.); c*=1.+max(0.,-side)*.2; c=mix(c,c*uBounce,.42*(1.-vH*.55)); }
+  if(uKind>.5){ c*=mix(.84,1.,smoothstep(.1,.75,vH)); sh=clamp(sh+max(0.,side)*.75,0.,1.); c*=1.+max(0.,-side)*.2; c=mix(c,c*uBounce,.3*(1.-vH*.9)); c*=1.+.16*smoothstep(.15,.6,vH); }   // 反光只染下摆，上身略提亮，在同色地面上也分得开
   c=lit(c,sh*mix(.85,.62,uKind),lamp*(1.-vH*.35));
   c+=vec3(1.,.93,.78)*.06*smoothstep(.55,1.,vH)*(1.-sh);
+  if(uKind>.5) c+=vec3(1.,.95,.84)*rim*max(0.,-side)*.2*(1.-sh*.6);   // 迎光的边缘勾一道细亮边
   c=fogged(c,vec3(vW.x,vW.y,vFoot.y));
   c=mix(c,vec3(1.,.95,.86),vFx.z*.36);
   c+=t.rgb*vGlow;

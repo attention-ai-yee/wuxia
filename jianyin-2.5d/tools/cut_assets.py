@@ -100,8 +100,8 @@ def rigged(name, art, cols, fight=False, extra=0):
 meta = {'cell': [CW, CH], 'base': BASE, 'char': {}, 'world': {}}
 shen, walk, paces, stride = rows('shen', 2), rows('walk', 2), rows('paces', 2), rows('stride', 2)
 # 0 立 1-8 走 9-14 跑 15-17 正面 18-20 背面 21 蓄 22 击 23 受
-meta['char']['hero'] = sheet('hero', [shen[0]] + paces + stride + walk + shen[3:], 6)
-meta['char']['xie'] = rigged('xie', rows('hero', 2), 5)           # 0立 1-2跑 3蓄 4击 5受 6-13走
+meta['char']['hero'] = sheet('hero', [shen[0]] + paces + stride + walk + shen[3:], 6) | {'wcycle': 530, 'rcycle': 764}      # 步幅按原画两脚间距量得
+meta['char']['xie'] = rigged('xie', rows('hero', 2), 5, True, 14)   # 0立 1-2疾行 3蓄 4击 5受 6-13走 14-19跑
 act, folk = rows('actors', 2), rows('folk', 2)
 meta['char']['blade'] = rigged('blade', act[:3], 6, True, 14)     # 0立 1跨步 2击 3-10走 11-16跑
 meta['char']['thug'] = rigged('thug', folk[:3], 6, True, 14)
@@ -109,7 +109,7 @@ loc = rows('locals', 2)
 names = ['keeper', 'porter', 'scholar', 'elder', 'chief', 'scout', 'youth', 'raider', 'granny', 'girl', 'picker', 'lady']
 singles = dict(zip(names, loc), escort=folk[3], herbgirl=folk[4], guard=act[3], doctor=act[4])
 for n, p in singles.items():                                      # 0立 1-8走；能打的再加 9-14跑 15蓄 16击 17受
-    f = n in ('chief', 'scout', 'youth', 'raider'); meta['char'][n] = rigged(n, [p], 6 if f else 3, f)
+    f = n in ('chief', 'scout', 'youth', 'raider', 'lady'); meta['char'][n] = rigged(n, [p], 6 if f else 3, f)
 
 # ---------- 场景 ----------
 W = {}

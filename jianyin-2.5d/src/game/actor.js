@@ -1,18 +1,19 @@
 // 角色的姿势与绘制：序列帧、手部挂点、兵器挥动
 import { STRETCH, clamp, lerp } from '../engine/common.js';
 import { A } from '../engine/assets.js';
+import { GAIT } from '../data/rules.js';
 import * as THREE from 'three';
 
 // 身高按门高定，竖向略收：立绘是平视画的，场景是俯视，照原高立着会显得人比屋大、像竖起的纸牌
 export const BODY = 1.92, K = BODY / 480, TALL = .93;
-const HAND = { // 每帧持兵器的手（相对腰线中点与脚底，原图像素）
+export const HAND = { // 每帧持兵器的手（相对腰线中点与脚底，原图像素）
   hero: [[67, 222], [112, 250], [87, 237], [-30, 220], [12, 220], [100, 257], [100, 267], [15, 230], [95, 275], [90, 265], [85, 252], [90, 292], [97, 265], [95, 262], [90, 287], [-58, 220], [-75, 230], [87, 235], [60, 222], [82, 255], [72, 250], [47, 467], [212, 315], [42, 317]],
   xie: [[97, 275], [115, 270], [133, 282], [-28, 475], [232, 337], [75, 362]],
   blade: [[50, 227], [143, 277], [205, 243]], thug: [[67, 222], [150, 315], [237, 282]],
 };
-const POSE = {
+export const POSE = {
   hero: { idle: 0, front: 15, back: 18, walk: [1, 2, 3, 4, 5, 6, 7, 8], wfront: [16, 15, 17, 15], wback: [19, 18, 20, 18], run: [9, 10, 11, 12, 13, 14], wind: 21, strike: 22, hurt: 23 },
-  xie: { idle: 0, run: [1, 2], wind: 3, strike: 4, hurt: 5 },
+  xie: { idle: 0, wind: 3, strike: 4, hurt: 5 },
   blade: { idle: 0, wind: 1, strike: 2, hurt: 0 }, thug: { idle: 0, wind: 1, strike: 2, hurt: 0 },
 };
 const NONE = { idle: 0 };
@@ -35,12 +36,13 @@ export function drawActor(view, a, dt) {
   a.gy = y0; let f = 0, lean = a.lean || 0, squash = a.squash || 0, rot = 0;
   const pose = a.pose || 'idle', step = (a.dist || 0);
   // 走路与跑步按走过的距离换帧，每一步的跨度和位移对得上，脚不打滑
-  const mod = (v, n) => ((Math.floor(v) % n) + n) % n;   // 后退时距离往回走，步子也倒着放
-  const cyc = (r, len) => r[0] + mod(step / (len * k) * r[1], r[1]), moving = pose === 'run' || pose === 'walk';
-  const seq = (q, len) => q[mod(step / len, q.length)];
-  if (pose === 'run' && (m.run || P.run)) f = m.run ? cyc(m.run, m.rcycle) : seq(P.run, .52);
-  else if (moving && P.walk) f = a.dir === 'front' ? seq(P.wfront, .36 / .55) : a.dir === 'back' ? seq(P.wback, .36 / .55) : seq(P.walk, .36);
-  else if (moving) f = cyc(m.walk, m.wcycle * (pose === 'run' ? 1.35 : 1));
+  const moving = pose === 'run' || pose === 'walk', running = pose === 'run' && (m.run || P.run);
+  const d = step - (a.gd ?? step); a.gd = step;
+  if (moving && dt > 0) { const len = Math.max((running ? m.rcycle : m.wcycle) * k, Math.abs(d) / dt / (running ? GAIT.run : GAIT.walk)); a.gait = (a.gait ?? step) + d / len; }
+  const ph = (((a.gait || 0) % 1) + 1) % 1, cyc = r => r[0] + Math.floor(ph * r[1]) % r[1], seq = q => q[Math.floor(ph * q.length) % q.length];   // 后退时步态倒着走
+  if (pose === 'run' && (m.run || P.run)) f = m.run ? cyc(m.run) : seq(P.run);
+  else if (moving && P.walk) f = a.dir === 'front' ? seq(P.wfront) : a.dir === 'back' ? seq(P.wback) : seq(P.walk);
+  else if (moving) f = cyc(m.walk);
   else if (pose === 'wind') { f = P.wind ?? m.wind ?? 0; if (!P.walk && key !== 'xie') lean -= m.wind ? .06 : .16; }
   else if (pose === 'strike') { f = P.strike ?? m.strike ?? 0; if (!f) lean += .26; }
   else if (pose === 'hurt' || pose === 'dead') { f = P.hurt ?? m.hurt ?? 0; if (!f) lean -= .22; }

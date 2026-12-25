@@ -49,3 +49,5 @@ npm test           # 数据核对与系统检查（先 npm run build，需另装
 - `tools`：切图、字体裁剪、构建、打包。新增生僻字后要重跑 `tools/fonts.py`
 
 开发进度见 [DEVLOG.md](DEVLOG.md)。
+
+新增人物、武学、敌招或地图前先读 [制作规范](docs/规范.md)，做完跑 `npm test`。
