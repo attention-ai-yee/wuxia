@@ -1,6 +1,6 @@
 // 画面总管：顶视阴影/灯光图 → 场景（MSAA）→ 模糊与泛光 → 调色、景深、宣纸纹理
 import * as THREE from 'three';
-import { G, PITCH, FOV, CAM_DIST, VIEW_W, VIEW_N, VIEW_S, STRETCH, clamp, lerp, rng, pathDist } from './common.js';
+import { G, bakeNoise, PITCH, FOV, CAM_DIST, VIEW_W, VIEW_N, VIEW_S, STRETCH, clamp, lerp, rng, pathDist } from './common.js';
 import { A } from './assets.js';
 import { SpriteBatch } from './sprites.js';
 import { buildTerrain, buildWater, buildDeck, deckHeight, buildStairs, stairHeight } from './terrain.js';
@@ -28,10 +28,10 @@ export class View {
     const half = { type: THREE.HalfFloatType, depthBuffer: false };
     this.rtShadow = new THREE.WebGLRenderTarget(1024, 1024, { depthBuffer: false, generateMipmaps: false });
     this.rtLight = new THREE.WebGLRenderTarget(256, 256, half);
-    G.uShadowTex.value = this.rtShadow.texture; G.uLightTex.value = this.rtLight.texture;
+    G.uNoise.value = bakeNoise(); G.uShadowTex.value = this.rtShadow.texture; G.uLightTex.value = this.rtLight.texture;
     this.rtMain = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: 4 });
     this.rtB = [0, 1, 2, 3].map(() => new THREE.WebGLRenderTarget(8, 8, half));
-    this.scale = 1; this.quality = 2;
+    this.scale = 1; this.quality = 2; this.auto = 1; this.kx = this.kz = 0;
     this.fx = new Fx(); this.scene.add(this.fx.mesh);
     this._lamps(); this._post();
     this.focus = new THREE.Vector3(); this.shake = 0; this.zoom = 1; this.static = []; this.dyn = {}; this.lamps = []; this.occl = [];
@@ -72,13 +72,13 @@ export class View {
         c+=(h(p+uTime)-.5)*.012; gl_FragColor=vec4(c,1.); }`, { t: t(), b1: t(), b2: t(), uTime: G.uTime, res: { value: new THREE.Vector2() }, ...this.grade });
   }
   resize() {
-    const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2) * this.scale;
+    const w = innerWidth, h = innerHeight, cap = [1.4e6, 2.6e6, 4.2e6][this.quality], full = Math.min(devicePixelRatio || 1, 2) * this.scale, dpr = Math.min(full, Math.sqrt(cap / (w * h))) * this.auto;
     this.w = w; this.h = h; this.r.setPixelRatio(1); const W = Math.max(8, Math.round(w * dpr)), H = Math.max(8, Math.round(h * dpr));
     this.r.setSize(W, H, false); this.rtMain.setSize(W, H);
     [2, 2, 5, 5].forEach((k, i) => this.rtB[i].setSize(Math.ceil(W / k), Math.ceil(H / k)));
     this.mFinal.uniforms.res.value.set(w, h); this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
   }
-  setQuality(q) { this.quality = q; this.scale = [.65, .85, 1][q]; const s = [0, 2, 4][q]; if (this.rtMain.samples !== s) { this.rtMain.dispose(); this.rtMain.samples = s; } this.resize(); }
+  setQuality(q) { this.quality = q; this.auto = 1; this.fixed = false; this.scale = [.65, .85, 1][q]; const s = [0, 2, 4][q]; if (this.rtMain.samples !== s) { this.rtMain.dispose(); this.rtMain.samples = s; } this.resize(); }
 
   // ---------- 场景搭建 ----------
   load(map) {
@@ -112,8 +112,9 @@ export class View {
     for (const l of map.lamps || []) this.lamps.push(l);
   }
   unload() {
-    for (const b of this.static) b.dispose(); this.static = []; for (const k in this.dyn) this.dyn[k].dispose(); this.dyn = {};
-    for (const o of [this.ter, this.water, ...(this.decks || [])]) if (o) { o.mesh.removeFromParent(); o.dispose(); }
+    const keep = this.keep; this.keep = false; // 首张图的材质留着不销毁，编译好的着色器就一直可用
+    for (const b of this.static) b.dispose(keep); this.static = []; for (const k in this.dyn) this.dyn[k].dispose(keep); this.dyn = {};
+    for (const o of [this.ter, this.water, ...(this.decks || [])]) if (o) { o.mesh.removeFromParent(); o.dispose(keep); }
     this.ter = this.water = null; this.fx.list.length = 0;
   }
   ground(x, z) {
@@ -130,9 +131,16 @@ export class View {
     const m = this.map, f = this.focus, k = snap ? 1 : 1 - Math.exp(-dt * 7), hx = 11 * Math.min(1.25, this.cam.aspect / 1.6);
     f.x = lerp(f.x, clamp(x, -m.w / 2 + hx, m.w / 2 - hx), k); f.y = lerp(f.y, y, k * .6 + (snap ? .4 : 0)); f.z = lerp(f.z, clamp(z, -m.d / 2 + 9, m.d / 2 - 6), k);
     this.shake = Math.max(0, this.shake - dt * 2.6); const s = this.shake ** 2 * .5, t = G.uTime.value * 40;
-    const ox = Math.sin(t * 1.3) * s, oy = Math.sin(t * 1.7 + 2) * s, D = CAM_DIST * this.zoom;
-    this.cam.position.set(f.x + ox, f.y + 2.5 + Math.sin(PITCH) * D + oy, f.z + Math.cos(PITCH) * D); this.cam.rotation.set(-PITCH, 0, 0); this.cam.updateMatrixWorld();
+    const kd = Math.exp(-dt * 13); this.kx *= kd; this.kz *= kd; const ox = Math.sin(t * 1.3) * s + this.kx, oy = Math.sin(t * 1.7 + 2) * s, D = CAM_DIST * this.zoom;
+    this.cam.position.set(f.x + ox, f.y + 2.5 + Math.sin(PITCH) * D + oy, f.z + Math.cos(PITCH) * D + this.kz); this.cam.rotation.set(-PITCH, 0, 0); this.cam.updateMatrixWorld();
     G.uFocus.value.copy(f); this.top.position.set(f.x, 100, f.z); this.top.updateMatrixWorld();
+  }
+  /** 命中时镜头顺着出招方向轻轻一顿 */
+  kick(dir, k) { const s = .13 * k; this.kx = clamp(this.kx + Math.cos(dir) * s, -.32, .32); this.kz = clamp(this.kz + Math.sin(dir) * s, -.32, .32); }
+  /** 开局在读条里先编译着色器、上传贴图，进图和首次出招就不会顿一下 */
+  warm(map, keys) {
+    for (const k in A.tex) this.r.initTexture(A.tex[k]); this.r.initTexture(G.uNoise.value); this.load(map); this.look(0, 0, 0, 0, true); for (const [k, tex] of keys) this.batch(k, tex && { tex, cap: 32 }).add({ x: 0, z: 0, w: 1, h: 1 });
+    this.fx.put(0, 0, 1, 0, 1, 1); this.lamp(0, 0, 2, [1, 1, 1]); this.render(); this.keep = true;
   }
   occlude(p, dt) {
     for (const o of this.occl) {
@@ -149,7 +157,7 @@ export class View {
     for (const l of this.lamps) if (Math.abs(l.x - this.focus.x) < 34 && Math.abs(l.z - this.focus.z) < 40) { const fl = l.steady ? 1 : .88 + .12 * Math.sin(t * 7 + l.x) * Math.sin(t * 11.3 + l.z); this.lamp(l.x, l.z, l.r || 4.5, l.c || [1, .55, .22], (l.k ?? .8) * fl); }
     this.lgeo.instanceCount = this.ln; this.lp.needsUpdate = this.lc.needsUpdate = true;
     this.fx.draw(); this.fx.flush(); for (const k in this.dyn) this.dyn[k].flush();
-    const cc = r.getClearColor(_c).clone();
+    const cc = _d.copy(r.getClearColor(_c));
     r.setClearColor(0, 1); r.setRenderTarget(this.rtShadow); r.clear(); r.render(this.shadowScene, this.top);
     r.setRenderTarget(this.rtLight); r.clear(); r.render(this.lightScene, this.top); r.setClearColor(cc, 1);
     r.setRenderTarget(this.rtMain); r.clear(); r.render(this.scene, this.cam);
@@ -158,5 +166,5 @@ export class View {
     const u = this.mFinal.uniforms; u.t.value = this.rtMain.texture; u.b1.value = a.texture; u.b2.value = c.texture; this.quad.material = this.mFinal; r.setRenderTarget(null); r.render(this.ps, this.pc);
   }
 }
-const _v = new THREE.Vector3(), _c = new THREE.Color();
+const _v = new THREE.Vector3(), _c = new THREE.Color(), _d = new THREE.Color();
 export { rng, pathDist, STRETCH };

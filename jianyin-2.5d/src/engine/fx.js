@@ -77,7 +77,7 @@ export class Fx {
     for (const p of L) {
       p.age += dt; if (p.age < 0) { L[w++] = p; continue; }
       if (p.age >= p.life) continue; L[w++] = p;
-      if (p.follow) { p.x = p.follow.x + (p.ox || 0); p.z = p.follow.z + (p.oz || 0); p.y = (p.follow.y || 0) + (p.oy || 0); }
+      if (p.follow) { p.x = p.follow.x + (p.ox || 0); p.z = p.follow.z + (p.oz || 0); p.y = (p.follow.gy ?? p.follow.y ?? 0) + (p.oy || 0); }
       if (p.v) { p.x += p.v[0] * dt; p.y += p.v[1] * dt; p.z += p.v[2] * dt; if (p.g) p.v[1] -= p.g * dt; if (p.drag) { const k = Math.exp(-p.drag * dt); p.v[0] *= k; p.v[1] *= k; p.v[2] *= k; } }
       if (p.floor !== undefined && p.y < p.floor) { p.y = p.floor; if (p.v) p.v = null; }
       if (p.spin) p.rot = (p.rot || 0) + p.spin * dt;

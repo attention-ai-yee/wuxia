@@ -75,7 +75,7 @@ export function buildTerrain(map) {
     const fx = clamp((px - x0) / CELL, 0, nx - 1.001), fz = clamp((pz - z0) / CELL, 0, nz - 1.001), i = fx | 0, j = fz | 0, a = fx - i, b = fz - j;
     return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b;
   };
-  return { mesh, height, splat, H, nx, nz, x0, z0, W, D, canvas: c, dispose() { g.dispose(); mat.dispose(); splat.dispose(); } };
+  return { mesh, height, splat, H, nx, nz, x0, z0, W, D, canvas: c, dispose(keep) { g.dispose(); if (!keep) mat.dispose(); splat.dispose(); } };
 }
 
 // 画地表用的笔刷：R 石板 G 草 B 苔
@@ -129,7 +129,7 @@ export function buildWater(map, ter) {
   }` });
   const g = new THREE.PlaneGeometry(ter.W, ter.D).rotateX(-Math.PI / 2).translate(ter.x0 + ter.W / 2, w.y, ter.z0 + ter.D / 2);
   const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 3; mesh.frustumCulled = false;
-  return { mesh, dispose() { g.dispose(); m.dispose(); ht.dispose(); } };
+  return { mesh, dispose(keep) { g.dispose(); if (!keep) m.dispose(); ht.dispose(); } };
 }
 
 // 桥与石阶等可走的立体构件。deck: {axis:'x'|'z', c:[x,z], len, wid, rise, base, wood}
@@ -161,7 +161,7 @@ export function buildDeck(k, waterY) {
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('kind', new THREE.Float32BufferAttribute(K, 1)); g.setIndex(I);
   const m = stoneMat(k.wood);
-  const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 4; return { mesh, dispose() { g.dispose(); m.dispose(); } };
+  const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 4; return { mesh, dispose(keep) { g.dispose(); if (!keep) m.dispose(); } };
 }
 const lerp_ = (a, b, t) => a + (b - a) * t;
 
@@ -182,7 +182,7 @@ export function buildStairs(k) {
     const xs = s > 0 ? x1 : x0; face([xs, a, k.z0], [xs, b, k.z1 + .15], [xs, k.y1 - .3, k.z0], [xs, k.y1 - .3, k.z1 + .15], [s, 0, 0], [0, 0], [.8, .3], 3);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('kind', new THREE.Float32BufferAttribute(K, 1)); g.setIndex(I);
-  const m = stoneMat(false); const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 4; return { mesh, dispose() { g.dispose(); m.dispose(); } };
+  const m = stoneMat(false); const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 4; return { mesh, dispose(keep) { g.dispose(); if (!keep) m.dispose(); } };
 }
 
 function stoneMat(wood) {

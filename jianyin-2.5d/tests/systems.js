@@ -37,6 +37,14 @@ export const tests = {
     const bad = [], g = J().game; begin(full({ map: 'grove', main: 4 })); const p = g.player, f = g.foes[0]; g.place(p, f.x - 1.5, f.z); p.aim = 0; p.act = null; p.inv = 0; const h = p.hp;
     p.parry = .2; if (g.hurtPlayer(30, f) !== 'parry' || p.hp !== h) bad.push('弹反无效'); p.parry = 0; p.inv = 0; p.guard = true; p.qi = 50; g.hurtPlayer(30, f); const a = h - p.hp; p.hp = h; p.inv = 0; p.guard = false; g.hurtPlayer(30, f); if (!(a < h - p.hp)) bad.push('格挡没有减伤'); return bad;
   },
+  预输入与取消() {
+    const bad = [], g = J().game; begin(full({ map: 'town', main: 17 })); const p = g.player; g.cine = false; g.place(p, 6, 3); g.foes = []; g.mouse.l = g.mouse.r = false; g.keys.clear(); steps(5);
+    p.hurt = .18; g.tap(); steps(14); if (!p.act?.normal) bad.push('受击时点左键没有接上');
+    g.press('Digit1'); steps(24); if (!(p.cds.luohan > 0)) bad.push('连招中按武学没有接上'); steps(120);
+    g.tap(); steps(2); const x = p.x; p.kx = p.kz = 0; g.keys.add('KeyD'); steps(8); if (!(p.x > x + .1)) bad.push('出招时不能挪步'); g.keys.clear(); steps(60);
+    g.tap(); steps(6); g.mouse.r = true; steps(3); if (p.act) bad.push('格挡没有取消普通招式'); g.mouse.r = false; steps(60);
+    const x0 = p.x, z0 = p.z; g.keys.add('KeyA'); g.press('Space'); steps(6); g.press('Space'); steps(11); g.keys.clear(); if (!(p.dashT > 0)) bad.push('连按闪避没有接上'); steps(40); const d = Math.hypot(p.x - x0, p.z - z0); if (d < 6 || d > 11) bad.push('两段闪避距离异常 ' + d.toFixed(1)); return bad;
+  },
   async 死亡与复活() {
     const bad = [], { game: g, ui } = J(); begin(full({ map: 'fort', main: 9, silver: 1000 })); g.player.inv = 0; g.hurtPlayer(1e6, g.foes[0]); g.hurtPlayer(1e6, g.foes[0]); if (g.player.hp > 0) bad.push('没有倒下');
     if (!await until(() => ui.win?.querySelector('.big'))) return ['没有出现力竭窗口']; ui.win.querySelector('.big').click(); await until(() => g.player.hp > 0);
