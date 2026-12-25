@@ -5,18 +5,18 @@ import { COL } from '../data/arts.js';
 import { arc, scr, Y } from './combat.js';
 import { dust } from './skills.js';
 import { clamp, angDiff } from '../engine/common.js';
-import { FOE_RULE } from '../data/rules.js';
+import { FOE_RULE, PACE } from '../data/rules.js';
 
 const WARN = [1, .2, .1];
 let uid = 1;
 export function makeFoe(kind, x, z, lv, o = {}) {
-  const d = FOES[kind], s = foeScale(lv), hp = Math.round(d.hp * (d.boss ? 1.9 : 1.65) * (d.boss ? 1 + Math.max(0, lv - (o.base ?? lv)) * .1 : s.hp));
+  const d = FOES[kind], s = foeScale(lv), hp = Math.round(d.hp * PACE[d.boss ? 'boss' : 'foe'].hp * (d.boss ? 1 + Math.max(0, lv - (o.base ?? lv)) * .1 : s.hp));
   return { id: uid++, kind, ...d, moves: d.moves, lv, x, z, hx0: x, hz0: z, maxHp: hp, hp, atkV: d.atk * (d.boss ? 1.75 : s.atk * 1.5), rad: .42 * (d.scale || 1), poise: d.poise || 34, poiseV: d.poise || 34, face: Math.random() < .5 ? 1 : -1, dir: 'side', dist: Math.random() * 5, pose: 'idle', cds: {}, kx: 0, kz: 0, think: Math.random(), orbit: Math.random() < .5 ? 1 : -1, home: true, ...o };
 }
 export function stepFoe(g, f, dt) {
   const p = g.player; f.flash = Math.max(0, (f.flash || 0) - dt * 6); f.inv0 = 0;
   if (f.dead) { f.deadT += dt; f.pose = 'dead'; f.alpha = clamp((f.deadT - 1.1) * -1.6 + 1, 0, 1); slide(g, f, dt); return f.deadT < 1.8; }
-  for (const k of ['stagger', 'stun', 'frozen', 'hurt', 'burn', 'poison', 'slow', 'sunder', 'chillT', 'invul']) if (f[k] > 0) f[k] -= dt; if (!(f.chillT > 0)) f.chill = 0;
+  for (const k of ['stagger', 'stun', 'frozen', 'hurt', 'burn', 'poison', 'slow', 'sunder', 'steady', 'chillT', 'invul']) if (f[k] > 0) f[k] -= dt; if (!(f.chillT > 0)) f.chill = 0;
   f.dotT = (f.dotT || 0) + dt; if (f.dotT > .5) { f.dotT = 0; if (f.burn > 0) { g.hitFoe(f, { mul: f.burnD * .5 / g.stats.atk, type: 'dot', tc: '#ff9b52' }); g.fx.spawn({ type: T.FLAME, x: f.x, y: f.gy + 1.2, z: f.z, w: 1.1, h: 1.7, life: .4, up: 1, color: COL.fire, zb: 2 }); } if (f.poison > 0) { g.hitFoe(f, { mul: f.poisonD * .5 / g.stats.atk, type: 'dot', tc: '#a4dd62' }); g.fx.spawn({ type: T.SOFT, x: f.x, y: f.gy + 1.6, z: f.z, w: .6, life: .6, up: 1, color: COL.green, v: [0, .8, 0] }); } if (f.dead) return true; }
   if (f.vy !== undefined) { f.air = (f.air || 0) + f.vy * dt; f.vy -= 13 * dt; if (f.air <= 0) { f.air = 0; f.vy = undefined; } }
   f.dye2 = f.frozen > 0 ? [.6, .85, 1.2, 0] : null; f.wa = undefined;

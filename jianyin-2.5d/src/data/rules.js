@@ -12,6 +12,13 @@ export const TIER = {
 };
 /** 敌招：起手至少这么久，出手前 flash 秒兵器闪光提示，收招至少 recover */
 export const FOE_RULE = { wind: .36, flash: .17, recover: .18 };
+/** 打斗节奏。hp 气血倍率；stagger 破绽秒数；steady 破绽之后站稳几秒，期间削韧只剩 firm 成；[下限, 上限] 供自动对战检查：
+ *  模拟玩家（三成秒反应、一半闪得开）打一场的用时，以及敌人受制不能动的时间占比上限 */
+export const PACE = {
+  foe: { hp: 2.3, stagger: 1.6, steady: 3, firm: .5 },
+  boss: { hp: 4.2, stagger: 2, steady: 7, firm: .3 },
+  duel: { mid: [14, 60], last: [38, 75], held: .3, lose: .4 },
+};
 /** 人物与身边地面的明度差下限（0 到 1），低于它就看不清人 */
 export const SCENE_RULE = { contrast: .06 };
 /** 建筑道具与人的比例。man 是主角在画面上的身高；part 是图里可量的部位占整图高度的比例；range 是该部位该有几个人高 */

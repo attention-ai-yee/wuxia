@@ -1,6 +1,7 @@
 // 交手规则：命中结算、劲力状态、飞行物、场地与定时招式
 import { T } from '../engine/fx.js';
 import { COL, INNER } from '../data/arts.js';
+import { PACE } from '../data/rules.js';
 import { clamp, dist, angDiff, STRETCH, PITCH } from '../engine/common.js';
 
 export const Y = 1.15;                          // 出手高度
@@ -29,12 +30,12 @@ export const Combat = {
     if (o.type !== 'dot') {
       p.rage = Math.min(100, p.rage + (o.ult ? 0 : clamp(o.mul * 2.2, .8, 6))); p.combo++; p.comboT = 2.6;
       this.hitFx(f, o, crit); this.applyEl(f, o.el || inn.el, o);
-      f.poiseV -= (o.poise ?? o.mul * 16) * (crit ? 1.4 : 1);
+      const pace = PACE[f.boss ? 'boss' : 'foe']; if (!(f.stagger > 0)) f.poiseV -= (o.poise ?? o.mul * 16) * (crit ? 1.4 : 1) * (f.steady > 0 ? pace.firm : 1);
       const heavy = f.armor || f.boss;
-      if (f.poiseV <= 0) { f.stagger = f.boss ? 2.6 : 1.7; f.poiseV = f.poise; f.act = null; this.audio.play('weight', .8, .9); this.text(f.x, f.gy + 3.1, f.z, '破绽', { c: '#ffb13d', big: true }); this.freeze = Math.max(this.freeze, .09); }
+      if (f.poiseV <= 0) { f.stagger = pace.stagger; f.steady = pace.stagger + pace.steady; f.poiseV = f.poise; f.act = null; this.audio.play('weight', .8, .9); this.text(f.x, f.gy + 3.1, f.z, '破绽', { c: '#ffb13d', big: true }); this.freeze = Math.max(this.freeze, .09); }
       else if (!heavy || (!f.act && !f.boss)) {
-        // 蓄势过半的敌人不会被轻招打断；连续受击后会短暂稳住身形，不能一直压着打
-        const late = f.act && f.act.t > f.act.wind * .5 && o.mul < 1.4; if (this.time - (f.hurtAt ?? -9) > 1.6) f.hurtN = 0;
+        // 蓄势过半（好手只要起了手）的敌人不会被轻招打断；连续受击后会短暂稳住身形，不能一直压着打
+        const late = f.act && f.act.t > f.act.wind * (f.poise >= 70 ? .2 : .5) && o.mul < 1.4; if (this.time - (f.hurtAt ?? -9) > 1.6) f.hurtN = 0;
         if (!f.act?.super && !late && (f.hurtN || 0) < 2) { f.act = null; if (o.dir !== undefined && Math.abs(Math.cos(o.dir)) > .25) f.face = Math.cos(o.dir) > 0 ? -1 : 1; f.hurt = .28; f.hurtN = (f.hurtN || 0) + 1; f.hurtAt = this.time; }
       }
       const kb = (o.kb ?? 2.2) * (f.boss ? .25 : f.armor ? .5 : 1); if (o.dir !== undefined) { f.kx = Math.cos(o.dir) * kb; f.kz = Math.sin(o.dir) * kb; if (kb > 6 && !heavy) f.vy = 3.4; }
@@ -55,7 +56,7 @@ export const Combat = {
     if (el === 'burn') { f.burn = 3 + lv * .3; f.burnD = Math.max(f.burnD || 0, this.stats.atk * (.1 + .02 * lv) * (o.elx || 1)); }
     else if (el === 'chill') { f.chill = (f.chill || 0) + (o.elx || 1); f.chillT = 4; if (f.chill >= 5) { f.chill = 0; f.frozen = f.boss ? .7 : 1.8 + lv * .1; f.act = null; this.audio.play('chime', .6, 1.5); this.fx.spawn({ type: T.RING, x: f.x, y: f.gy + .1, z: f.z, w: 1, grow: 3.4, life: .4, color: COL.ice }); this.text(f.x, f.gy + 3, f.z, '冻结', { c: '#a8e4ff' }); } }
     else if (el === 'drain') { this.heal(1 + this.stats.maxHp * .004, true); p.qi = Math.min(this.stats.maxQi, p.qi + 1.2 + lv * .25); }
-    else if (el === 'force') f.poiseV -= 3 + lv; else if (el === 'poison') { f.poison = 5; f.poisonD = this.stats.atk * .14; }
+    else if (el === 'force') { if (!(f.stagger > 0)) f.poiseV -= (3 + lv) * (f.steady > 0 ? PACE[f.boss ? 'boss' : 'foe'].firm : 1); } else if (el === 'poison') { f.poison = 5; f.poisonD = this.stats.atk * .14; }
   },
   heal(n, quiet) { const p = this.player; if (p.hp <= 0) return; const b = p.hp; p.hp = Math.min(this.stats.maxHp, p.hp + n); if (!quiet && p.hp - b > 1) this.text(p.x, p.gy + 2.6, p.z, '+' + Math.round(p.hp - b), { c: '#a8ec8f' }); },
 
@@ -76,7 +77,7 @@ export const Combat = {
     const p = this.player; p.inv = .3; p.qi = Math.min(this.stats.maxQi, p.qi + (p.jade === 'jade_cloud' ? 26 : 14)); p.rage = Math.min(100, p.rage + 12); this.freeze = .11; this.view.shake = .45; this.audio.play('deflect', 1); this.audio.play('reversal', .5, 1.2);
     const x = p.x + Math.cos(p.aim) * .7, z = p.z + Math.sin(p.aim) * .7; this.fx.spawn({ type: T.STAR, x, y: p.gy + 1.5, z, w: 3.2, life: .24, up: 1, color: COL.gold, zb: 5 }); this.fx.spawn({ type: T.RING, x, y: p.gy + 1.4, z, w: 1, grow: 3.2, life: .3, up: 1, color: COL.gold }); this.text(p.x, p.gy + 2.9, p.z, '弹反', { c: '#ffd76a', big: true });
     this.flashLight(x, z, COL.gold, 1.6); p.riposte = 1.6; this.tip?.('parry');
-    if (from?.poise && !o.shot) { from.poiseV -= from.boss ? 48 : 90; from.act = null; from.hurt = .5; from.kx = Math.cos(dir + Math.PI) * 5; from.kz = Math.sin(dir + Math.PI) * 5; if (from.poiseV <= 0) { from.poiseV = from.poise; from.stagger = from.boss ? 2.8 : 2; this.text(from.x, from.gy + 3.1, from.z, '破绽', { c: '#ffb13d', big: true }); } }
+    if (from?.poise && !o.shot) { from.poiseV -= from.boss ? 48 : 90; from.act = null; from.hurt = .5; from.kx = Math.cos(dir + Math.PI) * 5; from.kz = Math.sin(dir + Math.PI) * 5; if (from.poiseV <= 0) { const pace = PACE[from.boss ? 'boss' : 'foe']; from.poiseV = from.poise; from.stagger = pace.stagger + .6; from.steady = from.stagger + pace.steady; this.text(from.x, from.gy + 3.1, from.z, '破绽', { c: '#ffb13d', big: true }); } }
     return 'parry';
   },
   flashLight(x, z, c, k = 1.2, r = 5, life = .25) { this.glows.push({ x, z, c, k, r, t: 0, life }); },
