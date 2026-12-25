@@ -1,0 +1,162 @@
+// 画面总管：顶视阴影/灯光图 → 场景（MSAA）→ 模糊与泛光 → 调色、景深、宣纸纹理
+import * as THREE from 'three';
+import { G, PITCH, FOV, CAM_DIST, VIEW_W, VIEW_N, VIEW_S, STRETCH, clamp, lerp, rng, pathDist } from './common.js';
+import { A } from './assets.js';
+import { SpriteBatch } from './sprites.js';
+import { buildTerrain, buildWater, buildDeck, deckHeight, buildStairs, stairHeight } from './terrain.js';
+import { Fx } from './fx.js';
+
+THREE.ColorManagement.enabled = false;
+const FS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }';
+const LAMPS = 160;
+
+// 场景件的默认高度（米）、摆动、投影长度
+const PROP = {
+  pine: ['w0', 6.4, .5], ginkgo: ['w1', 6.2, 1], bamboo: ['w2', 6.4, 1.3], peach: ['w3', 5.2, 1], rock: ['w4', 3], bush: ['w5', 1.35, .5],
+  willow: ['x0', 7, 1.2], maple: ['x1', 6.2, 1], bamboo2: ['x2', 7.2, 1.2], camphor: ['x3', 7.4, .7],
+  tavern: ['b_tavern', 6.6], apothecary: ['b_apothecary', 5.4], escort: ['b_escort', 5.8], cottage: ['b_cottage', 5.2], fortgate: ['b_gate_fort', 6], winestreet: ['b_winestreet', 7.4], archway: ['b_archway', 5.6], manor: ['b_manor', 6], herbshop: ['b_herbshop', 6],
+  boat: ['p_boat', 2.6], boat2: ['p_boat2', 2.7], dock: ['p_dock', 2.6], stall: ['p_stall', 2.9], signpost: ['p_signpost', 2.1], well: ['p_well', 2.9], baskets: ['p_baskets', 1.05], fence: ['p_fence', 1.5], table: ['p_table', 1.45], quay: ['p_quay', 1.1], rail: ['p_rail', 1], lion: ['p_lion', 2.1], jars: ['p_jars', 1.5], teastall: ['p_teastall', 3.4], umbrella: ['p_umbrella', 3.3], lanterns: ['p_lanterns', 3.6], stairs: ['p_stairs', 2.2], bank: ['p_bank', 1.7], rocks: ['p_rocks', 1.3], cart: ['p_cart', 1.7], herbcart: ['p_herbcart', 1.6], hills: ['bg_hills', 17],
+};
+
+export class View {
+  constructor(canvas) {
+    this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', alpha: false });
+    this.r.outputColorSpace = THREE.LinearSRGBColorSpace; this.r.autoClear = false; this.r.info.autoReset = false;
+    this.cam = new THREE.PerspectiveCamera(FOV, 1, 4, 90);
+    this.scene = new THREE.Scene(); this.shadowScene = new THREE.Scene(); this.lightScene = new THREE.Scene();
+    const hw = VIEW_W / 2; this.top = new THREE.OrthographicCamera(-hw, hw, VIEW_N, -VIEW_S, 1, 200); this.top.rotation.x = -Math.PI / 2;
+    const half = { type: THREE.HalfFloatType, depthBuffer: false };
+    this.rtShadow = new THREE.WebGLRenderTarget(1024, 1024, { depthBuffer: false, generateMipmaps: false });
+    this.rtLight = new THREE.WebGLRenderTarget(256, 256, half);
+    G.uShadowTex.value = this.rtShadow.texture; G.uLightTex.value = this.rtLight.texture;
+    this.rtMain = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: 4 });
+    this.rtB = [0, 1, 2, 3].map(() => new THREE.WebGLRenderTarget(8, 8, half));
+    this.scale = 1; this.quality = 2;
+    this.fx = new Fx(); this.scene.add(this.fx.mesh);
+    this._lamps(); this._post();
+    this.focus = new THREE.Vector3(); this.shake = 0; this.zoom = 1; this.static = []; this.dyn = {}; this.lamps = []; this.occl = [];
+    this.resize();
+  }
+  _lamps() {
+    const q = new THREE.PlaneGeometry(2, 2), g = this.lgeo = new THREE.InstancedBufferGeometry(); g.index = q.index; g.setAttribute('position', q.attributes.position);
+    this.lp = new THREE.InstancedBufferAttribute(new Float32Array(LAMPS * 3), 3).setUsage(THREE.DynamicDrawUsage); this.lc = new THREE.InstancedBufferAttribute(new Float32Array(LAMPS * 3), 3).setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute('lp', this.lp); g.setAttribute('lc', this.lc);
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, side: THREE.DoubleSide,
+      vertexShader: 'attribute vec3 lp,lc; varying vec2 p; varying vec3 c; void main(){ p=position.xy; c=lc; gl_Position=projectionMatrix*viewMatrix*vec4(lp.x+position.x*lp.z,0.,lp.y+position.y*lp.z,1.); }',
+      fragmentShader: 'varying vec2 p; varying vec3 c; void main(){ float r=length(p); if(r>1.) discard; float k=1.-r; gl_FragColor=vec4(c*k*k*(.5+k),1.); }' }));
+    m.frustumCulled = false; this.lightScene.add(m); this.ln = 0;
+  }
+  lamp(x, z, rad, col, k = 1) { if (this.ln >= LAMPS) return; const i = this.ln++; this.lp.setXYZ(i, x, z, rad); this.lc.setXYZ(i, col[0] * k, col[1] * k, col[2] * k); }
+  _post() {
+    this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.ps = new THREE.Scene(); this.ps.add(this.quad); this.pc = new THREE.Camera();
+    const S = (f, u) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: FS, fragmentShader: f, depthTest: false, depthWrite: false });
+    const t = () => ({ value: null });
+    this.mDown = S('varying vec2 vUv; uniform sampler2D t; uniform vec2 px; void main(){ vec4 c=vec4(0.); for(int i=0;i<4;i++){ vec2 o=vec2(float(i%2)*2.-1.,float(i/2)*2.-1.); c+=texture2D(t,vUv+o*px*.5); } gl_FragColor=min(c*.25,vec4(6.)); }', { t: t(), px: { value: new THREE.Vector2() } });
+    this.mBlur = S('varying vec2 vUv; uniform sampler2D t; uniform vec2 px; void main(){ vec4 c=texture2D(t,vUv)*.227; c+=(texture2D(t,vUv+px*1.385)+texture2D(t,vUv-px*1.385))*.316; c+=(texture2D(t,vUv+px*3.231)+texture2D(t,vUv-px*3.231))*.0703; gl_FragColor=c; }', { t: t(), px: { value: new THREE.Vector2() } });
+    this.grade = { uLift: { value: new THREE.Vector3(.02, .02, .035) }, uGain: { value: new THREE.Vector3(1.04, 1, .95) }, uSat: { value: 1 }, uVig: { value: .35 }, uHurt: { value: 0 }, uInk: { value: 0 }, uDof: { value: 1 }, uFlash: { value: new THREE.Vector4(1, 1, 1, 0) } };
+    this.mFinal = S(/* glsl */`varying vec2 vUv; uniform sampler2D t,b1,b2; uniform vec3 uLift,uGain; uniform float uSat,uVig,uHurt,uInk,uDof,uTime; uniform vec4 uFlash; uniform vec2 res;
+      float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+      float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+      void main(){ vec3 c=texture2D(t,vUv).rgb, s=texture2D(b1,vUv).rgb, g=texture2D(b2,vUv).rgb;
+        float y=vUv.y; float dof=max(smoothstep(.84,1.05,y)*.8,smoothstep(.12,-.03,y)*.8)*uDof;  // 移轴景深：远处屋脊与近景柔化
+        c=mix(c,s,dof);
+        c+=max(g-.86,0.)*1.1+max(s-1.05,0.)*.45;
+        c=c*uGain+uLift*(1.-c);
+        float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,uSat);
+        c=clamp(c,0.,1.); c=mix(c,c*c*(3.-2.*c),.3);
+        vec2 q=vUv-.5; float v=smoothstep(.35,.95,length(q*vec2(1.05,1.15))); c*=1.-v*uVig;
+        c=mix(c,vec3(.55,.06,.04),v*uHurt);
+        vec2 p=vUv*res; float paper=n(p*.35)*.5+n(p*vec2(.05,.6))*.5; c*=.985+paper*.03;
+        c=mix(c,vec3(l)*vec3(.94,.92,.86),uInk);
+        c=mix(c,uFlash.rgb,uFlash.a);
+        c+=(h(p+uTime)-.5)*.012; gl_FragColor=vec4(c,1.); }`, { t: t(), b1: t(), b2: t(), uTime: G.uTime, res: { value: new THREE.Vector2() }, ...this.grade });
+  }
+  resize() {
+    const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2) * this.scale;
+    this.w = w; this.h = h; this.r.setPixelRatio(1); const W = Math.max(8, Math.round(w * dpr)), H = Math.max(8, Math.round(h * dpr));
+    this.r.setSize(W, H, false); this.rtMain.setSize(W, H);
+    [2, 2, 5, 5].forEach((k, i) => this.rtB[i].setSize(Math.ceil(W / k), Math.ceil(H / k)));
+    this.mFinal.uniforms.res.value.set(w, h); this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
+  }
+  setQuality(q) { this.quality = q; this.scale = [.65, .85, 1][q]; const s = [0, 2, 4][q]; if (this.rtMain.samples !== s) { this.rtMain.dispose(); this.rtMain.samples = s; } this.resize(); }
+
+  // ---------- 场景搭建 ----------
+  load(map) {
+    this.unload(); this.map = map; const L = map.light || {}, set = (u, v) => v && u.value.set(...v);
+    set(G.uSun, L.sun || [1, .95, .84]); set(G.uShade, L.shade || [.5, .54, .66]); set(G.uFog, L.fog || [.86, .84, .76]); set(G.uFogRange, L.fogRange || [9, 34, .85, 0]);
+    set(G.uShadowDir, L.dir || [.95, .5]); G.uSnow.value = map.snow || 0; G.uWind.value = L.wind ?? 1; G.uWater.value = map.water ? map.water.y : -99;
+    set(this.grade.uLift, L.lift || [.02, .02, .035]); set(this.grade.uGain, L.gain || [1.04, 1, .95]); this.grade.uSat.value = L.sat ?? 1;
+    this.r.setClearColor(new THREE.Color(...(L.fog || [.86, .84, .76])), 1);
+    this.ter = buildTerrain(map); this.scene.add(this.ter.mesh);
+    if (map.water) { this.water = buildWater(map, this.ter); this.scene.add(this.water.mesh); }
+    this.decks = (map.decks || []).map(k => { const d = buildDeck(k, G.uWater.value); this.scene.add(d.mesh); return d; });
+    for (const k of map.stairs || []) { const d = buildStairs(k); this.scene.add(d.mesh); this.decks.push(d); }
+    const by = {}; this.lamps = []; this.occl = [];
+    for (const p of map.props) {
+      const def = PROP[p.k]; if (!def) throw new Error('未知场景件 ' + p.k);
+      const key = def[0], [pw, ph] = A.meta.world[key], h = (p.h || def[1]) * (p.s || 1), w = h * pw / ph * (p.sx || 1);
+      p.w = w; p.H = h; (by[key] ||= []).push([p, def]);
+    }
+    for (const key in by) {
+      const L2 = by[key], big = key.startsWith('b_'), flat = key === 'bg_hills';
+      const b = new SpriteBatch(A.tex[key], { cap: L2.length, shadow: flat ? 0 : big ? .4 : .75, reflect: !!map.water && !flat }).attach(this);
+      L2.sort((a, c) => c[0].z - a[0].z);
+      for (const [p, def] of L2) {
+        const y = p.y ?? this.ground(p.x, p.z);
+        const i = b.add({ x: p.x, y: y - (flat ? 1 : .06), z: p.z, w: p.w, h: p.H, face: p.f || 1, sway: def[2] || 0, tint: p.tint, ground: p.float ? G.uWater.value : y });
+        if (p.H > 2.6 && !flat) this.occl.push({ b, i, x: p.x, z: p.z, w: p.w, h: p.H, y, a: 1, big });
+        if (p.float) this.occl.push({ b, i, bob: true, y, ph: p.x });
+      }
+      b.flush(); this.static.push(b);
+    }
+    for (const l of map.lamps || []) this.lamps.push(l);
+  }
+  unload() {
+    for (const b of this.static) b.dispose(); this.static = []; for (const k in this.dyn) this.dyn[k].dispose(); this.dyn = {};
+    for (const o of [this.ter, this.water, ...(this.decks || [])]) if (o) { o.mesh.removeFromParent(); o.dispose(); }
+    this.ter = this.water = null; this.fx.list.length = 0;
+  }
+  ground(x, z) {
+    let y = this.ter.height(x, z); for (const k of this.map.decks || []) { const d = deckHeight(k, x, z); if (d !== null) y = Math.max(y, d); }
+    for (const k of this.map.stairs || []) { const d = stairHeight(k, x, z); if (d !== null) y = d; } return y;
+  }
+  /** 每帧更新的立绘批次（人物、兵器、掉落物） */
+  batch(key, opt) { return this.dyn[key] ||= new SpriteBatch(opt?.tex || A.tex[key], { cap: 48, dynamic: true, kind: 1, shadow: 1, reflect: !!this.map.water, ...opt }).attach(this); }
+  sprite(key, s) { this.batch(key).add(s); }
+
+  // ---------- 每帧 ----------
+  begin(time) { G.uTime.value = time; for (const k in this.dyn) this.dyn[k].reset(); this.fx.begin(); this.ln = 0; }
+  look(x, y, z, dt, snap) {
+    const m = this.map, f = this.focus, k = snap ? 1 : 1 - Math.exp(-dt * 7), hx = 11 * Math.min(1.25, this.cam.aspect / 1.6);
+    f.x = lerp(f.x, clamp(x, -m.w / 2 + hx, m.w / 2 - hx), k); f.y = lerp(f.y, y, k * .6 + (snap ? .4 : 0)); f.z = lerp(f.z, clamp(z, -m.d / 2 + 9, m.d / 2 - 6), k);
+    this.shake = Math.max(0, this.shake - dt * 2.6); const s = this.shake ** 2 * .5, t = G.uTime.value * 40;
+    const ox = Math.sin(t * 1.3) * s, oy = Math.sin(t * 1.7 + 2) * s, D = CAM_DIST * this.zoom;
+    this.cam.position.set(f.x + ox, f.y + 2.5 + Math.sin(PITCH) * D + oy, f.z + Math.cos(PITCH) * D); this.cam.rotation.set(-PITCH, 0, 0); this.cam.updateMatrixWorld();
+    G.uFocus.value.copy(f); this.top.position.set(f.x, 100, f.z); this.top.updateMatrixWorld();
+  }
+  occlude(p, dt) {
+    for (const o of this.occl) {
+      if (o.bob) { o.b.a.aPos.setY(o.i, o.y + Math.sin(G.uTime.value * 1.1 + o.ph) * .06); o.b.a.aPos.needsUpdate = true; continue; }
+      const dz = o.z - p.z, hide = dz > .15 && dz < o.h * 1.25 && Math.abs(o.x - p.x) < o.w * (o.big ? .52 : .4);
+      const t = hide ? (o.big ? .38 : .34) : 1; if (Math.abs(o.a - t) < .01) continue; o.a = lerp(o.a, t, 1 - Math.exp(-dt * 9)); if (Math.abs(o.a - t) < .012) o.a = t; o.b.setAlpha(o.i, o.a);
+    }
+  }
+  project(x, y, z, out = { x: 0, y: 0 }) { const v = _v.set(x, y, z).project(this.cam); out.x = (v.x * .5 + .5) * this.w; out.y = (.5 - v.y * .5) * this.h; return out; }
+  pick(mx, my, y) { _v.set(mx / this.w * 2 - 1, 1 - my / this.h * 2, .5).unproject(this.cam); const o = this.cam.position, t = (y - o.y) / (_v.y - o.y); return { x: o.x + (_v.x - o.x) * t, z: o.z + (_v.z - o.z) * t }; }
+  _pass(mat, src, dst, px, py) { this.quad.material = mat; mat.uniforms.t.value = src.texture; mat.uniforms.px?.value.set(px / src.width, py / src.height); this.r.setRenderTarget(dst); this.r.render(this.ps, this.pc); }
+  render() {
+    const r = this.r, t = G.uTime.value; r.info.reset();
+    for (const l of this.lamps) if (Math.abs(l.x - this.focus.x) < 34 && Math.abs(l.z - this.focus.z) < 40) { const fl = l.steady ? 1 : .88 + .12 * Math.sin(t * 7 + l.x) * Math.sin(t * 11.3 + l.z); this.lamp(l.x, l.z, l.r || 4.5, l.c || [1, .55, .22], (l.k ?? .8) * fl); }
+    this.lgeo.instanceCount = this.ln; this.lp.needsUpdate = this.lc.needsUpdate = true;
+    this.fx.draw(); this.fx.flush(); for (const k in this.dyn) this.dyn[k].flush();
+    const cc = r.getClearColor(_c).clone();
+    r.setClearColor(0, 1); r.setRenderTarget(this.rtShadow); r.clear(); r.render(this.shadowScene, this.top);
+    r.setRenderTarget(this.rtLight); r.clear(); r.render(this.lightScene, this.top); r.setClearColor(cc, 1);
+    r.setRenderTarget(this.rtMain); r.clear(); r.render(this.scene, this.cam);
+    const [a, b, c, d] = this.rtB; this._pass(this.mDown, this.rtMain, a, 1, 1); this._pass(this.mBlur, a, b, 1, 0); this._pass(this.mBlur, b, a, 0, 1);
+    this._pass(this.mDown, a, c, 1, 1); this._pass(this.mBlur, c, d, 1.4, 0); this._pass(this.mBlur, d, c, 0, 1.4);
+    const u = this.mFinal.uniforms; u.t.value = this.rtMain.texture; u.b1.value = a.texture; u.b2.value = c.texture; this.quad.material = this.mFinal; r.setRenderTarget(null); r.render(this.ps, this.pc);
+  }
+}
+const _v = new THREE.Vector3(), _c = new THREE.Color();
+export { rng, pathDist, STRETCH };

@@ -1,0 +1,73 @@
+// 全局渲染常量与共用着色器片段：地面、人物、建筑都走同一套受光公式，画面才会统一
+import * as THREE from 'three';
+
+export const PITCH = 32 * Math.PI / 180;
+export const FOV = 26;
+export const CAM_DIST = 32;
+// 立绘是按俯视约 31° 画的平面图，竖直摆放时按镜头俯角补偿高度，看上去才不变形
+export const STRETCH = 1 / Math.cos(PITCH);
+
+// 顶视投影区（阴影图、灯光图共用），跟着镜头走
+export const VIEW_W = 52, VIEW_N = 34, VIEW_S = 16;
+
+export const G = {
+  uTime: { value: 0 },
+  uSun: { value: new THREE.Vector3(1.0, 0.95, 0.84) },
+  uShade: { value: new THREE.Vector3(0.5, 0.54, 0.66) },
+  uFog: { value: new THREE.Vector3(0.86, 0.84, 0.76) },
+  uFogRange: { value: new THREE.Vector4(9, 34, 0.85, 0) },   // 近、远、最浓、低地雾
+  uFocus: { value: new THREE.Vector3() },
+  uShadowDir: { value: new THREE.Vector2(0.95, 0.5) },
+  uShadowTex: { value: null },
+  uLightTex: { value: null },
+  uSnow: { value: 0 },
+  uWind: { value: 1 },
+  uWater: { value: -99 },
+};
+
+export const LIGHT_GLSL = /* glsl */`
+uniform float uTime; uniform vec3 uSun, uShade, uFog, uFocus; uniform vec4 uFogRange;
+uniform sampler2D uShadowTex, uLightTex;
+const vec4 VIEW = vec4(${VIEW_W.toFixed(1)}, ${VIEW_N.toFixed(1)}, ${VIEW_S.toFixed(1)}, 0.);
+vec2 viewUv(vec2 xz){ return vec2((xz.x-uFocus.x)/VIEW.x+.5, 1.-(xz.y-uFocus.z+VIEW.y)/(VIEW.y+VIEW.z)); }
+float shadowAt(vec2 xz, float soft){
+  vec2 uv=viewUv(xz); if(uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.) return 0.;
+  float d=soft/1024.;
+  return texture2D(uShadowTex,uv).r*.36+(texture2D(uShadowTex,uv+vec2(d,d*.6)).r+texture2D(uShadowTex,uv+vec2(-d,d)).r
+    +texture2D(uShadowTex,uv+vec2(d*.8,-d)).r+texture2D(uShadowTex,uv+vec2(-d,-d*.7)).r)*.16;
+}
+vec3 lampAt(vec2 xz){ return texture2D(uLightTex,viewUv(xz)).rgb; }
+vec3 lit(vec3 c, float sh, vec3 lamp){
+  vec3 k=mix(uSun,uShade,sh);
+  float g=dot(c,vec3(.3,.59,.11));
+  // 暗部略微去饱和并偏冷，亮部偏暖，近似国画矿物色的冷暖对比
+  vec3 r=mix(c,vec3(g),sh*.12)*k;
+  return r+c*lamp;
+}
+vec3 fogged(vec3 c, vec3 w){
+  float d=uFocus.z-w.z;
+  float f=smoothstep(uFogRange.x,uFogRange.y,d)*uFogRange.z;
+  f=max(f,uFogRange.w*smoothstep(1.2,-1.5,w.y));
+  return mix(c,uFog,f);
+}
+float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float noise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
+float fbm(vec2 p){ return noise(p)*.5+noise(p*2.03+7.1)*.28+noise(p*4.1+3.7)*.22; }
+`;
+
+export function rng(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+export const lerp = (a, b, t) => a + (b - a) * t;
+export const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+export const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+export const angDiff = (a, b) => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
+export function segDist(px, pz, ax, az, bx, bz) {
+  const dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz;
+  const t = l ? clamp(((px - ax) * dx + (pz - az) * dz) / l, 0, 1) : 0;
+  return Math.hypot(px - ax - dx * t, pz - az - dz * t);
+}
+export const pathDist = (p, x, z) => { let d = 1e9; for (let i = 1; i < p.length; i++) d = Math.min(d, segDist(x, z, p[i - 1][0], p[i - 1][1], p[i][0], p[i][1])); return d; };

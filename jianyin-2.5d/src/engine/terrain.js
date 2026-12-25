@@ -1,0 +1,195 @@
+// 地形：高度场网格 + 笔刷混合的四种手绘地表；水面与立体桥
+import * as THREE from 'three';
+import { G, LIGHT_GLSL, clamp } from './common.js';
+import { A } from './assets.js';
+
+export const MARGIN = 26, CELL = .5;
+
+const GROUND = LIGHT_GLSL + /* glsl */`
+varying vec3 vW; varying vec3 vN; uniform sampler2D tSlab, tDirt, tGrass, tMoss, tWall, tSplat; uniform vec4 uExt; uniform vec3 cSlab, cDirt, cGrass, cMoss, cWall; uniform float uWater, uSnow;
+float lum(vec3 c){ return dot(c,vec3(.33)); }
+void main(){
+  if(vW.y<uWater-.12 && vN.y>.8) discard;
+  vec2 p=vW.xz, u=p*vec2(.145,.105);
+  vec2 wp=p+(vec2(fbm(p*.42+31.),fbm(p*.42+57.))-.5)*3.2; vec4 s=texture2D(tSplat,vec2((wp.x-uExt.x)/uExt.z, 1.-(wp.y-uExt.y)/uExt.w)); s.r=mix(s.r,texture2D(tSplat,vec2((p.x-uExt.x)/uExt.z, 1.-(p.y-uExt.y)/uExt.w)).r,.75);
+  float big=fbm(p*.13), mid=fbm(p*.55+9.);
+  // 两种尺度交错采样，避免大片草地出现重复纹样
+  vec3 dirt=mix(texture2D(tDirt,u).rgb,texture2D(tDirt,u.yx*.61+.37).rgb,smoothstep(.35,.65,mid))*cDirt;
+  vec3 grass=mix(texture2D(tGrass,u).rgb,texture2D(tGrass,u.yx*.57+.21).rgb,smoothstep(.35,.65,mid))*cGrass;
+  vec3 moss=mix(texture2D(tMoss,u).rgb,texture2D(tMoss,u.yx*.63+.5).rgb,smoothstep(.35,.65,mid))*cMoss;
+  vec3 slab=texture2D(tSlab,p*vec2(.125,.105)).rgb*cSlab;
+  float e=(mid-.5)*.5;
+  vec3 c=dirt;
+  c=mix(c,grass,smoothstep(.36,.64,s.g+e+(lum(grass)-.5)*.3));
+  c=mix(c,moss,smoothstep(.36,.64,s.b+e*1.2+(lum(moss)-.4)*.3));
+  // 石板边缘露土长草：缝隙先露出来，石面最后消失
+  float sw=s.r+(mid-.5)*.34+(lum(slab)-.58)*.9*step(.02,s.r)*(1.-smoothstep(.7,1.,s.r));
+  c=mix(c,slab,smoothstep(.45,.55,sw));
+  c*=.78+big*.42; c=mix(c,c*vec3(.86,.93,1.06),smoothstep(.45,.75,fbm(p*.09+20.))*.8);
+  if(uSnow>0.){ float n=smoothstep(.22,.6,big*.7+mid*.45+(1.-s.r)*.18); c=mix(c,vec3(.87,.9,.95)*(.93+mid*.12),n*.93*uSnow); }
+  float ao=1.;
+  if(vN.y<.8){
+    float hor=abs(vN.x)>abs(vN.z)?p.y:p.x;
+    vec3 w=texture2D(tWall,vec2(hor*.2,vW.y*.2)).rgb*cWall;
+    w*=.62+.3*mid+.12*max(0.,-vN.x);
+    w=mix(w,vec3(.36,.42,.25),smoothstep(.55,.75,fbm(vec2(hor*.8,vW.y*2.)))*.5);
+    w=mix(w,vec3(.9,.93,.97),uSnow*smoothstep(.62,.7,mid)*.6);
+    float wet=smoothstep(uWater+.55,uWater,vW.y); w*=1.-wet*.45;
+    c=mix(w,c,smoothstep(.62,.8,vN.y));
+  }
+  float sh=shadowAt(p,2.); sh=max(sh,smoothstep(.56,.74,fbm(p*.07+vec2(uTime*.012,3.)))*.5);
+  c=lit(c,sh*.95,lampAt(p));
+  gl_FragColor=vec4(fogged(c,vW),1.);
+}`;
+
+export function buildTerrain(map) {
+  const x0 = -map.w / 2 - MARGIN, z0 = -map.d / 2 - MARGIN, W = map.w + MARGIN * 2, D = map.d + MARGIN * 2;
+  const nx = Math.round(W / CELL) + 1, nz = Math.round(D / CELL) + 1;
+  const H = new Float32Array(nx * nz);
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) H[j * nx + i] = map.height(x0 + i * CELL, z0 + j * CELL);
+  const at = (i, j) => H[clamp(j, 0, nz - 1) * nx + clamp(i, 0, nx - 1)];
+  const pos = new Float32Array(nx * nz * 3), nor = new Float32Array(nx * nz * 3), idx = new Uint32Array((nx - 1) * (nz - 1) * 6);
+  for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k += 3) {
+    pos[k] = x0 + i * CELL; pos[k + 1] = at(i, j); pos[k + 2] = z0 + j * CELL;
+    const a = at(i - 1, j) - at(i + 1, j), b = at(i, j - 1) - at(i, j + 1), l = Math.hypot(a, 2 * CELL, b);
+    nor[k] = a / l; nor[k + 1] = 2 * CELL / l; nor[k + 2] = b / l;
+  }
+  for (let j = 0, k = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i; idx.set([a, a + nx, a + 1, a + 1, a + nx, a + nx + 1], k); k += 6; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1));
+
+  const PX = 9, c = document.createElement('canvas'); c.width = Math.round(W * PX); c.height = Math.round(D * PX);
+  const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height);
+  x.setTransform(PX, 0, 0, PX, -x0 * PX, -z0 * PX); x.globalCompositeOperation = 'source-over'; x.lineCap = x.lineJoin = 'round';
+  map.paint(brush(x));
+  const splat = new THREE.CanvasTexture(c); splat.colorSpace = THREE.NoColorSpace;
+  const col = v => ({ value: new THREE.Vector3(...(v || [1, 1, 1])) }), t = map.ground || {};
+  const u = { ...G, tSlab: { value: A.tex[t.slab || 'slabs'] }, tDirt: { value: A.tex.dirt }, tGrass: { value: A.tex.grass }, tMoss: { value: A.tex.moss }, tWall: { value: A.tex.brick }, tSplat: { value: splat }, uExt: { value: new THREE.Vector4(x0, z0, W, D) }, cSlab: col(t.cSlab), cDirt: col(t.cDirt), cGrass: col(t.cGrass), cMoss: col(t.cMoss), cWall: col(t.cWall) };
+  const mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: 'varying vec3 vW,vN; void main(){ vW=position; vN=normal; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }', fragmentShader: GROUND });
+  const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 2;
+  const height = (px, pz) => {
+    const fx = clamp((px - x0) / CELL, 0, nx - 1.001), fz = clamp((pz - z0) / CELL, 0, nz - 1.001), i = fx | 0, j = fz | 0, a = fx - i, b = fz - j;
+    return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b;
+  };
+  return { mesh, height, splat, H, nx, nz, x0, z0, W, D, canvas: c, dispose() { g.dispose(); mat.dispose(); splat.dispose(); } };
+}
+
+// 画地表用的笔刷：R 石板 G 草 B 苔
+function brush(x) {
+  const col = { slab: '255,0,0', grass: '0,255,0', moss: '0,0,255', dirt: '0,0,0' };
+  return {
+    fill(k) { x.fillStyle = `rgb(${col[k]})`; x.fillRect(-500, -500, 1000, 1000); },
+    blob(k, cx, cz, rx, rz = rx, soft = .6, a = 1) {
+      x.save(); x.translate(cx, cz); x.scale(rx, rz); const g = x.createRadialGradient(0, 0, 0, 0, 0, 1);
+      g.addColorStop(0, `rgba(${col[k]},${a})`); g.addColorStop(1 - soft, `rgba(${col[k]},${a})`); g.addColorStop(1, `rgba(${col[k]},0)`); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 1, 0, 7); x.fill(); x.restore();
+    },
+    path(k, pts, w, soft = 1.6) {
+      const p = new Path2D(); p.moveTo(...pts[0]);
+      for (let i = 1; i < pts.length - 1; i++) p.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2);
+      p.lineTo(...pts[pts.length - 1]);
+      for (let i = 5; i >= 0; i--) { x.strokeStyle = `rgba(${col[k]},${i ? .3 : 1})`; x.lineWidth = w + soft * i / 2.5; x.stroke(p); }
+    },
+    rect(k, ax, az, bx, bz, soft = .8) { for (let i = 4; i >= 0; i--) { const s = soft * i / 4; x.fillStyle = `rgba(${col[k]},${i ? .35 : 1})`; x.beginPath(); x.roundRect(ax - s, az - s, bx - ax + s * 2, bz - az + s * 2, .6 + s); x.fill(); } },
+  };
+}
+
+export function buildWater(map, ter) {
+  const n = ter.nx * ter.nz, d = new Uint8Array(n);
+  for (let i = 0; i < n; i++) d[i] = clamp((ter.H[i] + 4) / 8, 0, 1) * 255;
+  // DataTexture 行距按 4 字节对齐会错位，改用 RGBA
+  const px = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { px[i * 4] = d[i]; px[i * 4 + 3] = 255; }
+  const ht = new THREE.DataTexture(px, ter.nx, ter.nz); ht.minFilter = ht.magFilter = THREE.LinearFilter; ht.needsUpdate = true;
+  const w = map.water;
+  const u = { ...G, tH: { value: ht }, uExt: { value: new THREE.Vector4(ter.x0, ter.z0, ter.W, ter.D) }, uDeep: { value: new THREE.Vector3(...(w.deep || [.16, .38, .37])) }, uShal: { value: new THREE.Vector3(...(w.shallow || [.46, .66, .56])) }, uFlow: { value: new THREE.Vector2(...(w.flow || [0, .5])) }, uIce: { value: w.ice || 0 } };
+  const m = new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: true, vertexShader: 'varying vec3 vW; void main(){ vW=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }', fragmentShader: LIGHT_GLSL + /* glsl */`
+  varying vec3 vW; uniform sampler2D tH; uniform vec4 uExt; uniform vec3 uDeep,uShal; uniform vec2 uFlow; uniform float uIce;
+  void main(){
+    vec2 p=vW.xz; float h=texture2D(tH,(p-uExt.xy)/uExt.zw).r*8.-4.; float dep=vW.y-h; if(dep<-.05) discard;
+    vec2 f=normalize(uFlow+1e-4), q=vec2(dot(p,f),dot(p,vec2(-f.y,f.x)));   // 顺流坐标
+    float t=uTime*length(uFlow);
+    float n1=fbm(vec2(q.x*.45-t*.5,q.y*1.5)), n2=fbm(vec2(q.x*.9-t*.9,q.y*3.4)+4.);
+    vec3 c=mix(uShal,uDeep,smoothstep(.1,1.5,dep+n1*.5-.2));
+    // 国画式水纹：细长的亮线与暗线
+    float a=abs(n2-.5), line=smoothstep(.035,.0,a), dark=smoothstep(.05,.0,abs(n1-.42));
+    float sh=shadowAt(p,3.);
+    c=mix(c,uDeep*.8,dark*.35);
+    c+=line*.2*(1.-sh*.7)*vec3(1.,.97,.85);
+    float foam=smoothstep(.34,.0,dep-.12*sin(uTime*1.3+n1*9.)-.05);
+    c=mix(c,vec3(.93,.95,.9),foam*.55);
+    float spark=smoothstep(.8,.86,noise(p*vec2(3.,7.)+vec2(uTime*.8,-uTime*.5)))*smoothstep(.45,.6,n1);
+    c+=spark*.5*(1.-sh)*uSun;
+    c=mix(c,vec3(.8,.88,.94)*(.86+n1*.25),uIce*smoothstep(.2,.6,n1+.25));
+    vec3 lamp=lampAt(p+vec2(sin(p.y*6.+uTime*3.)*.25,-1.2));
+    c=lit(c,sh*.7,vec3(0.))+lamp*.55;
+    gl_FragColor=vec4(fogged(c,vW),mix(.6,.86,smoothstep(0.,1.2,dep))+uIce*.12);
+  }` });
+  const g = new THREE.PlaneGeometry(ter.W, ter.D).rotateX(-Math.PI / 2).translate(ter.x0 + ter.W / 2, w.y, ter.z0 + ter.D / 2);
+  const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 3; mesh.frustumCulled = false;
+  return { mesh, dispose() { g.dispose(); m.dispose(); ht.dispose(); } };
+}
+
+// 桥与石阶等可走的立体构件。deck: {axis:'x'|'z', c:[x,z], len, wid, rise, base, wood}
+export const deckHeight = (k, x, z) => {
+  const a = k.axis === 'x' ? x - k.c[0] : z - k.c[1], b = k.axis === 'x' ? z - k.c[1] : x - k.c[0];
+  if (Math.abs(a) > k.len / 2 || Math.abs(b) > k.wid / 2) return null;
+  const t = a / (k.len / 2); return k.base + k.rise * (1 - t * t);
+};
+export function buildDeck(k, waterY) {
+  const P = [], N = [], U = [], K = [], I = [], seg = 28, L = k.len / 2, B = k.wid / 2;
+  const top = t => k.base + k.rise * (1 - t * t) + .03;
+  const put = (a, y, b, n, uv, kind) => { P.push(...(k.axis === 'x' ? [k.c[0] + a, y, k.c[1] + b] : [k.c[0] + b, y, k.c[1] + a])); N.push(...n); U.push(...uv); K.push(kind); return P.length / 3 - 1; };
+  const strip = (f, n, kind) => { let pa, pb; for (let i = 0; i <= seg; i++) { const t = i / seg * 2 - 1, [A0, B0, ua, ub] = f(t); const a = put(...A0, n, ua, kind), b = put(...B0, n, ub, kind); if (i) I.push(pa, a, pb, pb, a, b); pa = a; pb = b; } };
+  strip(t => [[t * L, top(t), -B], [t * L, top(t), B], [t * L * .22, 0], [t * L * .22, k.wid * .22]], [0, 1, 0], 0);
+  const hp = k.wood ? .72 : .78, th = .24;
+  for (const s of [-1, 1]) {
+    const o = s * B, inn = s * (B - th);
+    strip(t => [[t * L, top(t) + hp, o], [t * L, top(t) + hp, inn], [t * L * .25, 0], [t * L * .25, .1]], [0, 1, 0], 1);     // 栏顶
+    strip(t => [[t * L, top(t) + hp, s > 0 ? o : inn], [t * L, top(t), s > 0 ? o : inn], [t * L * .25, .35], [t * L * .25, 0]], [0, 0, 1], 2);
+    // 桥身侧墙，中间留拱洞
+    strip(t => { const ar = k.wood ? 1 : Math.max(0, 1 - (t / .52) ** 2), y = top(t), lo = Math.max(waterY - 1, -4), hole = lerp_(lo, y - .55, Math.sqrt(ar)); return [[t * L, y, o], [t * L, k.wood ? y - .35 : hole, o], [t * L * .25, y * .25], [t * L * .25, (k.wood ? y - .35 : hole) * .25]]; }, [0, 0, 1], 3);
+    const posts = Math.max(3, Math.round(k.len / 2.1));
+    for (let i = 0; i <= posts; i++) {
+      const t = i / posts * 2 - 1, y0 = top(t) - .1, y1 = top(t) + hp + .3, c = t * L * .985, r = .17, m = s * (B - th / 2);
+      const v = [[-r, -r], [r, -r], [r, r], [-r, r]].map(([p, q]) => [c + p, m + q]);
+      const cap = v.map(([a, b]) => put(a, y1, b, [0, 1, 0], [a, b], 1)); I.push(cap[0], cap[2], cap[1], cap[0], cap[3], cap[2]);
+      for (let e = 0; e < 4; e++) { const [a, b] = [v[e], v[(e + 1) % 4]], q = [put(a[0], y1, a[1], [0, 0, 1], [0, .5], 2), put(b[0], y1, b[1], [0, 0, 1], [.12, .5], 2), put(a[0], y0, a[1], [0, 0, 1], [0, 0], 2), put(b[0], y0, b[1], [0, 0, 1], [.12, 0], 2)]; I.push(q[0], q[1], q[2], q[1], q[3], q[2]); }
+    }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('kind', new THREE.Float32BufferAttribute(K, 1)); g.setIndex(I);
+  const m = stoneMat(k.wood);
+  const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 4; return { mesh, dispose() { g.dispose(); m.dispose(); } };
+}
+const lerp_ = (a, b, t) => a + (b - a) * t;
+
+// 石阶：从 z1（低处）向北走到 z0（高处）
+export const stairHeight = (k, x, z) => Math.abs(x - k.x) > k.wid / 2 || z < k.z0 || z > k.z1 ? null : k.y0 + (k.y1 - k.y0) * (z - k.z0) / (k.z1 - k.z0);
+export function buildStairs(k) {
+  const P = [], N = [], U = [], K = [], I = [], n = Math.max(4, Math.round((k.y0 - k.y1) / .17)), B = k.wid / 2;
+  const face = (a, b, c, d, nn, ua, ub, kind) => { const s = P.length / 3; P.push(...a, ...b, ...c, ...d); for (let i = 0; i < 4; i++) { N.push(...nn); K.push(kind); } U.push(ua[0], ub[1], ub[0], ub[1], ua[0], ua[1], ub[0], ua[1]); I.push(s, s + 2, s + 1, s + 1, s + 2, s + 3); };
+  for (let i = 0; i < n; i++) {
+    const zt = k.z0 + (k.z1 - k.z0) * i / n, zb = k.z0 + (k.z1 - k.z0) * (i + 1) / n, y = k.y0 - (k.y0 - k.y1) * i / n + .02, yb = y - (k.y0 - k.y1) / n;
+    face([k.x - B, y, zt], [k.x + B, y, zt], [k.x - B, y, zb], [k.x + B, y, zb], [0, 1, 0], [i * .37, 0], [i * .37 + k.wid * .22, .13], 0);
+    face([k.x - B, y, zb], [k.x + B, y, zb], [k.x - B, yb, zb], [k.x + B, yb, zb], [0, 0, 1], [i * .29, 0], [i * .29 + k.wid * .22, .05], 2);
+  }
+  for (const s of [-1, 1]) { // 两侧垂带石
+    const x0 = k.x + s * B - .2, x1 = k.x + s * B + .2, a = k.y0 + .42, b = k.y1 + .32;
+    face([x0, a, k.z0], [x1, a, k.z0], [x0, b, k.z1 + .15], [x1, b, k.z1 + .15], [0, 1, 0], [0, 0], [.1, .8], 1);
+    face([x0, b, k.z1 + .15], [x1, b, k.z1 + .15], [x0, k.y1 - .1, k.z1 + .15], [x1, k.y1 - .1, k.z1 + .15], [0, 0, 1], [0, 0], [.1, .1], 2);
+    const xs = s > 0 ? x1 : x0; face([xs, a, k.z0], [xs, b, k.z1 + .15], [xs, k.y1 - .3, k.z0], [xs, k.y1 - .3, k.z1 + .15], [s, 0, 0], [0, 0], [.8, .3], 3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('kind', new THREE.Float32BufferAttribute(K, 1)); g.setIndex(I);
+  const m = stoneMat(false); const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 4; return { mesh, dispose() { g.dispose(); m.dispose(); } };
+}
+
+function stoneMat(wood) {
+  return new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...G, tTop: { value: A.tex[wood ? 'planks' : 'brick'] }, tSide: { value: A.tex[wood ? 'planks' : 'brick'] }, uWood: { value: wood ? 1 : 0 } },
+    vertexShader: 'attribute float kind; varying vec3 vW; varying vec2 vUv; varying float vK; void main(){ vW=position; vUv=uv; vK=kind; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }',
+    fragmentShader: LIGHT_GLSL + `varying vec3 vW; varying vec2 vUv; varying float vK; uniform sampler2D tTop,tSide; uniform float uWood,uSnow;
+    void main(){ vec3 c=vK<.5?texture2D(tTop,vUv).rgb:texture2D(tSide,vUv).rgb; vec3 st=mix(vec3(.88,.92,1.02),vec3(1.),uWood);
+      if(vK>.5&&uWood<.5) c=mix(c,vec3(.72,.7,.64),.55);
+      c*=st*(vK<.5?1.:vK<1.5?1.1:vK<2.5?.78:.6);
+      if(vK>2.5) c=mix(c,vec3(.33,.38,.24),smoothstep(.5,.75,fbm(vW.xy*1.2+vW.zz))*.5);
+      if(vK<1.5) c=mix(c,vec3(.9,.93,.97),uSnow*smoothstep(.4,.6,fbm(vW.xz))*.85);
+      c*=.9+.2*fbm(vW.xz*.9);
+      c=lit(c,shadowAt(vW.xz,2.)*.9,lampAt(vW.xz)); gl_FragColor=vec4(fogged(c,vW),1.); }` });
+}
