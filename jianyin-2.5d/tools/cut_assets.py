@@ -1,5 +1,5 @@
 """从 jianghu/art 的手绘母版重新切图：按连通域抠出单件，补边色防白边，输出 webp。
-用法：python tools/cut_assets.py（需要 pillow numpy scipy）"""
+用法：python tools/cut_assets.py（需要 pillow numpy scipy opencv-python-headless）"""
 import json, os
 from PIL import Image
 import numpy as np
@@ -63,6 +63,7 @@ def save(a, path, q=88):
     Image.fromarray(bleed(a)).save(f'{OUT}/{path}.webp', quality=q, alpha_quality=95, method=4, exact=True)
 
 # ---------- 角色 ----------
+import rig
 CW, CH, BASE = 640, 512, 500
 def sheet(name, frames, cols, scale=.6):
     n = len(frames); r = -(-n // cols)
@@ -77,18 +78,38 @@ def sheet(name, frames, cols, scale=.6):
     save(resize(S, scale), f'char/{name}')
     return {'cols': cols, 'rows': r, 'n': n, 'h': int(max(hs))}
 
+def cell(p):
+    S = np.zeros((CH, CW, 4), np.uint8); h, w = p.shape[:2]; a, b = int(h * .38), int(h * .55)
+    x0 = int(np.clip(CW / 2 - np.median(np.where(p[a:b, :, 3] > 128)[1]), 0, CW - w)); S[BASE - h:BASE, x0:x0 + w] = p
+    return S
+
+def rigged(name, art, cols, fight=False, extra=0):
+    """手绘的原画排在前面，后面接骨骼算出的走路（和跑步、出招）帧"""
+    F, H, m = rig.animate(cell(art[0]), name, fight); n0 = len(art) - 1
+    if extra: F, H = F[:extra], H[:extra]                    # 出招有手绘原画的，只补走路和跑步
+    cells = [cell(p) for p in art] + F; r = -(-len(cells) // cols); S = np.zeros((r * CH, cols * CW, 4), np.uint8)
+    for k, c in enumerate(cells): S[k // cols * CH:(k // cols + 1) * CH, k % cols * CW:(k % cols + 1) * CW] = c
+    save(resize(S, .6), f'char/{name}')
+    out = {'cols': cols, 'rows': r, 'n': len(cells), 'h': int(art[0].shape[0]), 'walk': [m['walk'][0] + n0, 8], 'wcycle': m['wcycle']}
+    if fight:
+        out |= {'run': [m['run'][0] + n0, 6], 'rcycle': m['rcycle']}
+        if not extra: out |= {k: m[k] for k in ('wind', 'strike', 'hurt')}
+    if H[0]: out['hand'] = {str(i + len(art)): [round(v) for v in h] for i, h in enumerate(H)}
+    return out
+
 meta = {'cell': [CW, CH], 'base': BASE, 'char': {}, 'world': {}}
 shen, walk, paces, stride = rows('shen', 2), rows('walk', 2), rows('paces', 2), rows('stride', 2)
 # 0 立 1-8 走 9-14 跑 15-17 正面 18-20 背面 21 蓄 22 击 23 受
 meta['char']['hero'] = sheet('hero', [shen[0]] + paces + stride + walk + shen[3:], 6)
-meta['char']['xie'] = sheet('xie', rows('hero', 2), 3)           # 0立 1-2跑 3蓄 4击 5受
+meta['char']['xie'] = rigged('xie', rows('hero', 2), 5)           # 0立 1-2跑 3蓄 4击 5受 6-13走
 act, folk = rows('actors', 2), rows('folk', 2)
-meta['char']['blade'] = sheet('blade', act[:3], 3)
-meta['char']['thug'] = sheet('thug', folk[:3], 3)
+meta['char']['blade'] = rigged('blade', act[:3], 6, True, 14)     # 0立 1跨步 2击 3-10走 11-16跑
+meta['char']['thug'] = rigged('thug', folk[:3], 6, True, 14)
 loc = rows('locals', 2)
 names = ['keeper', 'porter', 'scholar', 'elder', 'chief', 'scout', 'youth', 'raider', 'granny', 'girl', 'picker', 'lady']
 singles = dict(zip(names, loc), escort=folk[3], herbgirl=folk[4], guard=act[3], doctor=act[4])
-for n, p in singles.items(): meta['char'][n] = sheet(n, [p], 1)
+for n, p in singles.items():                                      # 0立 1-8走；能打的再加 9-14跑 15蓄 16击 17受
+    f = n in ('chief', 'scout', 'youth', 'raider'); meta['char'][n] = rigged(n, [p], 6 if f else 3, f)
 
 # ---------- 场景 ----------
 W = {}
