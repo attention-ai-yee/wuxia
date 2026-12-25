@@ -10,7 +10,10 @@ export const toFoe = (g, x, z, r = 30, dir, spread = 7) => { let b = null, bd = 
 export const Combat = {
   initCombat() { this.shots = []; this.zones = []; this.queue = []; this.texts = []; this.freeze = 0; this.slow = 0; },
   after(t, fn) { this.queue.push({ t, fn }); },
-  text(x, y, z, s, o = {}) { this.texts.push({ x: x + (Math.random() - .5) * .6, y, z, s, t: 0, ...o }); if (this.texts.length > 60) this.texts.shift(); },
+  text(x, y, z, s, o = {}) { 
+    // 同一处的字错开排，重复的提示只留一条，连打时数字不会叠成一团
+    const near = this.texts.filter(q => q.t < .55 && Math.hypot(q.x0 - x, q.z - z) < 1.5); if (typeof s === 'string' && near.some(q => q.s === s)) return;
+    const n = near.length; this.texts.push({ x0: x, x: x + (n ? (n % 2 ? 1 : -1) * (.35 + Math.ceil(n / 2) % 3 * .42) : 0) + (Math.random() - .5) * .2, y: y + Math.floor(n / 3) % 3 * .4, z, s, t: 0, ...o }); if (this.texts.length > 60) this.texts.shift(); },
 
   /** 玩家命中敌人。o: mul 倍率, type 武学类别, kb 击退, dir 方向, poise 削韧, stun, crit, el */
   hitFoe(f, o) {
@@ -44,7 +47,7 @@ export const Combat = {
     const c = o.color || COL.white, y = f.gy + 1.35; this.freeze = Math.max(this.freeze, crit ? .075 : o.mul > 1.4 ? .065 : .034); if (o.dir !== undefined) this.view.kick(o.dir, crit ? 1.5 : clamp(o.mul * .7, .3, 1.3)); this.view.shake = Math.max(this.view.shake, crit ? .42 : clamp(o.mul * .2, .12, .5));
     this.fx.spawn({ type: T.STAR, x: f.x, y, z: f.z, w: crit ? 2.6 : 1.6, life: .16, up: 1, rot: Math.random() * 3, color: c, zb: 4 });
     this.fx.burst(crit ? 9 : 5, (i, r) => ({ type: T.SPARK, x: f.x, y, z: f.z, w: .5, h: .09, up: 1, life: .22 + r() * .15, color: c, rot: r() * 6.3, v: [Math.cos(o.dir || r() * 6) * 6 + (r() - .5) * 8, r() * 6, Math.sin(o.dir || r() * 6) * 6 + (r() - .5) * 8], g: 12, zb: 4 }));
-    this.fx.burst(3, (i, r) => ({ type: T.INK, x: f.x + (r() - .5), y: f.gy + .04, z: f.z + (r() - .5), w: .5 + r() * .9, life: 3, color: [.13, .08, .07], a: .5, add: 0, seed: r() * 9 }));
+    this.fx.burst(1, (i, r) => ({ type: T.INK, x: f.x + (r() - .5), y: f.gy + .04, z: f.z + (r() - .5), w: .35 + r() * .6, life: 2.4, color: [.13, .08, .07], a: .36, add: 0, seed: r() * 9 }));
     if (o.type === 'sword' || o.type === 'saber') this.audio.play('wound', .55); else this.audio.play('strike', .6, 1.1);
   },
   applyEl(f, el, o) {
