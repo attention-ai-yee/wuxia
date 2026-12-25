@@ -65,7 +65,7 @@ void main(){
   c=lit(c,sh*mix(.85,.45,uKind),lamp*(1.-vH*.35));
   c+=vec3(1.,.93,.78)*.06*smoothstep(.55,1.,vH)*(1.-sh);
   c=fogged(c,vec3(vW.x,vW.y,vFoot.y));
-  c=mix(c,vec3(1.35,1.2,1.),vFx.z);
+  c=mix(c,vec3(1.,.95,.86),vFx.z*.62);
   c+=t.rgb*vGlow;
   gl_FragColor=vec4(c,a*vFx.w);
 }`;

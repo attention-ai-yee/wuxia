@@ -77,7 +77,7 @@ function town() {
 // ================= 听竹林 =================
 function grove() {
   const sx = z => 8 + Math.sin(z * .11) * 3.2;
-  const m = new Maker({ id: 'grove', name: '听竹林', sub: '竹影藏刀', w: 104, d: 66, seed: 23, music: 'bamboo', lv: 1, leaf: [[.5, .62, .24], [.66, .68, .3]],
+  const m = new Maker({ id: 'grove', rock: 1, name: '听竹林', sub: '竹影藏刀', w: 104, d: 66, seed: 23, music: 'bamboo', lv: 1, leaf: [[.5, .62, .24], [.66, .68, .3]],
     water: { y: -.85, flow: [.05, .8], deep: [.12, .34, .3], shallow: [.44, .62, .46] },
     ground: { cDirt: [.93, .92, .8], cMoss: [1, 1.02, .92], cGrass: [.86, .92, .74], cWall: [.82, .86, .74] },
     light: { sun: [1.0, 1, .84], shade: [.44, .54, .56], fog: [.74, .82, .72], fogRange: [6, 27, .92, .0], lift: [.01, .03, .03], gain: [.98, 1.03, .92] },
@@ -102,7 +102,7 @@ function grove() {
 function valley() {
   const c = [18, -14];
   const rx = z => 18 + (z + 14) * .16 + Math.sin(z * .15) * 1.8;
-  const m = new Maker({ id: 'valley', name: '回春谷', sub: '花溪隐医', w: 88, d: 64, seed: 37, music: 'valley', ambient: 'brook', lv: 4, leaf: [[1, .68, .74], [1, .84, .86]],
+  const m = new Maker({ id: 'valley', rock: 1, name: '回春谷', sub: '花溪隐医', w: 88, d: 64, seed: 37, music: 'valley', ambient: 'brook', lv: 4, leaf: [[1, .68, .74], [1, .84, .86]],
     water: { y: -.75, flow: [.1, .7], deep: [.15, .42, .42], shallow: [.5, .74, .64] },
     ground: { cGrass: [.96, 1, .84], cDirt: [1, .97, .88], cMoss: [1.05, 1.08, .9], cWall: [.95, .95, .9] },
     light: { sun: [1.04, 1, .92], shade: [.53, .58, .7], fog: [.87, .89, .85], fogRange: [9, 34, .85, 0], gain: [1.02, 1.01, .97], sat: 1.02 },
@@ -127,7 +127,7 @@ function valley() {
 }
 // ================= 赤沙寨 =================
 function fort() {
-  const m = new Maker({ id: 'fort', name: '赤沙寨', sub: '残旗落照', w: 88, d: 64, seed: 41, music: 'encounter', lv: 7, leaf: [[.7, .42, .2]], dust: 1,
+  const m = new Maker({ id: 'fort', rock: 1, name: '赤沙寨', sub: '残旗落照', w: 88, d: 64, seed: 41, music: 'encounter', lv: 7, leaf: [[.7, .42, .2]], dust: 1,
     ground: { cDirt: [.93, .84, .77], cGrass: [.93, .82, .62], cMoss: [.95, .84, .66], cSlab: [.86, .82, .82], cWall: [.92, .76, .64] },
     light: { sun: [1.06, .93, .79], shade: [.47, .43, .56], fog: [.87, .74, .6], fogRange: [8, 32, .86, 0], gain: [1.04, .99, .93], lift: [.035, .015, .03], dir: [1.3, .4] },
     height: (x, z) => {
@@ -167,7 +167,7 @@ function temple() {
 }
 // ================= 武当云台 =================
 function wudang() {
-  const m = new Maker({ id: 'wudang', name: '武当云台', sub: '云海听剑', w: 80, d: 64, seed: 67, music: 'bamboo', lv: 14, leaf: [[.75, .8, .75]], mist: 1,
+  const m = new Maker({ id: 'wudang', rock: 1, name: '武当云台', sub: '云海听剑', w: 80, d: 64, seed: 67, music: 'bamboo', lv: 14, leaf: [[.75, .8, .75]], mist: 1,
     ground: { slab: 'brick', cSlab: [.84, .92, 1.04], cGrass: [.8, .92, .82], cMoss: [.85, .98, .9], cDirt: [.88, .92, .9], cWall: [.72, .8, .84] },
     light: { sun: [.98, 1, .98], shade: [.47, .56, .7], fog: [.82, .88, .9], fogRange: [6, 28, .94, .85], gain: [.97, 1.01, 1.03], lift: [.02, .03, .05], sat: .94 },
     height: (x, z) => { const e = (cx, cz, a, b) => Math.hypot((x - cx) / a, (z - cz) / b); const isl = Math.min(e(-28, 16, 13, 10), e(-6, 6, 13, 10), e(18, -8, 17, 13), e(24, 18, 10, 8)); const b = Math.max(step(1.03, .97, isl), 0); return lerp(-3.8, 0, b) + 1.2 * step(-12, -13, z) * b; } });
@@ -185,7 +185,7 @@ function wudang() {
 }
 // ================= 寒山雪岭 =================
 function snow() {
-  const m = new Maker({ id: 'snow', name: '寒山雪岭', sub: '血衣残雪', w: 88, d: 66, seed: 79, music: 'encounter', lv: 18, snow: 1, leaf: [],
+  const m = new Maker({ id: 'snow', rock: 1, name: '寒山雪岭', sub: '血衣残雪', w: 88, d: 66, seed: 79, music: 'encounter', lv: 18, snow: 1, leaf: [],
     water: { y: -.7, flow: [.02, .06], deep: [.24, .38, .46], shallow: [.55, .7, .76], ice: .85 },
     ground: { slab: 'brick', cSlab: [.82, .87, .95], cGrass: [.82, .86, .88], cMoss: [.74, .8, .82], cDirt: [.82, .84, .88], cWall: [.7, .75, .84] },
     light: { sun: [1, .99, 1], shade: [.5, .58, .76], fog: [.8, .86, .92], fogRange: [7, 30, .93, 0], gain: [.98, 1, 1.05], lift: [.02, .025, .05], sat: .9, wind: 1.6 },

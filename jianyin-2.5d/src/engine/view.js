@@ -60,7 +60,7 @@ export class View {
       void main(){ vec3 c=texture2D(t,vUv).rgb, s=texture2D(b1,vUv).rgb, g=texture2D(b2,vUv).rgb;
         float y=vUv.y; float dof=max(smoothstep(.84,1.05,y)*.8,smoothstep(.12,-.03,y)*.8)*uDof;  // 移轴景深：远处屋脊与近景柔化
         c=mix(c,s,dof);
-        c+=max(g-.86,0.)*1.1+max(s-1.05,0.)*.45;
+        c+=max(g-.9,0.)*.9+max(s-1.05,0.)*.35;
         c=c*uGain+uLift*(1.-c);
         float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,uSat);
         c=clamp(c,0.,1.); c=mix(c,c*c*(3.-2.*c),.3);

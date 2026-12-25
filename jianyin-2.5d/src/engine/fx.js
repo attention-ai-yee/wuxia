@@ -26,9 +26,9 @@ export class Fx {
         if(k==0){ m=pow(max(0.,1.-r),1.7); }
         else if(k==1){ float w=.1*(1.-t*.7); m=smoothstep(w,0.,abs(r-.86))*(.55+.6*fbm(vec2(a*3.,sd))); hot=smoothstep(w*.4,0.,abs(r-.86)); }
         else if(k==2){ // 剑弧：前缘锐利、尾部飞白
-          float span=1.75, h=span*(t*2.6-.8); float d=h-a; float body=step(abs(a),span)*smoothstep(0.,.06,d)*smoothstep(1.9,.0,d);
-          float wd=.34*smoothstep(1.9,0.,d)*(.6+.4*smoothstep(0.,.3,d)); float e=.9-r; float prof=smoothstep(0.,.025,e)*smoothstep(wd,wd*.25,e);
-          float dry=smoothstep(.25,.62,fbm(vec2(a*2.5+sd,r*26.))+.55-d*.42); m=body*prof*dry*smoothstep(1.05,.75,t); hot=smoothstep(.07,.0,e)*step(0.,e)*body; }
+          float span=1.75, h=span*(t*2.6-.8); float d=h-a; float body=step(abs(a),span)*smoothstep(0.,.06,d)*smoothstep(2.7,.6,d);
+          float wd=.44*smoothstep(2.7,0.,d)*(.55+.45*smoothstep(0.,.3,d)); float e=.9-r; float prof=smoothstep(0.,.025,e)*smoothstep(wd,wd*.25,e);
+          float dry=smoothstep(.25,.62,fbm(vec2(a*2.5+sd,r*26.))+.62-d*.32); m=body*prof*dry*smoothstep(1.05,.75,t); hot=smoothstep(.07,.0,e)*step(0.,e)*body; }
         else if(k==3){ float hw=vE.w==0.?.6:.6; float in_=step(abs(a),hw)*step(r,.98); m=in_*(.16+.34*step(r,t)); m+=in_*smoothstep(.035,0.,min(abs(r-.96),abs(abs(a)-hw)*r))*.8; }
         else if(k==4){ vec2 u=vP; float in_=step(abs(u.y),.96); m=.16+.36*step((u.x+1.)*.5,t)+.7*smoothstep(.09,0.,1.-abs(u.y)); m*=in_; }
         else if(k==5){ float an=uTime*1.6+sd; vec2 u=mat2(cos(an),-sin(an),sin(an),cos(an))*vP/.9; float R=length(u); float d1=length(u-vec2(0,.5)), d2=length(u+vec2(0,.5));
@@ -54,10 +54,10 @@ export class Fx {
         else if(k==20){ float sh=step(abs(vP.y),.09)*step(-.95,vP.x)*step(vP.x,.7); float hd=step(.62,vP.x)*step(abs(vP.y),(1.-vP.x)*1.1); float fl=step(vP.x,-.6)*step(abs(vP.y),.42*(-vP.x-.35)); m=max(sh,max(hd,fl)); c=mix(c,vec3(.75),hd); }
         else if(k==21){ m=step(r,.98)*(.14+.32*step(r,t))+smoothstep(.04,0.,abs(r-.96))*.85; }
         m=clamp(m,0.,1.)*vC.a; if(m<.004) discard;
-        c=mix(c,vec3(1.,.98,.92)*1.5,clamp(hot,0.,1.)*vE.x);
+        c=mix(c,vec3(1.,.98,.92)*1.12,clamp(hot,0.,1.)*vE.x);
         if(vE.x<.5&&k!=5) c=lit(c,shadowAt(vW.xz,2.)*.6,lampAt(vW.xz)*.6);
         c=mix(c,uFog,smoothstep(uFogRange.x,uFogRange.y,uFocus.z-vW.z)*uFogRange.z*.8*(1.-vE.x));
-        gl_FragColor=vec4(c*m*(1.+vE.x*.35),m*(1.-vE.x*.72));
+        gl_FragColor=vec4(c*m*(1.+vE.x*.05),m*(1.-vE.x*.5));
       }` }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 9;
     this.list = []; this.n = 0;

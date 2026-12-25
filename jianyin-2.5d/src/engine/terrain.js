@@ -6,7 +6,7 @@ import { A } from './assets.js';
 export const MARGIN = 26, CELL = .5;
 
 const GROUND = LIGHT_GLSL + /* glsl */`
-varying vec3 vW; varying vec3 vN; uniform sampler2D tSlab, tDirt, tGrass, tMoss, tWall, tSplat; uniform vec4 uExt; uniform vec3 cSlab, cDirt, cGrass, cMoss, cWall; uniform float uWater, uSnow;
+varying vec3 vW; varying vec3 vN; uniform sampler2D tSlab, tDirt, tGrass, tMoss, tWall, tSplat; uniform vec4 uExt; uniform vec3 cSlab, cDirt, cGrass, cMoss, cWall; uniform float uWater, uSnow, uRock;
 float lum(vec3 c){ return dot(c,vec3(.33)); }
 void main(){
   if(vW.y<uWater-.12 && vN.y>.8) discard;
@@ -32,6 +32,8 @@ void main(){
     float hor=abs(vN.x)>abs(vN.z)?p.y:p.x;
     vec3 w=texture2D(tWall,vec2(hor*.2,vW.y*.2)).rgb*cWall;
     w*=.62+.3*mid+.12*max(0.,-vN.x);
+    if(uRock>.5){ // 天然崖壁：皴法式的层叠岩面
+      float a=fbm(vec2(hor*.55,vW.y*1.1)), k=fbm(vec2(hor*1.9+a*3.,vW.y*.8+a*5.)); w=mix(vec3(.4,.39,.38),vec3(.78,.75,.68),smoothstep(.25,.75,a*.5+k*.6))*cWall; w*=.62+.38*smoothstep(.0,.07,abs(k-.5)); w*=.8+.3*max(0.,-vN.x); }
     w=mix(w,vec3(.36,.42,.25),smoothstep(.55,.75,fbm(vec2(hor*.8,vW.y*2.)))*.5);
     w=mix(w,vec3(.9,.93,.97),uSnow*smoothstep(.62,.7,mid)*.6);
     float wet=smoothstep(uWater+.55,uWater,vW.y); w*=1.-wet*.45;
@@ -64,7 +66,7 @@ export function buildTerrain(map) {
   map.paint(brush(x));
   const splat = new THREE.CanvasTexture(c); splat.colorSpace = THREE.NoColorSpace;
   const col = v => ({ value: new THREE.Vector3(...(v || [1, 1, 1])) }), t = map.ground || {};
-  const u = { ...G, tSlab: { value: A.tex[t.slab || 'slabs'] }, tDirt: { value: A.tex.dirt }, tGrass: { value: A.tex.grass }, tMoss: { value: A.tex.moss }, tWall: { value: A.tex.brick }, tSplat: { value: splat }, uExt: { value: new THREE.Vector4(x0, z0, W, D) }, cSlab: col(t.cSlab), cDirt: col(t.cDirt), cGrass: col(t.cGrass), cMoss: col(t.cMoss), cWall: col(t.cWall) };
+  const u = { ...G, uRock: { value: map.rock ? 1 : 0 }, tSlab: { value: A.tex[t.slab || 'slabs'] }, tDirt: { value: A.tex.dirt }, tGrass: { value: A.tex.grass }, tMoss: { value: A.tex.moss }, tWall: { value: A.tex.brick }, tSplat: { value: splat }, uExt: { value: new THREE.Vector4(x0, z0, W, D) }, cSlab: col(t.cSlab), cDirt: col(t.cDirt), cGrass: col(t.cGrass), cMoss: col(t.cMoss), cWall: col(t.cWall) };
   const mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: 'varying vec3 vW,vN; void main(){ vW=position; vN=normal; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }', fragmentShader: GROUND });
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 2;
   const height = (px, pz) => {

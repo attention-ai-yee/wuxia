@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 export const PITCH = 32 * Math.PI / 180;
 export const FOV = 26;
-export const CAM_DIST = 32;
+export const CAM_DIST = 30.5;
 // 立绘是按俯视约 31° 画的平面图，竖直摆放时按镜头俯角补偿高度，看上去才不变形
 export const STRETCH = 1 / Math.cos(PITCH);
 
@@ -36,7 +36,7 @@ float shadowAt(vec2 xz, float soft){
   return texture2D(uShadowTex,uv).r*.36+(texture2D(uShadowTex,uv+vec2(d,d*.6)).r+texture2D(uShadowTex,uv+vec2(-d,d)).r
     +texture2D(uShadowTex,uv+vec2(d*.8,-d)).r+texture2D(uShadowTex,uv+vec2(-d,-d*.7)).r)*.16;
 }
-vec3 lampAt(vec2 xz){ return texture2D(uLightTex,viewUv(xz)).rgb; }
+vec3 lampAt(vec2 xz){ vec3 l=texture2D(uLightTex,viewUv(xz)).rgb; float m=max(l.r,max(l.g,l.b)); return l*.72/(1.+m*.75); } // 多盏灯叠加时压住亮部，不会把地面烧白
 vec3 lit(vec3 c, float sh, vec3 lamp){
   vec3 k=mix(uSun,uShade,sh);
   float g=dot(c,vec3(.3,.59,.11));
