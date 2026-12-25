@@ -39,7 +39,7 @@ export function stepFoe(g, f, dt) {
   const want = f.keep || (f.rest > 0 || g.attackers() >= g.maxAttackers() ? 3.6 : Math.min(...mv.filter(m => !m.min).map(m => m.range), 2.4) * .82), sp = f.spd * (f.slow > 0 ? .55 : 1) * (f.chill ? 1 - f.chill * .09 : 1);
   let mx = 0, mz = 0; if (d > want + .3) { mx = Math.cos(ang); mz = Math.sin(ang); } else if (d < want - .8) { mx = -Math.cos(ang); mz = -Math.sin(ang); } if (d < want + 2) { mx += -Math.sin(ang) * f.orbit * .55; mz += Math.cos(ang) * f.orbit * .55; }
   for (const q of g.foes) if (q !== f && !q.dead) { const ex = f.x - q.x, ez = f.z - q.z, e = Math.hypot(ex, ez); if (e < 1.5 && e > .01) { mx += ex / e * (1.5 - e); mz += ez / e * (1.5 - e); } }
-  if (Math.random() < dt * .3) f.orbit *= -1; if (!go(g, f, mx, mz, sp * (d < want + 1.5 ? .55 : 1), dt, .15)) f.orbit *= -1; f.face = dx >= 0 ? 1 : -1; f.dir = 'side'; return true;
+  if (Math.random() < dt * .3) f.orbit *= -1; if (!go(g, f, mx, mz, sp * (d < want + 1.5 ? .55 : 1), dt, .15)) f.orbit *= -1; f.face = dx >= 0 ? 1 : -1; f.dir = 'side'; if (mx * f.face < -.2) f.dist -= 2 * sp * (d < want + 1.5 ? .55 : 1) * dt; return true;
 }
 export function wake(g, f) { f.aggro = true; f.seen = 6; f.rest = .2 + Math.random() * .5; g.text(f.x, f.gy + 2.8, f.z, '！', { c: '#ff7a4d', big: true }); for (const q of g.foes) if (!q.aggro && !q.boss && !q.dead && Math.hypot(q.x - f.x, q.z - f.z) < 6.5) { q.aggro = true; q.seen = 6; q.rest = .4 + Math.random() * .8; } if (f.boss) g.bossStart(f); }
 function slide(g, f, dt) { if (Math.abs(f.kx) + Math.abs(f.kz) > .05) { g.move(f, f.kx * dt, f.kz * dt); const k = Math.exp(-dt * 7); f.kx *= k; f.kz *= k; } }

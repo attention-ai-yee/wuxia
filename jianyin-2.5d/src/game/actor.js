@@ -35,8 +35,9 @@ export function drawActor(view, a, dt) {
   a.gy = y0; let f = 0, lean = a.lean || 0, squash = a.squash || 0, rot = 0;
   const pose = a.pose || 'idle', step = (a.dist || 0);
   // 走路与跑步按走过的距离换帧，每一步的跨度和位移对得上，脚不打滑
-  const cyc = (r, len) => r[0] + Math.floor(step / (len * k) * r[1]) % r[1], moving = pose === 'run' || pose === 'walk';
-  const seq = (q, len) => q[Math.floor(step / len) % q.length];
+  const mod = (v, n) => ((Math.floor(v) % n) + n) % n;   // 后退时距离往回走，步子也倒着放
+  const cyc = (r, len) => r[0] + mod(step / (len * k) * r[1], r[1]), moving = pose === 'run' || pose === 'walk';
+  const seq = (q, len) => q[mod(step / len, q.length)];
   if (pose === 'run' && (m.run || P.run)) f = m.run ? cyc(m.run, m.rcycle) : seq(P.run, .52);
   else if (moving && P.walk) f = a.dir === 'front' ? seq(P.wfront, .36 / .55) : a.dir === 'back' ? seq(P.wback, .36 / .55) : seq(P.walk, .36);
   else if (moving) f = cyc(m.walk, m.wcycle * (pose === 'run' ? 1.35 : 1));
@@ -55,7 +56,10 @@ export function drawActor(view, a, dt) {
   if (!a.shade) { const air = clamp(1 - (a.air || 0) * .5, .2, 1) * (a.alpha ?? 1), wide = pose === 'dead' ? 1.1 : pose === 'strike' || pose === 'run' ? .72 : .5; view.contact(ax, a.z - .15, wide * s, .25 * s, .78 * air); if (pose !== 'dead') view.contact(ax, a.z - .13, .3 * s, .15 * s, .95 * air); }
   a.hx = ax; a.hy = yy + 1.1; a.hz = a.z;
   const w = a.wpn; if (w && pose !== 'dead') {
-    const h = HAND[key]?.[f] || m.hand?.[f] || HAND[key]?.[0] || [62, 226], L = WLEN[w] * s, tex = WTEX[w], im = tex.image, ang = (a.wa ?? REST[w]) + lean;
+    const h = HAND[key]?.[f] || m.hand?.[f] || HAND[key]?.[0] || [62, 226], L = WLEN[w] * s, tex = WTEX[w], im = tex.image, to = a.wa ?? REST[w];
+    // 举刀、收刀走一段弧，不会一帧跳到位；转身和换兵器时直接到位
+    if (a.sWpn !== w || a.sWa === undefined || !dt) a.sWa = to; else a.sWa = lerp(a.sWa, to, 1 - Math.exp(-dt * (pose === 'strike' ? 70 : 20))); a.sWpn = w;
+    const ang = a.sWa + lean;
     const hx = ax + face * (h[0] * k + lean * h[1] * k), hy = yy + TALL * h[1] * (1 - squash) * k * STRETCH;
     const grip = w === 'staff' ? .42 : w === 'bow' ? .5 : .13;   // 握点在兵器上的位置
     const back = a.wback ? -.06 : .06;
