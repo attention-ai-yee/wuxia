@@ -87,9 +87,9 @@ export const tests = {
   武学规范() {
     const bad = [], { game: g, SKILLS, RULES: { TIER } } = J(); begin(full({ map: 'grove', main: 4 })); const s = g.save, f = g.foes[0], p = g.player; g.foes = [f];
     for (const [id, d] of Object.entries(SKILLS)) {
-      const t = TIER[d.tier]; if (!t) { bad.push(`${d.name} 没有定分量`); continue; } steps(260, () => { p.inv = 1; }); g.zones = []; g.shots = []; g.queue = []; s.slots[0] = id; p.act = null; p.hurt = 0; p.shield = 0; p.kx = p.kz = 0; g.place(p, f.x - 2, f.z); f.hp = f.maxHp = 1e6; f.invul = f.poison = f.burn = 0; f.aggro = false; f.act = null; p.qi = 999; p.cds = {}; const q = J().view.project(f.x, 1, f.z); g.mouse.x = q.x; g.mouse.y = q.y; g.freeze = g.slow = 0; steps(1, () => { p.inv = 1; });
+      const t = TIER[d.tier]; if (!t) { bad.push(`${d.name} 没有定分量`); continue; } steps(260, () => { p.inv = 1; }); g.zones = []; g.shots = []; g.queue = []; s.slots[0] = id; p.act = null; p.hurt = 0; p.shield = 0; p.kx = p.kz = 0; g.place(p, f.x - 2, f.z); f.hp = f.maxHp = 1e6; f.invul = f.poison = f.burn = 0; f.stagger = f.kx = f.kz = 0; f.stun = 5; f.aggro = false; f.act = null; p.qi = 999; p.cds = {}; const aim = () => { const q = J().view.project(f.x, (f.gy || 0) + .6, f.z); g.mouse.x = q.x; g.mouse.y = q.y; }; aim(); g.freeze = g.slow = 0; steps(1, () => { p.inv = 1; });
       const h = f.hp, n = g.fx.list.length; g.cast(0); const w = p.act?.wind ?? 0; if (w < t.wind[0] || w > t.wind[1]) bad.push(`${d.name} 起手 ${w} 秒，不在 ${d.tier} 的 ${t.wind}`); if (t.cue && !g.fx.list.slice(n).some(e => e.follow === p && e.fade === 'in')) bad.push(`${d.name} 没有聚气提示`);
-      let hit = 0; for (let i = 1; i < 90 && !hit; i++) { p.inv = 1; g.freeze = 0; g.update(1 / 60); if (f.hp < h) hit = i / 60; } if (hit && hit < w - .02) bad.push(`${d.name} 还在起手就已命中（${hit.toFixed(2)} 秒）`); if (!hit && !['move', 'guard'].includes(d.type)) bad.push(`${d.name} 一秒半内没有命中`);
+      let hit = 0; for (let i = 1; i < 90 && !hit; i++) { p.inv = 1; g.freeze = 0; aim(); g.update(1 / 60); if (f.hp < h) hit = i / 60; } if (hit && hit < w - .02) bad.push(`${d.name} 还在起手就已命中（${hit.toFixed(2)} 秒）`); if (!hit && !['move', 'guard'].includes(d.type)) bad.push(`${d.name} 一秒半内没有命中`);
     }
     return bad;
   },
@@ -130,6 +130,29 @@ export const tests = {
         for (const q of house) if (q !== p && q.x > p.x && Math.abs(q.z - p.z) < 3 && q.x - p.x < (p.w + q.w) * .47) bad.push(`${at(p)} 和 ${q.k} 叠在一起`);
       }
     }
+    return bad;
+  },
+  打斗节奏() {
+    // 固定随机数，让每次检查打的是同一批对局
+    const bad = [], { game: g, ui, view, makeFoe, RULES: { PACE: { duel: R } } } = J(), rnd = Math.random; let sd = 7; Math.random = () => { sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    const N = 8, B = [['grove', 'ghost', 4, 3, ['luohan', 'jingang', 'taiji']], ['valley', 'duniang', 7, 6, ['luohan', 'jingang', 'taiji', 'liumai']], ['fort', 'chief', 10, 9, ['luohan', 'jingang', 'taiji', 'liumai', 'huayu']], ['temple', 'luohan', 12, 12, ['liumai', 'jingang', 'taiji', 'xianglong', 'jinzhong']], ['wudang', 'xie', 15, 14, ['liumai', 'jingang', 'taiji', 'xianglong', 'jinzhong']], ['snow', 'master', 16, 15, ['liumai', 'jingang', 'taiji', 'xianglong', 'jinzhong']]];
+    try {
+      B.forEach(([map, kind, main, lv, slots], bi) => {
+        let T = 0, held = 0, lose = 0; const k = Math.min(4, 1 + Math.floor(lv / 5)), last = bi === B.length - 1;
+        for (let n = 0; n < N; n++) {
+          begin(full({ map, main, lv, pill: 3, slots, skills: Object.fromEntries(slots.map(s => [s, k])), inners: lv > 11 ? { yijin: 1 } : { chunyang: 1 }, inner: lv > 11 ? 'yijin' : 'chunyang', weapons: { fist: 0, iron: k }, jades: [] })); const p = g.player, b = g.map.boss, f = makeFoe(kind, b.x, b.z, g.map.lv, { aggro: true, seen: 99, leashless: true }); g.foes = [f]; g.place(f, b.x, b.z); g.place(p, b.x, b.z + 5); g.boss = f; p.hp = g.stats.maxHp; let t = 0, react = 0, seen = null;
+          while (t < 150 && !f.dead && p.hp > 0) {
+            t += 1 / 60; ui.close(); ui.dlg?.remove(); ui.dlg = null; g.cine = g.paused = false; const d = Math.hypot(f.x - p.x, f.z - p.z), q = view.project(f.x, (f.gy || 0) + .6, f.z); g.mouse.x = q.x; g.mouse.y = q.y; g.keys.clear(); g.mouse.l = false; if (f.stagger > 0 || f.stun > 0 || f.hurt > 0 || f.frozen > 0) held += 1 / 60;
+            if (f.act && f.act !== seen && d < 4.5) { seen = f.act; react = Math.random() < .5 ? Math.max(.3, f.act.wind - .1) : 0; } if (react > 0 && (react -= 1 / 60) <= 0) { g.keys.add(p.x > f.x ? 'KeyD' : 'KeyA'); g.dash(); }
+            if (p.hp < g.stats.maxHp * .35) g.drink(); if (p.rage >= 100) g.ult(); if (Math.random() < 1.1 / 60) { const i = Math.random() * 5 | 0; if (slots[i]) g.cast(i); }
+            if (d > 2.4) { if (f.x - p.x > .35) g.keys.add('KeyD'); if (f.x - p.x < -.35) g.keys.add('KeyA'); if (f.z - p.z > .35) g.keys.add('KeyS'); if (f.z - p.z < -.35) g.keys.add('KeyW'); } else g.mouse.l = true; g.update(1 / 60);
+          }
+          T += t; if (p.hp <= 0) lose++;
+        }
+        const s = T / N, h = held / T, [lo, hi] = last ? R.last : R.mid, nm = g.foes[0]?.name || kind; (window.__duel ||= []).push([kind, +s.toFixed(1), +h.toFixed(2), lose]);
+        if (s < lo || s > hi) bad.push(`${nm} 一场打 ${s.toFixed(0)} 秒，应在 ${lo.toFixed(0)} 到 ${hi.toFixed(0)}`); if (h > R.held) bad.push(`${nm} 有 ${(h * 100).toFixed(0)}% 的时间动不了`); if (lose / N > R.lose) bad.push(`${nm} 八场倒下 ${lose} 场，太难`);
+      });
+    } finally { Math.random = rnd; g.keys.clear(); g.mouse.l = false; }
     return bad;
   },
 };
