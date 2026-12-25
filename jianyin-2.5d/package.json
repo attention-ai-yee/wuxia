@@ -1,0 +1,24 @@
+{
+  "name": "jianyin-25d",
+  "productName": "剑隐千山",
+  "version": "0.2.0",
+  "description": "剑隐千山 · 2.5D 即时战斗武侠",
+  "main": "desktop.cjs",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "start": "node tools/build.mjs --serve",
+    "desktop": "node tools/build.mjs && electron .",
+    "package": "node tools/build.mjs && node tools/package.mjs",
+    "test": "node tests/run.mjs"
+  },
+  "dependencies": {
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^40.10.6",
+    "esbuild": "^0.28.2"
+  }
+}

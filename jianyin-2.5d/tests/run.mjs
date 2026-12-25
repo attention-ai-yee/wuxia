@@ -1,0 +1,31 @@
+// npm test：先核对剧情与地图数据，再用无头浏览器跑系统检查（需要先 npm run build，并装有 playwright）
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), web = path.join(root, 'dist', 'web');
+const { MAP_IDS, makeMap } = await import('../src/data/maps.js');
+const { MAIN, NPC, BOSS } = await import('../src/data/story.js');
+const { FOES } = await import('../src/data/foes.js');
+const { RESO, SKILLS, INNER } = await import('../src/data/arts.js');
+let fail = 0; const report = (name, bad) => { console.log(`${bad.length ? '✗' : '✓'} ${name}${bad.length ? '\n    ' + bad.join('\n    ') : ''}`); if (bad.length) fail++; };
+
+const bad = [], maps = Object.fromEntries(MAP_IDS.map(id => [id, makeMap(id)]));
+for (const [id, m] of Object.entries(maps)) for (const e of m.exits) if (!maps[e.to]) bad.push(`${id} 的出口指向不存在的 ${e.to}`); else if (!maps[e.to].exits.some(b => b.to === id)) bad.push(`${id} → ${e.to} 没有回程`);
+MAIN.forEach((s, i) => { const m = maps[s.map]; if (!m) bad.push(`第 ${i} 步地图不存在`); else if (s.type === 'talk' && !(NPC[s.to] && m.npcs.some(n => n.id === s.to))) bad.push(`第 ${i} 步找不到 ${s.to}`); else if (s.type === 'boss' && !(FOES[s.to] && BOSS[s.to] && m.boss?.kind === s.to)) bad.push(`第 ${i} 步没有首领 ${s.to}`); else if (s.type === 'herb' && m.herbs.length < s.n) bad.push(`第 ${i} 步草药不够`); });
+for (const k in RESO) { const [a, b] = k.split('+'); if (!INNER[a] || !SKILLS[b]) bad.push(`共鸣 ${k} 指向不存在的武学`); }
+report('剧情与地图数据', bad);
+
+let chromium; try { ({ chromium } = createRequire(import.meta.url)('playwright')); } catch { console.log('未安装 playwright，跳过浏览器检查'); process.exit(fail ? 1 : 0); }
+if (!fs.existsSync(path.join(web, 'game.js'))) { console.log('请先运行 npm run build'); process.exit(1); }
+const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.woff2': 'font/woff2' };
+const srv = http.createServer((q, r) => { const u = decodeURIComponent(new URL(q.url, 'http://x').pathname), f = u === '/systems.js' ? path.join(root, 'tests', 'systems.js') : path.join(web, path.normalize(u === '/' ? '/index.html' : u)); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPE[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); });
+await new Promise(r => srv.listen(0, '127.0.0.1', r)); const url = `http://127.0.0.1:${srv.address().port}/#manual`;
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const open = async () => { const p = await browser.newPage({ viewport: { width: 640, height: 360 } }); p.errs = []; p.on('pageerror', e => p.errs.push('脚本报错：' + e.stack.slice(0, 400))); await p.goto(url); await p.waitForFunction('window.__jy', null, { timeout: 60000 }); return p; };
+const names = await (async () => { const p = await open(), n = await p.evaluate(async () => Object.keys((await import('/systems.js')).tests)); await p.close(); return n; })();
+const only = process.argv.slice(2), queue = names.filter(n => !only.length || only.some(o => n.includes(o)));
+await Promise.all([0, 1, 2].map(async () => { while (queue.length) { const n = queue.shift(), p = await open(); let r; try { r = await p.evaluate(async n => { const v = await (await import('/systems.js')).tests[n](); return v; }, n); } catch (e) { r = [e.message.slice(0, 500)]; } report(n, [...r, ...p.errs]); await p.close(); } }));
+await browser.close(); srv.close(); process.exit(fail ? 1 : 0);

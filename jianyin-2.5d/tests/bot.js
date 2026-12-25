@@ -1,0 +1,25 @@
+// 浏览器里自动试玩：按主线一路打完，记录每一步的用时、等级与倒下次数
+export function installBot() {
+  const { game: g, ui, view } = window.__jy, B = window.__bot = { log: [], deaths: 0, t: 0, err: [], stepT: 0 };
+  const aim = f => { const q = view.project(f.x, (f.gy || 0) + .6, f.z); g.mouse.x = q.x; g.mouse.y = q.y; };
+  const keys = (dx, dz) => { g.keys.clear(); if (dx > .35) g.keys.add('KeyD'); if (dx < -.35) g.keys.add('KeyA'); if (dz > .35) g.keys.add('KeyS'); if (dz < -.35) g.keys.add('KeyW'); };
+  const near = () => { let b = null, d = 1e9; for (const f of g.foes) { if (f.dead || f.hidden) continue; const e = Math.hypot(f.x - g.player.x, f.z - g.player.z); if (e < d) { d = e; b = f; } } return [b, d]; };
+  let react = 0, seenAct = null;
+  B.fight = dt => {
+    const p = g.player, [f, d] = near(); g.mouse.l = g.mouse.r = false; if (!f || d > 13) return false; aim(f);
+    // 反应：看见红圈后延迟约 0.3 秒闪避，成功率约六成五
+    const th = g.foes.find(q => q.act && !q.dead && Math.hypot(q.x - p.x, q.z - p.z) < 4.2); if (th && th.act !== seenAct) { seenAct = th.act; react = Math.random() < .65 ? Math.max(.28, th.act.wind - .12) : 0; } if (react > 0) { react -= dt; if (react <= 0) { keys(p.x - f.x + (Math.random() - .5) * 3, p.z - f.z + (Math.random() - .5) * 3); g.dash(); } }
+    if (p.hp < g.stats.maxHp * .4) g.drink(); if (p.rage >= 100) g.ult(); if (Math.random() < dt * 1.6) { const i = Math.random() * 5 | 0; const id = g.save.slots[i]; if (id && (d < 4 || ['jingang', 'liumai', 'xianglong', 'huayu', 'yiyang'].includes(id))) g.cast(i); }
+    if (d > 2.4) keys(f.x - p.x, f.z - p.z); else { g.keys.clear(); g.mouse.l = true; } return true;
+  };
+  B.step = () => {
+    const dt = 1 / 60; B.t += dt; const p = g.player;
+    if (ui.dlg) { const c = ui.dlg.querySelectorAll('.ch button'); if (c.length) c[c.length - 1].click(); else { ui.dlgNext(); ui.dlgNext?.(); } return; }
+    if (ui.win) { const b = ui.win.querySelector('.big'); if (b) { B.deaths++; b.click(); } else ui.close(); return; }
+    if (g.paused || g.moving) return; if (p.hp <= 0) { g.update(dt); return; }
+    const mk = g.marker(); if (!B.fight(dt) && mk && !g.cine) { if (Math.random() < .04) aim(mk); const d = Math.hypot(mk.x - p.x, mk.z - p.z); if (d < 1.6) { g.keys.clear(); if (g.near) { g.interact(); } } else if (d > 6) { // 省去跑路时间，按步速折算
+      g.place(p, mk.x + (p.x > mk.x ? 1.2 : -1.2), mk.z + .6); B.t += d / 6; } else { keys(mk.x - p.x, mk.z - p.z); if (Math.random() < .02) g.place(p, mk.x + 1, mk.z + 1); } }
+    g.update(dt);
+  };
+  B.grow = () => { const s = g.save; let c = true; while (c && s.sp > 0) { c = false; for (const k of s.slots.filter(Boolean)) if (g.upgrade('skill', k)) { c = true; break; } if (!c && g.upgrade('inner', s.inner)) c = true; } const o = ['yijin', 'beiming']; for (const k of o) if (s.inners[k]) s.inner = k; g.calc(); };
+}

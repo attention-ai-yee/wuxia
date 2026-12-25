@@ -1,5 +1,9 @@
 # 剑隐千山 · 青溪江湖
 
+## 2.5D 即时战斗版 0.2.0
+
+当前主力版本，在 [jianyin-2.5d](jianyin-2.5d/README.md)。进入该目录后运行 `npm install` 和 `npm start` 即可试玩，进度见 [开发日志](jianyin-2.5d/DEVLOG.md)。
+
 ## UE 5.9 · 青溪试剑 0.2.4
 
 本机双击 `启动剑隐千山 · UE5.lnk` 或 [Qingxi.exe](dist/unreal/Win64-0.2.4/Qingxi.exe) 进入长街。外带时用 [Windows 完整包](dist/unreal/Jianyin-UE5-0.2.4-Win64.zip)，保留随附的 Engine 和 Qingxi 文件夹。

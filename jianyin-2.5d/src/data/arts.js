@@ -1,0 +1,73 @@
+// 武学、内功、共鸣搭配、兵器与佩玉。数值集中放在这里，调平衡只改本文件
+const gold = [1, .74, .26], cyan = [.55, .9, 1], ink = [.12, .12, .14], jade = [.5, .95, .75];
+export const COL = { gold, cyan, ink, jade, red: [1, .28, .16], fire: [1, .5, .16], ice: [.62, .88, 1], purple: [.72, .5, 1], green: [.5, .92, .35], white: [1, 1, 1], blood: [.86, .1, .1] };
+
+/** need: 需要的兵器类型；type 决定受哪些内功加成 */
+export const SKILLS = {
+  luohan:   { name: '罗汉拳', glyph: '拳', type: 'fist', cost: 16, cd: 4, mul: .62, color: gold, desc: '欺身直进，六记快拳连成一气，末拳震退。', src: '自幼所学' },
+  jingang:  { name: '大力金刚指', glyph: '指', type: 'finger', cost: 24, cd: 5, mul: 2.5, color: gold, desc: '凝劲一指，金芒贯穿一线之敌，破去护体与架势。', src: '白老郎中' },
+  taiji:    { name: '太极剑', glyph: '太', type: 'sword', need: 'sword', cost: 32, cd: 11, mul: .5, color: cyan, desc: '以剑画圆，阴阳图随身流转四息，牵引敌人、化去飞矢。', src: '沈镖头' },
+  liumai:   { name: '六脉神剑', glyph: '脉', type: 'finger', cost: 30, cd: 6.5, mul: .85, color: cyan, desc: '六道无形剑气自指端连发，追索敌人。', src: '段公子' },
+  huayu:    { name: '漫天花雨', glyph: '雨', type: 'hidden', cost: 18, cd: 5, mul: .55, color: [.7, .9, .5], desc: '十二枚飞针扇面撒出，中者染毒。', src: '竹林秘匣 / 书摊' },
+  yiyang:   { name: '一阳指', glyph: '阳', type: 'finger', cost: 20, cd: 7, mul: 1.6, color: [1, .9, .55], desc: '隔空点穴，定住敌人两息，并为自己疗伤。', src: '赤沙寨秘箱 / 书摊' },
+  lingbo:   { name: '凌波微步', glyph: '凌', type: 'move', cost: 22, cd: 14, mul: 0, color: jade, desc: '五息之内身法如烟：疾行、闪避不耗次数，擦身而过削敌。', src: '书摊' },
+  podao:    { name: '破军刀', glyph: '破', type: 'saber', need: 'saber', cost: 28, cd: 7, mul: 2.9, color: [1, .5, .25], desc: '腾身跃起，一刀劈落，震裂大地。', src: '赤沙寨主' },
+  xuefeng:  { name: '血刀旋风', glyph: '旋', type: 'saber', need: 'saber', cost: 34, cd: 10, mul: .55, color: [1, .25, .2], desc: '人刀合一旋身疾斩，每次命中吸取气血。', src: '赤沙寨主' },
+  xianglong:{ name: '降龙掌', glyph: '龙', type: 'fist', cost: 38, cd: 9, mul: 3.1, color: gold, desc: '亢龙有悔，龙形掌劲横贯而出，沿途之敌尽被掀飞。', src: '少室山' },
+  jinzhong: { name: '金钟罩', glyph: '钟', type: 'guard', cost: 30, cd: 16, mul: 1.2, color: gold, desc: '金钟护体，吸收伤害；破碎或期满时向四周震荡。', src: '少室山' },
+  dugu:     { name: '独孤九剑', glyph: '独', type: 'sword', need: 'sword', cost: 40, cd: 12, mul: 1.05, color: [.86, .92, 1], desc: '有进无退，身化剑光在众敌之间连闪数剑。', src: '武当谢孤鸿' },
+};
+export const SKILL_MAX = 5;
+
+/** el: 命中附带的劲力 */
+export const INNER = {
+  chunyang: { name: '纯阳功', glyph: '纯', color: gold, desc: '根基扎实，内力回复 +40%。', el: null, regen: 1.4 },
+  zixia:    { name: '紫霞神功', glyph: '霞', color: COL.fire, desc: '真气炽烈，命中灼烧敌人。剑法威力 +12%。', el: 'burn', bonus: { sword: .12 } },
+  jiuyin:   { name: '九阴真经', glyph: '阴', color: COL.ice, desc: '至阴至寒，命中积寒，五重冻结。指法、暗器威力 +12%。', el: 'chill', bonus: { finger: .12, hidden: .12 } },
+  yijin:    { name: '易筋经', glyph: '易', color: [1, .82, .4], desc: '脱胎换骨，气血上限 +25%，拳掌、指法威力 +22%。', el: 'force', hp: 1.25, bonus: { fist: .22, finger: .22 } },
+  taijixin: { name: '太极心法', glyph: '极', color: cyan, desc: '以柔克刚，格挡省力，化解时机更宽。剑法威力 +15%。', el: null, regen: 1.2, parry: 1.6, bonus: { sword: .15 } },
+  beiming:  { name: '北冥神功', glyph: '冥', color: COL.purple, desc: '海纳百川，命中吸取内力与气血。', el: 'drain', regen: 1.1, bonus: { finger: .1, fist: .1 } },
+};
+/** 内功 × 武学 共鸣：装备了对应内功，招式会变 */
+export const RESO = {
+  'yijin+jingang':    ['金刚伏魔', '指劲沿途炸开金芒，落点再起一重震荡。'],
+  'yijin+luohan':     ['十八罗汉', '快拳增至九记，末拳化为开碑重手。'],
+  'yijin+jinzhong':   ['金身不坏', '金钟护盾厚度提升六成，震荡范围更大。'],
+  'yijin+xianglong':  ['双龙出海', '左右各再分出一道龙形掌劲。'],
+  'zixia+dugu':       ['紫电青霜', '每一次闪击留下一片灼地。'],
+  'zixia+podao':      ['火烧连营', '劈落处烈焰四起。'],
+  'zixia+jingang':    ['烈阳指', '指芒化作火线，灼烧加倍。'],
+  'jiuyin+huayu':     ['冰魄银针', '飞针加至二十枚，积寒加倍。'],
+  'jiuyin+liumai':    ['寒脉剑气', '剑气命中直接积寒两重。'],
+  'jiuyin+taiji':     ['玄冰剑圈', '剑圈之内寒气弥漫，持续积寒。'],
+  'taijixin+taiji':   ['圆转如意', '剑圈扩大、延长，并把飞矢原路奉还。'],
+  'taijixin+dugu':    ['无招胜有招', '闪击次数 +3。'],
+  'chunyang+taiji':   ['纯阳剑圈', '剑圈期间持续回复内力。'],
+  'chunyang+yiyang':  ['先天一阳', '疗伤效果翻倍，定身延长一息。'],
+  'beiming+liumai':   ['六脉归元', '剑气增至十二道，命中返还内力。'],
+  'beiming+xuefeng':  ['饮血狂刀', '旋斩时间延长，吸血翻倍。'],
+  'beiming+lingbo':   ['逍遥游', '凌波期间每次擦身都吸取内力。'],
+};
+export const reso = (inner, skill) => RESO[`${inner}+${skill}`];
+
+export const WEAPONS = {
+  fist:    { name: '双拳', kind: 'fist', atk: 0, desc: '赤手空拳，出手最快。' },
+  iron:    { name: '青锋剑', kind: 'sword', atk: 6, price: 80, desc: '师父留在镖局的旧剑。' },
+  lake:    { name: '秋水剑', kind: 'sword', atk: 15, price: 380, crit: .06, desc: '剑身如一泓秋水。会心 +6%。' },
+  frost:   { name: '听雪剑', kind: 'sword', atk: 28, price: 980, crit: .1, desc: '寒铁所铸，剑鸣如雪落。会心 +10%。' },
+  heaven:  { name: '倚天', kind: 'sword', atk: 44, crit: .14, desc: '倚天不出，谁与争锋。会心 +14%。' },
+  wild:    { name: '雁翎刀', kind: 'saber', atk: 11, price: 160, desc: '走镖人常用的快刀。' },
+  sand:    { name: '赤沙断岳', kind: 'saber', atk: 24, leech: .03, desc: '雷震天的佩刀。命中吸血 3%。' },
+  dragon:  { name: '屠龙', kind: 'saber', atk: 50, price: 2600, leech: .04, desc: '武林至尊。命中吸血 4%。' },
+  glove:   { name: '缠丝铁手', kind: 'fist', atk: 13, price: 260, desc: '精铁护手，仍算徒手。' },
+  vajra:   { name: '伏魔金刚拳套', kind: 'fist', atk: 34, crit: .08, desc: '少室山重宝。会心 +8%。' },
+};
+export const JADES = {
+  jade_wind:  { name: '竹风佩', desc: '身法 +12%，闪避回复更快。', speed: .12, dash: .3, price: 220 },
+  jade_heart: { name: '回春佩', desc: '每息回复 1% 气血。', hpRegen: .01, price: 300 },
+  jade_blood: { name: '赤血佩', desc: '气血低于四成时伤害 +30%。', rage: .3, price: 360 },
+  jade_mind:  { name: '明心佩', desc: '武学冷却缩短 15%。', cdr: .15, price: 420 },
+  jade_cloud: { name: '云纹佩', desc: '内力上限 +50，弹反回复更多内力。', qi: 50, price: 480 },
+  jade_frost: { name: '玄霜佩', desc: '所有伤害 +15%，会心 +8%。', dmg: .15, crit: .08, price: 900 },
+};
+export const xpNeed = lv => Math.round(46 * lv ** 1.42);
