@@ -3,17 +3,14 @@ import { SKILLS, INNER, WEAPONS, JADES, INNER_SRC } from './arts.js';
 import { board, describe as bountyText } from '../game/orders.js';
 import { MAP_IDS } from './maps.js';
 import { newsFor } from './scenes.js';
+import { chatFor, scholarRumour } from './chatter.js';
 import { takeAny } from '../game/materials.js';
 import { addMedicine } from '../game/medicine.js';
 
 const drugs = s => ['pill', 'pill5', ...(s.lv >= 5 ? ['pill2'] : []), ...(s.lv >= 10 ? ['pill3'] : [])];
 
-/** 陆书生听来的传闻：还没学会的武学，一次说一条 */
-function rumour(g) {
-  const s = g.save, left = [...Object.keys(SKILLS).filter(k => !s.skills[k]).map(k => [SKILLS[k].name, SKILLS[k].src]), ...Object.keys(INNER).filter(k => !s.inners[k]).map(k => [INNER[k].name, INNER_SRC[k]])];
-  const pick = left[(s.flags.rumour = (s.flags.rumour || 0) + 1) % left.length];
-  g.ui.dialogue([{ who: 'scholar', say: pick ? `「${pick[0]}」么？书上记着：${pick[1]}。` : '天下武学你都见过了，我这儿已经没有新鲜事。' }]);
-}
+/** 陆书生听来的传闻：武学下落、野外奇遇与四处钓鱼 */
+function rumour(g) { return scholarRumour(g); }
 
 export const NPC = {
   escortguard: { name: '受伤的镖师', sheet: 'escort', role: '威远镖局' }, keeper: { name: '顾掌柜', sheet: 'keeper', role: '青溪酒肆' }, escortmaster: { name: '沈镖头', sheet: 'escort', role: '威远镖局' }, smith: { name: '老陈', sheet: 'guard', role: '南岸铁匠铺' }, elder: { name: '白老郎中', sheet: 'elder', role: '上街药铺' },
@@ -67,7 +64,7 @@ export function talk(g, id) {
     case 16: if (s.flags.homeEnd) return { pages: S('回来了？……门外那个，怎么不进来？', me('他说没有脸见你。'), ['master', '……掌柜的，还有酒么？'], '有。先把三十年前的账结了。', ['master', '身上没带钱。只有这半块玉。'], '玉我收着。钱慢慢还，后院正好缺个洗碗的。', '行舟，你也坐。三十年前他说要带我去看寒山的雪。看这样子，雪是他一个人看够了。', '往后有什么打算？镖局缺人，悬赏榜天天换，武当的论剑台也开了。江湖这么大，慢慢走，记得回来吃饭。'), done: () => { g.give({ silver: 800 }); go(); g.ending(); } };
       return { pages: S('回来了？……你师父呢？', me('他让我把这半块玉还给你。他说，欠你的酒钱，下辈子再算。'), '……这个老混账。', '三十年前他说要带我去看寒山的雪。罢了，雪你替我看过了，也一样。', '往后有什么打算？镖局缺人，悬赏榜天天换，武当的论剑台也开了。江湖这么大，慢慢走。'), done: () => { g.give({ silver: 800 }); go(); g.ending(); } };
   }
-  const day = everyday(g, id, leave), news = newsFor(id, s); if (news) day.pages = S(news);
+  const day = everyday(g, id, leave), line = chatFor(id, s) || newsFor(id, s); if (line) day.pages = S(line);
   return g.quests.decorate(id, day);
 }
 

@@ -23,6 +23,37 @@ export function story({ J, begin, full }) {
   for (const homeEnd of [0, 1]) { begin(full({ main: MAIN.length - 1, flags: { homeEnd } })); const t = talk(g, 'keeper'); if (!t.done || t.pages.some(p => p.who && !known(p.who))) bad.push(`结局 ${homeEnd} 的对白不对`); }
   for (const k of Object.keys(HALF)) if (!FOES[k]?.boss) bad.push(`${k} 不是首领`);
   for (const k of Object.keys(NEWS)) if (!NPC[k]) bad.push(`${k} 不是镇上的人`);
+  // 人物有话说：主要人物至少六组对话、路人闲话至少三十句、每个进度不空白且不连说三遍、陆书生传闻接上奇遇与钓鱼
+  const { CHATTER } = J();
+  const mainNpcs = ['keeper', 'elder', 'escortmaster', 'smith', 'scholar', 'granny', 'ferryman', 'board', 'doctor', 'duan', 'abbot', 'monk', 'taoist', 'arena'];
+  for (const id of mainNpcs) {
+    const groups = CHATTER.NPC_CHAT[id] || [];
+    if (groups.length < 6) bad.push(`${id} 平时对话不足 6 组（只有 ${groups.length} 组）`);
+  }
+  const walkerLines = Object.values(CHATTER.WALKER_CHATS).flat().flat().filter(s => s && s.trim());
+  if (new Set(walkerLines).size < 30) bad.push(`路人闲话不足 30 句（只有 ${new Set(walkerLines).size} 句）`);
+  for (const prog of [0, 4, 8, 11, 14, 17]) {
+    begin(full({ main: prog, map: 'town', escorts: 2, flags: { spare: 1, granny: 1 }, book: { foes: { ghost: { wins: 1 }, duniang: { wins: 1 }, luohan: { wins: 1 }, xie: { wins: 1 } }, people: {}, links: {} }, enc: { done: { g_peddler: { choice: 0, at: 1 } }, rep: {}, visits: 3, chain: { peddler_saved: 'yes' } }, fish: { bag: {}, caught: { town_crucian: 1, grove_chub: 1, valley_barbel: 1 }, meal: null } }));
+    for (const id of mainNpcs) {
+      const seen = [];
+      for (let k = 0; k < 6; k++) {
+        // 避开主线 talk 步，直接查平时对白
+        const line = CHATTER.chatFor(id, g.save);
+        if (!line || !line.trim() || /undefined|null|NaN/.test(line)) { bad.push(`进度 ${prog} ${id} 对话空白或异常`); break; }
+        seen.push(line);
+        if (seen.length >= 3 && seen.at(-1) === seen.at(-2) && seen.at(-2) === seen.at(-3)) {
+          bad.push(`进度 ${prog} ${id} 连续三遍重复同一句：${line}`);
+          break;
+        }
+      }
+    }
+  }
+  // 陆书生传闻接上奇遇与钓鱼
+  begin(full({ main: 12, map: 'town', enc: { done: {}, rep: {}, visits: 0, chain: {} }, fish: { bag: {}, caught: {}, meal: null } }));
+  const rumours = [];
+  for (let i = 0; i < 12; i++) { rumours.push(CHATTER.scholarRumour(g)); ui.dlg?.remove(); ui.dlg = null; }
+  if (!rumours.some(r => r.includes('奇遇'))) bad.push('陆书生传闻未接上奇遇');
+  if (!rumours.some(r => r.includes('垂钓') || r.includes('鱼'))) bad.push('陆书生传闻未接上钓鱼');
   begin(full()); return bad;
 }
 
