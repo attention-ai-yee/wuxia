@@ -3,11 +3,17 @@ import { NPC } from '../data/story.js';
 import { FOES } from '../data/foes.js';
 import { RESO, SKILLS, INNER } from '../data/arts.js';
 import { ATLAS } from '../data/maps.js';
+import { iconHtml } from './icons.js';
 
 const node=(tag,text,cls='')=>{
   const el=document.createElement(tag);
   el.className=cls;
   el.textContent=text;
+  return el;
+};
+const badge=id=>{
+  const el=node('span','','note-icon');
+  el.innerHTML=iconHtml(id);
   return el;
 };
 const options=[
@@ -55,7 +61,7 @@ function show(ui,box,page,key) {
     box.append(node('h3',n.name),node('p',PEOPLE[key]));
   } else if(page==='skills') {
     const a=SKILLS[key];
-    box.append(node('span',a.glyph,'note-seal'),node('div','第 '+s.skills[key]+' 层　内力 '+a.cost+'　调息 '+a.cd+' 息','note-caption'));
+    box.append(badge(key),node('div','第 '+s.skills[key]+' 层　内力 '+a.cost+'　调息 '+a.cd+' 息','note-caption'));
     box.append(node('h3',a.name),node('p',a.desc));
     for(const id in RESO) {
       if(!id.endsWith('+'+key)) continue;
@@ -68,7 +74,7 @@ function show(ui,box,page,key) {
     box.append(node('div',nameOf(key),'note-caption'));
     if(!b.links[key]) {
       box.append(node('span','？','note-seal'),node('h3','未曾领悟'),node('p','运转这门内功，再施展相配的武学。','dim'));
-    } else box.append(node('span',SKILLS[key.split('+')[1]].glyph,'note-seal'),node('h3',RESO[key][0]),node('p',RESO[key][1]));
+    } else box.append(badge(key.split('+')[1]),node('h3',RESO[key][0]),node('p',RESO[key][1]));
   }
   box.scrollTop=0;
 }

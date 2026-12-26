@@ -22,6 +22,9 @@ report('剧情与地图数据', bad);
 const have = new Set(fs.readFileSync(path.join(root, 'tools', 'glyphs.txt'), 'utf8')), text = fs.readdirSync(path.join(root, 'src'), { recursive: true }).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(root, 'src', f), 'utf8')).join('') + fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const lack = [...new Set(text)].filter(c => c > '~' && !have.has(c)); report('字库', lack.length ? [`字体里没有这些字：${lack.join('')}，请运行 python tools/fonts.py`] : []);
 
+const { ICON_IDS } = await import('../src/ui/icon-map.js'), { REMEDIES } = await import('../src/data/medicine.js');
+report('图标', [...Object.keys(SKILLS), ...Object.keys(INNER), ...Object.keys(REMEDIES).map(k => 'med_' + k)].filter(k => !ICON_IDS.includes(k)).map(k => `${k} 没有图标，请在 tools/icons.mjs 里画一个`));
+
 let chromium; try { ({ chromium } = createRequire(import.meta.url)('playwright')); } catch { console.log('未安装 playwright，跳过浏览器检查'); process.exit(fail ? 1 : 0); }
 if (!fs.existsSync(path.join(web, 'game.js'))) { console.log('请先运行 npm run build'); process.exit(1); }
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.woff2': 'font/woff2' };

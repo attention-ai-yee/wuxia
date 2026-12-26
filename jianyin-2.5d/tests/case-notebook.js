@@ -9,6 +9,7 @@ export async function notebook({J,begin,full,steps,until}) {
   delete g.save.inners.jiuyin;
   g.learnInner('jiuyin');
   const found=ui.root.querySelector('.scroll')?.textContent || '';
+  check(ui.root.querySelector('.scroll .g .ic'),'内功卷轴缺少图标');
   check(found.includes('九阴真经') && found.includes('罗汉拳'),'习得内功时未提示可以搭配的武学');
   for(const [id,[name,effect]] of Object.entries(RESO)) {
     if(id.startsWith('jiuyin+')) check(!found.includes(name) && !found.includes(effect),'习得内功时提前揭开 '+name);

@@ -11,6 +11,8 @@ import { FOE_RULE, PACE } from '../data/rules.js';
 
 const WARN = [1, .2, .1];
 const swingOf = f => ({ saber: 'swing_saber', sword: 'swing_sword', dagger: 'swing_sword', staff: 'swing_heavy' }[f.wpn] || 'swing_fist');
+// 离主角这么远才算跟丢。要比发觉距离大，否则刚放弃又发觉，会在原地反复开场
+const LOSE = 14;
 let uid = 1;
 export function makeFoe(kind, x, z, lv, o = {}) {
   const d = FOES[kind], s = foeScale(lv), hp = Math.round(d.hp * PACE[d.boss ? 'boss' : 'foe'].hp * (d.boss ? 1 + Math.max(0, lv - (o.base ?? lv)) * .1 : s.hp));
@@ -34,10 +36,11 @@ export function stepFoe(g, f, dt) {
   }
   if (f.act) { stepAct(g, f, dt, d, ang); return true; }
   if (!f.aggro) {
-    const sight = f.boss ? 9 : 8.5; if (up && !g.cine && d < sight && !f.asleep) { wake(g, f); }
+    const sight = f.boss ? 9 : 8.5; if (f.boss && f.back != null && !(up && d < sight)) return goHome(g, f, d, dt);
+    if (up && !g.cine && d < sight && !f.asleep) { wake(g, f); }
     else { f.think -= dt; if (f.think < 0) { f.think = 2 + Math.random() * 3; const a = Math.random() * 6.3, r = Math.random() * 2.4; f.tx = f.hx0 + Math.cos(a) * r; f.tz = f.hz0 + Math.sin(a) * r; } if (f.tx !== undefined && !f.boss) go(g, f, f.tx - f.x, f.tz - f.z, f.spd * .3, dt, .3); else f.pose = 'idle'; return true; }
   }
-  f.seen = d < 14 ? 6 : f.seen - dt; if (!up || (f.seen < 0 && !f.leashless) || (!f.leashless && Math.hypot(f.x - f.hx0, f.z - f.hz0) > (f.boss ? 24 : 26))) { f.aggro = false; f.act = null; if (f.boss) { if(g.boss===f)g.boss=null; f.hp = f.maxHp; f.phase = f.seasoned ? 1 : 0; f.elapsed=0; f.wounded=false; } f.tx = f.hx0; f.tz = f.hz0; f.think = 6; return true; }
+  f.seen = d < LOSE ? 6 : f.seen - dt; if (!up || (f.seen < 0 && !f.leashless) || (!f.leashless && d > LOSE && Math.hypot(f.x - f.hx0, f.z - f.hz0) > (f.boss ? 24 : 26))) { f.aggro = false; f.act = null; f.back = 0; if (f.boss) { if(g.boss===f)g.boss=null; f.hp = f.maxHp; f.phase = f.seasoned ? 1 : 0; f.elapsed=0; f.wounded=false; } f.tx = f.hx0; f.tz = f.hz0; f.think = 6; return true; }
   for (const k in f.cds) f.cds[k] -= dt; f.rest = (f.rest || 0) - dt;
   if (f.boss && !f.phase && f.hp < f.maxHp * .55) { f.phase = 1; f.invul = .8; f.poiseV = f.poise; g.text(f.x, f.gy + 3.4, f.z, '怒！', { c: '#ff5a3c', big: true }); g.fx.spawn({ type: T.RING, x: f.x, y: f.gy + .1, z: f.z, w: 1, grow: 9, life: .6, color: COL.red }); g.view.shake = .9; g.audio.play('rage', f); g.flashLight(f.x, f.z, COL.red, 2, 8, .8); f.moves = [...f.moves, ...(f.rage || [])]; f.spd *= 1.12; g.bossLine?.(f); }
   const mv = f.boss ? f.moves : f.moves; if (f.rest <= 0 && (f.boss || g.attackers() < g.maxAttackers())) {
@@ -50,7 +53,14 @@ export function stepFoe(g, f, dt) {
   for (const q of g.foes) if (q !== f && !q.dead) { const ex = f.x - q.x, ez = f.z - q.z, e = Math.hypot(ex, ez); if (e < 1.5 && e > .01) { mx += ex / e * (1.5 - e); mz += ez / e * (1.5 - e); } }
   if (Math.random() < dt * .3) f.orbit *= -1; if (!go(g, f, mx, mz, sp * (d < want + 1.5 ? .55 : 1), dt, .15)) f.orbit *= -1; f.face = dx >= 0 ? 1 : -1; f.dir = 'side'; if (mx * f.face < -.2) f.dist -= 2 * sp * (d < want + 1.5 ? .55 : 1) * dt; return true;
 }
-export function wake(g, f) { f.aggro = true; f.seen = 6; f.rest = .2 + Math.random() * .5; g.text(f.x, f.gy + 2.8, f.z, '！', { c: '#ff7a4d', big: true }); for (const q of g.foes) if (!q.aggro && !q.boss && !q.dead && Math.hypot(q.x - f.x, q.z - f.z) < 6.5) { q.aggro = true; q.seen = 6; q.rest = .4 + Math.random() * .8; } if (f.boss) g.bossStart(f); }
+/** 首领脱战后走回原处；走太久或主角已经走远，就直接回去 */
+function goHome(g, f, d, dt) {
+  f.back += dt;
+  if (Math.hypot(f.hx0 - f.x, f.hz0 - f.z) < 1) { f.back = null; f.pose = 'idle'; return true; }
+  if (f.back > 12 || d > 20) { f.x = f.hx0; f.z = f.hz0; f.back = null; f.pose = 'idle'; return true; }
+  go(g, f, f.hx0 - f.x, f.hz0 - f.z, f.spd, dt, .3); return true;
+}
+export function wake(g, f) { f.aggro = true; f.back = null; f.seen = 6; f.rest = .2 + Math.random() * .5; g.text(f.x, f.gy + 2.8, f.z, '！', { c: '#ff7a4d', big: true }); for (const q of g.foes) if (!q.aggro && !q.boss && !q.dead && Math.hypot(q.x - f.x, q.z - f.z) < 6.5) { q.aggro = true; q.seen = 6; q.rest = .4 + Math.random() * .8; } if (f.boss) g.bossStart(f); }
 function slide(g, f, dt) { if (Math.abs(f.kx) + Math.abs(f.kz) > .05) { g.move(f, f.kx * dt, f.kz * dt); const k = Math.exp(-dt * 7); f.kx *= k; f.kz *= k; } }
 function go(g, f, dx, dz, sp, dt, dead) { const l = Math.hypot(dx, dz); if (l < dead) { f.pose = 'idle'; return true; } const ok = g.move(f, dx / l * sp * dt, dz / l * sp * dt); f.dist += sp * dt; f.pose = sp > 2.6 ? 'run' : 'walk'; if (Math.abs(dx) > .1) f.face = dx > 0 ? 1 : -1; f.dir = Math.abs(dz) > Math.abs(dx) * 1.6 ? (dz > 0 ? 'front' : 'back') : 'side'; return ok; }
 

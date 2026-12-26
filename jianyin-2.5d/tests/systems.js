@@ -9,6 +9,7 @@ const until = async (f, ms = 4000) => { const t = performance.now(); while (!f()
 
 import { resonance } from './case-resonance.js';
 import { side } from './case-side.js';
+import { hudCheck } from './case-hud.js';
 import { medicine } from './case-medicine.js';
 import { elites } from './case-elites.js';
 import { contracts } from './case-contracts.js';
@@ -25,6 +26,22 @@ export const tests = {
   悬赏条件() { return contracts({ J, begin, full, steps, until }); },
   精英() { return elites({ J, begin, full, steps, until }); },
   炼药() { return medicine({ J, begin, full, steps, until }); },
+  脱战与追击() {
+    const bad = [], { game: g } = J();
+    for (const [map, main, kind] of [['fort', 9, '首领'], ['grove', 4, '首领'], ['fort', 9, '小兵']]) {
+      begin(full({ map, main })); const p = g.player, f = g.foes.find(q => !!q.boss === (kind === '首领') && !q.keep), nm = `${map} ${f.name}`; g.foes = [f];
+      // 把它引到离老家很远的地方，仍要正常打，不能站着反复开场
+      g.place(f, f.hx0 > 0 ? f.hx0 - 30 : f.hx0 + 30, f.hz0); g.place(p, f.x + 5, f.z); let wakes = 0, acts = 0, on = f.aggro;
+      steps(900, () => { p.hp = g.stats.maxHp; if (f.aggro && !on) wakes++; on = f.aggro; if (f.act) acts++; });
+      if (wakes > 1) bad.push(`${nm} 十五秒里反复发觉 ${wakes} 次`); if (acts < 60) bad.push(`${nm} 离家远了就不出手`);
+      if (kind !== '首领') continue;
+      // 主角走远后，首领要回到原处
+      f.act = null; f.kx = f.kz = 0; const far = [...g.map.exits].sort((a, b) => Math.hypot(b.x - f.x, b.z - f.z) - Math.hypot(a.x - f.x, a.z - f.z))[0]; steps(1500, () => { g.place(p, far.x, far.z); p.hp = g.stats.maxHp; g.near = null; });
+      if (f.aggro || Math.hypot(f.x - f.hx0, f.z - f.hz0) > 3) bad.push(`${nm} 跟丢后没有回到原处`);
+    }
+    return bad;
+  },
+  界面显示() { return hudCheck({ J, begin, full }); },
   支线() { return side({ J, begin, full, steps, until }); },
   共鸣() { return resonance({ J, begin, full, steps, until }); },
   // 从入口真实行走能否到达每个人物、出口、草药、木匣、首领

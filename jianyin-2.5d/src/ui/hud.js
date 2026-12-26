@@ -1,4 +1,5 @@
-import { REMEDIES, stock } from '../data/medicine.js';
+import { MEDICINE_RULE, REMEDIES, stock } from '../data/medicine.js';
+import { IconBar } from './icons.js';
 // 平视界面：气血、武学栏、首领血条、飘字、小地图，全部画在一张画布上
 import { SKILLS, INNER, WEAPONS, xpNeed } from '../data/arts.js';
 import { MAIN } from '../data/story.js';
@@ -15,7 +16,7 @@ export class Hud {
   bar(x, y, w, h, k, k2, c0, c1) { const g = this.g; g.save(); g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y); g.lineTo(x + w - h * .8, y + h); g.lineTo(x, y + h); g.closePath(); g.fillStyle = 'rgba(28,22,17,.72)'; g.fill(); g.strokeStyle = 'rgba(226,206,160,.55)'; g.lineWidth = 1.2; g.stroke(); g.clip(); g.fillStyle = 'rgba(255,240,205,.55)'; g.fillRect(x, y, w * clamp(k2, 0, 1), h); const l = g.createLinearGradient(x, y, x, y + h); l.addColorStop(0, c0); l.addColorStop(1, c1); g.fillStyle = l; g.fillRect(x, y, w * clamp(k, 0, 1), h); g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(x, y + 1, w * clamp(k, 0, 1), h * .28); g.restore(); }
   draw(G, dt) {
     const g = this.g, W = innerWidth, H = innerHeight; g.setTransform(this.d, 0, 0, this.d, 0, 0); g.clearRect(0, 0, W, H); if (!G.map || G.ui.title) return;
-    const u = Math.min(W/1130,H/690,clamp(H / 900, .74, 1.4)*G.ui.set.scale/100), p = G.player, s = G.save, st = G.stats, v = G.view, o = this.o, sh = this.show; g.save();
+    const u = Math.min(W/1130,H/690,clamp(H / 900, .74, 1.4)*G.ui.set.scale/100), p = G.player, s = G.save, st = G.stats, v = G.view, o = this.o, sh = this.show; this.u = u; g.save();
     // 场景内标注
     for (const n of G.npcs) if (n.talk) { const d = Math.hypot(n.x - p.x, n.z - p.z); if (d < 15) { v.project(n.x, n.gy + 2.15 * STRETCH, n.z, o); g.globalAlpha = clamp((15 - d) / 4, 0, 1); if (G.quests.offer(n.talk)) this.text('!', o.x, o.y - 28 * u, 21 * u, '#8dfada', { al:'center', w:700 });
       this.text(n.name, o.x, o.y - 6 * u, 15 * u, '#fbf1d8', { al: 'center', w: 600 }); g.globalAlpha = 1; } }
@@ -50,16 +51,38 @@ export class Hud {
     g.restore();
   }
   slots(G, u, W, H) {
-    const g = this.g, s = G.save, p = G.player, S = 58 * u, gap = 12 * u, n = 5, tot = n * S + (n - 1) * gap, x0 = W / 2 - tot / 2, y = H - S - 34 * u, inn = INNER[s.inner];
-    const circ = (x, y, r, glyph, col, on = 1) => { g.fillStyle = 'rgba(30,24,19,.82)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.globalAlpha = on; const l = g.createRadialGradient(x, y - r * .4, r * .1, x, y, r); l.addColorStop(0, rgb(col, .55)); l.addColorStop(1, rgb(col, .1)); g.fillStyle = l; g.fill(); g.lineWidth = 2 * u; g.strokeStyle = rgb(col, .95); g.stroke(); this.text(glyph, x, y + 1 * u, r * 1.2, '#fff6e0', { al: 'center', bl: 'middle', f: BR, st: 3 }); g.globalAlpha = 1; };
-    for (let i = 0; i < n; i++) { const id = s.slots[i], x = x0 + i * (S + gap) + S / 2, cy = y + S / 2; if (!id) { g.fillStyle = 'rgba(30,24,19,.5)'; g.beginPath(); g.arc(x, cy, S / 2, 0, 7); g.fill(); g.strokeStyle = 'rgba(220,200,150,.3)'; g.lineWidth = 1.4; g.stroke(); } else { const d = SKILLS[id], cd = p.cds[id] || 0, ok = (G.arena?.free || p.qi >= d.cost) && cd <= 0; circ(x, cy, S / 2, d.glyph, d.color, ok ? 1 : .5); if (cd > 0) { g.fillStyle = 'rgba(16,12,10,.66)'; g.beginPath(); g.moveTo(x, cy); g.arc(x, cy, S / 2, -1.571, -1.571 + 6.283 * cd / (d.cd * G.stats.cdr)); g.closePath(); g.fill(); this.text(cd > 1 ? Math.ceil(cd) : cd.toFixed(1), x, cy + 1, 19 * u, '#fff', { al: 'center', bl: 'middle', w: 700 }); } if (!G.guide.plain && G.ui.reso(s.inner, id)) { g.strokeStyle = rgb(inn.color, .55 + .4 * Math.sin(G.time * 4)); g.lineWidth = 2; g.setLineDash([5, 4]); g.beginPath(); g.arc(x, cy, S / 2 + 4 * u, 0, 7); g.stroke(); g.setLineDash([]); } this.text(d.name, x, y + S + 17 * u, 12 * u, '#f1e4c6', { al: 'center' }); } this.text(G.controls.name('art'+(i+1)), x, y-2*u, 12*u, '#ffe2a0', { al: 'center', w: 700 }); }
-    const w = WEAPONS[s.armed ? s.weapon : G.fistWeapon()], lx = x0 - 52 * u, rx = x0 + tot + 52 * u, cy = y + S / 2; circ(lx, cy, 24 * u, w.kind === 'sword' ? '剑' : w.kind === 'saber' ? '刀' : '拳', [.86, .8, .64]); this.text(G.controls.name('attack'), lx, cy - 29 * u, 12 * u, '#ffe2a0', { al: 'center' }); this.text(`${w.name}${s.weapons[s.weapon] && s.armed ? '+' + s.weapons[s.weapon] : ''}`, lx, y + S + 17 * u, 12 * u, '#f1e4c6', { al: 'center' });
-    circ(lx - 66 * u, cy, 24 * u, inn.glyph, inn.color); this.text('内功', lx - 66 * u, cy - 29 * u, 12 * u, '#ffe2a0', { al: 'center' }); this.text(inn.name, lx - 66 * u, y + S + 17 * u, 12 * u, '#f1e4c6', { al: 'center' });
-    const full = p.rage >= 100; circ(rx, cy, (full ? 27 + Math.sin(G.time * 8) * 1.5 : 24) * u, '绝', full ? [1, .66, .2] : [.5, .42, .34], full ? 1 : .6); this.text(G.controls.name('ult'), rx, cy - 31 * u, 13 * u, '#ffe2a0', { al: 'center', w: 700 }); this.text('绝技', rx, y + S + 17 * u, 12 * u, '#f1e4c6', { al: 'center' }); circ(rx + 66 * u, cy, 24 * u, '药', [.55, .85, .5], s.pill && !(p.pillCd > 0) ? 1 : .5); this.text(G.controls.name('pill'), rx + 66 * u, cy - 31 * u, 13 * u, '#ffe2a0', { al: 'center', w: 700 }); this.text(p.pillCd > 0 ? p.pillCd.toFixed(0) + ' 息' : `×${s.pill}`, rx + 66 * u, y + S + 17 * u, 12 * u, '#f1e4c6', { al: 'center' });
-    const med=REMEDIES[s.secondary], tx=rx+132*u;
-    circ(tx,cy,24*u,med?.glyph || '副',med?.color || [.65,.62,.55],med && stock(s,s.secondary) && !(p.pillCd>0)?1:.5);
-    this.text(G.controls.name('second'),tx,cy-31*u,13*u,'#ffe2a0',{al:'center',w:700});
-    this.text(p.pillCd>0 ? Math.ceil(p.pillCd)+' 息' : med ? med.name+' ×'+stock(s,s.secondary):'副药',tx,y+S+17*u,12*u,'#f1e4c6',{al:'center'});
+    const g = this.g, s = G.save, p = G.player, now = G.time, warm = '#ffe2a0', plain = '#f1e4c6';
+    const S = 58 * u, side = 48 * u, gap = 12 * u, n = 5, tot = n * S + (n - 1) * gap, x0 = W / 2 - tot / 2, y = H - S - 34 * u, cy = y + S / 2;
+    const under = (t, x, size = 12) => this.text(t, x, y + S + 17 * u, size * u, plain, { al: 'center' });
+    const over = (t, x, size = side) => this.text(t, x, cy - size / 2 - 6 * u, 12 * u, warm, { al: 'center', w: 700 });
+    const blank = (x, size) => { g.fillStyle = 'rgba(30,24,19,.5)'; g.beginPath(); g.roundRect(x - size / 2, cy - size / 2, size, size, size * .15); g.fill(); };
+    this.icons ||= new IconBar(g);
+
+    for (let i = 0; i < n; i++) {
+      const id = s.slots[i], x = x0 + i * (S + gap) + S / 2; over(G.controls.name('art' + (i + 1)), x, S);
+      if (!id) { blank(x, S); continue; }
+      const d = SKILLS[id], cd = Math.max(0, p.cds[id] || 0), qi = G.arena?.free || p.qi >= d.cost;
+      this.icons.draw('art' + i, id, x, cy, S, { ready: qi && cd <= 0, left: clamp(cd / (d.cd * G.stats.cdr), 0, 1) }, now);
+      if (cd > 0) this.text(cd > 1 ? Math.ceil(cd) : cd.toFixed(1), x, cy + 1, 19 * u, '#fff', { al: 'center', bl: 'middle', w: 700 });
+      // 有共鸣：右下角叠一枚小的内功图标
+      if (!G.guide.plain && G.ui.reso(s.inner, id)) this.icons.blit(s.inner, x + S * .36, cy + S * .36, S * .42);
+      under(d.name, x);
+    }
+
+    const w = WEAPONS[s.armed ? s.weapon : G.fistWeapon()], lx = x0 - 52 * u, rx = x0 + tot + 52 * u, nx = lx - 66 * u;
+    this.icons.draw('weapon', w.kind, lx, cy, side, {}, now); over(G.controls.name('attack'), lx);
+    under(`${w.name}${s.weapons[s.weapon] && s.armed ? '+' + s.weapons[s.weapon] : ''}`, lx);
+    this.icons.draw('inner', s.inner, nx, cy, side, {}, now); over('内功', nx); under(INNER[s.inner].name, nx);
+
+    const full = p.rage >= 100;
+    this.icons.draw('ult', 'ult', rx, cy, side, { ready: full, left: 1 - clamp(p.rage / 100, 0, 1), glow: full ? .22 + .18 * Math.sin(now * 6) : 0 }, now);
+    over(G.controls.name('ult'), rx); under('绝技', rx);
+
+    const wait = Math.max(0, p.pillCd || 0), rest = clamp(wait / MEDICINE_RULE.cooldown, 0, 1), px = rx + 66 * u, tx = rx + 132 * u, med = REMEDIES[s.secondary];
+    this.icons.draw('pill', 'med_pill', px, cy, side, { ready: s.pill > 0 && !wait, left: rest }, now);
+    over(G.controls.name('pill'), px); under(wait ? `${Math.ceil(wait)} 息` : `×${s.pill}`, px);
+    if (med) this.icons.draw('second', 'med_' + s.secondary, tx, cy, side, { ready: stock(s, s.secondary) > 0 && !wait, left: rest }, now); else blank(tx, side);
+    over(G.controls.name('second'), tx); under(wait ? `${Math.ceil(wait)} 息` : med ? `${med.name} ×${stock(s, s.secondary)}` : '副药', tx);
     this.text(`银两 ${s.silver}`, W - 24 * u, H - 22 * u, 14 * u, '#ecd28a', { al: 'right' }); const menu=[['bag','行囊'],['arts','武学'],['journal','任务簿'],['map','舆图'],['menu','菜单']];
     const label=menu.map(([id,title])=>G.controls.name(id)+' '+title).join('　');
     const size=Math.min(12*u,(lx-118*u)/(label.length*.82));

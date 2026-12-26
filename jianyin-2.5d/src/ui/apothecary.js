@@ -11,7 +11,7 @@ export function pharmacy(ui) {
   for (const [id,m] of Object.entries(REMEDIES)) {
     const unlocked=readyRecipe(s,id);
     const need=m.need+' 株草药，'+m.price+' 两银';
-    const row=ui.card(m.glyph,m.color,m.name+'　×'+stock(s,id),m.desc+'<br>'+ (unlocked?need:'完成「药渣」得方'));
+    const row=ui.card('med_'+id,m.color,m.name+'　×'+stock(s,id),m.desc+'<br>'+ (unlocked?need:'完成「药渣」得方'));
     const b=document.createElement('button');
     b.textContent= !unlocked?'未得方':s.herbs<m.need?'草药不足':s.silver<m.price?'银两不足':'炼制';
     b.disabled=b.textContent!=='炼制';
@@ -35,7 +35,7 @@ export function medicineBag(ui,box) {
     q.disabled=on || !stock(s,id);
     q.textContent=on?'已备':'备上';
     q.onclick=()=>{ s.secondary=id; g.persist(true); ui.redo('bag'); };
-    const row=ui.card(m.glyph,m.color,m.name+' ×'+stock(s,id),m.desc,on);
+    const row=ui.card('med_'+id,m.color,m.name+' ×'+stock(s,id),m.desc,on);
     row.append(q); box.append(row);
   }
 }
