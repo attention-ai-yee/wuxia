@@ -58,12 +58,14 @@ export function fishing({ J, begin, full, steps }) {
   const spot = g.fishSpots[0];
   // 3a. 一直按住不松 → 断线
   const sBreak = ui.openFishing(spot, { id: 'town_perch', ...F.FISH.town_perch });
+  sBreak.hook();
+  check(sBreak.phase === 'wait', '没咬钩时按一下不该算失败');
   sBreak.wait = .05;
   sBreak.step(.1, false);
   check(sBreak.phase === 'bite', '等漂后未进入咬钩状态');
   sBreak.hook();
   check(sBreak.phase === 'reel', '提竿后未进入收线状态');
-  for (let i = 0; i < 600 && !sBreak.done; i++) sBreak.step(.05, true);
+  for (let i = 0; i < 200 && !sBreak.done; i++) sBreak.step(.05, true);
   check(sBreak.phase === 'snapped', `一直死拉未断线（状态 ${sBreak.phase}）`);
   ui.close();
 
@@ -72,14 +74,24 @@ export function fishing({ J, begin, full, steps }) {
   sWin.wait = .05;
   sWin.step(.1, false);
   sWin.hook();
-  for (let i = 0; i < 1200 && !sWin.done; i++) {
-    const hold = !sWin.surging && sWin.tension < 65;
-    sWin.step(.05, hold);
+  for (let i = 0; i < 400 && !sWin.done; i++) {
+    sWin.step(.05, !sWin.surging);
   }
   check(sWin.phase === 'caught', `控制松紧收线未能起鱼（状态 ${sWin.phase}，进度 ${sWin.progress.toFixed(0)}）`);
   check((g.save.fish?.bag?.town_crucian || 0) >= 1, '钓上的鱼未入鱼篓');
   check((g.save.fish?.caught?.town_crucian || 0) >= 1, '钓上的鱼未记入鱼获图鉴');
   ui.close();
+
+  // 3c. 照着颜色按：从提竿算起，常鱼、珍鱼都要在十三秒内起鱼；反应慢半秒也不断线
+  const bag = JSON.stringify(g.save.fish), silver = g.save.silver;
+  for (const [id, f] of Object.entries(F.FISH)) for (const late of [0, .5]) {
+    const s = new S.FishingSession(g, spot, { id, ...f });
+    s.wait = .01; s.step(.02, false); s.hook();
+    let t = 0, since = 0, was = false;
+    while (!s.done && t < 30) { since = s.surging === was ? since + .05 : 0; was = s.surging; s.step(.05, since < late ? s.surging : !s.surging); t += .05; }
+    check(s.phase === 'caught' && t > 2.5 && t < 13, `「${f.name}」慢 ${late} 秒反应，结果 ${s.phase}，用了 ${t.toFixed(1)} 秒`);
+  }
+  g.save.fish = JSON.parse(bag); g.save.silver = silver;
 
   // 见闻录里能看到钓过的鱼和一句习性
   ui.open('notebook');

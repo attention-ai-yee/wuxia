@@ -15,7 +15,7 @@ const M = {
   heal: (cd = 16) => ({ t: 'heal', wind: 1.4, cd, range: 20 }),
 };
 export const FOES = {
-  thug:     { name: '劫道刀客', sheet: 'thug', wpn: 'saber', hp: 64, atk: 11, spd: 3.3, xp: 9, silver: 6, moves: [M.slash(1, 2.3, .6)] },
+  thug:     { name: '劫道刀客', sheet: 'thug', wpn: 'saber', hp: 72, atk: 12, spd: 3.3, xp: 9, silver: 6, moves: [M.slash(1, 2.3, .6)] },
   archer:   { name: '林中弓手', sheet: 'scout', wpn: 'bow', hp: 46, atk: 11, spd: 3, xp: 11, silver: 7, keep: 7.5, moves: [M.shoot(), M.slash(.7, 1.9, .5, 3)] },
   blade:    { name: '赤沙刀手', sheet: 'blade', wpn: 'saber', hp: 74, atk: 13, spd: 4, poise: 58, xp: 14, silver: 9, moves: [M.combo(.65, 2), M.charge(1.1, 6, 6)] },
   brute:    { name: '赤沙悍匪', sheet: 'raider', wpn: 'staff', scale: 1.12, hp: 130, atk: 16, spd: 2.7, xp: 24, silver: 16, armor: 1, poise: 70, moves: [M.slam(1.4, 3, 4), M.slash(1.1, 2.7, .75)] },

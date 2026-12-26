@@ -88,22 +88,25 @@ export const RESONANCE = {
 export const INNER_SRC = { zixia: '奇遇「紫气东来」，清虚道长', jiuyin: '奇遇「九阴残卷」，陆书生', yijin: '少室山扫地老僧', taijixin: '武当清虚道长', beiming: '血衣楼主' };
 export const reso = (inner, skill) => RESO[`${inner}+${skill}`];
 
+/** reach：普攻够得着多远，乘在连段的半径上。开局的刀剑要贴近才砍得到，越好的越长 */
 export const WEAPONS = {
-  fist:    { name: '双拳', kind: 'fist', atk: 0, desc: '赤手空拳，出手最快。' },
-  iron:    { name: '青锋剑', kind: 'sword', atk: 6, price: 80, desc: '师父留在镖局的旧剑。' },
-  lake:    { name: '秋水剑', kind: 'sword', atk: 15, price: 380, crit: .06, desc: '剑身如一泓秋水。会心 +6%。' },
-  frost:   { name: '听雪剑', kind: 'sword', atk: 28, price: 980, crit: .1, desc: '寒铁所铸，剑鸣如雪落。会心 +10%。' },
-  heaven:  { name: '倚天', kind: 'sword', atk: 44, crit: .14, desc: '倚天不出，谁与争锋。会心 +14%。' },
-  wild:    { name: '雁翎刀', kind: 'saber', atk: 11, price: 160, desc: '走镖人常用的快刀。' },
-  sand:    { name: '赤沙断岳', kind: 'saber', atk: 24, leech: .03, desc: '雷震天的佩刀。命中吸血 3%。' },
-  dragon:  { name: '屠龙', kind: 'saber', atk: 50, price: 2600, leech: .04, desc: '武林至尊。命中吸血 4%。' },
+  fist:    { name: '双拳', kind: 'fist', atk: 0, reach: .82, desc: '赤手空拳，出手最快。' },
+  iron:    { name: '青锋剑', kind: 'sword', atk: 6, reach: .72, price: 80, desc: '师父留在镖局的旧剑。' },
+  lake:    { name: '秋水剑', kind: 'sword', atk: 15, reach: .84, price: 380, crit: .06, desc: '剑身如一泓秋水。会心 +6%。' },
+  frost:   { name: '听雪剑', kind: 'sword', atk: 28, reach: .97, price: 980, crit: .1, desc: '寒铁所铸，剑鸣如雪落。会心 +10%。' },
+  heaven:  { name: '倚天', kind: 'sword', atk: 44, reach: 1.14, crit: .14, desc: '倚天不出，谁与争锋。会心 +14%。' },
+  wild:    { name: '雁翎刀', kind: 'saber', atk: 11, reach: .74, price: 160, desc: '走镖人常用的快刀。' },
+  sand:    { name: '赤沙断岳', kind: 'saber', atk: 24, reach: .88, leech: .03, desc: '雷震天的佩刀。命中吸血 3%。' },
+  dragon:  { name: '屠龙', kind: 'saber', atk: 50, reach: 1.08, price: 2600, leech: .04, desc: '武林至尊。命中吸血 4%。' },
   hunt:    { name: '猎弓', kind: 'bow', atk: 5, price: 120, desc: '听竹林猎户的旧弓。远射，近身吃亏。' },
   horn:    { name: '角弓', kind: 'bow', atk: 14, price: 460, crit: .05, desc: '牛角贴胎，弦响箭到。会心 +5%。' },
   iron_bow:{ name: '铁胎弓', kind: 'bow', atk: 27, price: 1150, crit: .08, desc: '军中强弓，寻常人拉不开。会心 +8%。' },
   sunset:  { name: '落日', kind: 'bow', atk: 45, price: 2600, crit: .1, desc: '一箭出，江面静。会心 +10%。' },
-  glove:   { name: '缠丝铁手', kind: 'fist', atk: 13, price: 260, desc: '精铁护手，仍算徒手。' },
-  vajra:   { name: '伏魔金刚拳套', kind: 'fist', atk: 34, crit: .08, desc: '少室山重宝。会心 +8%。' },
+  glove:   { name: '缠丝铁手', kind: 'fist', atk: 13, reach: .86, price: 260, desc: '精铁护手，仍算徒手。' },
+  vajra:   { name: '伏魔金刚拳套', kind: 'fist', atk: 34, reach: .96, crit: .08, desc: '少室山重宝。会心 +8%。' },
 };
+/** 兵器卡片上的一句：够得着多远 */
+export const reachWord = w => w.kind === 'bow' ? '远射' : w.reach < .8 ? '距离短' : w.reach < .92 ? '距离中等' : w.reach < 1.05 ? '距离长' : '距离很长';
 /** 这类兵器使不使得出这门武学。「刀剑」不含弓 */
 export const fits = (kind, need) => !need || (need === 'blade' ? kind === 'sword' || kind === 'saber' : kind === need);
 export const JADES = {

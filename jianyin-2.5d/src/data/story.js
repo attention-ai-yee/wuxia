@@ -1,6 +1,6 @@
 // 人物、主线、对话。台词与奖励都在这里；主线进度在 save.main，支线独立保存
 import { POST } from './post.js';
-import { SKILLS, INNER, WEAPONS, JADES, INNER_SRC } from './arts.js';
+import { SKILLS, INNER, WEAPONS, JADES, INNER_SRC, reachWord } from './arts.js';
 import { board, describe as bountyText } from '../game/orders.js';
 import { MAP_IDS } from './maps.js';
 import { cargoList } from './escort.js';
@@ -111,6 +111,6 @@ note1: { name: '《拳经批注》', desc: '前人练功的心得。修为 +1。
 };
 export function good(id) {
   const d = GOODS[id]; if (d) return d;
-  if (WEAPONS[id]) return { ...WEAPONS[id], own: g => id in g.save.weapons, buy: g => g.giveWeapon(id), sub: `攻击 +${WEAPONS[id].atk}` }; const j = JADES[id]; return { ...j, own: g => g.save.jades.includes(id), buy: g => g.give({ item: id }) };
+  if (WEAPONS[id]) return { ...WEAPONS[id], own: g => id in g.save.weapons, buy: g => g.giveWeapon(id), sub: `攻击 +${WEAPONS[id].atk}　${reachWord(WEAPONS[id])}` }; const j = JADES[id]; return { ...j, own: g => g.save.jades.includes(id), buy: g => g.give({ item: id }) };
 }
 export { MAP_IDS };

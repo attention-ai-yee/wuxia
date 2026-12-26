@@ -5,7 +5,9 @@ import { FishingSession, ensureFish, sellFish, fishForDish, cookFishDish } from 
 
 const el = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 
-/** 打开水边垂钓界面：等漂 → 提竿 → 按住/松开控张力收线 */
+const LABEL = { wait: '等浮漂沉下去', bite: '快按！', caught: '再钓一竿', snapped: '再钓一竿', escaped: '再钓一竿' };
+
+/** 打开水边垂钓界面。整个水面和大按钮都能按，空格也行 */
 export function openFishing(ui, spot, fishOverride) {
   const g = ui.G;
   const sess = g.fishing = new FishingSession(g, spot, fishOverride);
@@ -13,46 +15,41 @@ export function openFishing(ui, spot, fishOverride) {
     <div class="fish-ui">
       <p class="dim">${ATLAS[spot.map][2]} · ${spot.name}</p>
       <div class="fish-pond">
-        <div class="fish-bob"></div>
-        <div class="fish-msg">${sess.note}</div>
+        <div class="fish-msg"></div>
+        <div class="fish-water"><i class="fish-line"></i><div class="fish-bob"></div></div>
+        <div class="fish-track"><i></i><b>鱼</b><span>岸</span></div>
       </div>
-      <div class="fish-meters">
-        <label><span>收线进度</span><div class="fbar"><i class="fprog"></i></div></label>
-        <label><span>鱼丝张力</span><div class="fbar"><i class="ftens"></i></div></label>
-      </div>
-      <div class="fish-acts">
-        <button class="fish-act">提竿 / 按住收线（空格或左键）</button>
-        <button class="ghost fish-again" style="display:none">再抛一竿</button>
-        <button class="ghost fish-leave">收竿离开</button>
-      </div>
+      <button class="fish-act"></button>
+      <p class="fish-how">水面<b class="go">变绿就按住</b>，<b class="no">变红就松手</b>。把鱼拉到岸边就钓到了。空格或鼠标左键都行。</p>
+      <div class="fish-acts"><button class="ghost fish-leave">收竿离开</button></div>
     </div>
   `);
 
-  const bob = box.querySelector('.fish-bob');
-  const msg = box.querySelector('.fish-msg');
-  const prog = box.querySelector('.fprog');
-  const tens = box.querySelector('.ftens');
-  const actBtn = box.querySelector('.fish-act');
-  const againBtn = box.querySelector('.fish-again');
-  const leaveBtn = box.querySelector('.fish-leave');
+  const $ = q => box.querySelector(q);
+  const pond = $('.fish-pond'), msg = $('.fish-msg'), bar = $('.fish-track i'), fish = $('.fish-track b'), line = $('.fish-line'), actBtn = $('.fish-act');
 
-  let holding = false, raf = 0, last = performance.now();
+  let holding = false, raf = 0, last = performance.now(), ended = 0;
 
   const render = () => {
+    const reel = sess.phase === 'reel', mood = reel ? (sess.surging ? 'no' : 'go') : sess.phase;
     msg.textContent = sess.note;
-    bob.className = 'fish-bob ' + sess.phase + (sess.surging ? ' surge' : '');
-    prog.style.width = `${Math.round(sess.progress)}%`;
-    tens.style.width = `${Math.round(sess.tension)}%`;
-    tens.classList.toggle('hot', sess.tension >= 72);
-    if (sess.done) {
-      actBtn.disabled = true;
-      againBtn.style.display = '';
-    }
+    pond.className = 'fish-pond ' + mood;
+    actBtn.className = 'fish-act ' + mood + (holding && reel ? ' down' : '');
+    actBtn.textContent = reel ? (sess.surging ? '松手' : '按住') : LABEL[sess.phase];
+    const at = sess.phase === 'wait' || sess.phase === 'bite' ? 0 : Math.max(0, Math.min(100, sess.progress));
+    bar.style.width = `${at}%`;
+    fish.style.left = `${at * .92}%`;
+    line.style.background = sess.tension > 45 ? '#c22d20' : '';
+    if (sess.done && !ended) ended = performance.now();
   };
 
   const pressDown = () => {
-    if (sess.done) return;
-    if (sess.phase === 'bite' || sess.phase === 'wait') sess.hook();
+    if (sess.done) {
+      // 刚断线时手往往还在连按，隔一会儿才认，免得没看清结果就重来
+      if (performance.now() - ended > 500) { cleanup(); openFishing(ui, spot); }
+      return;
+    }
+    sess.hook();
     holding = true;
     render();
   };
@@ -66,21 +63,22 @@ export function openFishing(ui, spot, fishOverride) {
     if (e.code === 'Space' || e.code === 'KeyF') pressUp();
   };
 
-  actBtn.addEventListener('pointerdown', e => { e.preventDefault(); pressDown(); });
+  for (const q of [actBtn, pond]) q.addEventListener('pointerdown', e => { e.preventDefault(); pressDown(); });
   addEventListener('pointerup', pressUp);
+  addEventListener('blur', pressUp);
   addEventListener('keydown', onKeyDown);
   addEventListener('keyup', onKeyUp);
 
   const cleanup = () => {
     cancelAnimationFrame(raf);
     removeEventListener('pointerup', pressUp);
+    removeEventListener('blur', pressUp);
     removeEventListener('keydown', onKeyDown);
     removeEventListener('keyup', onKeyUp);
     if (g.fishing === sess) g.fishing = null;
   };
 
-  leaveBtn.onclick = () => { cleanup(); ui.close(); };
-  againBtn.onclick = () => { cleanup(); openFishing(ui, spot); };
+  $('.fish-leave').onclick = () => { cleanup(); ui.close(); };
 
   const w = ui.frame('垂钓', box, 'narrow');
   const closeBtn = w.querySelector('.x');

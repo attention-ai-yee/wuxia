@@ -9,6 +9,7 @@ const until = async (f, ms = 4000) => { const t = performance.now(); while (!f()
 
 import { resonance } from './case-resonance.js';
 import { bow } from './case-bow.js';
+import { reach } from './case-reach.js';
 import { sites, still } from './case-sites.js';
 import { schools, power } from './case-schools.js';
 import { post } from './case-post.js';
@@ -82,6 +83,7 @@ export const tests = {
   敌人配合() { return foePair({ J, begin, full, steps }); },
   破绽搭配() { return combos({ J, begin, full, steps }); },
   弓() { return bow({ J, begin, full, steps }); },
+  兵器距离() { return reach({ J, begin, full, steps }); },
   难度() { return hard({ J, begin, full }); },
   收尾键() { return closing({ J, begin, full, steps }); },
   格挡架势() { return guardStance({ J, begin, full, steps }); },

@@ -1,5 +1,5 @@
-// 钓鱼状态机与酒肆鱼菜效果：等漂动 → 提竿 → 松紧收线，可成可断，存档保留鱼获与食效
-import { FISH, FISH_SPOTS, FISH_DISHES, FISHING_RULE, fishOfMap } from '../data/fishing.js';
+// 钓鱼状态机与酒肆鱼菜效果：等漂沉 → 按一下提竿 → 绿按住、红松手，存档保留鱼获与食效
+import { FISH, FISH_SPOTS, FISH_DISHES, FISHING_RULE as R, fishOfMap } from '../data/fishing.js';
 import { COL } from '../data/arts.js';
 import { T } from '../engine/fx.js';
 import { noteStat } from './deeds.js';
@@ -73,99 +73,81 @@ export function rollFish(mapId, rng = Math.random) {
   const list = fishOfMap(mapId);
   const rares = list.filter(([, f]) => f.rare);
   const commons = list.filter(([, f]) => !f.rare);
-  const pool = rares.length && rng() < FISHING_RULE.rareChance ? rares : commons;
+  const pool = rares.length && rng() < R.rareChance ? rares : commons;
   const [id, data] = pool[Math.floor(rng() * pool.length) % pool.length];
   return { id, ...data };
 }
 
-/** 单次垂钓会话：等漂 → 咬钩提竿 → 按住/松开控张力收线 */
+/** 单次垂钓会话。只有一条规矩：绿的按住，红的松手 */
 export class FishingSession {
   constructor(g, spot, fishOverride) {
     this.g = g;
     this.spot = spot;
     this.fish = fishOverride || rollFish(spot.map);
     this.phase = 'wait';   // wait | bite | reel | caught | snapped | escaped
-    this.wait = FISHING_RULE.waitMin + Math.random() * (FISHING_RULE.waitMax - FISHING_RULE.waitMin);
+    this.wait = R.waitMin + Math.random() * (R.waitMax - R.waitMin);
     this.biteT = 0;
-    this.progress = 22;
-    this.tension = 18;
-    this.elapsed = 0;
-    this.surgeT = 1.6;
+    this.progress = R.start;
+    this.tension = 0;
     this.surging = false;
-    this.note = '浮漂落水，静候鱼讯……';
+    this.surgeT = R.calm[0];
+    this.note = '等浮漂沉下去';
   }
   hook() {
-    if (this.phase === 'bite') {
-      this.phase = 'reel';
-      this.note = '中钩！按住收线，红区松手防断线。';
-      this.g.audio.play('pluck', this.spot);
-      return true;
-    }
-    if (this.phase === 'wait') {
-      this.phase = 'escaped';
-      this.note = '提竿太早，鱼受惊溜了。';
-      return false;
-    }
-    return false;
+    if (this.phase === 'wait') { this.note = '还没咬钩，再等等'; return false; }
+    if (this.phase !== 'bite') return false;
+    this.phase = 'reel';
+    this.note = '钩住了，按住收线';
+    this.g.audio.play('pluck', this.spot);
+    return true;
   }
   step(dt, holding) {
     if (this.done) return;
-    this.elapsed += dt;
     if (this.phase === 'wait') {
       this.wait -= dt;
-      if (this.wait <= 0) {
-        this.phase = 'bite';
-        this.biteT = FISHING_RULE.biteWindow;
-        this.note = '漂沉了！快按空格或左键提竿！';
-        this.g.audio.play('click');
-      }
+      if (this.wait > 0) return;
+      this.phase = 'bite';
+      this.biteT = R.biteWindow;
+      this.note = '咬钩了，快按！';
+      this.g.audio.play('click');
       return;
     }
     if (this.phase === 'bite') {
       this.biteT -= dt;
-      if (this.biteT <= 0) {
-        this.phase = 'escaped';
-        this.note = '错过了提竿时机，鱼吐钩走了。';
-      }
+      if (holding) this.hook();
+      else if (this.biteT <= 0) this.end('escaped', '按晚了，鱼吐钩跑了');
       return;
     }
-    if (this.phase === 'reel') {
-      const diff = this.fish.diff || 1;
-      this.surgeT -= dt;
-      if (this.surgeT <= 0) {
-        this.surging = !this.surging;
-        this.surgeT = this.surging ? (.85 + .45 * diff) : (1.1 + .6 / diff);
-        this.note = this.surging ? '鱼在猛挣，松手卸力！' : '鱼势稍缓，快按住收线！';
-      }
-      if (holding) {
-        const pull = FISHING_RULE.pullRate / Math.sqrt(diff) * (this.surging ? .45 : 1);
-        this.progress = Math.min(100, this.progress + pull * dt);
-        const up = (FISHING_RULE.tensionUp + (this.surging ? FISHING_RULE.tensionFight * diff : 0)) * dt;
-        this.tension = Math.min(FISHING_RULE.maxTension, this.tension + up);
-      } else {
-        const back = FISHING_RULE.slackDecay * diff * (this.surging ? 1.35 : .65);
-        this.progress = Math.max(0, this.progress - back * dt);
-        this.tension = Math.max(0, this.tension - FISHING_RULE.tensionDown * dt);
-      }
-      if (this.tension >= FISHING_RULE.maxTension) {
-        this.phase = 'snapped';
-        this.note = '鱼丝绷断，鱼带着钩逃了！';
-        this.g.audio.play('deny');
-      } else if (this.progress >= 100) {
-        this.phase = 'caught';
-        this.note = `起鱼！钓得「${this.fish.name}」！`;
-        const f = ensureFish(this.g.save);
-        f.bag[this.fish.id] = (f.bag[this.fish.id] || 0) + 1;
-        f.caught[this.fish.id] = (f.caught[this.fish.id] || 0) + 1;
-        this.g.audio.play('good');
-        this.g.toast(`钓得「${this.fish.name}」`, this.fish.rare ? 'gold' : '');
-        noteStat(this.g, 'fishCaught');
-        this.g.persist(true);
-      } else if (this.progress <= 0) {
-        this.phase = 'escaped';
-        this.note = '放线太松，鱼脱钩跑了。';
-      }
+    const diff = this.fish.diff || 1;
+    this.surgeT -= dt;
+    if (this.surgeT <= 0) {
+      this.surging = !this.surging;
+      this.surgeT = this.surging ? R.surge[0] + R.surge[1] * diff : R.calm[0] + R.calm[1] * Math.random();
+      this.note = this.surging ? '鱼在挣，松手！' : '鱼没劲了，按住！';
+      this.g.audio.play(this.surging ? 'click' : 'pluck', this.spot);
     }
+    if (this.surging && holding) this.tension += R.strain * dt;
+    else this.tension = Math.max(0, this.tension - R.ease * dt);
+    if (!this.surging) this.progress += (holding ? R.pull / Math.sqrt(diff) : -R.slack) * dt;
+    if (this.tension >= 100) this.end('snapped', '红的时候没松手，线断了');
+    else if (this.progress <= 0) this.end('escaped', '一直没收线，鱼跑了');
+    else if (this.progress >= 100) this.land();
+  }
+  end(phase, note) {
+    this.phase = phase;
+    this.note = note;
+    if (phase !== 'caught') this.g.audio.play('deny');
+  }
+  land() {
+    const g = this.g, f = ensureFish(g.save), { id, name, rare } = this.fish;
+    this.progress = 100;
+    this.end('caught', `钓到「${name}」`);
+    f.bag[id] = (f.bag[id] || 0) + 1;
+    f.caught[id] = (f.caught[id] || 0) + 1;
+    g.audio.play('good');
+    g.toast(`钓得「${name}」`, rare ? 'gold' : '');
+    noteStat(g, 'fishCaught');
+    g.persist(true);
   }
   get done() { return this.phase === 'caught' || this.phase === 'snapped' || this.phase === 'escaped'; }
 }

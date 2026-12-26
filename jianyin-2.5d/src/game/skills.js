@@ -152,19 +152,19 @@ export const ULT = {
 /** 普攻：每类兵器一套连段 [倍率, 半径, 半角, 击退, 时长, 起手, 起角, 收角] */
 const NORMAL = {
   fist: { reset: .7, steps: [[.62, 2.1, 1, 2, .26, .07], [.62, 2.1, 1, 2, .26, .07], [.72, 2.2, 1.1, 2.4, .28, .08], [1.35, 2.6, 1.2, 8, .42, .14]] },
-  sword: { reset: .8, steps: [[.78, 2.8, 1.25, 2, .3, .08, -.4, 2.2], [.78, 2.8, 1.25, 2, .3, .08, 2.4, .1], [.88, 3, 1.4, 2.6, .32, .09, -.7, 2.4], [1.5, 3.7, .75, 6, .44, .15, .9, 1.57]] },
+  sword: { reset: .8, steps: [[.78, 2.8, 1.25, 2, .3, .08, -.4, 2.2], [.78, 2.8, 1.25, 2, .3, .08, 2.4, .1], [.88, 3, 1.4, 2.6, .32, .09, -.7, 2.4], [1.5, 3.4, .75, 6, .44, .15, .9, 1.57]] },
   saber: { reset: .9, steps: [[1.15, 2.9, 1.4, 3, .4, .13, -.8, 2.3], [1.15, 2.9, 1.4, 3, .4, .12, 2.6, -.1], [2.1, 3.3, 1.7, 8, .58, .22, -1.3, 2.4]] },
 };
 export function normalAttack(g, p) {
-  const kind = WEAPONS[p.armed ? p.weapon : 'fist'].kind, N = NORMAL[kind]; if (kind === 'bow') return bowAttack(g, p); if (p.comboGap > N.reset) p.step = 0; const i = p.step % N.steps.length, [mul, R, half, kb, dur, wind, a0, a1] = N.steps[i], last = i === N.steps.length - 1; p.step++; p.comboGap = 0;
+  const { kind, reach = 1 } = WEAPONS[p.armed ? p.weapon : g.fistWeapon()], N = NORMAL[kind]; if (kind === 'bow') return bowAttack(g, p); if (p.comboGap > N.reset) p.step = 0; const i = p.step % N.steps.length, [mul, R0, half, kb, dur, wind, a0, a1] = N.steps[i], R = R0 * reach, last = i === N.steps.length - 1; p.step++; p.comboGap = 0;
   g.orderAction(kind);
-  const near = toFoe(g, p.x, p.z, R + 2.6, p.aim, .8); if (near) p.aim = Math.atan2(near.z - p.z, near.x - p.x); const a = p.aim, gap = near ? Math.hypot(near.x - p.x, near.z - p.z) : 2.4;
-  const lunge = near ? clamp((gap - 1.3) * 9, 0, 13) : 4.5; p.kx = Math.cos(a) * lunge; p.kz = Math.sin(a) * lunge; g.act({ dur, wind, a0, a1, normal: true });
+  const near = toFoe(g, p.x, p.z, R + .8, p.aim, .8); if (near) p.aim = Math.atan2(near.z - p.z, near.x - p.x); const a = p.aim, gap = near ? Math.hypot(near.x - p.x, near.z - p.z) : 2.4;
+  const lunge = near ? clamp((gap - 1.3) * 9, 0, 7) : 3; p.kx = Math.cos(a) * lunge; p.kz = Math.sin(a) * lunge; g.act({ dur, wind, a0, a1, normal: true });
   const rip = p.riposte > 0 ? 1.8 : 1; if (rip > 1) p.riposte = 0;
   g.after(wind, () => {
     const inn = g.innerColor(), c = g.buffs.oil ? COL.fire : kind === 'fist' ? COL.gold : p.inner === 'chunyang' ? [.9, .95, 1] : inn;
     if (kind === 'fist') { const [x, z] = spin(p.x, p.z, a, 1.35); g.fx.spawn({ type: last ? T.PALM : T.STAR, x, y: p.gy + 1.45, z, w: last ? 2.5 : 1.3, life: last ? .28 : .14, up: 1, color: c, rot: last && p.face < 0 ? Math.PI : 0, zb: 3 }); g.audio.play(last ? 'swing_heavy' : 'swing_fist', p, { v: last ? -2 : 0, rate: last ? 1.2 : 1 }); stroke(g, p, a, last ? 2.6 : 1.9, last ? .9 : .5, c, { life: .18, tilt: (i % 2 ? 1 : -1) * .18, flip: i % 2, seed: i, ink: last }); }
-    else { arc(g, p, a, R, c, { flip: i % 2, y: last && kind === 'sword' ? 1.2 : 1, life: last ? .3 : .22 }); g.audio.play(last ? 'swing_heavy' : 'swing_' + kind, p, { rate: last && kind === 'sword' ? 1.25 : 1 }); if (last && kind === 'sword') g.fx.spawn({ type: T.BEAM, x: p.x + Math.cos(a) * 2.4, y: p.gy + 1.2, z: p.z + Math.sin(a) * 2.4, w: 4.4, h: .7, rot: a, life: .2, color: c }); if (last && kind === 'saber') { const [x, z] = spin(p.x, p.z, a, 2); dust(g, x, z, 7); g.fx.spawn({ type: T.CRACK, x, y: p.gy + .05, z, w: 3.6, life: .8, color: [.2, .12, .08], add: 0 }); } }
+    else { arc(g, p, a, R, c, { flip: i % 2, y: last && kind === 'sword' ? 1.2 : 1, life: last ? .3 : .22 }); g.audio.play(last ? 'swing_heavy' : 'swing_' + kind, p, { rate: last && kind === 'sword' ? 1.25 : 1 }); if (last && kind === 'sword') g.fx.spawn({ type: T.BEAM, x: p.x + Math.cos(a) * R * .6, y: p.gy + 1.2, z: p.z + Math.sin(a) * R * .6, w: R * 1.1, h: .7, rot: a, life: .2, color: c }); if (last && kind === 'saber') { const [x, z] = spin(p.x, p.z, a, 2); dust(g, x, z, 7); g.fx.spawn({ type: T.CRACK, x, y: p.gy + .05, z, w: 3.6, life: .8, color: [.2, .12, .08], add: 0 }); } }
     g.cone(p.x, p.z, a, R, half, f => { const hit=g.hitFoe(f, { mul: mul * rip, type: kind, el: g.buffs.oil ? 'burn' : undefined, dir: a, kb, color: c, poise: mul * 15 * rip, crit: rip > 1 ? .4 : 0 }); if(hit && last) { g.school.expose(f); if (!f.practice) brand(g, f, STRIKE[kind], false, true); } if(hit && f.practice)g.guide.trainHit(false,false); });
     for (const s of g.shots) if (s.team !== 'p' && !s.big && Math.hypot(s.x - p.x, s.z - p.z) < R && Math.abs(angDiff(Math.atan2(s.z - p.z, s.x - p.x), a)) < half) { s.dead = true; g.audio.play('deflect', s); g.fx.spawn({ type: T.STAR, x: s.x, y: p.gy + Y, z: s.z, w: 1.2, life: .15, up: 1, color: COL.white }); }
   });
