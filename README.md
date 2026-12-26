@@ -1,6 +1,6 @@
 # 剑隐千山 · 青溪江湖
 
-## 2.5D 即时战斗版 0.12.1
+## 2.5D 即时战斗版 0.12.2
 
 当前主力版本，在 [jianyin-2.5d](jianyin-2.5d/README.md)。进入该目录后运行 `npm ci` 和 `npm start` 即可试玩。运行 `npm run package` 生成 Windows 版。见 [开发日志](jianyin-2.5d/DEVLOG.md) 和 [真机记录](jianyin-2.5d/docs/真机记录.md)。
 

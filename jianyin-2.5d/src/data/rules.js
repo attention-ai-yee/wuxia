@@ -24,6 +24,16 @@ export const PACE = {
   crowd: [2, 5, 9],
   duel: { mid: [14, 60], last: [38, 75], held: .3, lose: .4 },
 };
+/** 弹反。rest 弹空后隔几秒才能再弹；hit 弹中后只隔这么久，接得住连招；rash 没缓过来就又按，至少再等这么久，所以连按弹不出来 */
+export const PARRY = { rest: .9, hit: .25, rash: .5 };
+/** 闪避。inv 免伤秒数，比位移短，早按晚按都会挨打；learn 主线走到第几步多闪一次 */
+export const DODGE = {
+  inv: .2,
+  learn: [
+    { main: 9, name: '踏水步', from: '段公子传你踏水步' },
+    { main: 15, name: '梯云纵', from: '清虚道长传你梯云纵' },
+  ],
+};
 /** 三档难度：hurt 主角受伤，dealt 主角造成的伤害，pace 敌人出手的快慢。改了立刻生效 */
 export const MODE = [
   { name: '闲游', hurt: .55, dealt: 1.25, pace: .75, note: '敌人出手慢，伤害减半，适合看剧情' },

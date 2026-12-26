@@ -103,7 +103,7 @@ export class Guide {
     const g=this.g,p=g.player;
     g.npcs=this.villagers;g.foes=[];g.near=null;g.want=null;
     g.controls.reset();g.initCombat();
-    Object.assign(p,{guard:false,gHeld:false,parry:0,inv:0,riposte:0,dashN:2,dashT:0,dashCd:0,
+    Object.assign(p,{guard:false,gHeld:false,parry:0,inv:0,riposte:0,dashN:g.stats.dashes,parryCd:0,dashT:0,dashCd:0,
       rage:0,combo:0,comboT:0,step:0,kx:0,kz:0,act:null,cds:{},qi:g.stats.maxQi});
     g.save.guide=done?'done':'skipped';
     this.reset();
