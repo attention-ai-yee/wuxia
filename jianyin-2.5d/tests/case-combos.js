@@ -7,7 +7,7 @@ export function combos({ J, begin, full, steps }) {
   const C = J().COMBOS;
   const { game: g, makeFoe, SKILLS } = J(), bad = [], P = { x: -28, z: 1 };
   const setup = (id, dist = 2) => {
-    begin(full({ map: 'fort', armed: ['sword', 'saber', 'blade'].includes(SKILLS[id].need), weapon: SKILLS[id].need === 'saber' ? 'wild' : 'iron', skills: { [id]: 1 } }));
+    begin(full({ map: 'fort', armed: !!SKILLS[id].need, weapon: { saber: 'wild', bow: 'hunt' }[SKILLS[id].need] || 'iron', skills: { [id]: 1 } }));
     const p = g.player, f = makeFoe('thug', P.x + dist, P.z, 1, { hp: 1e6, maxHp: 1e6, poiseV: 1e6, poise: 1e6, stun: 9 });
     g.foes = [f]; g.initCombat(); Object.assign(p, P, { act: null, qi: 90, cds: {}, inv: 9, hurt: 0, aim: 0, kx: 0, kz: 0 }); p.gy = g.view.ground(p.x, p.z);
     f.gy = g.view.ground(f.x, f.z); g.save.slots[0] = id;

@@ -1,5 +1,5 @@
 // 护具：掉落、穿戴、锻造、折价。存档放在 save.gear = { n, bag: [件], on: { 部位: 件 } }
-import { GEAR, SLOTS, TIERS, QUALITY, LINES, LOOT, MAP_TIER, GEAR_RULE as R } from '../data/gear.js';
+import { GEAR, SLOTS, TIERS, QUALITY, LINES, LOOT, MAP_TIER, GEAR_RULE as R, FINE } from '../data/gear.js';
 
 import { payForge } from './materials.js';
 
@@ -86,12 +86,13 @@ export function gain(g, it) {
   if (G.bag.length > R.bag) { const low = [...G.bag].sort((a, b) => score(a) - score(b))[0]; sellGear(g, [low]); }
 }
 
-/** 按来源掉一件。首领优先补上还空着的部位 */
+/** 按来源掉一件。档次和品质都跟着境界走，早早闯进后面的图也捡不到一步登天的东西。首领优先补上还空着的部位 */
 export function drop(g, from) {
   const L = LOOT[from], s = g.save;
   if (Math.random() >= L.chance) return;
   let r = Math.random(), q = 0; while (q < L.odds.length - 1 && (r -= L.odds[q]) >= 0) q++;
-  const top = TIERS.length - 1, tier = Math.min(top, MAP_TIER[g.map.id] + (Math.random() < R.up ? 1 : 0)), bare = Object.keys(SLOTS).filter(k => !s.gear.on[k]);
+  if (!s.cycle) while (q > 0 && s.lv < FINE[q]) q--;
+  const top = TIERS.filter(t => s.cycle || s.lv >= t.lv - 1).length - 1, tier = Math.min(top, MAP_TIER[g.map.id] + (Math.random() < R.up ? 1 : 0)), bare = Object.keys(SLOTS).filter(k => !s.gear.on[k]);
   gain(g, makeGear(s, tier, q, from === 'boss' && bare.length ? pick(bare) : undefined));
 }
 

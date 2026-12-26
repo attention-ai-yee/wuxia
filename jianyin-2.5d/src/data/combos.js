@@ -5,9 +5,9 @@ export const MARKS = {
   bleed: { name: '流血', life: 5, color: [.95, .2, .16], c: '#ff8a78', desc: '伤口不收，每息掉一点气血，刀剑见血更狠。' },
 };
 /** 铺垫：这些武学命中后留下破绽 */
-export const MAKE = { saotang: 'off', qinna: 'off', taiji: 'off', dianxue: 'seal', yiyang: 'seal', chaoshui: 'bleed', xuefeng: 'bleed' };
+export const MAKE = { saotang: 'off', qinna: 'off', taiji: 'off', dianxue: 'seal', yiyang: 'seal', chaoshui: 'bleed', xuefeng: 'bleed', lianzhu: 'bleed' };
 /** 普攻连招的最后一下也留破绽，但不盖掉武学铺好的，不记搭配的人照样能打出收尾 */
-export const STRIKE = { fist: 'off', sword: 'seal', saber: 'bleed' };
+export const STRIKE = { fist: 'off', sword: 'seal', saber: 'bleed', bow: 'bleed' };
 /** 收尾：遇到对应破绽就吃掉它。mul 这一招对他的威力；其余是各招自己的好处 */
 export const FINISH = {
   luohan:    { mark: 'off',   name: '趁虚而入', mul: 1.8, qi: 10, desc: '拳拳到肉，并收回十点内力。' },
@@ -17,6 +17,7 @@ export const FINISH = {
   liumai:    { mark: 'seal',  name: '剑走空门', mul: 1.8, qi: 12, desc: '剑气循穴而入，并收回十二点内力。' },
   podao:     { mark: 'bleed', name: '血溅江心', mul: 1.7, burst: .6, desc: '伤口迸裂，伤及周围的人。' },
   dugu:      { mark: 'bleed', name: '寻隙而进', mul: 1.45, trim: 2, desc: '其余武学的冷却各缩短两息。' },
+  chuanyun:  { mark: 'bleed', name: '血引长虹', mul: 1.6, qi: 10, desc: '箭循血气而至，并收回十点内力。' },
   huayu:     { mark: 'bleed', name: '见血封喉', mul: 1.5, venom: 2.2, desc: '针毒随血而行，毒伤翻倍有余。' },
 };
 /** 每次收尾都有的回报：再补一记重创（倍数按攻击算，只算一次）、削韧，并让铺垫类武学早些转好 */

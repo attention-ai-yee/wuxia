@@ -2,12 +2,13 @@
 const J = () => window.__jy;
 const hold = ms => new Promise(r => setTimeout(r, ms));
 const steps = (n, cb) => { for (let i = 0; i < n; i++) { cb?.(i); J().game.update(1 / 60); } };
-const full = (over = {}) => ({ v: 1, name: '沈行舟', lv: 12, xp: 0, sp: 9, silver: 5000, pill: 9, herbs: 6, herb: {}, ore: { shengtie: 9, shutie: 9, tuangang: 9, bintie: 9, niupi: 9, shengqi: 9, cansi: 9 }, skills: Object.fromEntries(['luohan', 'jingang', 'taiji', 'liumai', 'xianglong', 'dugu', 'podao', 'xuefeng', 'huayu', 'yiyang', 'lingbo', 'jinzhong', 'saotang', 'dianxue', 'chaoshui', 'feihuang', 'tieshan', 'qinna'].map(k => [k, 2])), inners: { chunyang: 1, yijin: 1, zixia: 1, jiuyin: 1, taijixin: 1, beiming: 1 }, inner: 'yijin', slots: ['luohan', 'jingang', 'taiji', 'liumai', 'xianglong'], weapons: { fist: 0, iron: 2, wild: 1 }, weapon: 'iron', armed: true, jades: ['jade_wind'], jade: null, main: 17, mainN: 0, flags: {}, side: {}, meds: {}, gear: { n: 0, bag: [], on: {} }, secondary: null, tracked: null, escorts: 0, bounty: null, map: 'town', at: null, seen: ['town'], arenaBest: 0, best: {}, cycle: 0, book: {}, guide: null, time: 0, ...over });
+const full = (over = {}) => ({ v: 1, name: '沈行舟', lv: 12, xp: 0, sp: 9, silver: 5000, pill: 9, herbs: 6, herb: {}, ore: { shengtie: 9, shutie: 9, tuangang: 9, bintie: 9, niupi: 9, shengqi: 9, cansi: 9 }, skills: Object.fromEntries(['luohan', 'jingang', 'taiji', 'liumai', 'xianglong', 'dugu', 'podao', 'xuefeng', 'huayu', 'yiyang', 'lingbo', 'jinzhong', 'saotang', 'dianxue', 'chaoshui', 'feihuang', 'tieshan', 'qinna', 'lianzhu', 'chuanyun'].map(k => [k, 2])), inners: { chunyang: 1, yijin: 1, zixia: 1, jiuyin: 1, taijixin: 1, beiming: 1 }, inner: 'yijin', slots: ['luohan', 'jingang', 'taiji', 'liumai', 'xianglong'], weapons: { fist: 0, iron: 2, wild: 1, hunt: 1 }, weapon: 'iron', armed: true, jades: ['jade_wind'], jade: null, main: 17, mainN: 0, flags: {}, side: {}, meds: {}, gear: { n: 0, bag: [], on: {} }, secondary: null, tracked: null, escorts: 0, bounty: null, map: 'town', at: null, seen: ['town'], arenaBest: 0, best: {}, cycle: 0, book: {}, guide: null, time: 0, ...over });
 function begin(save, slot = 3) { const { game, ui } = J(); ui.close(); ui.dlg?.remove(); ui.dlg = null; ui.tEl?.remove(); ui.tEl = null; ui.title = false; game.start(save, slot); game.cine = false; game.scenes.off = true; }
 const nearest = () => { const g = J().game; let b, d = 1e9; for (const f of g.foes) { const e = Math.hypot(f.x - g.player.x, f.z - g.player.z); if (!f.dead && e < d) { d = e; b = f; } } return b; };
 const until = async (f, ms = 4000) => { const t = performance.now(); while (!f()) { if (performance.now() - t > ms) return false; await hold(30); } return true; };
 
 import { resonance } from './case-resonance.js';
+import { bow } from './case-bow.js';
 import { side } from './case-side.js';
 import { arts, sets, panel } from './case-arts.js';
 import { hard } from './case-hard.js';
@@ -66,6 +67,7 @@ export const tests = {
   镇上日常() { return townDaily({ J, begin, full, steps }); },
   敌人配合() { return foePair({ J, begin, full, steps }); },
   破绽搭配() { return combos({ J, begin, full, steps }); },
+  弓() { return bow({ J, begin, full, steps }); },
   难度() { return hard({ J, begin, full }); },
   收尾键() { return closing({ J, begin, full, steps }); },
   格挡架势() { return guardStance({ J, begin, full, steps }); },
@@ -96,7 +98,7 @@ export const tests = {
       const h = f.hp; g.cast(0); if (!(p.cds[id] > 0)) bad.push(`${inner}+${id} 没有出手`); steps(50, () => { p.inv = 1; }); if (h === f.hp && !['lingbo', 'jinzhong'].includes(id)) bad.push(`${inner}+${id} 没有伤害`);
       if (!Number.isFinite(p.x + p.hp + p.qi + f.hp)) bad.push(`${inner}+${id} 数值异常`);
     }
-    g.player.rage = 100; g.ult(); if (g.player.rage < 100) bad.push('主线没到就能放绝技'); s.main = 17; for (const w of ['fist', 'iron', 'wild']) { s.weapon = w; s.armed = w !== 'fist'; g.calc(); g.player.rage = 100; g.player.act = null; g.ult(); if (g.player.rage >= 100) bad.push(`${w} 绝技没有出手`); steps(150, () => { g.player.inv = 1; }); }
+    g.player.rage = 100; g.ult(); if (g.player.rage < 100) bad.push('主线没到就能放绝技'); s.main = 17; for (const w of ['fist', 'iron', 'wild', 'hunt']) { s.weapon = w; s.armed = w !== 'fist'; g.calc(); g.player.rage = 100; g.player.act = null; g.ult(); if (g.player.rage >= 100) bad.push(`${w} 绝技没有出手`); steps(150, () => { g.player.inv = 1; }); }
     return bad;
   },
   弹反与格挡() {
@@ -197,6 +199,7 @@ export const tests = {
   },
   布景规范() {
     const bad = [], { game: g, view, RULES: { PROP_RULE: R } } = J();
+    for (const k in J().A.meta.world) if (/^b_/.test(k) && !J().A.tex['deep_' + k]) bad.push(k + ' 没有进深图，会像一块扁贴图：在 tools/relief.py 里登记');
     for (const [id, main] of [['town', 0], ['grove', 4], ['valley', 7], ['fort', 9], ['temple', 11], ['wudang', 13], ['snow', 15]]) {
       begin(full({ map: id, main })); const m = g.map, house = m.props.filter(p => ['tavern', 'apothecary', 'escort', 'cottage', 'fortgate', 'winestreet', 'manor', 'herbshop', 'clothshop', 'smithy'].includes(p.k)), at = p => `${id} ${p.k}(${p.x}, ${p.z})`;
       for (const p of m.props) { const d = R.part[p.k]; if (!d) continue; const n = p.H * d[1] / R.man, [a, b] = R[d[0]]; if (n < a || n > b) bad.push(`${at(p)} 的${{ door: '门', gate: '门洞', counter: '台面', fence: '栏杆' }[d[0]]}有 ${n.toFixed(2)} 个人高，应在 ${a} 到 ${b}`); }

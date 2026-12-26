@@ -18,6 +18,8 @@ export const PROP = {
   boat: ['p_boat', 2.6], boat2: ['p_boat2', 2.7], dock: ['p_dock', 2.6], stall: ['p_stall', 2.4], signpost: ['p_signpost', 2.1], well: ['p_well', 2.9], baskets: ['p_baskets', 1.05], fence: ['p_fence', 1.5], table: ['p_table', 1.45], quay: ['p_quay', 1.1], rail: ['p_rail', 1], lion: ['p_lion', 2.1], jars: ['p_jars', 1.5], teastall: ['p_teastall', 3.4], umbrella: ['p_umbrella', 3.3], lanterns: ['p_lanterns', 3.6], stairs: ['p_stairs', 2.2], bank: ['p_bank', 1.7], rocks: ['p_rocks', 1.3], cart: ['p_cart', 1.7], herbcart: ['p_herbcart', 1.6], drying_rack: ['p_drying_rack', 1.85], wash_steps: ['p_wash_steps', 1.35], millstone: ['p_millstone', 1.55], shrine: ['p_shrine', 1.75], dummy: ['p_dummy', 1.85], hills: ['bg_hills', 17],
 };
 
+// 有几张画本身偏黄，压到和石板路同一个色温
+const TONE = { p_quay: [.86, .9, 1.02, 0], p_rail: [.88, .92, 1.02, 0], p_stairs: [.9, .93, 1, 0] };
 export class View {
   constructor(canvas) {
     this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', alpha: false });
@@ -108,11 +110,11 @@ export class View {
     }
     for (const key in by) {
       const L2 = by[key], big = key.startsWith('b_'), flat = key === 'bg_hills';
-      const b = new SpriteBatch(A.tex[key], { cap: L2.length, shadow: flat ? 0 : big ? .3 : .75, base: big && key !== 'b_archway', reflect: !!map.water && !flat }).attach(this);
+      const b = new SpriteBatch(A.tex[key], { cap: L2.length, shadow: flat ? 0 : big ? .3 : .75, base: big && key !== 'b_archway', reflect: !!map.water && !flat, deep: A.tex['deep_' + key] }).attach(this);
       L2.sort((a, c) => c[0].z - a[0].z);
       for (const [p, def] of L2) {
         const y = p.y ?? this.ground(p.x, p.z);
-        const i = b.add({ x: p.x, y: y - (flat ? 1 : .06), z: p.z, w: p.w, h: p.H, face: p.f || 1, sway: def[2] || 0, tint: p.tint, ground: p.float ? G.uWater.value : y });
+        const i = b.add({ x: p.x, y: y - (flat ? 1 : .06), z: p.z, w: p.w, h: p.H, face: p.f || 1, sway: def[2] || 0, tint: p.tint || TONE[key], ground: p.float ? G.uWater.value : y });
         const post = { lanterns: .43, archway: .34 }[p.k]; if (post) for (const s of [-1, 1]) this.feet.push([p.x + s * post * p.w, p.z - .1, .55, .35, .7]); else if (!flat && !p.float && !big) this.feet.push([p.x, p.z - .1, p.w * (def[2] ? .2 : .52), def[2] ? .7 : .6, .7]);
         if (p.H > 2.6 && !flat) this.occl.push({ b, i, x: p.x, z: p.z, w: p.w, h: p.H, y, a: 1, big });
         if (p.float) this.occl.push({ b, i, bob: true, y, ph: p.x });

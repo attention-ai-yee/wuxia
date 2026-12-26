@@ -52,6 +52,7 @@ export class Quests {
       if (this.s.tracked === id) this.s.tracked = null;
       const r = q.reward;
       if (r.silver) this.g.give({ silver:r.silver });
+      if (r.weapon) this.g.giveWeapon(r.weapon);
       if (r.learn) this.g.learn(r.learn);
       if (r.inner) this.g.learnInner(r.inner);
       if (r.sp) { this.s.sp += r.sp; this.g.toast('修为 +' + r.sp, 'gold'); }
