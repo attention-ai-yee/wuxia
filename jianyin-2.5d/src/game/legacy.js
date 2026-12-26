@@ -5,7 +5,7 @@ export function inherit(source, initial) {
   return { ...initial, cycle:(source.cycle || 0)+1, lv:source.lv, xp:source.xp, sp:source.sp,
     weapons:{...source.weapons}, weapon:source.weapon, armed:source.armed, slots:[...source.slots],
     skills:{...source.skills}, inner:source.inner, inners:{...source.inners},
-    best:structuredClone(source.best || {}), arenaBest:source.arenaBest || 0 };
+    book:structuredClone(source.book || {}), best:structuredClone(source.best || {}), arenaBest:source.arenaBest || 0 };
 }
 
 export function seasoned(s,f) {

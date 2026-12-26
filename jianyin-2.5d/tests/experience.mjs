@@ -1,11 +1,12 @@
 // 单独跑各任务的鼠标键盘验收，不动玩家本机存档。
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { installBot } from './bot.js';
 import { withGame } from './browser.mjs';
 
 const cases = {};
-const dir = new URL('../docs/checks/',import.meta.url);
+const dir = new URL(process.argv.includes('--docs')?'../docs/checks/':'../dist/qa/screens/',import.meta.url);
 await mkdir(dir,{recursive:true});
 
 async function photo(page, name) {
@@ -28,7 +29,7 @@ async function photo(page, name) {
     return g.getImageData(0,0,Math.floor(c.width/3),120).data.some((v,i)=>i%4===3 && v);
   });
   assert.ok(ink,name+' 人物栏未绘制');
-  await page.screenshot({path:'docs/checks/'+name+'.jpg', quality:86});
+  await page.screenshot({path:fileURLToPath(new URL(name+'.jpg',dir)), quality:86});
 }
 const press = (p,key)=>p.keyboard.press(key);
 const button = (p,name)=>p.getByRole('button',{name,exact:true}).click({timeout:4500});
@@ -165,7 +166,75 @@ cases.arena=async page=>{
   await button(page,'另存并出发');
   await page.waitForFunction(()=>window.__jy.game.slot===4);
 };
-for (const name of process.argv.slice(2)) {
+async function practice(page,n,expect) {
+  const result=await page.evaluate(({n,expect})=>{
+    const {game:g}=window.__jy;
+    for(let i=0;i<n;i++) {
+      if(expect==='cue'?g.guide.trainer?.cued:g.save.guide===expect) break;
+      g.update(1/60);
+    }
+    const f=g.guide.trainer,p=g.player;
+    return [f?.cued?'cue':g.save.guide,f?.x,p.x,f?.z,p.z,f?.act?.t,p.aim];
+  },{n,expect});
+  if(expect) assert.equal(result[0],expect,JSON.stringify(result));
+}
+async function point(page) {
+  const pos=await page.evaluate(()=>{
+    const {game:g,view}=window.__jy;
+    const f=g.guide.trainer,o=view.project(f.x,g.player.gy+.6,f.z);
+    return [o.x,o.y];
+  });
+  await page.mouse.move(...pos);
+  await practice(page,2);
+}
+cases.guide=async page=>{
+  await practice(page,30,'walk');
+  await photo(page,'guide-walk');
+  await page.keyboard.down('d');await practice(page,80,'hit');await page.keyboard.up('d');
+  await point(page);await page.mouse.down();await practice(page,70,'dash');await page.mouse.up();
+  await page.keyboard.down('a');await press(page,'Space');await page.keyboard.up('a');
+  await practice(page,84);await point(page);
+  await page.mouse.down({button:'right'});await practice(page,250,'parry');
+  await page.mouse.up({button:'right'});await point(page);
+  await practice(page,250,'cue');
+  await photo(page,'guide-parry');
+  await page.mouse.down({button:'right'});await practice(page,120,'skill');await page.mouse.up({button:'right'});
+  await practice(page,100);await point(page);
+  await press(page,'1');await practice(page,160,'pair');
+  await press(page,'k');await button(page,'运转');
+  await practice(page,100);await point(page);
+  await press(page,'1');await practice(page,200,'done');
+  assert.equal(await page.locator('.practice').count(),0);
+  await press(page,'n');
+  await page.locator('[data-book="links"]').click();
+  assert.ok((await page.locator('.note-body').innerText()).includes('童子功'));
+  await photo(page,'book-link');
+  await page.locator('[data-book="people"]').click();
+  await page.locator('[data-note="escortmaster"]').click();
+  await photo(page,'book-mentor');
+  await press(page,'Escape');
+  await page.evaluate(()=>{
+    const {game:g}=window.__jy;
+    g.save.main=4;g.enter('grove');
+    const f=g.foes.find(f=>f.kind==='archer');
+    g.place(g.player,f.x+2,f.z);g.update(1/60);
+    g.hitFoe(f,{mul:1000,type:'fist'});
+  });
+  await press(page,'n');
+  await page.locator('[data-note="archer"]').click();
+  await photo(page,'book-foe');
+};
+cases.skip=async page=>{
+  await button(page,'跳过练习');
+  await practice(page,1,'skipped');
+  await press(page,'Escape');await button(page,'操作说明');
+  await page.getByRole('heading',{name:'入江湖'}).waitFor();
+  await press(page,'Escape');
+  await page.reload();await page.getByRole('button',{name:/继续江湖/}).click();
+  await page.waitForFunction(()=>window.__jy.game.player && !window.__jy.ui.title);
+  assert.equal(await page.locator('.practice,.dlg,.win').count(),0);
+};
+for (const name of process.argv.slice(2).filter(k=>k!=='--docs')) {
   assert.ok(cases[name],name);
   await withGame(async page=>{
     page.setDefaultTimeout(8000);
@@ -173,6 +242,7 @@ for (const name of process.argv.slice(2)) {
     await page.locator('.dlg').waitFor();
     await speak(page);
     if(await page.locator('.win').count()) await press(page,'Escape');
+    if(name!=='guide' && name!=='skip') await page.locator('[data-skip]').click();
     await cases[name](page);
     console.log('浏览器操作通过',name);
   });

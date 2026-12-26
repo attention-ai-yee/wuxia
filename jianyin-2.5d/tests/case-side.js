@@ -30,6 +30,7 @@ export function side({J,begin,full,steps}) {
   const buttons=ui.win.querySelectorAll('.quest-row button');
   buttons[2].click();
   expect(g.save.tracked==='dregs' && g.quests.target()?.to==='valley','追踪换图标记错误');
+  expect(g.quests.detail().includes('0/3'),'追踪目标未显示初始计数');
   ui.close(); tick(1/60);
   meet('blade','keeper');
   g.enter('valley');
@@ -37,6 +38,7 @@ export function side({J,begin,full,steps}) {
   g.persist(true);
   begin(save());
   expect(g.save.side.dregs.count===1 && g.save.tracked==='dregs','计数或追踪读档失败');
+  expect(g.quests.detail().includes('1/3'),'追踪面板读档后计数丢失');
   g.revive();
   expect(g.save.side.dregs.count===1,'倒下后支线进度丢失');
   win('poison'); win('poison');

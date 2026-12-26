@@ -23,6 +23,7 @@ export function installBot() {
     const dt = 1 / 60; B.t += dt; const p = g.player;
     if (ui.dlg) { const c = ui.dlg.querySelectorAll('.ch button'); if (c.length) c[c.length - 1].click(); else { ui.dlgNext(); ui.dlgNext?.(); } return; }
     if (ui.win) { const b = ui.win.querySelector('.big'); if (b) { B.deaths++; b.click(); } else ui.close(); return; }
+    if (g.guide.active) { document.querySelector('[data-skip]').click(); return; }
     if (g.paused || g.moving) return; if (p.hp <= 0) { g.update(dt); return; }
     const mk = g.marker(); if (!B.fight(dt) && mk && !g.cine) { if (Math.random() < .04) aim(mk); const d = Math.hypot(mk.x - p.x, mk.z - p.z); if (d < 1.6) { g.keys.clear(); if (g.near) { g.interact(); } } else if (d > 6) { // 省去跑路时间，按步速折算
       g.place(p, mk.x + (p.x > mk.x ? 1.2 : -1.2), mk.z + .6); B.t += d / 6; } else { keys(mk.x - p.x, mk.z - p.z); if (Math.random() < .02) g.place(p, mk.x + 1, mk.z + 1); } }

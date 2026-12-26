@@ -38,6 +38,7 @@ export function bindings({J,begin,full,steps}) {
   pad([5]);steps(1);expect(p.act?.normal,'RB 未攻击');pad();steps(45);
   pad([7,2]);expect(p.cds.luohan>0,'RT + X 没有施放武学');pad();
   steps(110);button(6);expect(p.dashT>0,'LT 未闪避');
+  pad([7,15]);expect(ui.kind==='notebook','RT + 十字右未打开见闻录');pad();button(1);
   c.poll(1/60,null);
   expect(c.device==='keys' && !c.padMove && !g.mouse.r,'手柄断开后仍有输入');
   c.restore();

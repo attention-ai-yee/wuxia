@@ -1,4 +1,5 @@
 import { seasoned } from './legacy.js';
+import { ATLAS } from '../data/maps.js';
 import { SIDE, SIDE_RULE } from '../data/side.js';
 import { WEAPONS } from '../data/arts.js';
 import { makeFoe } from './foe.js';
@@ -11,7 +12,7 @@ export class Quests {
   get s() { return this.g.save; }
   get blocked() {
     const g = this.g;
-    return !!(g.arena || g.escort || g.moving || this.duel || g.cine || g.player.hp <= 0);
+    return !!(g.guide.active || g.arena || g.escort || g.moving || this.duel || g.cine || g.player.hp <= 0);
   }
   step(id) { return SIDE[id]?.steps[this.s.side?.[id]?.step]; }
   available(id) {
@@ -160,19 +161,33 @@ export class Quests {
     if (id==='granny') return this.s.flags.granny ? null : { npc:'granny', text:'带四株草药给阿婆', type:'herbs', n:SIDE_RULE.granny };
     return this.step(id);
   }
+  destination(step) {
+    return step.map || ({doctor:'valley',monk:'temple',taoist:'wudang'}[step.npc] || 'town');
+  }
   target() {
     const g=this.g, step=this.objective();
     if (!step || this.blocked) return null;
-    const map=step.map || ({ doctor:'valley',monk:'temple',taoist:'wudang' }[step.npc] || 'town');
+    const map=this.destination(step);
     if (map!==g.map.id) return g.map.exits.find(e=>e.to===g.route(g.map.id,map));
     if (step.type==='place') return step;
-    if (step.type==='kill') return g.foes.find(f=>!f.dead && f.kind===step.kind && !f.minion);
+    if (step.type==='kill') {
+      const p=g.player;
+      let nearest=null,range=Infinity;
+      for(const f of g.foes) {
+        if(f.dead || f.kind!==step.kind || f.minion || f.ambush || f.duel) continue;
+        const d=Math.hypot(f.x-p.x,f.z-p.z);
+        if(d<range) {range=d;nearest=f;}
+      }
+      return nearest;
+    }
     return g.npcs.find(n=>n.talk===step.npc);
   }
-  detail(id) {
+  detail(id=this.s.tracked) {
     const step=this.objective(id);
     if (!step) return '';
-    const count=step.type==='herbs'?this.s.herbs:this.s.side[id]?.count;
-    return step.text+(step.n?'（'+count+'/'+step.n+'）':'');
+    const count=step.type==='herbs'?this.s.herbs:(this.s.side[id]?.count ?? 0);
+    const map=this.destination(step), where=ATLAS[map][2];
+    const route=map!==this.g.map.id && !step.text.includes(where) ? where+' · ' : '';
+    return route+step.text+(step.n?'（'+count+'/'+step.n+'）':'');
   }
 }

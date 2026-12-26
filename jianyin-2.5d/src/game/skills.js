@@ -24,6 +24,7 @@ export const CAST = {
           el: ice ? 'chill' : undefined, color: COL.gold, poise: last ? 45 : 9 });
         if (!hit) return;
         landed = true;
+        if(f.practice) g.guide.trainHit(true,!!warm);
         if (shatter) {
           f.frozen = f.chill = 0;
           g.text(f.x, f.gy + 3, f.z, '碎冰', { c: '#a8e4ff' });
@@ -157,7 +158,7 @@ export function normalAttack(g, p) {
     const inn = g.innerColor(), c = g.buffs.oil ? COL.fire : kind === 'fist' ? COL.gold : p.inner === 'chunyang' ? [.9, .95, 1] : inn;
     if (kind === 'fist') { const [x, z] = spin(p.x, p.z, a, 1.35); g.fx.spawn({ type: last ? T.PALM : T.STAR, x, y: p.gy + 1.45, z, w: last ? 2.5 : 1.3, life: last ? .28 : .14, up: 1, color: c, rot: last && p.face < 0 ? Math.PI : 0, zb: 3 }); g.audio.play(last ? 'swing_heavy' : 'swing_fist', p, { v: last ? -2 : 0, rate: last ? 1.2 : 1 }); }
     else { arc(g, p, a, R, c, { flip: i % 2, y: last && kind === 'sword' ? 1.2 : 1, life: last ? .3 : .22 }); g.audio.play(last ? 'swing_heavy' : 'swing_' + kind, p, { rate: last && kind === 'sword' ? 1.25 : 1 }); if (last && kind === 'sword') g.fx.spawn({ type: T.BEAM, x: p.x + Math.cos(a) * 2.4, y: p.gy + 1.2, z: p.z + Math.sin(a) * 2.4, w: 4.4, h: .7, rot: a, life: .2, color: c }); if (last && kind === 'saber') { const [x, z] = spin(p.x, p.z, a, 2); dust(g, x, z, 7); g.fx.spawn({ type: T.CRACK, x, y: p.gy + .05, z, w: 3.6, life: .8, color: [.2, .12, .08], add: 0 }); } }
-    g.cone(p.x, p.z, a, R, half, f => { const hit=g.hitFoe(f, { mul: mul * rip, type: kind, el: g.buffs.oil ? 'burn' : undefined, dir: a, kb, color: c, poise: mul * 15 * rip, crit: rip > 1 ? .4 : 0 }); if(hit && last)g.school.expose(f); });
+    g.cone(p.x, p.z, a, R, half, f => { const hit=g.hitFoe(f, { mul: mul * rip, type: kind, el: g.buffs.oil ? 'burn' : undefined, dir: a, kb, color: c, poise: mul * 15 * rip, crit: rip > 1 ? .4 : 0 }); if(hit && last)g.school.expose(f); if(hit && f.practice)g.guide.trainHit(false,false); });
     for (const s of g.shots) if (s.team !== 'p' && !s.big && Math.hypot(s.x - p.x, s.z - p.z) < R && Math.abs(angDiff(Math.atan2(s.z - p.z, s.x - p.x), a)) < half) { s.dead = true; g.audio.play('deflect', s); g.fx.spawn({ type: T.STAR, x: s.x, y: p.gy + Y, z: s.z, w: 1.2, life: .15, up: 1, color: COL.white }); }
   });
 }

@@ -62,3 +62,28 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 .lesson:hover:not(:disabled){background:#f6dfaa}
 .lesson small{color:#665131}
 .lesson span{min-height:3em;line-height:1.6}
+
+/* 见闻录沿用纸本；两栏各自滚动，长招式不会把目录推出画面。 */
+.note-tabs{display:flex;flex-wrap:wrap;gap:.55em;margin-bottom:1em}
+.note-tabs button,.note-index button{color:var(--ink);background:none;border-color:#b6a27c}
+.note-tabs button[aria-pressed=true],.note-tabs button:hover{background:var(--red);color:var(--paper)}
+.note-spread{display:grid;grid-template-columns:minmax(12em,1fr) minmax(0,2fr);height:min(46vh,27em);border-block:1px solid #baaa89}
+.note-index,.note-body{overflow:auto;scrollbar-color:#b4a384 transparent;scrollbar-width:thin}
+.note-index{padding:.55em .6em .55em 0;display:flex;flex-direction:column;align-items:stretch}
+.note-index button{flex:none;text-align:left;white-space:normal;line-height:1.75;padding:.42em .75em;border:0;border-bottom:1px solid #ad957440;border-left:.22em solid transparent;border-radius:0}
+.note-index button:hover,.note-index button[aria-pressed=true]{background:#ac74231a;color:var(--red);border-left-color:var(--red)}
+.note-body{padding:1.2em 1.4em;border-left:1px solid #b5a382;background:linear-gradient(90deg,#80521f10,transparent 4%,#fff8dd46)}
+.note-body canvas{width:min(32%,10.5em);float:right;mask-image:linear-gradient(black 68%,transparent);margin:.1em 0 .6em 1em}
+.note-caption{color:#765f43;letter-spacing:.075em;font-size:.95em}
+.win .note-body h3{color:#492d1c;font-size:2.15em;margin:.15em 0 .42em}
+.note-body p{line-height:1.85;margin:.68em 0}.note-body b{color:#743123;font-weight:650}
+.note-tip{clear:both;border-top:1px solid #bfa989;padding-top:.65em;color:#34574b}
+.note-seal{font:2.7em Brush,KaiTi,serif;color:var(--red);border:3px double currentColor;float:right;padding:.1em .18em;transform:rotate(4deg);margin:.1em .2em}
+#ui>.practice{position:fixed;left:1.25em;top:max(21vh,8.7em);width:min(23.5em,32vw);pointer-events:none;background:linear-gradient(115deg,#2d2117ed,#30251bda);color:#f9edcf;padding:.75em 1em 1em;border-left:.25em solid #dda967;box-shadow:0 .25em .75em #34221436}
+.practice div{display:flex;align-items:center;justify-content:space-between}
+.practice small{color:#e4cb96;letter-spacing:.12em;font-size:.95em}
+.practice h3{font-size:1.85em;color:#fff1bd;margin:.16em 0}
+.practice p{font-size:1.05em;line-height:1.65;margin:0}
+.practice button{pointer-events:auto;font-size:.95em;background:transparent;border-color:#b29b75;padding:.16em .57em}
+.practice button:hover{background:#873d27}.practice.cue{border-color:#ffe071;background:#623024ed}
+@media(max-height:670px){.note-spread{height:42vh}.note-body{padding:.9em 1em}.note-tabs button{padding:.4em .6em}.practice p{font-size:1em}}
