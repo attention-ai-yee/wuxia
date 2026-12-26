@@ -45,7 +45,7 @@ export function side({J,begin,full,steps}) {
           home(step.npc);talk(step.npc,'续谈 · '+q.title);
           for(let i=0;ui.dlg && !ui.dlg.querySelector('.ch button') && i<30;i++) ui.dlgNext();
           ui.dlg?.querySelector('.ch button')?.click();
-          if(step.type==='duel') { g.hitFoe(g.foes[0],{mul:1000,type:'sword'});steps(30);
+          if(step.type==='duel') { g.foes[0].block=0;g.hitFoe(g.foes[0],{mul:1000,type:'sword'});steps(30);
             if(g.save.side[id].step===now) { talk(step.npc,'续谈 · '+q.title);option(); } }
         }
         while(ui.dlg && !ui.dlg.querySelector('.ch button')) ui.dlgNext();
