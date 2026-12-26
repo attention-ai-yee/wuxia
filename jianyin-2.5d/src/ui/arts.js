@@ -6,8 +6,8 @@ import { pairs, linksOf } from './hotbar.js';
 import { iconHtml } from './icons.js';
 
 const el = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
-const NEED = { sword: '需剑', saber: '需刀', blade: '需刀剑' };
-const TYPE = { fist: '拳掌', finger: '指法', sword: '剑法', saber: '刀法', hidden: '暗器', blade: '兵器', move: '身法', guard: '护体' };
+const NEED = { sword: '需剑', saber: '需刀', blade: '需刀剑', bow: '需弓' };
+const TYPE = { fist: '拳掌', finger: '指法', sword: '剑法', saber: '刀法', hidden: '暗器', bow: '箭术', blade: '兵器', move: '身法', guard: '护体' };
 
 /** 按住图标拖动。松手落在格子上就放进那一格；从格子拖到栏外就卸下。只点不拖交给 click 处理 */
 function draggable(node, id, ui, from) {
@@ -48,7 +48,7 @@ const FILTERS = [
   ['make', '铺垫', id => roleOf(id)?.kind === '铺垫'], ['finish', '收尾', id => roleOf(id)?.kind === '收尾'],
   ...Object.entries(MARKS).map(([k, m]) => [k, m.name, id => roleOf(id)?.mark === k, k]),
   ['fist', '拳掌', id => SKILLS[id].type === 'fist'], ['finger', '指法', id => SKILLS[id].type === 'finger'],
-  ['blade', '刀剑', id => !!SKILLS[id].need], ['hidden', '暗器', id => SKILLS[id].type === 'hidden'],
+  ['blade', '刀剑', id => !!SKILLS[id].need && SKILLS[id].need !== 'bow'], ['hidden', '弓与暗器', id => ['hidden', 'bow'].includes(SKILLS[id].type)],
   ['body', '身法护体', id => ['move', 'guard'].includes(SKILLS[id].type)],
 ];
 const BACK = 160;   // 鼠标离开图标多少毫秒后，详情回到固定的那一门。扫过图标间的空隙时不闪

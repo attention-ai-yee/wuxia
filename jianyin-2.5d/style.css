@@ -127,7 +127,7 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 /* 武学：一屏图标，右侧详情 */
 .arts .bar{margin-bottom:.7em}.arts .bar p{font-size:.88em;line-height:1.5}
 .arts .cols{display:grid;grid-template-columns:minmax(0,1fr) 19.5em;gap:1.2em}.arts h3{font-size:1.25em;margin:0 0 .25em}
-.tiles{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:.3em;margin-bottom:.6em}
+.tiles{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:.3em;margin-bottom:.6em}
 .tile{position:relative;display:grid;justify-items:center;gap:.2em;padding:.4em 0 .3em;background:rgba(255,250,235,.5);color:var(--ink);border-color:#cdb88a}
 .tile span:not(.ic){font-size:.84em}.tile .ic{width:2.8em;height:2.8em}.tile:hover:not(:disabled){background:#ead9ae}
 .tile.off .ic{filter:grayscale(1) brightness(.6)}.tile.off{opacity:.5}.tile.fade{opacity:.2}

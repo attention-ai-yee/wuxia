@@ -56,3 +56,6 @@ export const PROP_RULE = {
   },
   gate: [1.8, 3], level: .3,
 };
+
+/** 弓。shots 三箭一轮 [倍率, 时长, 拉弦, 击退]；near 以内算贴身，伤害乘 tight；walk 拉弓时的脚步 */
+export const BOW = { shots: [[.62, .44, .17, 1.4], [.62, .44, .17, 1.4], [1.15, .62, .3, 5]], reset: 1, range: 12.5, speed: 26, near: 2.3, tight: .5, walk: .6 };

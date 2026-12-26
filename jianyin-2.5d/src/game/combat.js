@@ -62,7 +62,7 @@ export const Combat = {
     this.fx.burst(crit ? 9 : 5, (i, r) => ({ type: T.SPARK, x: f.x, y, z: f.z, w: .5, h: .09, up: 1, life: .22 + r() * .15, color: c, rot: r() * 6.3, v: [Math.cos(o.dir || r() * 6) * 6 + (r() - .5) * 8, r() * 6, Math.sin(o.dir || r() * 6) * 6 + (r() - .5) * 8], g: 12, zb: 4 }));
     this.fx.burst(1, (i, r) => ({ type: T.INK, x: f.x + (r() - .5), y: f.gy + .04, z: f.z + (r() - .5), w: .35 + r() * .6, life: 2.4, color: [.13, .08, .07], a: .36, add: 0, seed: r() * 9 }));
     // 刀剑、拳掌、指力、暗器各有入肉声；重招再叠一层闷响
-    const soft = o.mul < .5 ? -4 : 0; this.audio.play({ sword: 'hit_blade', saber: 'hit_blade', blade: 'hit_blade', finger: 'hit_qi', hidden: 'hit_dart' }[o.type] || 'hit_fist', f, { v: soft }); if (crit || o.mul > 1.4) this.audio.play('hit_heavy', f);
+    const soft = o.mul < .5 ? -4 : 0; this.audio.play({ sword: 'hit_blade', saber: 'hit_blade', blade: 'hit_blade', finger: 'hit_qi', hidden: 'hit_dart', bow: 'hit_dart' }[o.type] || 'hit_fist', f, { v: soft }); if (crit || o.mul > 1.4) this.audio.play('hit_heavy', f);
   },
   applyEl(f, el, o) {
     if (!el) return; const p = this.player, lv = p.inners[p.inner];

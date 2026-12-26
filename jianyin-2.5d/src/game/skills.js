@@ -7,6 +7,7 @@ import { crackle, gather, petals, rocks, slam, stroke } from './flair.js';
 import { brand } from './combos.js';
 import { STRIKE } from '../data/combos.js';
 import { BASICS } from './basics.js';
+import { SHOTS, bowAttack, meteor } from './archery.js';
 import { angDiff, clamp } from '../engine/common.js';
 
 const spin = (x, z, d, r) => [x + Math.cos(d) * r, z + Math.sin(d) * r];
@@ -15,7 +16,7 @@ function dust(g, x, z, n = 8, c = [.62, .54, .42], s = 3) { const y = g.view.gro
 export { dust };
 
 export const CAST = {
-  ...BASICS,
+  ...BASICS, ...SHOTS,
   luohan(g, p, r) {
     const n = r && p.inner === 'yijin' ? 9 : 6, ice = r && p.inner === 'jiuyin', warm = r && p.inner === 'chunyang'; g.act({ dur: .16 * n / 1.35 + .28, super: true, flurry: .115, wind: .06 });
     for (let i = 0; i < n; i++) g.after(.06 + i * .115, () => {
@@ -142,6 +143,7 @@ export function fireZone(g, x, z, R, life, mul, scorched) { const y = g.view.gro
 
 /** 绝技：随所持兵器而变 */
 export const ULT = {
+  bow: { name: '流星赶月', run: (g, p) => meteor(g, p, ULT_RULE.inv) },
   fist: { name: '万佛朝宗', run(g, p) { g.act({ dur: 1.5, wind: .5, super: true, inv: ULT_RULE.inv }); g.after(.5, () => g.audio.play('ult', p)); g.zone({ life: 1.5, every: .16, tick(z) { if (z.t < .35) return; for (let i = 0; i < 2; i++) { const t = g.foes.filter(f => !f.dead && Math.hypot(f.x - p.x, f.z - p.z) < 10), f = t[(Math.random() * t.length) | 0], x = f ? f.x + (Math.random() - .5) : p.x + (Math.random() - .5) * 10, zz = f ? f.z + (Math.random() - .5) : p.z + (Math.random() - .5) * 7, y = g.view.ground(x, zz); g.fx.spawn({ type: T.PALM, x, y: y + 4.6, z: zz, w: 3.6, up: 1, rot: -Math.PI / 2, life: .22, color: COL.gold, v: [0, -17, 0] }); g.after(.2, () => { g.view.shake = .7; g.audio.play('burst', { x, z: zz }, { v: -4, rate: .9 + Math.random() * .3 }); slam(g, x, zz, COL.gold, 1.3); g.fx.spawn({ type: T.CRACK, x, y: y + .05, z: zz, w: 4.4, life: 1, color: COL.gold }); g.flashLight(x, zz, COL.gold, 1.6); g.area(x, zz, 2.1, q => g.hitFoe(q, { mul: .75, type: 'fist', ult: 1, dir: Math.random() * 6, kb: 4, color: COL.gold, poise: 30 })); }); } }, draw(z, fx) { fx.put(T.LOTUS, p.x, p.gy + .08, p.z, 9, 9, { color: COL.gold, a: .6, t: z.t % 1 }); fx.put(T.SHELL, p.x, p.gy + 1.4, p.z, 3.6, 3.6, { up: 1, color: COL.gold, a: .8 }); g.view.lamp(p.x, p.z, 9, COL.gold, 1.2); } }); } },
   sword: { name: '万剑归宗', run(g, p) { g.act({ dur: 1.7, wind: 1.2, a0: 0, a1: 1.6, super: true, inv: ULT_RULE.inv }); const N = 26; g.audio.play('draw', p); g.after(.7, () => g.audio.play('ult', p, { v: -2, rate: 1.15 })); for (let i = 0; i < N; i++) { const a = i / N * 6.28 * 2, R = 1.6 + (i % 3) * .7; g.zone({ life: .7 + i * .03, every: 9, draw(z, fx) { const k = clamp(z.t * 3, 0, 1); fx.put(T.SWORD, p.x + Math.cos(a + z.t * 3) * R, p.gy + 1.4 + k * 1.8 + (i % 4) * .3, p.z + Math.sin(a + z.t * 3) * R, 1.7, .46, { up: 1, rot: 1.57, color: [.75, .93, 1], a: k }); }, onEnd(z) { const x = p.x + Math.cos(a + z.t * 3) * R, zz = p.z + Math.sin(a + z.t * 3) * R, d = p.aim + (Math.random() - .5) * .9; g.audio.play('flash', { x, z: zz }, { v: -4 }); g.shoot({ team: 'p', x, z: zz, vx: Math.cos(d) * 23, vz: Math.sin(d) * 23, homing: 7, life: 1, pierce: true, ghost: true, color: COL.cyan, lamp: 2.4, o: { mul: .5, type: 'sword', ult: 1, color: COL.cyan, kb: 2.5, poise: 12 }, draw(s, fx) { const q = Math.atan2(s.vz, s.vx); fx.put(T.SWORD, s.x, s.wy, s.z, 1.9, .5, { up: 1, rot: scr(Math.cos(q), Math.sin(q)), color: [.75, .93, 1] }); fx.put(T.BEAM, s.x - Math.cos(q), s.wy, s.z - Math.sin(q), 2.6, .4, { rot: q, color: COL.cyan, a: .6 }); } }); } }); } } },
   saber: { name: '断江一刀', run(g, p) { g.act({ dur: 1.15, wind: .7, a0: -1.3, a1: 2, super: true, inv: ULT_RULE.inv }); g.after(.72, () => { const a = p.aim; g.view.shake = 1.3; g.freeze = .12; g.audio.play('swing_heavy', p); g.audio.play('ult', p); for (let i = 0; i < 8; i++) g.after(i * .045, () => { const [x, z] = spin(p.x, p.z, a, 1.6 + i * 1.7), y = g.view.ground(x, z); g.fx.spawn({ type: T.CRACK, x, y: y + .05, z, w: 5.4, life: 1.8, color: [1, .35, .18] }); slam(g, x, z, [1, .45, .25], 1.4); g.fx.spawn({ type: T.FLAME, x, y: y + 1.4, z, w: 2.6, h: 4.2, life: .5, up: 1, color: [1, .4, .2] }); g.flashLight(x, z, COL.red, 1.8, 6, .5); g.area(x, z, 2.3, f => g.hitFoe(f, { mul: 2.1, type: 'saber', ult: 1, dir: a, kb: 9, color: COL.red, poise: 40, pierce: true })); }); arc(g, p, a, 5, [1, .5, .3], { life: .45 }); stroke(g, p, a, 9, 4, [1, .55, .35], { life: .5, y: 1.8, tilt: p.face > 0 ? -.35 : .35, flip: p.face < 0 }); }); } },
@@ -154,7 +156,7 @@ const NORMAL = {
   saber: { reset: .9, steps: [[1.15, 2.9, 1.4, 3, .4, .13, -.8, 2.3], [1.15, 2.9, 1.4, 3, .4, .12, 2.6, -.1], [2.1, 3.3, 1.7, 8, .58, .22, -1.3, 2.4]] },
 };
 export function normalAttack(g, p) {
-  const kind = WEAPONS[p.armed ? p.weapon : 'fist'].kind, N = NORMAL[kind]; if (p.comboGap > N.reset) p.step = 0; const i = p.step % N.steps.length, [mul, R, half, kb, dur, wind, a0, a1] = N.steps[i], last = i === N.steps.length - 1; p.step++; p.comboGap = 0;
+  const kind = WEAPONS[p.armed ? p.weapon : 'fist'].kind, N = NORMAL[kind]; if (kind === 'bow') return bowAttack(g, p); if (p.comboGap > N.reset) p.step = 0; const i = p.step % N.steps.length, [mul, R, half, kb, dur, wind, a0, a1] = N.steps[i], last = i === N.steps.length - 1; p.step++; p.comboGap = 0;
   g.orderAction(kind);
   const near = toFoe(g, p.x, p.z, R + 2.6, p.aim, .8); if (near) p.aim = Math.atan2(near.z - p.z, near.x - p.x); const a = p.aim, gap = near ? Math.hypot(near.x - p.x, near.z - p.z) : 2.4;
   const lunge = near ? clamp((gap - 1.3) * 9, 0, 13) : 4.5; p.kx = Math.cos(a) * lunge; p.kz = Math.sin(a) * lunge; g.act({ dur, wind, a0, a1, normal: true });

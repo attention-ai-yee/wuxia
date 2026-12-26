@@ -76,6 +76,25 @@ export const SIDE = {
 };
 
 export const FAR = {
+  hunter: {
+    title:'猎户的弓', npc:'smith', gate:4, reward:{ weapon:'hunt', learn:'lianzhu' },
+    intro:['这张弓是听竹林一个猎户的，弦断了，拿来叫我换。','弦换好了，人却没来取。听说林里的弓手占了他的屋子。','你去把那几个人赶走。弓放在我这儿也是落灰。'],
+    steps:[
+      hunt('grove','archer',3,'赶走听竹林里占屋的弓手'),
+      { type:'place', map:'grove', x:-40, z:14, title:'猎户的屋前', text:'猎户的弓 · 听竹林药圃边', say:'老猎户从竹丛后探出头来。他说眼睛花了，弓不要了，只教了你一个诀窍：手别停，退着也能射。' },
+      visit('smith','回铁匠铺取弓',['他不要了？那就归你。','弓这东西，远了欺负人，近了叫人欺负。人贴上来，赶紧换刀剑。']),
+    ],
+  },
+  hundred: {
+    title:'百步之约', npc:'escortmaster', gate:11, reward:{ learn:'chuanyun' },
+    intro:['威远镖局的旗杆顶上钉着一支箭，二十年了，没人拔得下来。','射箭的人叫韩七，当年和我打赌，百步之外谁也近不了他的身。','他如今又到镇上了，指名要会会用弓的人。'],
+    steps:[
+      hunt('fort','archer',3,'在赤沙寨胜过三名弓手，练熟手上的弓'),
+      { type:'duel', npc:'escortmaster', text:'在镖局门外只用弓胜过韩七', kind:'archer', name:'百步韩七', spare:true, hp:5, allow:['bow'], dye:[.62,.7,.86,.9],
+        lines:['只许用弓。动了刀剑，这场就不作数。','来，你先站远些。'] },
+      visit('escortmaster','请沈镖头取下旗杆上的箭',['他自己爬上去拔的，说输得痛快。','这支箭留给你。他说诀窍只有一句：弦满的时候，心里不能有旁人。']),
+    ],
+  },
   spring: {
     title:'指上春风', npc:'doctor', gate:8, reward:{ learn:'yiyang' },
     intro:['毒是拔了，谷里却还躺着六个中了刺客暗手的人。','穴道封死，汤药灌不进去。得有人用指力替他们解开。','先替我把谷中的刺客赶走，再采些新草来。'],

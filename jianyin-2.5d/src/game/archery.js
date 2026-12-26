@@ -1,0 +1,85 @@
+// 弓：普攻远射、两门箭术和绝技。弓的长处是够得远，短处是贴身时拉不开弦，伤害减半
+import { T } from '../engine/fx.js';
+import { COL } from '../data/arts.js';
+import { BOW } from '../data/rules.js';
+import { STRIKE } from '../data/combos.js';
+import { clamp } from '../engine/common.js';
+import { Y, scr, toFoe } from './combat.js';
+import { crackle, gather, stroke } from './flair.js';
+import { brand } from './combos.js';
+
+const HORN = [1, .9, .66], EDGE = [.95, .98, 1], HOLD = .15;   // HOLD 弓身竖直时的角度
+const nock = (p, a) => [p.x + Math.cos(a) * 1.1, p.z + Math.sin(a) * 1.1];
+/** 贴身的敌人：弓拉不满，力道打折 */
+const cramped = (g, f) => Math.hypot(f.x - g.player.x, f.z - g.player.z) < BOW.near;
+
+/** 射出一支箭。big 是带长虹的重箭 */
+function loose(g, p, a, o) {
+  const [x, z] = nock(p, a), big = o.big, color = o.color || HORN;
+  g.shoot({ team: 'p', x, z, vx: Math.cos(a) * o.speed, vz: Math.sin(a) * o.speed, homing: o.homing || 0, life: o.range / o.speed, r: big ? .7 : .34, pierce: !!big, ghost: !!big, lamp: big ? 4 : 0, color, onHit: o.onHit,
+    o: { type: 'bow', dir: a, color, ...o.hit },
+    draw(s, fx) {
+      const d = Math.atan2(s.vz, s.vx), r = scr(Math.cos(d), Math.sin(d)), k = big ? 1.7 : 1;
+      fx.put(T.BEAM, s.x - Math.cos(d) * 1.1 * k, s.wy, s.z - Math.sin(d) * 1.1 * k, 2.4 * k, .2 * k, { up: 1, rot: r, color, a: big ? .9 : .45 });
+      if (big) fx.put(T.WISP, s.x - Math.cos(d) * 2.4, s.wy, s.z - Math.sin(d) * 2.4, 5.4, 1.1, { up: 1, rot: r, color, a: .7, t: .5 });
+      fx.put(T.ARROW, s.x, s.wy, s.z, 1.35 * k, .3 * k, { up: 1, rot: r, color: [.5, .34, .2], add: 0 });
+    } });
+  g.fx.spawn({ type: T.STAR, x, y: p.gy + Y, z, w: big ? 2.6 : 1, life: .12, up: 1, color });
+}
+
+export function bowAttack(g, p) {
+  if (p.comboGap > BOW.reset) p.step = 0;
+  const n = p.step++ % BOW.shots.length, [mul, dur, wind, kb] = BOW.shots[n], last = n === BOW.shots.length - 1; p.comboGap = 0;
+  g.orderAction('bow'); g.act({ dur, wind, a0: HOLD, a1: HOLD, normal: true, walk: BOW.walk, nock: true });
+  const rip = p.riposte > 0 ? 1.8 : 1; p.riposte = 0;
+  g.after(wind, () => {
+    if (p.hp <= 0 || !p.act?.nock) return;   // 拉弦时被打断或闪开，箭就不离弦
+    const t = toFoe(g, p.x, p.z, BOW.range, p.aim, .3); if (t) p.aim = Math.atan2(t.z - p.z, t.x - p.x);
+    const tight = t && cramped(g, t); g.audio.play('bow', p, { rate: last ? .88 : 1.08, v: last ? 0 : -3 }); p.kx = -Math.cos(p.aim) * (last ? 2.4 : 1); p.kz = -Math.sin(p.aim) * (last ? 2.4 : 1);
+    if (tight && !(p.tightT > g.time)) { p.tightT = g.time + 4; g.text(p.x, p.gy + 2.8, p.z, '太近，拉不满弓', { c: '#d8c49a' }); }
+    loose(g, p, p.aim, { speed: BOW.speed, range: BOW.range, homing: 1.6, color: last ? EDGE : HORN,
+      hit: { mul: mul * rip * (tight ? BOW.tight : 1), kb: tight ? 0 : kb, poise: mul * 13 * rip, crit: rip > 1 ? .4 : 0, el: g.buffs.oil ? 'burn' : undefined },
+      onHit(f, s, hit) { if (!hit) return; if (last) { g.school.expose(f); if (!f.practice) brand(g, f, STRIKE.bow, false, true); } if (f.practice) g.guide.trainHit(false, false); } });
+  });
+}
+
+export const SHOTS = {
+  /** 连珠箭：边退边射，五箭相连 */
+  lianzhu(g, p) {
+    const n = 5, gap = .1; g.act({ dur: .3 + n * gap, wind: .12, a0: HOLD, a1: HOLD, walk: .55, nock: true });
+    const back = p.aim; p.kx = -Math.cos(back) * 9; p.kz = -Math.sin(back) * 9;
+    for (let i = 0; i < n; i++) g.after(.12 + i * gap, () => {
+      if (p.hp <= 0) return; const t = toFoe(g, p.x, p.z, BOW.range, p.aim, .5), a = (t ? Math.atan2(t.z - p.z, t.x - p.x) : p.aim) + (i % 2 ? 1 : -1) * .025 * i;
+      g.audio.play('bow', p, { rate: 1.1 + i * .05, v: -2 }); loose(g, p, a, { speed: 25, range: BOW.range, homing: 3, hit: { mul: g.sk('lianzhu') * (t && cramped(g, t) ? BOW.tight : 1), kb: 1.2, poise: 8 } });
+    });
+  },
+  /** 穿云箭：满弓一箭，贯穿一线 */
+  chuanyun(g, p) {
+    g.act({ dur: .8, wind: .44, a0: HOLD, a1: HOLD, super: true, nock: true }); gather(g, p, EDGE, 14, .4);
+    g.after(.44, () => {
+      if (p.hp <= 0) return; const a = p.aim, [x, z] = nock(p, a); g.audio.play('bow', p, { rate: .72, v: 3 }); g.audio.play('flash', p, { v: -3, rate: .8 });
+      g.view.shake = Math.max(g.view.shake, .5); p.kx = -Math.cos(a) * 6; p.kz = -Math.sin(a) * 6; stroke(g, p, a, 5, .8, EDGE, { life: .3 }); crackle(g, x, p.gy + Y, z, 2.4, EDGE, .16);
+      for (let i = 1; i < 4; i++) g.fx.spawn({ type: T.RING, x: x + Math.cos(a) * i * 1.8, y: p.gy + Y, z: z + Math.sin(a) * i * 1.8, w: .5, h: 1.1, up: 1, grow: 2.4 - i * .3, life: .2 + i * .05, color: EDGE, zb: 2 });
+      loose(g, p, a, { big: true, speed: 32, range: 15, color: EDGE, hit: { mul: g.sk('chuanyun'), kb: 9, poise: 50, pierce: true } });
+    });
+  },
+};
+
+/** 绝技「流星赶月」：箭射上天，再落到敌人头上 */
+export function meteor(g, p, inv) {
+  g.act({ dur: 1.4, wind: .4, a0: -.5, a1: -.5, super: true, inv }); g.after(.4, () => g.audio.play('ult', p));
+  g.zone({ life: 1.5, every: .085, tick(z) {
+    if (z.t < .4) return; g.audio.play('bow', p, { v: -7, rate: 1.2 });
+    const near = g.foes.filter(f => !f.dead && Math.hypot(f.x - p.x, f.z - p.z) < 12), f = near[Math.random() * near.length | 0], a = Math.random() * 6.28, R = f ? Math.random() * .9 : 2 + Math.random() * 5, c = f || p;
+    const x = c.x + Math.cos(a) * R, zz = c.z + Math.sin(a) * R, y = g.view.ground(x, zz);
+    g.fx.spawn({ type: T.BEAM, x, y: y + 4.4, z: zz, w: 4.6, h: .34, up: 1, rot: 1.571, life: .2, color: EDGE, v: [0, -20, 0] });
+    g.after(.2, () => { g.fx.spawn({ type: T.ARROW, x, y: y + .55, z: zz, w: 1.2, h: .3, up: 1, rot: -1.45, life: .7, color: [.5, .34, .2], add: 0 }); g.fx.spawn({ type: T.RING, x, y: y + .08, z: zz, w: .5, grow: 3, life: .25, color: EDGE }); g.area(x, zz, 1.5, q => g.hitFoe(q, { mul: .75, type: 'bow', ult: 1, dir: a, kb: 2, color: EDGE, poise: 16 })); });
+  } });
+}
+
+/** 弦上的箭：拉弓时搭着，离弦就没了 */
+export function drawNock(g, p) {
+  const a = p.act; if (p.wpn !== 'bow' || !a || a.t >= a.wind) return;
+  const pull = clamp(a.t / a.wind, 0, 1) * .45, c = Math.cos(p.aim), s = Math.sin(p.aim);
+  g.fx.put(T.ARROW, p.x + c * (.95 - pull), p.gy + Y - .1, p.z + s * (.95 - pull) + .02, 1.25, .28, { up: 1, rot: scr(c, s), color: [.5, .34, .2], add: 0, zb: 3 });
+}

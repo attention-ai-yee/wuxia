@@ -1,6 +1,6 @@
 // 破绽与连环。命中属于哪门武学由 game.src 标明：施展时记下，延时、飞行物和场地都会带着它
 import { T } from '../engine/fx.js';
-import { SKILLS, WEAPONS } from '../data/arts.js';
+import { SKILLS, WEAPONS, fits } from '../data/arts.js';
 import { MARKS, MAKE, FINISH, PAYOFF, SPREAD, CHAIN, CLOSER, PAIRS } from '../data/combos.js';
 
 let casts = 0;
@@ -155,7 +155,7 @@ function targets(g, id) {
   return g.foes.filter(f => !f.dead && !f.hidden && live(f) && f.mark.k === F.mark && Math.hypot(f.x - p.x, f.z - p.z) < r);
 }
 
-const armed = (g, need) => !need || Object.keys(g.save.weapons).some(k => need === 'blade' ? WEAPONS[k].kind !== 'fist' : WEAPONS[k].kind === need);
+const armed = (g, need) => !need || Object.keys(g.save.weapons).some(k => fits(WEAPONS[k].kind, need));
 /** 眼下最该放的收尾：先挑威力大的，再挑离得近的。没有就返回 null */
 export function closer(g) {
   const p = g.player; if (!p || g.guide.active) return null;

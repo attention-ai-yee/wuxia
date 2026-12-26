@@ -21,6 +21,8 @@ export const SKILLS = {
   xuefeng:  { name: '血刀旋风', tier: 'mid', glyph: '旋', type: 'saber', need: 'saber', cost: 36, cd: 14, mul: .4, color: [1, .25, .2], desc: '人刀合一旋身疾斩，每次命中吸取气血。', src: '支线「血刀残谱」，老陈' },
   xianglong:{ name: '降龙掌', tier: 'heavy', glyph: '龙', type: 'fist', cost: 42, cd: 14, mul: 2.3, color: gold, desc: '亢龙有悔，龙形掌劲横贯而出，沿途之敌尽被掀飞。', src: '击败罗汉堂首座' },
   jinzhong: { name: '金钟罩', tier: 'mid', glyph: '钟', type: 'guard', cost: 40, cd: 28, mul: 1.2, color: gold, desc: '金钟护体六息，替你挡下一小截伤害。破碎或期满时向四周震荡。', src: '支线「前院三问」，知客弟子' },
+  lianzhu:  { name: '连珠箭', tier: 'light', glyph: '珠', type: 'bow', need: 'bow', cost: 16, cd: 7, mul: .32, color: [1, .9, .66], desc: '借退步之势连发五箭，箭箭见血。贴身时力道减半。', src: '支线「猎户的弓」，老陈' },
+  chuanyun: { name: '穿云箭', tier: 'heavy', glyph: '云', type: 'bow', need: 'bow', cost: 30, cd: 12, mul: 1.9, color: [.95, .98, 1], desc: '拉满弓射出一箭，贯穿一线之敌。', src: '支线「百步之约」，沈镖头' },
   dugu:     { name: '独孤九剑', tier: 'light', glyph: '独', type: 'sword', need: 'sword', cost: 46, cd: 20, mul: .5, color: [.86, .92, 1], desc: '有进无退，身化剑光在众敌之间连闪数剑。', src: '击败谢孤鸿' },
 };
 export const SKILL_MAX = 5;
@@ -36,7 +38,7 @@ export const ULT_RULE = { main: 14, gain: .55, inv: .7 };
 /** el: 命中附带的劲力 */
 export const INNER = {
   chunyang: { name: '纯阳功', glyph: '纯', color: gold, desc: '根基扎实，内力回复 +25%。', el: null, regen: 1.25 },
-  zixia:    { name: '紫霞神功', glyph: '霞', color: COL.fire, desc: '真气炽烈，命中灼烧敌人。剑法威力 +8%。', el: 'burn', bonus: { sword: .08 } },
+  zixia:    { name: '紫霞神功', glyph: '霞', color: COL.fire, desc: '真气炽烈，命中灼烧敌人。剑法、箭术威力 +8%。', el: 'burn', bonus: { sword: .08, bow: .08 } },
   jiuyin:   { name: '九阴真经', glyph: '阴', color: COL.ice, desc: '至阴至寒，命中积寒，八重冻结，解冻后一时冻不住第二次。指法、暗器威力 +8%。', el: 'chill', bonus: { finger: .08, hidden: .08 } },
   yijin:    { name: '易筋经', glyph: '易', color: [1, .82, .4], desc: '脱胎换骨，气血上限 +12%，拳掌、指法威力 +12%。', el: 'force', hp: 1.12, bonus: { fist: .12, finger: .12 } },
   taijixin: { name: '太极心法', glyph: '极', color: cyan, desc: '以柔克刚，格挡省力，化解时机更宽。剑法威力 +10%。', el: null, regen: 1.15, parry: 1.35, bonus: { sword: .1 } },
@@ -95,9 +97,15 @@ export const WEAPONS = {
   wild:    { name: '雁翎刀', kind: 'saber', atk: 11, price: 160, desc: '走镖人常用的快刀。' },
   sand:    { name: '赤沙断岳', kind: 'saber', atk: 24, leech: .03, desc: '雷震天的佩刀。命中吸血 3%。' },
   dragon:  { name: '屠龙', kind: 'saber', atk: 50, price: 2600, leech: .04, desc: '武林至尊。命中吸血 4%。' },
+  hunt:    { name: '猎弓', kind: 'bow', atk: 5, price: 120, desc: '听竹林猎户的旧弓。远射，近身吃亏。' },
+  horn:    { name: '角弓', kind: 'bow', atk: 14, price: 460, crit: .05, desc: '牛角贴胎，弦响箭到。会心 +5%。' },
+  iron_bow:{ name: '铁胎弓', kind: 'bow', atk: 27, price: 1150, crit: .08, desc: '军中强弓，寻常人拉不开。会心 +8%。' },
+  sunset:  { name: '落日', kind: 'bow', atk: 45, price: 2600, crit: .1, desc: '一箭出，江面静。会心 +10%。' },
   glove:   { name: '缠丝铁手', kind: 'fist', atk: 13, price: 260, desc: '精铁护手，仍算徒手。' },
   vajra:   { name: '伏魔金刚拳套', kind: 'fist', atk: 34, crit: .08, desc: '少室山重宝。会心 +8%。' },
 };
+/** 这类兵器使不使得出这门武学。「刀剑」不含弓 */
+export const fits = (kind, need) => !need || (need === 'blade' ? kind === 'sword' || kind === 'saber' : kind === need);
 export const JADES = {
   jade_wind:  { name: '竹风佩', desc: '身法 +12%，闪避回复更快。', speed: .12, dash: .3, price: 220 },
   jade_heart: { name: '回春佩', desc: '每息回复 1% 气血。', hpRegen: .01, price: 300 },
