@@ -1,10 +1,11 @@
 // 武学窗口：上面是三组套路和六格快捷栏，按住图标可以拖动换位；下面左边内功、右边武学
 import { SKILLS, INNER, RESO, INNER_SRC } from '../data/arts.js';
 import { SET_NAMES, switchSet, putArt, stashSet } from '../game/sets.js';
+import { roleOf } from '../data/combos.js';
 import { iconHtml } from './icons.js';
 
 const el = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
-const TYPE = { fist: '拳掌', finger: '指法', sword: '剑法', saber: '刀法', hidden: '暗器', move: '身法', guard: '护体' };
+const TYPE = { fist: '拳掌', finger: '指法', sword: '剑法', saber: '刀法', hidden: '暗器', blade: '兵器', move: '身法', guard: '护体' };
 
 /** 按住图标拖动。松手落在格子上就放进那一格；从格子拖到栏外就卸下。只点不拖交给 click 处理 */
 function draggable(node, id, ui, from) {
@@ -80,7 +81,8 @@ export function artsPanel(ui) {
     const d = SKILLS[k], lv = s.skills[k], at = s.slots.indexOf(k);
     if (!lv) { r.append(el(`<div class="card off">${iconHtml(k)}<div><b>${d.name}</b><p>${d.src ? '来历：' + d.src : ''}</p></div></div>`)); continue; }
     const rs = s.book.links[s.inner + '+' + k] && RESO[s.inner + '+' + k];
-    const c = ui.card(k, d.color, `${d.name}　${lv} 层`, `<i>${TYPE[d.type]}${d.need ? (d.need === 'sword' ? '·需剑' : '·需刀') : ''}　内力 ${d.cost}　调息 ${d.cd} 息</i>${d.desc}`, at >= 0);
+    const c = ui.card(k, d.color, `${d.name}　${lv} 层`, `<i>${TYPE[d.type]}${d.need ? { sword: '·需剑', saber: '·需刀', blade: '·需刀剑' }[d.need] : ''}　内力 ${d.cost}　调息 ${d.cd} 息</i>${d.desc}`, at >= 0);
+    const role = roleOf(k); if (role) c.querySelector('div').append(el(`<p class="rs role"><b class="${role.mark || ''}">${role.kind}</b>${role.text}</p>`));
     if (rs) c.querySelector('div').append(el(`<p class="rs hot">共鸣「${rs[0]}」：${rs[1]}</p>`));
     const bs = el('<div class="bs"></div>'), q = el(`<button>${at >= 0 ? '卸下' : '放入'}</button>`);
     // 先放空格；满了就放进选中的那一格，没选过便换下最后一格

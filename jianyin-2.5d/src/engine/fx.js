@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { G, LIGHT_GLSL } from './common.js';
 
-export const T = { SOFT: 0, RING: 1, SLASH: 2, CONE: 3, LINE: 4, YINYANG: 5, CRACK: 6, BEAM: 7, INK: 8, LEAF: 9, SPARK: 10, PALM: 11, SWORD: 12, STAR: 13, LOTUS: 14, FLAME: 15, RAIN: 16, SMOKE: 17, SHELL: 18, DRAGON: 19, ARROW: 20, CIRCLEFILL: 21 };
+export const T = { SOFT: 0, RING: 1, SLASH: 2, CONE: 3, LINE: 4, YINYANG: 5, CRACK: 6, BEAM: 7, INK: 8, LEAF: 9, SPARK: 10, PALM: 11, SWORD: 12, STAR: 13, LOTUS: 14, FLAME: 15, RAIN: 16, SMOKE: 17, SHELL: 18, DRAGON: 19, ARROW: 20, CIRCLEFILL: 21, WISP: 22, ROCK: 23, BRUSH: 24, SHOCK: 25, FANG: 26 };
 const CAP = 2600;
 
 export class Fx {
@@ -53,6 +53,16 @@ export class Fx {
           float horn=smoothstep(.05,0.,abs(abs(vP.y-w)-(.78-x)*.75))*step(.35,x)*step(x,.78); float mane=fbm(vec2(x*5.+uTime*6.,vP.y*8.))*smoothstep(th*2.8,th,d)*.7; m=max(m,max(horn,mane*smoothstep(1.,.7,abs(x)))); }
         else if(k==20){ float sh=step(abs(vP.y),.09)*step(-.95,vP.x)*step(vP.x,.7); float hd=step(.62,vP.x)*step(abs(vP.y),(1.-vP.x)*1.1); float fl=step(vP.x,-.6)*step(abs(vP.y),.42*(-vP.x-.35)); m=max(sh,max(hd,fl)); c=mix(c,vec3(.75),hd); }
         else if(k==21){ m=step(r,.98)*(.14+.32*step(r,t))+smoothstep(.04,0.,abs(r-.96))*.85; }
+        else if(k==22){ // 绕行的气丝：三股细线拧在一起
+          for(int i=0;i<3;i++){ float q=float(i)*2.09+sd; float y=sin(vP.x*7.+q-uTime*14.)*.34*(1.-vP.x*vP.x*.7); float w=.05+.05*fbm(vec2(vP.x*4.+q,uTime*3.)); m=max(m,smoothstep(w,0.,abs(vP.y-y))); } m*=smoothstep(1.,.75,abs(vP.x))*smoothstep(-1.,-1.+t*6.,vP.x+.01); hot=m*m*.7; }
+        else if(k==23){ // 飞石：不规则的块，受光面亮
+          float e=.68+.24*fbm(vec2(a*1.3+sd,sd)); m=smoothstep(.04,-.04,r-e); float f=fbm(vP*3.+sd*5.); c*=.55+.5*smoothstep(-.6,.7,vP.y-vP.x*.5+f*.5); c*=1.-.6*smoothstep(e-.16,e,r); }
+        else if(k==24){ // 毛笔横扫：两头尖，中间饱，顺着笔势一丝一丝飞白，末尾先散
+          float x=vP.x*.5+.5, w=.62*pow(smoothstep(0.,.5,x),.7)*pow(smoothstep(1.,.5,x),.55); float y=vP.y-.3*(1.-4.*(x-.5)*(x-.5))+.12; float v=y/max(w,.02); float hair=noise(vec2(x*2.6+sd*7.,v*9.+sd*3.))*.6+noise(vec2(x*5.+sd,v*23.))*.4; float dry=smoothstep(.1,.75,hair+.55-x*.55-abs(v)*.35-t*.5); float gone=smoothstep(t*1.5-.55,t*1.5-.1,x+.05); m=smoothstep(1.,.75,abs(v))*dry*gone*.85; hot=smoothstep(.28,.0,abs(v+.35))*dry*(1.-t)*.7; }
+        else if(k==25){ // 贴地冲击：外沿推起的尘与碎线
+          float n=fbm(vec2(a*5.+sd,r*6.-t*3.)); float q=.9-r; m=smoothstep(0.,.05,q)*smoothstep(.55,.05,q)*(.35+.9*n); float ray=smoothstep(.6,.95,fbm(vec2(a*13.+sd,1.)))*smoothstep(.8,.1,q)*step(0.,q); m=max(m,ray*.8); hot=smoothstep(.06,.0,abs(q-.03))*(.5+.6*n); m*=1.-t*.5; }
+        else if(k==26){ // 尖锐的裂光：几道长短不一的棱
+          float n=floor((a/PI*.5+.5)*11.+sd), h=fract(sin(n*37.7+sd*9.)*4375.5); float u2=fract((a/PI*.5+.5)*11.+sd)-.5; float L=.35+.6*h; m=smoothstep(.5*(1.-r/L),.0,abs(u2))*step(r,L); m=max(m,pow(max(0.,1.-r*1.8),2.)); hot=m*smoothstep(.7,.0,r); }
         m=clamp(m,0.,1.)*vC.a; if(m<.004) discard;
         c=mix(c,vec3(1.,.98,.92)*1.12,clamp(hot,0.,1.)*vE.x);
         if(vE.x<.5&&k!=5) c=lit(c,shadowAt(vW.xz,2.)*.6,lampAt(vW.xz)*.6);

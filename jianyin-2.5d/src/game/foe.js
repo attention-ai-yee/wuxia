@@ -2,6 +2,7 @@ import { seasoned } from './legacy.js';
 import { eliteStep } from './elites.js';
 // 敌人的脑子：巡逻、发觉、包围、轮流出手；首领半血后换招
 import { T } from '../engine/fx.js';
+import { HALF } from '../data/scenes.js';
 import { FOES, foeScale } from '../data/foes.js';
 import { COL } from '../data/arts.js';
 import { arc, scr, Y } from './combat.js';
@@ -42,7 +43,7 @@ export function stepFoe(g, f, dt) {
   }
   f.seen = d < LOSE ? 6 : f.seen - dt; if (!up || (f.seen < 0 && !f.leashless) || (!f.leashless && d > LOSE && Math.hypot(f.x - f.hx0, f.z - f.hz0) > (f.boss ? 24 : 26))) { f.aggro = false; f.act = null; f.back = 0; if (f.boss) { if(g.boss===f)g.boss=null; f.hp = f.maxHp; f.phase = f.seasoned ? 1 : 0; f.elapsed=0; f.wounded=false; } f.tx = f.hx0; f.tz = f.hz0; f.think = 6; return true; }
   for (const k in f.cds) f.cds[k] -= dt; f.rest = (f.rest || 0) - dt;
-  if (f.boss && !f.phase && f.hp < f.maxHp * .55) { f.phase = 1; f.invul = .8; f.poiseV = f.poise; g.text(f.x, f.gy + 3.4, f.z, '怒！', { c: '#ff5a3c', big: true }); g.fx.spawn({ type: T.RING, x: f.x, y: f.gy + .1, z: f.z, w: 1, grow: 9, life: .6, color: COL.red }); g.view.shake = .9; g.audio.play('rage', f); g.flashLight(f.x, f.z, COL.red, 2, 8, .8); f.moves = [...f.moves, ...(f.rage || [])]; f.spd *= 1.12; g.bossLine?.(f); }
+  if (f.boss && !f.phase && f.hp < f.maxHp * .55) { f.phase = 1; f.invul = .8; if (HALF[f.kind]) f.say = { s: HALF[f.kind], t: 0 }; f.poiseV = f.poise; g.text(f.x, f.gy + 3.4, f.z, '怒！', { c: '#ff5a3c', big: true }); g.fx.spawn({ type: T.RING, x: f.x, y: f.gy + .1, z: f.z, w: 1, grow: 9, life: .6, color: COL.red }); g.view.shake = .9; g.audio.play('rage', f); g.flashLight(f.x, f.z, COL.red, 2, 8, .8); f.moves = [...f.moves, ...(f.rage || [])]; f.spd *= 1.12; g.bossLine?.(f); }
   const mv = f.moves, way = g.arena ? null : g.paths.steer(f, dt); if (f.rest <= 0 && (f.boss || g.attackers() < g.maxAttackers())) {
     const can = mv.map((m, i) => [m, i]).filter(([m, i]) => !(f.cds[i] > 0) && d < m.range + .4 && d > (m.min || 0) && !(way !== null && d > 3 && m.t !== 'summon' && m.t !== 'heal') && !(m.t === 'summon' && g.foes.filter(q => q.minion && !q.dead).length > 2) && !(m.t === 'heal' && f.hp > f.maxHp * .5));
     if (can.length) { const [m, i] = can[(Math.random() * can.length) | 0]; f.cds[i] = m.cd * (.8 + Math.random() * .5); begin(g, f, m, ang); return true; }

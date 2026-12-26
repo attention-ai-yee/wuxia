@@ -1,0 +1,101 @@
+// 破绽与连环。命中属于哪门武学由 game.src 标明：施展时记下，延时、飞行物和场地都会带着它
+import { T } from '../engine/fx.js';
+import { SKILLS } from '../data/arts.js';
+import { MARKS, MAKE, FINISH, PAYOFF, SPREAD, CHAIN } from '../data/combos.js';
+
+let casts = 0;
+const live = f => f.mark && f.mark.t > 0 && !f.mark.spent;
+
+/** 施展武学时调用：登记这一招，并结算连环 */
+export function beginCast(g, id) {
+  const p = g.player, c = p.chain, on = c && g.time - c.at < CHAIN.gap && !c.ids.includes(id), ids = on ? [...c.ids, id] : [id], n = Math.min(ids.length, CHAIN.max);
+  p.chain = { at: g.time, ids: ids.length >= CHAIN.max ? [id] : ids };
+  if (CHAIN.qi[n]) p.qi = Math.min(g.stats.maxQi, p.qi + CHAIN.qi[n]);
+  if (n === CHAIN.max) {
+    for (const k in p.cds) if (k !== id) p.cds[k] = Math.max(0, p.cds[k] - CHAIN.trim);
+    g.text(p.x, p.gy + 3.7, p.z, '三招连环', { c: '#bff4e4' });
+    g.fx.spawn({ type: T.RING, x: p.x, y: p.gy + .1, z: p.z, w: 1, grow: 4, life: .4, color: [.6, .95, .82] });
+  }
+  return { id, n: ++casts, paid: false };
+}
+
+/** 给敌人留下破绽。同时只留一种，后来的盖过先前的 */
+export function brand(g, f, k, quiet, weak) {
+  if (f.dead || f.practice || (weak && live(f) && f.mark.k !== k)) return;
+  const M = MARKS[k], fresh = !live(f) || f.mark.k !== k;
+  f.mark = { k, t: M.life * (f.boss ? .8 : 1), tick: .5 };
+  if (fresh && !quiet) g.text(f.x, f.gy + 3.1, f.z, M.name, { c: M.c });
+}
+
+/** 收尾：同一招对同一个人的每一下都享受加成，破绽只吃一次。返回威力倍数 */
+export function finish(g, f, o) {
+  const src = g.src, F = src && FINISH[src.id], m = f.mark; if (!F || o.type === 'dot' || !m || m.k !== F.mark) return 1;
+  if (m.spent) return m.spent === src.n && m.t > 0 ? F.mul : 1;
+  if (m.t <= 0) return 1;
+  m.spent = src.n; m.t = 1.2;
+  const p = g.player, M = MARKS[m.k];
+  g.text(f.x, f.gy + 3.4, f.z, F.name, { c: M.c, big: true });
+  g.fx.spawn({ type: T.RING, x: f.x, y: f.gy + 1.2, z: f.z, w: .7, grow: 4.5, life: .32, up: 1, color: M.color, zb: 4 });
+  g.audio.play('combo', f);
+  // 内力和冷却的好处一招只给一次，不按人头算
+  if (!src.paid) {
+    src.paid = true;
+    for (const k in p.cds) if (MAKE[k]) p.cds[k] = Math.max(0, p.cds[k] - PAYOFF.trim);
+    g.after(.09, () => g.hitFoe(f, { mul: PAYOFF.mul, type: 'move', dir: Math.atan2(f.z - p.z, f.x - p.x), color: M.color, poise: PAYOFF.poise, pierce: true, el: null }));
+    if (F.qi) p.qi = Math.min(g.stats.maxQi, p.qi + F.qi);
+    if (F.cd) p.cds[src.id] = Math.max(0, p.cds[src.id] - F.cd);
+    if (F.trim) for (const k in p.cds) if (k !== src.id) p.cds[k] = Math.max(0, p.cds[k] - F.trim);
+  }
+  if (F.stun) o.stun = Math.max(o.stun || 0, F.stun);
+  if (F.venom) f.venom = F.venom;
+  if (F.burst) g.after(.05, () => { g.fx.spawn({ type: T.CRACK, x: f.x, y: f.gy + .06, z: f.z, w: 4.6, life: .8, color: M.color }); g.area(f.x, f.z, 2.6, q => { if (q !== f) g.hitFoe(q, { mul: F.burst, type: 'saber', dir: Math.atan2(q.z - f.z, q.x - f.x), kb: 5, color: M.color }); }); });
+  if (F.bowl) bowl(g, f, F.bowl, o.dir);
+  return F.mul;
+}
+
+/** 靠山崩：飞出去的人撞到谁，谁也失衡 */
+function bowl(g, f, mul, dir) {
+  const hit = new Set([f]);
+  g.zone({ life: .45, every: 9, follow: f, step() {
+    g.area(f.x, f.z, .9, q => { if (hit.has(q)) return; hit.add(q); g.hitFoe(q, { mul, type: 'fist', dir, kb: 7, poise: 25 }); brand(g, q, 'off'); });
+  } });
+}
+
+/** 命中之后：铺垫招留破绽，飞蝗石传破绽 */
+export function afterHit(g, f, o) {
+  const id = g.src?.id; if (!id || o.type === 'dot' || f.dead) return;
+  if (f.venom) { if (o.el === 'poison' || o.type === 'hidden') f.poisonD = Math.max(f.poisonD || 0, g.stats.atk * .14 * f.venom); f.venom = 0; }
+  if (MAKE[id]) brand(g, f, MAKE[id]);
+  else if (id === SPREAD.id && live(f)) {
+    const k = f.mark.k; brand(g, f, k, true);
+    g.foes.filter(q => q !== f && !q.dead && !q.hidden && !live(q) && Math.hypot(q.x - f.x, q.z - f.z) < SPREAD.range).sort((a, b) => Math.hypot(a.x - f.x, a.z - f.z) - Math.hypot(b.x - f.x, b.z - f.z)).slice(0, SPREAD.n).forEach(q => brand(g, q, k));
+  }
+}
+
+export function stepMarks(g, dt) {
+  for (const f of g.foes) {
+    const m = f.mark; if (!m || f.dead) continue;
+    if ((m.t -= dt) <= 0) { f.mark = null; continue; }
+    if (m.spent) continue;
+    if (m.k === 'off') f.slow = Math.max(f.slow || 0, .1);
+    if (m.k === 'bleed' && (m.tick -= dt) <= 0) { m.tick = .5; g.hitFoe(f, { mul: .06, type: 'dot', tc: '#ff8a78' }); g.fx.spawn({ type: T.INK, x: f.x + (Math.random() - .5) * .5, y: f.gy + .04, z: f.z, w: .4, life: 2, color: [.4, .04, .03], a: .5, add: 0 }); }
+  }
+}
+
+/** 头顶的破绽记号：失衡是歪斜的环，封穴是莲印，流血是滴落的红 */
+export function drawMarks(g) {
+  for (const f of g.foes) {
+    if (f.dead || f.hidden || !live(f)) continue;
+    const m = f.mark, c = MARKS[m.k].color, a = Math.min(1, m.t * 2) * .95, y = f.gy + 2.75 * (f.scale || 1) + (f.air || 0), t = g.time;
+    if (m.k === 'off') for (let i = 0; i < 3; i++) { const q = t * 5 + i * 2.09; g.fx.put(T.STAR, f.x + Math.cos(q) * .5, y + Math.sin(q) * .12, f.z, .55, .55, { up: 1, color: c, a, z: 3 }); }
+    else if (m.k === 'seal') g.fx.put(T.LOTUS, f.x, y, f.z, .95, .95, { up: 1, color: c, a, rot: t, z: 3 });
+    else { const k = (t * 1.6) % 1; g.fx.put(T.SOFT, f.x, y, f.z, .5, .6, { up: 1, color: c, a, z: 3 }); g.fx.put(T.SPARK, f.x, y - .15 - k * .5, f.z, .34, .16, { up: 1, rot: 1.57, color: c, a: a * (1 - k), z: 3 }); }
+  }
+}
+
+/** 这门武学现在出手能不能收尾：附近有对应破绽的敌人。快捷栏据此提示 */
+export function ripe(g, id) {
+  const F = FINISH[id]; if (!F) return false;
+  const p = g.player, r = SKILLS[id].reach || 9;
+  return g.foes.some(f => !f.dead && !f.hidden && live(f) && f.mark.k === F.mark && Math.hypot(f.x - p.x, f.z - p.z) < r);
+}

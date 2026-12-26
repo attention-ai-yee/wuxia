@@ -44,7 +44,7 @@ export const REST = { sword: 1.95, saber: 2.1, staff: .25, dagger: 1.8, bow: .15
 /** a: x z air face sheet scale pose dist act hurt … 由玩家与敌人共用 */
 export function drawActor(view, a, dt) {
   const key = a.sheet, m = A.meta.char[key], P = POSE[key] || NONE, s = a.scale || 1, k = K * s, y0 = view.ground(a.x, a.z), y = y0 + (a.air || 0) * STRETCH;
-  a.gy = y0; let f = 0, lean = a.lean || 0, squash = a.squash || 0, rot = 0;
+  a.gy = y0; let f = 0, squash = a.squash || 0, rot = 0;
   const pose = a.pose || 'idle', step = (a.dist || 0);
   // 走路与跑步按走过的距离换帧，每一步的跨度和位移对得上，脚不打滑
   const moving = pose === 'run' || pose === 'walk', running = pose === 'run' && (m.run || P.run), facing = P.wfront && (a.dir === 'front' || a.dir === 'back'), armed = P.warm && a.wpn && !facing;
@@ -57,17 +57,17 @@ export function drawActor(view, a, dt) {
   else if (running) f = m.run ? cyc(m.run) : seq(P.run);
   else if (moving && P.walk) f = seq(armed ? P.warm : P.walk);
   else if (moving) f = cyc(m.walk);
-  else if (pose === 'wind') { f = P.swing && BLADED[a.wpn] && a.sSw > .6 ? swing() : P.wind ?? m.wind ?? 0; if (!P.walk && key !== 'xie') lean -= m.wind ? .06 : .16; }
-  else if (pose === 'strike') { f = P.swing && BLADED[a.wpn] && a.sSw !== undefined ? swing() : P.strike ?? m.strike ?? 0; if (!f) lean += .26; }
-  else if (pose === 'hurt' || pose === 'dead') { f = P.hurt ?? m.hurt ?? 0; if (!f) lean -= .22; }
+  else if (pose === 'wind') { f = P.swing && BLADED[a.wpn] && a.sSw > .6 ? swing() : P.wind ?? m.wind ?? 0; }
+  else if (pose === 'strike') { f = P.swing && BLADED[a.wpn] && a.sSw !== undefined ? swing() : P.strike ?? m.strike ?? 0; }
+  else if (pose === 'hurt' || pose === 'dead') { f = P.hurt ?? m.hurt ?? 0; }
   else f = P.front && a.dir === 'front' ? P.front : P.back && a.dir === 'back' ? P.back : armed ? (a.wa < .8 ? P.guard : P.ready) : P.front && !(a.combatT > 0) && !a.aggro && !a.armed ? P.front : P.idle;   // 平时露正脸，备战时侧身
   if (pose === 'idle') squash += Math.sin(performance.now() * .0021 + a.x) * .006;
   let yy = y; if (pose === 'dead') { rot = -1.45 * clamp((a.deadT || 0) * 4, 0, 1); yy += .1; }
-  // 姿势之间平滑过渡；转身时像纸片一样翻面，不会突然跳变
-  const e = 1 - Math.exp(-(dt || 0) * (pose === 'strike' ? 38 : 24)); lean = a.sLean = lerp(a.sLean ?? lean, lean, e); squash = a.sSq = lerp(a.sSq ?? squash, squash, e); squash += (a.flash || 0) * .07;
-  const to = (a.face || 1) < 0 ? -1 : 1; a.sFace = lerp(a.sFace ?? to, to, 1 - Math.exp(-(dt || 0) * 26)); const face = Math.abs(a.sFace) < .22 ? to * .22 : a.sFace;
+  // 姿势之间平滑过渡。出招、受击的姿态全靠动作帧，不要把整张图歪过去
+  const e = 1 - Math.exp(-(dt || 0) * (pose === 'strike' ? 38 : 24)); squash = a.sSq = lerp(a.sSq ?? squash, squash, e); squash += (a.flash || 0) * .07;
+  const face = (a.face || 1) < 0 ? -1 : 1;   // 转身直接换面。压窄再翻面会有几帧薄得像纸片
   const ax = a.x + (a.jx || 0);
-  const sp = { x: ax, y: yy - 12 * k * TALL * STRETCH, ground: y0, z: a.z, w: 640 * k, h: 512 * k * TALL, face, uv: [(f % m.cols) / m.cols, 1 - (Math.floor(f / m.cols) + 1) / m.rows, 1 / m.cols, 1 / m.rows], tint: a.dye, flash: a.flash || 0, alpha: a.alpha ?? 1, lean, squash, rot, glow: a.glow || 0 };
+  const sp = { x: ax, y: yy - 12 * k * TALL * STRETCH, ground: y0, z: a.z, w: 640 * k, h: 512 * k * TALL, face, uv: [(f % m.cols) / m.cols, 1 - (Math.floor(f / m.cols) + 1) / m.rows, 1 / m.cols, 1 / m.rows], tint: a.dye, flash: a.flash || 0, alpha: a.alpha ?? 1, squash, rot, glow: a.glow || 0 };
   view.sprite(key, sp);
   if (!a.shade) { const air = clamp(1 - (a.air || 0) * .5, .2, 1) * (a.alpha ?? 1), wide = pose === 'dead' ? 1.1 : pose === 'strike' || pose === 'run' ? .72 : .5; view.contact(ax, a.z - .15, wide * s, .25 * s, .78 * air); if (pose !== 'dead') view.contact(ax, a.z - .13, .3 * s, .15 * s, .95 * air); }
   a.hx = ax; a.hy = yy + 1.1; a.hz = a.z;
@@ -77,8 +77,8 @@ export function drawActor(view, a, dt) {
     const to = arm === undefined ? a.wa ?? REST[w] : arm + (a.wa === undefined ? WRIST.rest : clamp(wrap(a.sSw - arm), WRIST.back, WRIST.on));
     // 举刀、收刀走一段弧，不会一帧跳到位；转身和换兵器时直接到位
     if (a.sWpn !== w || a.sWa === undefined || !dt) a.sWa = to; else a.sWa += (arm === undefined ? to - a.sWa : wrap(to - a.sWa)) * (1 - Math.exp(-dt * (pose === 'strike' ? 70 : 20))); a.sWpn = w;
-    const ang = a.sWa + lean;
-    const hx = ax + face * (h[0] * k + lean * h[1] * k), hy = yy + TALL * h[1] * (1 - squash) * k * STRETCH;
+    const ang = a.sWa;
+    const hx = ax + face * h[0] * k, hy = yy + TALL * h[1] * (1 - squash) * k * STRETCH;
     const grip = GRIP[w] ?? .13;   // 握点在兵器上的位置
     const back = a.wback ? -.06 : .06;
     view.batch('wpn_' + w, { tex, cap: 32 }).add({ x: hx - (a.face || 1) * Math.sin(ang) * L * grip, y: hy - Math.cos(ang) * L * grip * STRETCH, ground: y0, z: a.z + back, w: L * im.width / im.height, h: L, face: a.face || 1, rot: ang, alpha: a.alpha ?? 1, flash: a.flash || 0, glow: a.wglow || 0 });

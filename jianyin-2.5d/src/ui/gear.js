@@ -1,8 +1,10 @@
 // 装备窗口：左边是人和六个部位，右边是选中部位能换的东西
 import { SLOTS, TIERS, QUALITY, STAT_NAME, GEAR_RULE } from '../data/gear.js';
-import { base, gearStats, setBonus, wear, takeOff, wearBest, sellGear, price, forgeCost, forgeGear, makeGear, score } from '../game/gear.js';
+import { weaponAtk, base, gearStats, setBonus, wear, takeOff, wearBest, sellGear, price, forgeCost, forgeGear, makeGear, score } from '../game/gear.js';
 import { WEAPONS, JADES } from '../data/arts.js';
 import { A } from '../engine/assets.js';
+import { ORES, forgeNeed } from '../data/materials.js';
+import { canForge, oreOf } from '../game/materials.js';
 import { iconHtml } from './icons.js';
 
 const el = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
@@ -57,7 +59,7 @@ export function gearPanel(ui) {
   r.append(bar);
   if (slot === 'weapon') for (const k of Object.keys(s.weapons)) {
     if (k === 'fist') continue;
-    const w = WEAPONS[k], on = s.weapon === k, n = s.weapons[k], c = card(w.kind, w.name + (n ? ` +${n}` : ''), `攻击 +${Math.round(w.atk * (1 + n * .12))}　${w.desc}`, on);
+    const w = WEAPONS[k], on = s.weapon === k, n = s.weapons[k], c = card(w.kind, w.name + (n ? ` +${n}` : ''), `攻击 +${weaponAtk(w, n)}　${w.desc}`, on);
     c.append(w.kind === 'fist' ? el('<em>空手时自动生效</em>') : button(on ? '已佩' : '佩带', () => { s.weapon = k; s.armed = true; G.calc(); ui.audio.play('draw'); again(); }, on)); r.append(c);
   } else if (slot === 'jade') for (const k of s.jades) {
     const on = s.jade === k, c = card('jade', JADES[k].name, JADES[k].desc, on); c.append(button(on ? '取下' : '佩戴', () => { s.jade = on ? null : k; G.calc(); again(); })); r.append(c);
@@ -84,11 +86,14 @@ export function gearShop(ui) {
   ui.frame('护具', b, 'narrow');
 }
 
+/** 锻一次要的料，写成「熟铁 2/1」 */
+export const useText = (s, kind, plus) => { const id = forgeNeed(kind, plus); return `${ORES[id].name} ${oreOf(s, id)}/1`; };
+
 /** 锻造窗口里身上的护具 */
 export function forgeRows(ui, box) {
   const G = ui.G;
   for (const it of Object.values(G.save.gear.on)) {
-    const full = it.plus >= GEAR_RULE.max, cost = forgeCost(it), c = card(base(it).icon, title(it), full ? list(gearStats(it)) : `${list(gearStats(it))}<br>锻后　${versus({ ...it, plus: it.plus + 1 }, it)}`);
-    c.append(button(full ? '已至极' : cost + ' 两', () => { if (forgeGear(G, it)) { ui.audio.play('forge'); ui.forge(); } }, full || G.save.silver < cost)); box.append(c);
+    const full = it.plus >= GEAR_RULE.max, cost = forgeCost(it), c = card(base(it).icon, title(it), full ? list(gearStats(it)) : `${list(gearStats(it))}<br>锻后　${versus({ ...it, plus: it.plus + 1 }, it)}<br>用料　${useText(G.save, 'gear', it.plus)}`);
+    c.append(button(full ? '已至极' : cost + ' 两', () => { if (forgeGear(G, it)) { ui.audio.play('forge'); ui.forge(); } }, full || G.save.silver < cost || !canForge(G.save, 'gear', it.plus))); box.append(c);
   }
 }

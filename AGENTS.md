@@ -2,7 +2,7 @@
 
 这是武侠游戏仓库。**当前只开发 `jianyin-2.5d/`**，其余目录（`qingxi-live`、`jianghu`、`game`、`unreal`、`src`、`art`、`models` 等）是旧版本或素材来源，只读，不要改动、移动或删除。
 
-要做的事在 [jianyin-2.5d/docs/Codex任务.md](jianyin-2.5d/docs/Codex任务.md)，按顺序做。动手前再读 [制作规范](jianyin-2.5d/docs/规范.md) 和 [开发日志](jianyin-2.5d/DEVLOG.md) 最近三节。
+要做的事在 [jianyin-2.5d/docs/Gemini任务.md](jianyin-2.5d/docs/Gemini任务.md)，按顺序做。上一轮的 [Codex任务.md](jianyin-2.5d/docs/Codex任务.md) 已经做完。动手前再读 [制作规范](jianyin-2.5d/docs/规范.md) 和 [开发日志](jianyin-2.5d/DEVLOG.md) 最近三节。
 
 ## 项目要求
 
@@ -56,7 +56,7 @@ npm run package                   # 生成 Windows 版，在 dist/desktop
 
 ## 容易踩的坑
 
-- **存档**：读档走 `{ ...NEW(), ...save }`，只补第一层。新增字段放在第一层，在 `NEW()` 给默认值；嵌套对象里的新键读取时要自己兜底。不要改已有字段的含义，也不要改 `jianyin25-1` 到 `jianyin25-3`、`jianyin25-set` 这些存储键。
+- **存档**：不兼容旧版本。改了存档格式，把 `src/game/game.js` 的 `SAVE` 加一，旧行迹直接作废，不写迁移代码。新增字段放在第一层，在 `NEW()` 给默认值。
 - **测试存档**：`tests/systems.js` 的 `full()` 不经过 `NEW()`。加了存档字段，那里也要加。
 - **对话**：`talk()` 里主线对话优先于平时对话。支线选项加在平时对话里，不能挡住主线、商店和“告辞”。
 - **护镖和论剑台**进行时不存档，也不该触发其它任务。

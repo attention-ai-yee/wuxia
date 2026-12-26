@@ -1,6 +1,8 @@
 // 护具：掉落、穿戴、锻造、折价。存档放在 save.gear = { n, bag: [件], on: { 部位: 件 } }
 import { GEAR, SLOTS, TIERS, QUALITY, LINES, LOOT, MAP_TIER, GEAR_RULE as R } from '../data/gear.js';
 
+import { payForge } from './materials.js';
+
 const pick = list => list[Math.floor(Math.random() * list.length)];
 export const base = it => GEAR[it.slot][it.tier];
 export const emptyGear = () => ({ n: 0, bag: [], on: {} });
@@ -73,7 +75,7 @@ export function sellGear(g, list) {
 }
 export function forgeGear(g, it) {
   const c = forgeCost(it);
-  if (it.plus >= R.max || g.save.silver < c) return false;
+  if (it.plus >= R.max || g.save.silver < c || !payForge(g.save, 'gear', it.plus)) return false;
   g.save.silver -= c; it.plus++; g.calc(); return true;
 }
 
@@ -93,11 +95,13 @@ export function drop(g, from) {
   gain(g, makeGear(s, tier, q, from === 'boss' && bare.length ? pick(bare) : undefined));
 }
 
-/** 旧行迹没有护具：按境界补一身，免得突然落后 */
+/** 新行迹给一身合境界的起手护具 */
 export function prepareGear(s) {
-  if (s.gear) return false;
+  if (s.gear) return;
   s.gear = emptyGear();
   let tier = 0; TIERS.forEach((t, i) => { if (s.lv >= t.lv) tier = i; });
   for (const slot in SLOTS) s.gear.on[slot] = makeGear(s, tier, s.lv > 1 ? 1 : 0, slot);
-  return s.lv > 1;
 }
+
+/** 兵器锻过 n 次后的攻击，和 game.calc 里的算法一致，窗口上照实显示 */
+export const weaponAtk = (w, n) => +(w.atk * (1 + n * .12) + n * 1.5).toFixed(1);

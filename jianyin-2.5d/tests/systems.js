@@ -2,15 +2,16 @@
 const J = () => window.__jy;
 const hold = ms => new Promise(r => setTimeout(r, ms));
 const steps = (n, cb) => { for (let i = 0; i < n; i++) { cb?.(i); J().game.update(1 / 60); } };
-const full = (over = {}) => ({ v: 1, name: '沈行舟', lv: 12, xp: 0, sp: 9, silver: 5000, pill: 9, herbs: 6, skills: Object.fromEntries(['luohan', 'jingang', 'taiji', 'liumai', 'xianglong', 'dugu', 'podao', 'xuefeng', 'huayu', 'yiyang', 'lingbo', 'jinzhong'].map(k => [k, 2])), inners: { chunyang: 1, yijin: 1, zixia: 1, jiuyin: 1, taijixin: 1, beiming: 1 }, inner: 'yijin', slots: ['luohan', 'jingang', 'taiji', 'liumai', 'xianglong'], weapons: { fist: 0, iron: 2, wild: 1 }, weapon: 'iron', armed: true, jades: ['jade_wind'], jade: null, main: 17, mainN: 0, flags: {}, side: {}, meds: {}, gear: { n: 0, bag: [], on: {} }, secondary: null, tracked: null, escorts: 0, bounty: null, map: 'town', at: null, seen: ['town'], arenaBest: 0, best: {}, cycle: 0, book: {}, guide: null, time: 0, ...over });
-function begin(save, slot = 3) { const { game, ui } = J(); ui.close(); ui.dlg?.remove(); ui.dlg = null; ui.tEl?.remove(); ui.tEl = null; ui.title = false; game.start(save, slot); game.cine = false; }
+const full = (over = {}) => ({ v: 1, name: '沈行舟', lv: 12, xp: 0, sp: 9, silver: 5000, pill: 9, herbs: 6, herb: {}, ore: { shengtie: 9, shutie: 9, tuangang: 9, bintie: 9, niupi: 9, shengqi: 9, cansi: 9 }, skills: Object.fromEntries(['luohan', 'jingang', 'taiji', 'liumai', 'xianglong', 'dugu', 'podao', 'xuefeng', 'huayu', 'yiyang', 'lingbo', 'jinzhong', 'saotang', 'dianxue', 'chaoshui', 'feihuang', 'tieshan', 'qinna'].map(k => [k, 2])), inners: { chunyang: 1, yijin: 1, zixia: 1, jiuyin: 1, taijixin: 1, beiming: 1 }, inner: 'yijin', slots: ['luohan', 'jingang', 'taiji', 'liumai', 'xianglong'], weapons: { fist: 0, iron: 2, wild: 1 }, weapon: 'iron', armed: true, jades: ['jade_wind'], jade: null, main: 17, mainN: 0, flags: {}, side: {}, meds: {}, gear: { n: 0, bag: [], on: {} }, secondary: null, tracked: null, escorts: 0, bounty: null, map: 'town', at: null, seen: ['town'], arenaBest: 0, best: {}, cycle: 0, book: {}, guide: null, time: 0, ...over });
+function begin(save, slot = 3) { const { game, ui } = J(); ui.close(); ui.dlg?.remove(); ui.dlg = null; ui.tEl?.remove(); ui.tEl = null; ui.title = false; game.start(save, slot); game.cine = false; game.scenes.off = true; }
 const nearest = () => { const g = J().game; let b, d = 1e9; for (const f of g.foes) { const e = Math.hypot(f.x - g.player.x, f.z - g.player.z); if (!f.dead && e < d) { d = e; b = f; } } return b; };
 const until = async (f, ms = 4000) => { const t = performance.now(); while (!f()) { if (performance.now() - t > ms) return false; await hold(30); } return true; };
 
 import { resonance } from './case-resonance.js';
 import { side } from './case-side.js';
 import { arts, sets } from './case-arts.js';
-import { detour } from './case-maps.js';
+import { combos, styles } from './case-combos.js';
+import { detour, terrain } from './case-maps.js';
 import { hudCheck } from './case-hud.js';
 import { medicine } from './case-medicine.js';
 import { elites } from './case-elites.js';
@@ -20,7 +21,11 @@ import { lessons, rebirth } from './case-lessons.js';
 import { notebook } from './case-notebook.js';
 import { guide } from './case-guide.js';
 import { gear, heals, roam, strides } from './case-gear.js';
+import { solid, steady, story } from './case-story.js';
 export const tests = {
+  走路平稳() { return steady({ J }); },
+  转身不变薄() { return solid({ J, begin, full }); },
+  剧情() { return story({ J, begin, full }); },
   护具() { return gear({ J, begin, full }); },
   疗伤药() { return heals({ J, begin, full, steps }); },
   自由行走() { return roam({ J, begin, full, steps }); },
@@ -52,6 +57,9 @@ export const tests = {
   支线() { return side({ J, begin, full, steps, until }); },
   武学获取() { return arts({ J, begin, full, steps }); },
   套路() { return sets({ J, begin, full, steps }); },
+  地势() { return terrain({ J }); },
+  破绽搭配() { return combos({ J, begin, full, steps }); },
+  两种打法() { return styles({ J, begin, full }); },
   绕路() { return detour({ J, begin, full, steps }); },
   共鸣() { return resonance({ J, begin, full, steps, until }); },
   // 从入口真实行走能否到达每个人物、出口、草药、木匣、首领
@@ -182,7 +190,7 @@ export const tests = {
   打斗节奏() {
     // 固定随机数，让每次检查打的是同一批对局。人物带同境界的良品护具和同档的药
     const bad = [], { game: g, ui, view, makeFoe, RULES: { PACE: { duel: R } } } = J(), rnd = Math.random; let sd = 7; Math.random = () => { sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-    const N = 8, B = [['grove', 'ghost', 4, 3, ['luohan', 'jingang', 'taiji']], ['valley', 'duniang', 7, 6, ['luohan', 'jingang', 'taiji', 'liumai']], ['fort', 'chief', 10, 9, ['luohan', 'jingang', 'taiji', 'liumai', 'huayu']], ['temple', 'luohan', 12, 12, ['liumai', 'jingang', 'taiji', 'xianglong', 'jinzhong']], ['wudang', 'xie', 15, 14, ['liumai', 'jingang', 'taiji', 'xianglong', 'jinzhong']], ['snow', 'master', 16, 15, ['liumai', 'jingang', 'taiji', 'xianglong', 'jinzhong']]];
+    const N = 8, B = [['grove', 'ghost', 4, 3, ['luohan', 'saotang', 'dianxue', 'chaoshui']], ['valley', 'duniang', 7, 6, ['luohan', 'saotang', 'dianxue', 'chaoshui', 'tieshan']], ['fort', 'chief', 10, 9, ['luohan', 'dianxue', 'chaoshui', 'tieshan', 'qinna']], ['temple', 'luohan', 12, 12, ['luohan', 'dianxue', 'jingang', 'tieshan', 'chaoshui']], ['wudang', 'xie', 15, 14, ['liumai', 'jingang', 'taiji', 'xianglong', 'jinzhong']], ['snow', 'master', 16, 15, ['liumai', 'jingang', 'taiji', 'xianglong', 'jinzhong']]];
     try {
       B.forEach(([map, kind, main, lv, slots], bi) => {
         let T = 0, held = 0, lose = 0; const k = Math.min(4, 1 + Math.floor(lv / 5)), last = bi === B.length - 1;
@@ -211,6 +219,7 @@ export const tests = {
       if (id !== 'fall') for (const f of s.f) {   // fall 先有衣风再落地，开头本来就轻
         const res = await fetch(`assets/audio/sfx/${f}.ogg`); if (!res.ok) { bad.push(`缺文件 ${f}`); continue; } const raw = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await res.arrayBuffer());
         const o = new OfflineAudioContext(1, raw.length + 4410, 44100), n = o.createBufferSource(), h = o.createBiquadFilter(); n.buffer = raw; h.type = 'highpass'; h.frequency.value = 150; h.Q.value = -3; n.connect(h).connect(o.destination); n.start(); const x = (await o.startRendering()).getChannelData(0), y = raw.getChannelData(0);
+        if (s.c === 'step') { const p = a => { let q = 0; for (const v of a) q += v * v; return q; }, low = 1 - p(x) / p(y); if (low > .4) bad.push(`${f} 低音占 ${(low * 100).toFixed(0)}%，脚步会咚咚响`); }
         let e = 0, m = 0, pk = 0; for (let i = 0; i < x.length; i++) { e += x[i] ** 2 - (i >= 2205 ? x[i - 2205] ** 2 : 0); m = Math.max(m, e); } for (const v of y) pk = Math.max(pk, Math.abs(v)); const lead = y.findIndex(v => Math.abs(v) > pk * .1) / 44100, db = 10 * Math.log10(m / 2205);
         if (Math.abs(db + 12) > 2.5) bad.push(`${f} 响度 ${db.toFixed(1)} dB，应在 -12 左右`); if (pk > 1.12) bad.push(`${f} 爆音`); if (lead > (s.c === 'skill' && f.startsWith('qi_') ? .15 : R.delay + .015)) bad.push(`${f} 按下 ${(lead * 1000) | 0} 毫秒后才出声`);
       }
@@ -218,7 +227,7 @@ export const tests = {
     // 每张图都有环境声，脚下的地面都有脚步声
     for (const id of ['town', 'grove', 'valley', 'fort', 'temple', 'wudang', 'snow']) { begin(full({ map: id })); if (!AMBIENT[id]?.loop.length) bad.push(`${id} 没有环境声`); g.foes = []; A.log = []; g.keys.add('KeyD'); steps(90); g.keys.clear(); if (!A.log.some(([k]) => k.startsWith('step_'))) bad.push(`${id} 走路没有脚步声`); }
     // 每门武学、每个敌人出招都要有自己的声音
-    begin(full({ map: 'temple', main: 17 })); const p = g.player; g.place(p, 0, 6); g.foes = [];
+    begin(full({ map: 'temple', main: 17 })); const p = g.player; g.place(p, -24, 1); g.foes = [];
     for (const [id, d] of Object.entries(SKILLS)) { steps(200); g.zones = []; g.save.slots[0] = id; p.act = null; p.qi = 999; p.cds = {}; p.hurt = 0; A.log = []; g.cast(0); steps(60); if (!A.log.some(([k]) => SOUNDS[k].c !== 'step' && !k.startsWith('qi_'))) bad.push(`${d.name} 没有自己的声音`); }
     const real = g.hurtPlayer; g.hurtPlayer = () => true;
     for (const [kind, d] of Object.entries(FOES)) for (const m of d.moves.concat(d.rage || [])) { const f = makeFoe(kind, p.x + Math.max(1.6, (m.min || 0) + .4), p.z, 12, { aggro: true, seen: 99, leashless: true, rest: 0 }); f.moves = [m]; f.boss = 0; if (m.t === 'heal') f.hp = f.maxHp * .3; g.foes = [f]; g.shots = []; g.zones = []; g.queue = []; g.freeze = g.slow = 0; A.log = []; for (let i = 0; i < 260; i++) { p.hp = g.stats.maxHp; p.inv = 1; g.update(1 / 60); } if (!A.log.some(([k]) => k !== 'cue' && !['step', 'hit'].includes(SOUNDS[k].c))) bad.push(`${d.name} ${m.t} 出招没有声音`); }

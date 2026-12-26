@@ -5,7 +5,7 @@ export function gear({ J, begin, full }) {
   // 旧行迹没有护具字段：补一身，不能读坏
   begin(full({ gear: undefined })); const s0 = g.save;
   check(Object.keys(s0.gear.on).length === 4, '旧行迹没有补上护具');
-  begin(full()); const s = g.save, base = { ...g.stats };
+  begin(full({ ore: { shengtie: 9, shutie: 9, tuangang: 9, bintie: 9, niupi: 9, shengqi: 9, cansi: 9 } })); const s = g.save, base = { ...g.stats };
   // 首领必掉，而且先补空着的部位
   g.enter('fort'); for (let i = 0; i < 4; i++) { const f = g.foes.find(q => q.boss) || g.foes[0]; f.boss = true; f.dead = false; g.killFoe(f, {}); }
   check(s.gear.bag.length >= 4 && s.gear.bag.every(q => q.q >= 2 && q.tier >= 2), '首领掉的护具不对 ' + JSON.stringify(s.gear.bag));
@@ -50,10 +50,10 @@ export function roam({ J, begin, full, steps }) {
 export function strides({ J }) {
   const { A, HAND, POSE } = J(), bad = [], m = A.meta.char.hero, im = A.tex.hero.image, c = new OffscreenCanvas(im.width, im.height), x = c.getContext('2d', { willReadFrequently: true }); x.translate(0, im.height); x.scale(1, -1); x.drawImage(im, 0, 0);
   const cw = im.width / m.cols, ch = im.height / m.rows, P = POSE.hero;
-  // 两只脚要轮流落在下面：量脚底左右两半谁更低
+  // 一圈要迈两步：脚底一带在第 0、4 帧（两脚着地）张得最开，第 2、6 帧收拢，前后两半圈对称
   for (const k of ['wfront', 'rfront', 'wback', 'rback']) {
-    const side = P[k].map(f => { const d = x.getImageData(f % m.cols * cw, Math.floor(f / m.cols) * ch, cw, ch).data, low = [0, 0]; for (let j = Math.round(ch * .7); j < ch; j++) for (let i = 0; i < cw; i++) if (d[(j * cw + i) * 4 + 3] > 128) low[i < cw / 2 ? 0 : 1] = j; return low[0] - low[1]; });
-    if (!(Math.max(...side) > 2 && Math.min(...side) < -2)) bad.push(`${k} 只有一只脚在迈：${side.map(v => v.toFixed(0))}`);
+    const wide = P[k].map(f => { const d = x.getImageData(f % m.cols * cw, Math.floor(f / m.cols) * ch, cw, ch).data; let a = cw, b = 0; for (let j = Math.round(ch * .84); j < ch; j++) for (let i = 0; i < cw; i++) if (d[(j * cw + i) * 4 + 3] > 128) { a = Math.min(a, i); b = Math.max(b, i); } return b - a; });
+    if (!(wide[0] > wide[2] && wide[4] > wide[6])) bad.push(`${k} 没有迈出两步：${wide}`);
   }
   for (const [k, v] of Object.entries(P)) for (const f of [v].flat()) if (typeof f === 'number' && f < m.n && !(HAND.hero?.[f] || m.hand?.[f])) bad.push(`hero ${k} 第 ${f} 帧没有手位`);
   return bad;

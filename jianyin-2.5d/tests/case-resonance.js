@@ -1,20 +1,21 @@
 // 同一个角色、同一套内功。对照组仅撤下这一对共鸣，保留内功本身的加成。
 export function resonance({ J, begin, full }) {
-  const { game: g, view, makeFoe, RESO, INNER, SKILLS } = J();
+  const { game: g, view, makeFoe, RESO, INNER, SKILLS, COMBOS } = J();
   const bad = [], keys = Object.keys(RESO);
   const expect = (ok, text) => { if (!ok) bad.push(text); };
   expect(keys.length === 26, '共鸣数量不符');
-  for (const id in SKILLS) expect(keys.filter(k => k.endsWith('+' + id)).length >= 2, id + ' 不足两种');
+  // 基础武学不挑内功，靠破绽搭配；其余每门至少两种共鸣
+  for (const id in SKILLS) expect(keys.filter(k => k.endsWith('+' + id)).length >= 2 || (COMBOS.roleOf(id) && !keys.some(k => k.endsWith('+' + id))), id + ' 既没有两种共鸣，也没有破绽搭配');
   for (const id in INNER) expect(keys.filter(k => k.startsWith(id + '+')).length >= 4, id + ' 不足四种');
   const fresh = new Set(['jiuyin+luohan','chunyang+luohan','chunyang+jinzhong','beiming+xianglong',
     'taijixin+podao','zixia+huayu','yijin+yiyang','taijixin+xuefeng','jiuyin+lingbo']);
   const random = Math.random, hit = g.hitFoe, shoot = g.shoot;
-  begin(full({ map: 'grove' }));
+  begin(full({ map: 'fort' }));
   const p = g.player;
   function cast(key, enabled) {
     const [inner, id] = key.split('+'), original = RESO[key];
     const pos = id === 'podao' ? 5 : id === 'lingbo' ? .8 : 1.55;
-    const start = { x: 31, z: 0 };
+    const start = { x: -28, z: 1 };
     const target = (dx, dz = 0) => makeFoe('thug', start.x + dx, start.z + dz, 1,
       { hp: 1e6, maxHp: 1e6, poiseV: 1e6, poise: 1e6, stun: 10, block: 0 });
     const f = target(pos), second = target(6), flank = target(4, 2.4);
@@ -22,7 +23,7 @@ export function resonance({ J, begin, full }) {
     if (id === 'yiyang') g.foes.push(second);
     if (id === 'xianglong') g.foes.push(flank);
     g.initCombat();
-    g.buffs = {}; g.want = null;
+    g.buffs = {}; g.want = null; p.chain = null;
     g.save.slots[0] = id;
     g.save.inner = inner;
     g.save.armed = false; g.save.weapon = 'iron';

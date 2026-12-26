@@ -1,5 +1,4 @@
 import { READ } from '../data/fieldnotes.js';
-import { MAIN, NPC } from '../data/story.js';
 import { FOES } from '../data/foes.js';
 import { RESO } from '../data/arts.js';
 
@@ -8,12 +7,6 @@ export function prepareBook(s) {
   b.people ??= {};
   b.foes ??= {};
   b.links ??= {};
-  // 旧档只恢复主线和已结旧事能确定的见闻，不推测共鸣或杂兵击败数。
-  for(const m of MAIN.slice(0,s.main)) {
-    if(m.type==='talk' && NPC[m.to]) b.people[m.to] ??= m.map;
-    if(m.type==='boss' && FOES[m.to]) b.foes[m.to] ??= {at:m.map,wins:1};
-  }
-  if(s.flags.granny) b.people.granny ??= 'town';
 }
 export function notice(g,f,won=false) {
   if(f.practice || f.duel || !FOES[f.kind]) return;

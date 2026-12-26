@@ -1,3 +1,5 @@
+import { FINISH, MARKS } from '../data/combos.js';
+import { ripe } from '../game/combos.js';
 import { MEDICINE_RULE, REMEDIES, stock, pickHeal } from '../data/medicine.js';
 import { IconBar } from './icons.js';
 // 平视界面：气血、武学栏、首领血条、飘字、小地图，全部画在一张画布上
@@ -62,12 +64,12 @@ export class Hud {
     for (let i = 0; i < n; i++) {
       const id = s.slots[i], x = x0 + i * (S + gap) + S / 2; over(G.controls.name('art' + (i + 1)), x, S);
       if (!id) { blank(x, S); continue; }
-      const d = SKILLS[id], cd = Math.max(0, p.cds[id] || 0), qi = G.arena?.free || p.qi >= d.cost;
-      this.icons.draw('art' + i, id, x, cy, S, { ready: qi && cd <= 0, left: clamp(cd / (d.cd * G.stats.cdr), 0, 1) }, now);
+      const d = SKILLS[id], cd = Math.max(0, p.cds[id] || 0), qi = G.arena?.free || p.qi >= d.cost, hot = qi && cd <= 0 && ripe(G, id);
+      this.icons.draw('art' + i, id, x, cy, S, { ready: qi && cd <= 0, left: clamp(cd / (d.cd * G.stats.cdr), 0, 1), glow: hot ? .3 + .2 * Math.sin(now * 9) : 0 }, now);
       if (cd > 0) this.text(cd > 1 ? Math.ceil(cd) : cd.toFixed(1), x, cy + 1, 19 * u, '#fff', { al: 'center', bl: 'middle', w: 700 });
       // 有共鸣：右下角叠一枚小的内功图标
       if (!G.guide.plain && G.ui.reso(s.inner, id)) this.icons.blit(s.inner, x + S * .36, cy + S * .36, S * .42);
-      under(d.name, x);
+      if (hot) this.text(FINISH[id].name, x, y + S + 17 * u, 13 * u, MARKS[FINISH[id].mark].c, { al: 'center', w: 700 }); else under(d.name, x);
     }
 
     const w = WEAPONS[s.armed ? s.weapon : G.fistWeapon()], lx = x0 - 52 * u, rx = x0 + tot + 52 * u, nx = lx - 66 * u;

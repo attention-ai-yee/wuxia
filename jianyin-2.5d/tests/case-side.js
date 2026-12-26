@@ -55,10 +55,10 @@ export function side({J,begin,full,steps}) {
       ui.close();
     }
   }
-  begin(full({escorts:1,flags:{granny:1}}));
+  const first=full({escorts:1,flags:{granny:1}});delete first.skills.qinna;begin(first);
   for(const id of ['letter','blade','dregs','flag']) accept(id);
   ui.open('journal');
-  expect(ui.win.querySelector('.completed').textContent.includes('采药阿婆'),'旧存档缺少阿婆');
+  expect(ui.win.querySelector('.completed').textContent.includes('采药阿婆'),'已了结里缺少阿婆');
   expect(ui.win.querySelectorAll('.quest-row button').length===4,'多件任务未共存');
   const buttons=ui.win.querySelectorAll('.quest-row button');
   buttons[2].click();

@@ -2,6 +2,7 @@ import { seasoned } from './legacy.js';
 import { ATLAS } from '../data/maps.js';
 import { SIDE, SIDE_RULE } from '../data/side.js';
 import { WEAPONS } from '../data/arts.js';
+import { takeAny } from './materials.js';
 import { makeFoe } from './foe.js';
 
 const pages = (who, lines) => lines.map(say => ({ who, say }));
@@ -86,7 +87,7 @@ export class Quests {
       if (s.herbs<step.n) return g.toast('还缺 '+(step.n-s.herbs)+' 株草药');
       g.ui.dialogue(words,[['交出五株草药',()=>{
         if (s.herbs<step.n || step!==this.step(id)) return;
-        s.herbs-=step.n;
+        takeAny(s,step.n);
         this.advance(id);
       }],leave]);
     } else if (step.type==='duel') {
