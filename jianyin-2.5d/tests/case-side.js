@@ -28,7 +28,8 @@ export function side({J,begin,full,steps}) {
     for(const id of FAR) expect(!g.quests.available(id),id+' 已学会还能接');
     const s=full();for(const k of ['yiyang','lingbo','xuefeng']) delete s.skills[k];
     s.inners={chunyang:1};s.inner='chunyang';begin(s);
-    const home=npc=>['town','valley','wudang'].find(id=>{g.enter(id);return g.npcs.some(n=>n.talk===npc);});
+    // 走到人跟前再说话。站在入口时附近的敌人会上前，有敌人在侧不能交谈
+    const home=npc=>['town','valley','wudang'].find(id=>{g.enter(id);const n=g.npcs.find(q=>q.talk===npc);if(n){g.foes=[];g.place(g.player,n.x+1.4,n.z+.6);}return !!n;});
     for(const id of FAR) {
       const q=SIDE[id],reward=q.reward.learn ? ['skills',q.reward.learn] : ['inners',q.reward.inner];
       const main=g.save.main;g.save.main=q.gate-1;
