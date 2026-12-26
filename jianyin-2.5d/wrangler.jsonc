@@ -4,7 +4,6 @@
   "main": "site/worker.js",
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "dist/site", "run_worker_first": ["/api/*"] },
-  // 没写数据库编号，第一次部署时由 Cloudflare 自动建好
-  "d1_databases": [{ "binding": "DB", "database_name": "jianyin-saves" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "jianyin-saves", "database_id": "f4edcd4b-ea36-48b2-8c64-7e8e393cab90" }],
   "observability": { "enabled": true }
 }
