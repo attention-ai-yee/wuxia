@@ -1,9 +1,15 @@
 剑隐千山 · 听剑
 青溪行 / 竹间客 / 月照寒江 / 剑起风雷 / 问雪听锋
 
-以上曲目的旋律、编配、合成声部、游戏音效与动态混音由本项目制作。
-部分弓弦、竖琴、长笛及打击乐声部使用以下乐器单音，经过剪裁、调音与混合。
-这些音色用于编配，曲目未使用现成歌曲或其他游戏的录音。
+以上曲目的旋律与编配由本项目制作，由 tools/make_music.py 混音。
+古琴、古筝、扬琴、大锣声部用 MuseScore General 音色库的尼龙弦、钢弦、扬琴、钹的单音录音代替；
+箫笛、二胡、低音弦乐、竖琴与鼓用 VSCO 2 CE 的长笛、小提琴、大提琴、竖琴与打击乐单音代替。
+曲目未使用现成歌曲或其他游戏的录音。
+
+MuseScore General SoundFont 0.2（MIT，含 Fluid R3 GM，Copyright (c) 2000-2008 Frank Wen，
+Adaptation Copyright (c) 2018-2021 S. Christian Collins）
+https://packages.ubuntu.com/noble/musescore-general-soundfont-lossless
+许可全文见 MuseScore-General-LICENSE.txt
 
 Versilian Studios Chamber Orchestra 2 Community Edition (VSCO 2 CE)
 By Versilian Studios, Sam Gossner and contributors.
