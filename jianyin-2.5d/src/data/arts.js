@@ -11,23 +11,23 @@ export const SKILLS = {
   feihuang: { name: '飞蝗石', tier: 'light', glyph: '石', type: 'hidden', cost: 8, cd: 5, mul: .3, color: [.9, .85, .72], desc: '连掷三枚石子，打断远处敌人的动作。', src: '古井边的采药阿婆' },
   tieshan:  { name: '铁山靠', tier: 'mid', glyph: '靠', type: 'fist', reach: 4, cost: 18, cd: 7, mul: 1, color: [1, .8, .45], desc: '沉肩撞出，把身前的人撞开。', src: '听竹林里受伤的镖师' },
   qinna:    { name: '缠丝擒拿', tier: 'light', glyph: '擒', type: 'fist', reach: 7, cost: 14, cd: 9, mul: .45, color: [.74, .95, .84], desc: '缠住远处一人，扯到身前。', src: '支线「镖旗」，沈镖头' },
-  jingang:  { name: '大力金刚指', tier: 'mid', glyph: '指', type: 'finger', cost: 28, cd: 9, mul: 1.6, color: gold, desc: '凝劲一指，金芒贯穿一线之敌，破去护体与架势。', src: '少室山扫地老僧' },
-  taiji:    { name: '太极剑', tier: 'mid', glyph: '太', type: 'sword', need: 'sword', cost: 36, cd: 18, mul: .22, color: cyan, desc: '以剑画圆，剑圈随身流转三息，牵引敌人，化去头两枚飞矢，每精进一层多化一枚。', src: '武当清虚道长' },
-  liumai:   { name: '六脉神剑', tier: 'light', glyph: '脉', type: 'finger', cost: 34, cd: 11, mul: .5, color: cyan, desc: '六道无形剑气自指端连发，追索敌人。', src: '奇遇「家传六脉」，段公子' },
+  jingang:  { name: '大力金刚指', tier: 'mid', glyph: '指', type: 'finger', cost: 28, cd: 10, mul: 1.45, color: gold, desc: '凝劲一指，金芒贯穿一线之敌，破去护体与架势。', src: '击败罗汉堂首座' },
+  taiji:    { name: '太极剑', tier: 'mid', glyph: '太', type: 'sword', need: 'sword', cost: 36, cd: 18, mul: .22, color: cyan, desc: '以剑画圆，剑圈随身流转三息，牵引敌人，化去头两枚飞矢，每精进一层多化一枚。', src: '支线「问剑云台」，清虚道长' },
+  liumai:   { name: '六脉神剑', tier: 'light', glyph: '脉', type: 'finger', cost: 34, cd: 12, mul: .40, color: cyan, desc: '六道无形剑气自指端连发，追索敌人。', src: '奇遇「家传六脉」，段公子' },
   huayu:    { name: '漫天花雨', tier: 'light', glyph: '雨', type: 'hidden', cost: 22, cd: 8, mul: .34, color: [.7, .9, .5], desc: '十二枚飞针扇面撒出，中者染毒。', src: '击败鬼手杜三更' },
-  yiyang:   { name: '一阳指', tier: 'light', glyph: '阳', type: 'finger', cost: 26, cd: 14, mul: 1.1, color: [1, .9, .55], desc: '隔空点穴，定住敌人一息半，并为自己略疗伤势。', src: '支线「指上春风」，苏女医' },
+  yiyang:   { name: '一阳指', tier: 'light', glyph: '阳', type: 'finger', cost: 26, cd: 14, mul: .85, color: [1, .9, .55], desc: '隔空点穴，定住敌人一息半，并为自己略疗伤势。', src: '支线「指上春风」，苏女医' },
   lingbo:   { name: '凌波微步', tier: 'move', glyph: '凌', type: 'move', cost: 30, cd: 22, mul: 0, color: jade, desc: '四息之内身法如烟：疾行、闪避不耗次数，擦身而过削敌。', src: '奇遇「水上足迹」，段公子' },
-  podao:    { name: '破军刀', tier: 'heavy', glyph: '破', type: 'saber', need: 'saber', cost: 30, cd: 11, mul: 2.2, color: [1, .5, .25], desc: '腾身跃起，一刀劈落，震裂大地。', src: '击败赤沙寨主' },
-  xuefeng:  { name: '血刀旋风', tier: 'mid', glyph: '旋', type: 'saber', need: 'saber', cost: 36, cd: 14, mul: .4, color: [1, .25, .2], desc: '人刀合一旋身疾斩，每次命中吸取气血。', src: '支线「血刀残谱」，老陈' },
-  xianglong:{ name: '降龙掌', tier: 'heavy', glyph: '龙', type: 'fist', cost: 42, cd: 14, mul: 2.3, color: gold, desc: '亢龙有悔，龙形掌劲横贯而出，沿途之敌尽被掀飞。', src: '击败罗汉堂首座' },
+  podao:    { name: '破军刀', tier: 'heavy', glyph: '破', type: 'saber', need: 'saber', cost: 30, cd: 11, mul: 2.0, color: [1, .5, .25], desc: '腾身跃起，一刀劈落，震裂大地。', src: '击败赤沙寨主' },
+  xuefeng:  { name: '血刀旋风', tier: 'mid', glyph: '旋', type: 'saber', need: 'saber', cost: 36, cd: 14, mul: .36, color: [1, .25, .2], desc: '人刀合一旋身疾斩，每次命中吸取气血。', src: '支线「血刀残谱」，老陈' },
+  xianglong:{ name: '降龙掌', tier: 'heavy', glyph: '龙', type: 'fist', cost: 42, cd: 14, mul: 1.85, color: gold, desc: '亢龙有悔，龙形掌劲横贯而出，沿途之敌尽被掀飞。', src: '支线「伏虎试掌」，知客弟子' },
   jinzhong: { name: '金钟罩', tier: 'mid', glyph: '钟', type: 'guard', cost: 40, cd: 28, mul: 1.2, color: gold, desc: '金钟护体六息，替你挡下一小截伤害。破碎或期满时向四周震荡。', src: '支线「前院三问」，知客弟子' },
   lianzhu:  { name: '连珠箭', tier: 'light', glyph: '珠', type: 'bow', need: 'bow', cost: 16, cd: 7, mul: .32, color: [1, .9, .66], desc: '借退步之势连发五箭，箭箭见血。贴身时力道减半。', src: '支线「猎户的弓」，老陈' },
-  chuanyun: { name: '穿云箭', tier: 'heavy', glyph: '云', type: 'bow', need: 'bow', cost: 30, cd: 12, mul: 1.9, color: [.95, .98, 1], desc: '拉满弓射出一箭，贯穿一线之敌。', src: '支线「百步之约」，沈镖头' },
-  dugu:     { name: '独孤九剑', tier: 'light', glyph: '独', type: 'sword', need: 'sword', cost: 46, cd: 20, mul: .5, color: [.86, .92, 1], desc: '有进无退，身化剑光在众敌之间连闪数剑。', src: '击败谢孤鸿' },
+  chuanyun: { name: '穿云箭', tier: 'heavy', glyph: '云', type: 'bow', need: 'bow', cost: 30, cd: 12, mul: 1.75, color: [.95, .98, 1], desc: '拉满弓射出一箭，贯穿一线之敌。', src: '支线「百步之约」，沈镖头' },
+  dugu:     { name: '独孤九剑', tier: 'light', glyph: '独', type: 'sword', need: 'sword', cost: 46, cd: 22, mul: .44, color: [.86, .92, 1], desc: '有进无退，身化剑光在众敌之间连闪数剑。', src: '击败谢孤鸿' },
 };
 export const SKILL_MAX = 5;
 /** 每精进一层，招式威力加几成 */
-export const SKILL_GROW = .12;
+export const SKILL_GROW = .09;
 /** 劲力的上限。freeze 积几重寒冻住，thaw 解冻后几秒内冻不住（首领更久）；drain 吸取两次之间至少隔多久 */
 export const FORCE = { freeze: 8, frozen: 1.3, thaw: 6, burn: .055, burnGrow: .012, drain: .35 };
 /** 太极剑圈能化去几枚飞矢，金钟罩能挡气血上限的几成，凌波时两次闪避至少隔多久 */
@@ -92,18 +92,18 @@ export const reso = (inner, skill) => RESO[`${inner}+${skill}`];
 export const WEAPONS = {
   fist:    { name: '双拳', kind: 'fist', atk: 0, reach: .82, desc: '赤手空拳，出手最快。' },
   iron:    { name: '青锋剑', kind: 'sword', atk: 6, reach: .72, price: 80, desc: '师父留在镖局的旧剑。' },
-  lake:    { name: '秋水剑', kind: 'sword', atk: 15, reach: .84, price: 380, crit: .06, desc: '剑身如一泓秋水。会心 +6%。' },
-  frost:   { name: '听雪剑', kind: 'sword', atk: 28, reach: .97, price: 980, crit: .1, desc: '寒铁所铸，剑鸣如雪落。会心 +10%。' },
-  heaven:  { name: '倚天', kind: 'sword', atk: 44, reach: 1.14, crit: .14, desc: '倚天不出，谁与争锋。会心 +14%。' },
-  wild:    { name: '雁翎刀', kind: 'saber', atk: 11, reach: .74, price: 160, desc: '走镖人常用的快刀。' },
-  sand:    { name: '赤沙断岳', kind: 'saber', atk: 24, reach: .88, leech: .03, desc: '雷震天的佩刀。命中吸血 3%。' },
-  dragon:  { name: '屠龙', kind: 'saber', atk: 50, reach: 1.08, price: 2600, leech: .04, desc: '武林至尊。命中吸血 4%。' },
+  lake:    { name: '秋水剑', kind: 'sword', atk: 13, reach: .84, price: 380, crit: .06, desc: '剑身如一泓秋水。会心 +6%。' },
+  frost:   { name: '听雪剑', kind: 'sword', atk: 21, reach: .97, price: 1200, crit: .1, desc: '寒铁所铸，剑鸣如雪落。会心 +10%。' },
+  heaven:  { name: '倚天', kind: 'sword', atk: 27, reach: 1.14, price: 2400, crit: .14, desc: '倚天不出，谁与争锋。会心 +14%。' },
+  wild:    { name: '雁翎刀', kind: 'saber', atk: 10, reach: .74, price: 160, desc: '走镖人常用的快刀。' },
+  sand:    { name: '赤沙断岳', kind: 'saber', atk: 18, reach: .88, leech: .02, desc: '雷震天的佩刀。命中吸血 2%。' },
+  dragon:  { name: '屠龙', kind: 'saber', atk: 31, reach: 1.08, price: 2600, leech: .04, desc: '武林至尊。命中吸血 4%。' },
   hunt:    { name: '猎弓', kind: 'bow', atk: 5, price: 120, desc: '听竹林猎户的旧弓。远射，近身吃亏。' },
-  horn:    { name: '角弓', kind: 'bow', atk: 14, price: 460, crit: .05, desc: '牛角贴胎，弦响箭到。会心 +5%。' },
-  iron_bow:{ name: '铁胎弓', kind: 'bow', atk: 27, price: 1150, crit: .08, desc: '军中强弓，寻常人拉不开。会心 +8%。' },
-  sunset:  { name: '落日', kind: 'bow', atk: 45, price: 2600, crit: .1, desc: '一箭出，江面静。会心 +10%。' },
-  glove:   { name: '缠丝铁手', kind: 'fist', atk: 13, reach: .86, price: 260, desc: '精铁护手，仍算徒手。' },
-  vajra:   { name: '伏魔金刚拳套', kind: 'fist', atk: 34, reach: .96, crit: .08, desc: '少室山重宝。会心 +8%。' },
+  horn:    { name: '角弓', kind: 'bow', atk: 12, price: 460, crit: .05, desc: '牛角贴胎，弦响箭到。会心 +5%。' },
+  iron_bow:{ name: '铁胎弓', kind: 'bow', atk: 20, price: 1380, crit: .08, desc: '军中强弓，寻常人拉不开。会心 +8%。' },
+  sunset:  { name: '落日', kind: 'bow', atk: 28, price: 2600, crit: .1, desc: '一箭出，江面静。会心 +10%。' },
+  glove:   { name: '缠丝铁手', kind: 'fist', atk: 11, reach: .86, price: 260, desc: '精铁护手，仍算徒手。' },
+  vajra:   { name: '伏魔金刚拳套', kind: 'fist', atk: 21, reach: .96, price: 1650, crit: .08, desc: '少室山重宝。会心 +8%。' },
 };
 /** 兵器卡片上的一句：够得着多远 */
 export const reachWord = w => w.kind === 'bow' ? '远射' : w.reach < .8 ? '距离短' : w.reach < .92 ? '距离中等' : w.reach < 1.05 ? '距离长' : '距离很长';
@@ -111,11 +111,11 @@ export const reachWord = w => w.kind === 'bow' ? '远射' : w.reach < .8 ? '距�
 export const fits = (kind, need) => !need || (need === 'blade' ? kind === 'sword' || kind === 'saber' : kind === need);
 export const JADES = {
   jade_wind:  { name: '竹风佩', desc: '身法 +12%，闪避回复更快。', speed: .12, dash: .3, price: 220 },
-  jade_heart: { name: '回春佩', desc: '每息回复 1% 气血。', hpRegen: .01, price: 300 },
-  jade_blood: { name: '赤血佩', desc: '气血低于四成时伤害 +30%。', rage: .3, price: 360 },
+  jade_heart: { name: '回春佩', desc: '每息回复 0.6% 气血。', hpRegen: .006, price: 300 },
+  jade_blood: { name: '赤血佩', desc: '气血低于四成时伤害 +22%。', rage: .22, price: 360 },
   jade_mind:  { name: '明心佩', desc: '武学冷却缩短 15%。', cdr: .15, price: 420 },
   jade_cloud: { name: '云纹佩', desc: '内力上限 +50，弹反回复更多内力。', qi: 50, price: 480 },
-  jade_frost: { name: '玄霜佩', desc: '所有伤害 +15%，会心 +8%。', dmg: .15, crit: .08, price: 900 },
+  jade_frost: { name: '玄霜佩', desc: '所有伤害 +12%，会心 +6%。', dmg: .12, crit: .06, price: 900 },
 };
 /** 升到下一重要多少历练。后段更陡，免得一张图没走完就练到顶 */
 export const xpNeed = lv => Math.round(46 * lv ** 1.42 * (1 + lv * .05));

@@ -15,6 +15,7 @@ export function hard({ J, begin, full }) {
     for (let n = 0; n < N; n++) {
       Math.random = seeded(50 + n); ui.set.diff = mode;
       begin(full({ map, main, lv, gear: null, pill: 3, meds: { pill2: 3 }, slots: [...slots], skills: Object.fromEntries(slots.map(s => [s, k])), inners: { chunyang: 1 }, inner: 'chunyang', weapons: { fist: 0, iron: strong ? k + 3 : k }, jades: [] }));
+      Math.random = seeded(150 + n);
       if (strong) for (const it of Object.values(g.save.gear.on)) Object.assign(it, { q: 3, plus: 5 });
       g.calc(); const p = g.player, b = g.map.boss; g.place(p, b.x, b.z + 5); g.taken = 0; p.hp = g.stats.maxHp;
       const all = g.foes = kinds.map((q, i) => { const f = makeFoe(q, b.x + (i - (kinds.length - 1) / 2) * 1.6, b.z, (who === 'boss' ? bossLevel : foeLevel)(g.map.lv), { base: g.map.lv, aggro: true, seen: 99, leashless: true }); g.place(f, f.x, f.z); return f; });

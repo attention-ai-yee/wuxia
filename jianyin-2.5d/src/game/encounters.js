@@ -20,9 +20,14 @@ export function ensureEnc(s) {
   return s.enc;
 }
 
+/** 打首领、押镖、论剑或比试时，奇遇人物退场不站在一旁 */
+export function encVisible(g) {
+  return !(g.boss || g.escort || g.arena || g.quests.duel);
+}
+
 export function encBlocked(g) {
-  return !!(
-    g.guide.active || g.escort || g.arena || g.quests.duel || g.boss || g.cine ||
+  return !(encVisible(g)) || !!(
+    g.guide.active || g.cine ||
     g.player.hp <= 0 || g.foes.some(f => f.aggro && !f.dead && !f.encId)
   );
 }
@@ -207,7 +212,7 @@ export function stepEncounters(g, dt, test) {
 
 /** 绘制当前地图的奇遇人物与地面淡金提示环 */
 export function drawEncounters(g, dt) {
-  if (!g.encounters?.length) return;
+  if (!g.encounters?.length || !encVisible(g)) return;
   const v = g.view, fx = g.fx, t = g.time;
   for (const a of g.encounters) {
     if (a.resolved || a.fighting) continue;

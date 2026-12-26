@@ -46,12 +46,13 @@ const tally = {};
 const seeded = sd => () => { sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 /** 每派一位会用它的模拟玩家。要打得赢；要比只运转纯阳功的普通打法明显快；乱打不能反而更快；三派之间不能差太多 */
 export function power({ J, begin, full }) {
-  const { game: g, ui, view, makeFoe, RULES, SCHOOL } = J(), bad = [], rnd = Math.random, N = 4, FPS = 1 / 60;
+  const { game: g, ui, view, makeFoe, RULES, SCHOOL, SKILLS } = J(), bad = [], rnd = Math.random, N = 4, FPS = 1 / 60;
   const slots = ['luohan', 'saotang', 'tieshan', 'dianxue', 'jingang', 'qinna'], HEAVY = new Set(['tieshan', 'jingang', 'xianglong']);
   const FIGHTS = [['temple', ['luohan'], 14], ['wudang', ['xie'], 18], ['temple', ['monk', 'monk', 'brute', 'thug', 'archer'], 14]];
   const fight = (school, smart, [map, kinds, lv], n) => {
     Math.random = seeded(500 + n);
     begin(full({ map, main: 14, lv, gear: null, pill: 3, meds: { pill3: 3 }, slots: [...slots], skills: Object.fromEntries(slots.map(s => [s, 3])), inners: { [school]: 3 }, inner: school, weapons: { fist: 0, iron: 3 }, armed: false, jades: [] }));
+    Math.random = seeded(600 + n);
     const p = g.player, b = g.map.boss, boss = kinds.length === 1; g.arena = { hearts: SCHOOL.heartsOf(school), learned: [], choices: [], wave: 1, rest: 1e9, ask: null, back: {} };
     g.foes = kinds.map((k, i) => { const f = makeFoe(k, b.x + (i - kinds.length / 2) * 1.6, b.z, boss ? RULES.bossLevel(g.map.lv) : lv + 1, { base: g.map.lv, aggro: true, seen: 99, leashless: true }); g.place(f, f.x, f.z); return f; });
     const cnt = tally[school + (smart ? '+' : '')] ??= {}, wrap = (o, k) => { const own = Object.getPrototypeOf(o)[k]; o[k] = function (...a) { cnt[k] = (cnt[k] || 0) + 1; return own.apply(this, a); }; }; for (const k of ['gain', 'shock', 'shatter', 'parry', 'slip', 'hurt']) wrap(g.flow, k);
@@ -60,22 +61,23 @@ export function power({ J, begin, full }) {
     while (t < 150 && g.foes.some(f => !f.dead) && p.hp > 0) {
       t += FPS; if (ui.win) ui.close(); ui.dlg?.remove(); ui.dlg = null; g.cine = g.paused = false;
       const F = g.flow, live = g.foes.filter(f => !f.dead).sort((a, c) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(c.x - p.x, c.z - p.z));
-      const f = (smart && school === 'jiuyin' && live.find(q => (q.frozen > 0 || q.bind > 0) && Math.hypot(q.x - p.x, q.z - p.z) < 6)) || live[0], d = Math.hypot(f.x - p.x, f.z - p.z), q = view.project(f.x, (f.gy || 0) + .6, f.z);
+      const f = (smart && school === 'jiuyin' && live.find(q => (q.frozen > 0 || q.bind > 0) && Math.hypot(q.x - p.x, q.z - p.z) < 3.6)) || live[0], d = Math.hypot(f.x - p.x, f.z - p.z), q = view.project(f.x, (f.gy || 0) + .6, f.z);
       g.mouse.x = q.x; g.mouse.y = q.y; g.keys.clear(); g.mouse.l = false; if ((hold -= FPS) <= 0) g.mouse.r = false;
       const foe = live.find(e => e.act && e.act !== seen && Math.hypot(e.x - p.x, e.z - p.z) < 4.5);
       if (foe) { seen = foe.act; react = Math.random() < .55 ? Math.max(.12, foe.act.wind - (smart && school === 'taijixin' ? .12 : .1)) : 0; }
       if (react > 0 && (react -= FPS) <= 0) {
         if (smart && school === 'taijixin' && !(p.parryCd > 0)) { g.mouse.r = true; hold = .15; }
-        else if (!(smart && school === 'yijin' && (F.full || p.hp > g.stats.maxHp * .6))) { g.keys.add(p.x > f.x ? 'KeyD' : 'KeyA'); g.dash(); }
+        else if (!(smart && school === 'yijin' && ((p.act && F.n > 0) || (!F.full && p.hp > g.stats.maxHp * .65)))) { g.keys.add(p.x > f.x ? 'KeyD' : 'KeyA'); g.dash(); }
       }
       if (p.hp < g.stats.maxHp * .35) g.drink();
-      const rush = smart && (school === 'taijixin' && F.n > 0 || school === 'yijin' && F.full);
+      const rush = smart && (school === 'taijixin' && F.n > 0 || school === 'yijin' && F.full || school === 'jiuyin' && (f.frozen > 0 || f.bind > 0) && slots.some(id => HEAVY.has(id) && !(p.cds[id] > 0) && p.qi >= SKILLS[id].cost));
       if (((think -= FPS) <= 0 || rush) && d < 4 && !(smart && school === 'taijixin' && (react > 0 || g.mouse.r) && !rush)) {
-        think = .6 + Math.random() * .7; const ready = slots.map((id, i) => id && !(p.cds[id] > 0) ? i : -1).filter(i => i >= 0), big = ready.filter(i => HEAVY.has(slots[i])), small = ready.filter(i => !HEAVY.has(slots[i]));
-        let i = ready[Math.random() * ready.length | 0];
-        if (smart && school === 'jiuyin') i = f.frozen > 0 || f.bind > 0 ? big[0] ?? small[0] : f.thawAt > g.time + 3 || !(f.chill > 3) ? ready[Math.random() * ready.length | 0] : small[0] ?? big[1];   // 快冻住时留一门重手
-        else if (smart && rush) i = big[0] ?? (school === 'yijin' && slots.some(id => HEAVY.has(id) && p.cds[id] < 1.6) ? undefined : small[0]);
-        else if (smart && school === 'yijin') i = big[0] ?? small[0];   // 留一门重手等劲满
+        think = .6 + Math.random() * .7; const pick = a => a[Math.random() * a.length | 0];
+        const ready = slots.map((id, i) => id && !(p.cds[id] > 0) && p.qi >= (F.free() ? 0 : SKILLS[id].cost) ? i : -1).filter(i => i >= 0), big = ready.filter(i => HEAVY.has(slots[i])), small = ready.filter(i => !HEAVY.has(slots[i]));
+        let i = pick(ready);
+        if (smart && school === 'jiuyin') i = f.frozen > 0 || f.bind > 0 ? pick(big) ?? pick(small) : f.thawAt > g.time + 3 || !(f.chill >= 5) || !small.length ? pick(ready) : pick(small);   // 快冻住时留一门重手
+        else if (smart && rush) i = school === 'yijin' ? (ready.find(k => slots[k] === 'jingang') ?? ready.find(k => slots[k] === 'luohan') ?? big[0] ?? (slots.some(id => (HEAVY.has(id) || id === 'luohan') && p.cds[id] < 1.2) ? undefined : pick(small))) : pick(big) ?? pick(small);
+        else if (smart && school === 'yijin') i = F.n === 2 && big.length <= 1 ? pick(small) : pick(ready);   // 劲快满时留重手，平时正常轮换
         if (i !== undefined) g.cast(i);
       }
       if (d > 2.4) { if (f.x - p.x > .35) g.keys.add('KeyD'); if (f.x - p.x < -.35) g.keys.add('KeyA'); if (f.z - p.z > .35) g.keys.add('KeyS'); if (f.z - p.z < -.35) g.keys.add('KeyW'); } else if (!g.mouse.r) g.mouse.l = true;

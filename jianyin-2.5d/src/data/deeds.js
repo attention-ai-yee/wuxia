@@ -50,7 +50,7 @@ export const MAP_META = {
     ],
   },
   temple: {
-    chests: ['s1', 's2', 's3', 's4'], herbs: 6, boss: 'luohan',
+    chests: ['s1', 's2', 's3', 's4', 's5', 's6'], herbs: 9, boss: 'luohan',
     landmarks: [
       { id: 'temple_gate', name: '少室山门', x: 0, z: 17.4, r: 6 },
       { id: 'temple_yard', name: '罗汉前院', x: 0, z: 2, r: 7 },
@@ -59,7 +59,7 @@ export const MAP_META = {
     ],
   },
   wudang: {
-    chests: ['w1', 'w2', 'w3', 'w4'], herbs: 6, boss: 'xie',
+    chests: ['w1', 'w2', 'w3', 'w4', 'w5', 'w6'], herbs: 9, boss: 'xie',
     landmarks: [
       { id: 'wudang_stone', name: '云台试剑石', x: -6, z: 6, r: 6 },
       { id: 'wudang_arena', name: '论剑台畔', x: 8, z: -5.4, r: 6 },
@@ -68,7 +68,7 @@ export const MAP_META = {
     ],
   },
   snow: {
-    chests: ['n1', 'n2', 'n3', 'n4'], herbs: 5, boss: 'master',
+    chests: ['n1', 'n2', 'n3', 'n4', 'n5', 'n6'], herbs: 8, boss: 'master',
     landmarks: [
       { id: 'snow_lake', name: '寒山冰湖', x: -6, z: 4, r: 6 },
       { id: 'snow_peak', name: '血衣楼台', x: 20, z: -14.6, r: 6.5 },
@@ -157,10 +157,10 @@ export const DEEDS = [
   // ---- 游历（10） ----
   { id: 't_maps_all',     cat: 'travel', name: '踏遍七境', desc: '走遍青溪至寒山全部七张地图。',       test: s => MAP_IDS.every(m => (s.seen || []).includes(m)) },
   { id: 't_chests_5',     cat: 'travel', name: '顺手开匣', desc: '打开五只木匣。',                     test: s => chestCount(s) >= 5 },
-  { id: 't_chests_all',   cat: 'travel', name: '寸匣不留', desc: '打开江湖全部二十六只木匣。',           test: s => chestCount(s) >= 26 },
-  { id: 't_enc_5',        cat: 'travel', name: '路上多事', desc: '了结五件野外一次性奇遇。',           test: s => encDoneCount(s) >= 5 },
-  { id: 't_enc_18',       cat: 'travel', name: '见多识广', desc: '了结十八件野外一次性奇遇。',         test: s => encDoneCount(s) >= 18 },
-  { id: 't_enc_all',      cat: 'travel', name: '三十六事', desc: '了结全部三十六件野外一次性奇遇。',   test: s => encDoneCount(s) >= 36 },
+  { id: 't_chests_all',   cat: 'travel', name: '寸匣不留', desc: '打开江湖全部三十二只木匣。',           test: s => chestCount(s) >= 32 },
+  { id: 't_enc_5',        cat: 'travel', name: '路上多事', desc: '了结三件野外一次性奇遇。',           test: s => encDoneCount(s) >= 3 },
+  { id: 't_enc_18',       cat: 'travel', name: '见多识广', desc: '了结九件野外一次性奇遇。',           test: s => encDoneCount(s) >= 9 },
+  { id: 't_enc_all',      cat: 'travel', name: '十八奇遇', desc: '了结全部十八件野外一次性奇遇。',     test: s => encDoneCount(s) >= ENCOUNTERS.length },
   { id: 't_side_5',       cat: 'travel', name: '侠骨热肠', desc: '了结五件江湖支线。',                 test: s => sideDoneCount(s) >= 5 },
   { id: 't_side_15',      cat: 'travel', name: '义满江湖', desc: '了结十五件江湖支线。',               test: s => sideDoneCount(s) >= 15 },
   { id: 't_people_10',    cat: 'travel', name: '广结善缘', desc: '在见闻录记下十位江湖人物。',         test: s => Object.keys(s.book?.people || {}).length >= 10 },

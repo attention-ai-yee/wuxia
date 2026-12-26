@@ -16,7 +16,7 @@ export const TIERS = [
   { name: '威远', lv: 4, dye: [.56, .63, .69, .82], two: ['气血 +8%', { hpMul: .08 }], four: ['减伤 +4%', { def: .04 }] },
   { name: '赤沙', lv: 7, dye: [.78, .54, .42, .82], two: ['攻击 +8%', { atkMul: .08 }], four: ['命中吸血 2%', { leech: .02 }] },
   { name: '云台', lv: 11, dye: [.47, .58, .50, .86], two: ['内力回复 +15%', { regenMul: .15 }], four: ['武学冷却缩短 8%', { cdr: .08 }] },
-  { name: '寒山', lv: 16, dye: [.63, .68, .77, .85], two: ['会心 +6%', { crit: .06 }], four: ['所有伤害 +12%', { dmg: .12 }] },
+  { name: '寒山', lv: 16, dye: [.63, .68, .77, .85], two: ['会心 +6%', { crit: .06 }], four: ['所有伤害 +10%', { dmg: .1 }] },
 ];
 
 export const GEAR = {
@@ -55,6 +55,6 @@ export const LOOT = {
 /** 每张图出第几档（从 0 数） */
 export const MAP_TIER = { town: 0, grove: 0, valley: 1, fort: 2, temple: 3, wudang: 3, snow: 4 };
 /** bag 最多带几件；forge 护具每锻一次加几成；weapon 兵器每锻一次加几成、再加几点；cap 减伤与冷却的上限；up 出高一档的机会 */
-export const GEAR_RULE = { bag: 40, forge: .05, weapon: [.08, 1], max: 9, up: .15, cap: { def: .5, cdr: .35 } };
+export const GEAR_RULE = { bag: 40, forge: .05, weapon: [.06, .75], max: 9, up: .15, cap: { def: .45, cdr: .35 } };
 /** 要到几重，才掉得出这一品质。低了就降到够得着的那一等 */
 export const FINE = [1, 1, 4, 9, 14];

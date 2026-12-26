@@ -1,4 +1,16 @@
-// 奇遇检查：36 件一次性奇遇 + 10 件可反复奇遇；逐件触发与全选项验证、读档去重、位置可达、报酬与人数守规范
+// 奇遇检查：18 件一次性奇遇 + 6 件可反复奇遇（每次进图至多 1 位）；
+// 全部位于远离大路、首领、怪堆与营地的清静路侧；逐件触发与全选项验证、读档去重、首领战隐身
+
+function segDist(px, pz, pts) {
+  let best = Infinity;
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, az] = pts[i - 1], [bx, bz] = pts[i];
+    const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1;
+    const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / l2));
+    best = Math.min(best, Math.hypot(px - (ax + dx * t), pz - (az + dz * t)));
+  }
+  return best;
+}
 
 function reachable(g, tx, tz) {
   const S = .8, C = g.paths, p = g.player;
@@ -30,11 +42,13 @@ export function encounters({ J, begin, full, steps }) {
   const wildMaps = ['grove', 'valley', 'fort', 'temple', 'wudang', 'snow'];
 
   // 1. 数量、分布、后续、人数与报酬规范
-  check(E.ENCOUNTERS.length === 36, `一次性奇遇应为 36 件，实际 ${E.ENCOUNTERS.length}`);
-  check(E.REPEAT_ENCOUNTERS.length === 10, `可反复奇遇应为 10 件，实际 ${E.REPEAT_ENCOUNTERS.length}`);
+  check(E.ENCOUNTER_RULE.perVisit === 1, `每次进图奇遇上限应为 1，实际 ${E.ENCOUNTER_RULE.perVisit}`);
+  check(E.ENCOUNTERS.length === 18, `一次性奇遇应为 18 件，实际 ${E.ENCOUNTERS.length}`);
+  check(E.REPEAT_ENCOUNTERS.length === 6, `可反复奇遇应为 6 件，实际 ${E.REPEAT_ENCOUNTERS.length}`);
   for (const m of wildMaps) {
     const n = E.ENCOUNTERS.filter(e => e.map === m).length;
-    check(n === 6, `${m} 应有 6 件一次性奇遇，实际 ${n}`);
+    const rn = E.REPEAT_ENCOUNTERS.filter(e => e.map === m).length;
+    check(n === 3 && rn === 1, `${m} 奇遇应为 3 一次 + 1 可反复，实际 ${n}+${rn}`);
   }
   const followUps = E.ENCOUNTERS.filter(e => e.followOf);
   check(followUps.length >= 8, `带后续奇遇不足 8 件（只有 ${followUps.length} 件）`);
@@ -51,14 +65,37 @@ export function encounters({ J, begin, full, steps }) {
     }
   }
 
-  // 2. 46 处奇遇位置可达性 + 不挡桥头、出口、固定人物
+  // 2. 24 处奇遇位置可达性 + 远离大路、首领、怪堆、营地、桥头、出口、固定人物
   for (const m of wildMaps) {
     begin(full({ map: m, main: 17 }));
+    check(g.encounters.length <= 1, `${m} 进图刷出了超过 1 位奇遇人物（${g.encounters.length}）`);
     const list = E.ALL_ENCOUNTERS.filter(e => e.map === m);
     for (const def of list) {
       const a = S.spawnEncounter(g, def);
       check(g.walkable(a.x, a.z), `${m}/${def.id} 落点 (${a.x.toFixed(1)},${a.z.toFixed(1)}) 不可行走`);
       check(reachable(g, a.x, a.z), `${m}/${def.id} 从入口走不到 (${a.x.toFixed(1)},${a.z.toFixed(1)})`);
+      if (g.map.roads[0]) {
+        const md = segDist(a.x, a.z, g.map.roads[0][0]) - g.map.roads[0][1] / 2;
+        check(md >= 2.0, `${m}/${def.id} 站得离大路太近（距路边 ${md.toFixed(1)}m）`);
+      }
+      const ad = Math.min(...g.map.roads.map(([p, w]) => segDist(a.x, a.z, p) - w / 2));
+      check(ad >= 1.5, `${m}/${def.id} 站在道路上（距路边 ${ad.toFixed(1)}m）`);
+      if (g.map.boss) {
+        const bd = Math.hypot(a.x - g.map.boss.x, a.z - g.map.boss.z);
+        check(bd >= 20, `${m}/${def.id} 站得离首领太近（${bd.toFixed(1)}m）`);
+      }
+      for (const [, sx, sz] of g.map.spawns) {
+        const sd = Math.hypot(a.x - sx, a.z - sz);
+        check(sd >= 7, `${m}/${def.id} 站得离怪堆太近（${sd.toFixed(1)}m）`);
+      }
+      for (const c of g.map.camps || []) {
+        const cd = Math.hypot(a.x - c.x, a.z - c.z);
+        check(cd >= 14, `${m}/${def.id} 站得离营地太近（${cd.toFixed(1)}m）`);
+      }
+      for (const gd of g.map.guards || []) {
+        const gdDist = Math.hypot(a.x - gd.x, a.z - gd.z);
+        check(gdDist >= 11, `${m}/${def.id} 站得离守关强敌太近（${gdDist.toFixed(1)}m）`);
+      }
       for (const ex of g.map.exits) check(Math.hypot(a.x - ex.x, a.z - ex.z) > 3, `${m}/${def.id} 挡住出口 ${ex.label}`);
       for (const n of g.map.npcs) if (n.id !== 'walker') check(Math.hypot(a.x - n.x, a.z - n.z) > 2.5, `${m}/${def.id} 挡住人物 ${n.id}`);
       for (const d of g.map.decks || []) {
@@ -69,7 +106,7 @@ export function encounters({ J, begin, full, steps }) {
     }
   }
 
-  // 3. 36 件一次性奇遇逐件触发、每个选项全部走一遍
+  // 3. 18 件一次性奇遇逐件触发、每个选项全部走一遍
   const drainDlg = () => {
     for (let i = 0; i < 20 && ui.dlg; i++) ui.dlgNext?.();
   };
@@ -97,7 +134,7 @@ export function encounters({ J, begin, full, steps }) {
     }
   }
 
-  // 4. 读档后已做奇遇不再出现；可反复奇遇至少隔三次进图再出
+  // 4. 读档后已做奇遇不再出现；可反复奇遇按 repeatGap 间隔重出
   {
     begin(full({ map: 'grove', main: 17, silver: 500, pill: 10, herbs: 10 }));
     g.foes = [];
@@ -113,7 +150,6 @@ export function encounters({ J, begin, full, steps }) {
       begin(saved);
       check(!g.encounters.some(e => e.id === doneId), `读档后已做的奇遇 ${doneId} 再次出现`);
     }
-    // 可反复奇遇冷却检查
     begin(full({
       map: 'grove', main: 17,
       enc: { done: Object.fromEntries(E.ENCOUNTERS.filter(e => e.map === 'grove').map(e => [e.id, { choice: 0, at: 1 }])), rep: {}, visits: 0, chain: {} },
@@ -121,30 +157,30 @@ export function encounters({ J, begin, full, steps }) {
     const repActor = g.encounters.find(e => e.enc.repeat);
     check(!!repActor, '一次性做完后未刷出可反复奇遇');
     if (repActor) {
-      const repId = repActor.id;
+      const repId = repActor.id, gap = E.ENCOUNTER_RULE.repeatGap;
       S.pickEncounterChoice(g, repActor, 0);
       drainDlg();
+      for (let i = 1; i < gap; i++) {
+        g.enter('grove');
+        check(!g.encounters.some(e => e.id === repId), `可反复奇遇隔 ${i} 次进图就重出了`);
+      }
       g.enter('grove');
-      check(!g.encounters.some(e => e.id === repId), '可反复奇遇隔 1 次进图就重出了');
-      g.enter('grove');
-      check(!g.encounters.some(e => e.id === repId), '可反复奇遇隔 2 次进图就重出了');
-      g.enter('grove');
-      // 此时 visits 差值已 >= 3，再进图一次确保轮换到它时也能重出
-      let back = g.encounters.some(e => e.id === repId);
-      if (!back) { g.enter('grove'); back = g.encounters.some(e => e.id === repId); }
-      check(back, '可反复奇遇隔满 3 次进图后未重新出现');
+      check(g.encounters.some(e => e.id === repId), `可反复奇遇隔满 ${gap} 次进图后未重新出现`);
     }
   }
 
-  // 5. 战斗、首领、押镖、比试时不触发奇遇；救货郎后镇上杂货摊九折
+  // 5. 战斗、首领、押镖、比试时不触发奇遇且首领/押镖期间退场隐身；救货郎后镇上杂货摊九折
   {
     begin(full({ map: 'grove', main: 17 }));
     const a = g.encounters[0];
     if (a) {
+      check(S.encVisible(g), '平时奇遇人物未正常显示');
       g.boss = { dead: false };
+      check(!S.encVisible(g), '首领在场时奇遇人物未隐去');
       check(!S.triggerEncounter(g, a), '有首领在场时触发了奇遇');
       g.boss = null;
       g.escort = { hp: 100 };
+      check(!S.encVisible(g), '押镖时奇遇人物未隐去');
       check(!S.triggerEncounter(g, a), '押镖时触发了奇遇');
       g.escort = null;
       const f = g.foes[0];

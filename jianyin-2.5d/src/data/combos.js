@@ -13,7 +13,7 @@ export const FINISH = {
   luohan:    { mark: 'off',   name: '趁虚而入', mul: 2.2, qi: 14, desc: '拳拳到肉，并收回十四点内力。' },
   tieshan:   { mark: 'off',   name: '靠山崩', mul: 2.3, bowl: .7, desc: '把人撞飞，沿途撞倒的人也会失衡。' },
   xianglong: { mark: 'off',   name: '亢龙有悔', mul: 1.7, cd: 3, desc: '威力大增，本招冷却缩短三息。' },
-  jingang:   { mark: 'seal',  name: '破穴穿石', mul: 2.1, stun: 1, desc: '指力透穴，再定住一息。' },
+  jingang:   { mark: 'seal',  name: '破穴穿石', mul: 1.75, stun: 1, desc: '指力透穴，再定住一息。' },
   liumai:    { mark: 'seal',  name: '剑走空门', mul: 1.8, qi: 12, desc: '剑气循穴而入，并收回十二点内力。' },
   podao:     { mark: 'bleed', name: '血溅江心', mul: 1.7, burst: .6, desc: '伤口迸裂，伤及周围的人。' },
   dugu:      { mark: 'bleed', name: '寻隙而进', mul: 1.45, trim: 2, desc: '其余武学的冷却各缩短两息。' },

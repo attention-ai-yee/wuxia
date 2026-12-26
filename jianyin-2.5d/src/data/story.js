@@ -60,9 +60,9 @@ export function talk(g, id) {
     case 2: return { pages: S('陆大侠押在我这儿的，是一口剑，名叫青锋。', '走镖的人没有什么高明剑法，只有一招「燕子抄水」。贴着地掠过去，划一道就走，不缠斗。', '镖车在听竹林被劫了两回，我的人不敢再走。少侠若要进林，烦请顺手清一清路。', me('分内之事。')), done: () => { g.giveWeapon('iron'); g.learn('chaoshui'); go(); g.tip('weapon'); } };
     case 5: return { pages: S('别碰那块令牌！', '上面淬了五毒门的「碧磷砂」。你已经中毒了，自己没觉得手指发麻么？', '谷里长着解毒的草，采三株来，我替你拔毒。小心些，近来谷中有蒙面人出没。'), done: go };
     case 8: return { pages: S('血衣令……这东西该烧掉的。', me('公子认得？'), '血衣楼收买亡命之徒，令牌换人头。赤沙寨的雷震天是他们在青溪的钱袋子。要查，就从他查起。', '你这人有意思，中了毒还跟人拼命。来，喝了这杯，我教你一手「踏水步」。', '左脚落下之前，右脚已经走了。赤沙寨刀快，一口气只闪一回可不够。'), done: () => { go(); } };
-    case 10: return { pages: S('施主手里那封信，老僧认得字迹。陆长风，三十年前在藏经阁抄过经。', me('信里说「少室山债未清」，是什么意思？'), '他抄走了一卷不该抄的东西。', '老僧可以都告诉你。但寺里有寺里的规矩，先去前殿，过了圆觉那一关再说。', '圆觉手重。这一指「大力金刚指」，你先拿去防身。内力聚于指端，一线贯出，金石可穿。'), done: () => { g.learn('jingang'); go(); } };
+    case 10: return { pages: S('施主手里那封信，老僧认得字迹。陆长风，三十年前在藏经阁抄过经。', me('信里说「少室山债未清」，是什么意思？'), '他抄走了一卷不该抄的东西。', '老僧可以都告诉你。但寺里有寺里的规矩，先去前殿，过了圆觉那一关再说。'), done: () => { go(); } };
     case 12: return { pages: S('好。圆觉三十年没输过了。', '陆长风抄走的是「北冥神功」残篇。此功吸人内力，练到深处，便分不清自己是谁。', '他自知有错，所以把你送走，又四处寻压制之法。最后一次有人见他，是在武当。', '这部「易筋经」你带走。它能护住心脉。若真到了那一步，你要比他更清醒。'), done: () => { g.learnInner('yijin'); go(); g.tip('inner'); } };
-    case 14: return { pages: S('谢孤鸿守在这里，就是不想让人过后山。他和你一样，是陆长风的徒弟。', me('师父……就是血衣楼主？'), '陆长风练功走火，清醒的时候少，发狂的时候多。血衣楼是他发狂时建的，谢孤鸿守山，是他清醒时求的。', '这是「太极心法」。圆转如意，借力打力，正是北冥神功的克星。', '还有这套「太极剑」。以剑画圆，来多少人都近不得身。两样合在一处练，才见得出好处。去吧，后山的路开了。'), done: () => { g.learn('taiji'); g.learnInner('taijixin'); go(); } };
+    case 14: return { pages: S('谢孤鸿守在这里，就是不想让人过后山。他和你一样，是陆长风的徒弟。', me('师父……就是血衣楼主？'), '陆长风练功走火，清醒的时候少，发狂的时候多。血衣楼是他发狂时建的，谢孤鸿守山，是他清醒时求的。', '这是「太极心法」。圆转如意，借力打力，正是北冥神功的克星。', '你若还想学「太极剑」，待定下心神后再来云台试剑。去吧，后山的路开了。'), done: () => { g.learnInner('taijixin'); go(); } };
     case 16: if (s.flags.homeEnd) return { pages: S('回来了？……门外那个，怎么不进来？', me('他说没有脸见你。'), ['master', '……掌柜的，还有酒么？'], '有。先把三十年前的账结了。', ['master', '身上没带钱。只有这半块玉。'], '玉我收着。钱慢慢还，后院正好缺个洗碗的。', '行舟，你也坐。三十年前他说要带我去看寒山的雪。看这样子，雪是他一个人看够了。', '往后有什么打算？镖局缺人，悬赏榜天天换，武当的论剑台也开了。江湖这么大，慢慢走，记得回来吃饭。'), done: () => { g.give({ silver: 800 }); go(); g.ending(); } };
       return { pages: S('回来了？……你师父呢？', me('他让我把这半块玉还给你。他说，欠你的酒钱，下辈子再算。'), '……这个老混账。', '三十年前他说要带我去看寒山的雪。罢了，雪你替我看过了，也一样。', '往后有什么打算？镖局缺人，悬赏榜天天换，武当的论剑台也开了。江湖这么大，慢慢走。'), done: () => { g.give({ silver: 800 }); go(); g.ending(); } };
   }
@@ -77,7 +77,7 @@ function everyday(g, id, leave) {
     case 'keeper': return { pages: S(s.main >= END ? '老位子给你留着呢。' : '江湖路远，累了就回来坐坐。'), choices: [['歇一晚（回满气血内力，存档）', () => g.rest()], shop('买酒菜', ['pill', 'wine']), ['烹鱼与卖鱼', () => g.ui.openFishKitchen()], leave] };
     case 'elder': return { pages: S('药材都是苏丫头从谷里送来的，放心用。'), choices: [['炼药', () => g.ui.pharmacy()], shop('买药', drugs(s)), ['买药材', () => g.ui.herbShop()], ['卖掉身上的药材', () => g.sellHerbs()], leave] };
     case 'escortmaster': return { pages: S(s.main > 4 ? '竹林太平多了。只是镖车照旧要有人押，少侠可愿走一趟？' : '竹林不清，镖车不敢动啊。'), choices: s.main > 4 ? [...cargoList(s).map(([id, c]) => [`${c.tag}：${c.name}${c.time ? '（限时）' : ''}`, () => g.startEscort(id)]), leave] : [leave] };
-    case 'smith': return { pages: S('兵器这东西，三分看料，七分看火候。'), choices: [shop('看看兵器', ['hunt', 'wild', 'glove', 'lake', 'horn', ...(s.main >= 10 ? ['frost', 'iron_bow'] : []), ...(s.main >= END ? ['dragon', 'sunset'] : [])]), ['看看护具', () => g.ui.gearShop()], ['锻造', () => g.ui.forge()], leave] };
+    case 'smith': return { pages: S('兵器这东西，三分看料，七分看火候。'), choices: [shop('看看兵器', ['hunt', 'wild', 'glove', 'lake', 'horn', ...(s.main >= 12 ? ['frost', 'iron_bow'] : []), ...(s.main >= 13 ? ['vajra'] : []), ...(s.main >= 15 ? ['heaven'] : []), ...(s.main >= END ? ['dragon', 'sunset'] : [])]), ['看看护具', () => g.ui.gearShop()], ['锻造', () => g.ui.forge()], leave] };
     case 'scholar': return { pages: S('真本从来不摆在街边卖。我这儿只有前人练功的批注，和一肚子道听途说。'), choices: [['打听武学下落', () => rumour(g)], shop('翻翻批注', ['note1', 'note2', 'note3']), leave] };
     case 'granny': return !s.flags.granny ? { pages: S('年轻人，眼神好不好使？我这老腰弯不下去啦。', '替我采四株草药来，我把老头子留下的玉佩给你，再教你一手扔石子的功夫。'), choices: [[s.herbs >= 4 ? '给她四株草药' : `还差几株（${s.herbs}/4）`, () => { if (s.herbs >= 4) { takeAny(s, 4); s.flags.granny = 1; if (s.tracked === 'granny') s.tracked = null; g.give({ item: 'jade_wind', silver: 40 }); g.learn('feihuang'); g.persist(true); } }], leave] } : { pages: S('那玉佩可还合用？老头子年轻时，走路带风哩。') };
     case 'ferryman': return { pages: S('我这条船只在镇前这段水上摆渡。', '要出远门，去镇东找驿夫，他那里有马。') };
@@ -98,8 +98,8 @@ export const BOSS = {
   ghost: { open: '又来一个送死的。令牌在我手里，有本事来拿。', pages: [['ghost', '咳……令牌……血衣楼不会放过你……'], ['me', '血衣楼？']], reward: g => { g.give({ silver: 60 }); g.learn('huayu'); g.save.flags.token = 1; } },
   duniang: { open: '哪里来的俊俏郎君，陪姐姐玩玩？', pages: [['duniang', '你师父……也中过我的毒。他可比你能忍。']], reward: g => { g.give({ item: 'jade_heart', herbs: 2 }); } },
   chief: { open: '好胆！老子的刀，正缺人磨！', pages: [['chief', '痛快……刀给你。信……也给你。'], ['me', '（信上只有一行字：少室山债未清，勿念。是师父的笔迹。）']], reward: g => { g.giveWeapon('sand'); g.learn('podao'); } },
-  luohan: { open: '施主请。贫僧手重，得罪了。', pages: [['luohan', '好身手。这两门功夫，施主当得起。']], reward: g => { g.learn('xianglong'); g.giveWeapon('vajra'); } },
-  xie: { open: '师弟，回去吧。这条路，我守着就够了。', pages: [['xie', '……你比我强。那便由你去见他。'], ['xie', '这套剑，是他清醒时教我的。现在给你。']], reward: g => { g.learn('dugu'); g.giveWeapon('heaven'); g.ui.scroll('领悟', '绝技', 'ult', '怒气攒满后施展。拳、剑、刀各有一式。', '按 ' + g.controls.name('ult') + ' 施展'); g.player.rage = 0; } },
+  luohan: { open: '施主请。贫僧手重，得罪了。', pages: [['luohan', '好身手。这门「大力金刚指」，施主当得起。']], reward: g => { g.learn('jingang'); g.give({ silver: 180 }); } },
+  xie: { open: '师弟，回去吧。这条路，我守着就够了。', pages: [['xie', '……你比我强。那便由你去见他。'], ['xie', '这套剑，是他清醒时教我的。现在给你。']], reward: g => { g.learn('dugu'); g.ui.scroll('领悟', '绝技', 'ult', '怒气攒满后施展。拳、剑、刀各有一式。', '按 ' + g.controls.name('ult') + ' 施展'); g.player.rage = 0; } },
   master: { open: '行舟……快走……不，既然来了，就把内力留下！', pages: [['master', '行舟？……是你啊。你长高了。'], ['me', '师父。'], ['master', '北冥这门功夫，错不在它。错在我想要的太多。你拿去，替我把它练正了。'], ['master', '还有，那半块玉……替我还给酒肆的掌柜。']], reward: g => { g.learnInner('beiming'); g.give({ item: 'jade_frost' }); } },
 };
 function note(g, id) { const n = +id.slice(-1); g.save.flags[id] = 1; g.save.sp += n; g.toast(`修为 +${n}`, 'gold'); }
