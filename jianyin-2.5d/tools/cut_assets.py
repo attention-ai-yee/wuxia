@@ -193,7 +193,15 @@ if '--new' in sys.argv:
 # ---------- 角色 ----------
 import rig
 CW, CH, BASE = 640, 512, 500
-def sheet(name, frames, cols, scale=.6, more=()):
+def even(c, light=(215, 202, 189), dark=(92, 83, 74)):
+    """几张原画的深浅不同，换动作时衣服会忽明忽暗。按衣料的亮处和靴裤的暗处把每帧拉到同一档"""
+    f = c[..., :3].astype(np.float32); L = f.mean(-1); sat = f.max(-1) - f.min(-1); on = c[..., 3] > 200
+    a, b = on & (L > 150) & (sat < 60), on & (L > 60) & (L < 115) & (sat < 40)
+    if a.sum() < 400 or b.sum() < 400: return c
+    hi, lo = np.median(f[a], 0), np.median(f[b], 0); k = np.clip((np.array(light) - dark) / np.maximum(hi - lo, 1), .85, 1.15)
+    return np.dstack([(dark + (f - lo) * k).clip(0, 255), c[..., 3]]).astype(np.uint8)
+
+def sheet(name, frames, cols, scale=.6, more=(), tone=False):
     n = len(frames) + len(more); r = -(-n // cols)
     S = np.zeros((r * CH, cols * CW, 4), np.uint8); hs = []
     for k, p in enumerate(frames):
@@ -204,6 +212,8 @@ def sheet(name, frames, cols, scale=.6, more=()):
         y0 = k // cols * CH + BASE - h
         S[y0:y0 + h, x0:x0 + w] = p; hs.append(h)
     for k, c in enumerate(more, len(frames)): S[k // cols * CH:(k // cols + 1) * CH, k % cols * CW:(k % cols + 1) * CW] = c
+    if tone:
+        for k in range(n): q = np.s_[k // cols * CH:(k // cols + 1) * CH, k % cols * CW:(k % cols + 1) * CW]; S[q] = even(S[q])
     save(resize(S, scale), f'char/{name}')
     return {'cols': cols, 'rows': r, 'n': n, 'h': int(max(hs))}
 
@@ -233,7 +243,7 @@ shen, walk, paces, stride = rows('shen', 2), rows('walk', 2), rows('paces', 2), 
 extra, hands = rig.hero([cell(walk[1]), cell(walk[2])], [cell(walk[4]), cell(walk[5])], cell(shen[0]), cell(shen[4]))
 import stance
 for f, h in stance.guard(cell(shen[5])): extra.append(f); hands.append(h)
-meta['char']['hero'] = sheet('hero', [shen[0]] + paces + stride + walk + shen[3:], 8, more=extra) | {'wcycle': 530, 'rcycle': 764, 'fcycle': 470, 'frcycle': 640, 'acycle': 167, 'hand': {str(i + 24): [round(h[0]), round(h[1]), h[2]] for i, h in enumerate(hands)}}      # 步幅按原画两脚间距量得
+meta['char']['hero'] = sheet('hero', [shen[0]] + paces + stride + walk + shen[3:], 8, more=extra, tone=True) | {'wcycle': 530, 'rcycle': 764, 'fcycle': 470, 'frcycle': 640, 'acycle': 167, 'hand': {str(i + 24): [round(h[0]), round(h[1]), h[2]] for i, h in enumerate(hands)}}      # 步幅按原画两脚间距量得
 meta['char']['xie'] = rigged('xie', rows('hero', 2), 5, True, 14)   # 0立 1-2疾行 3蓄 4击 5受 6-13走 14-19跑
 act, folk = rows('actors', 2), rows('folk', 2)
 meta['char']['blade'] = rigged('blade', act[:3], 6, True, 14)     # 0立 1跨步 2击 3-10走 11-16跑
