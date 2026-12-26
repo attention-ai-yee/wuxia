@@ -18,7 +18,12 @@ export function prepareSets(s) {
 }
 /** 换内功要先脱离战斗 */
 export const fighting = g => !g.guide.active && g.foes.some(f => f.aggro && !f.dead);
-export function canChange(g) { if (!fighting(g)) return true; g.toast('战斗中换不了内功，先脱身', 'tip'); g.audio.play('deny'); return false; }
+export function canChange(g) {
+  if (!g.arena && !g.escort && !g.quests.duel && !fighting(g)) return true;
+  g.toast(g.arena ? '下台后再换内功和套路' : '交手和护镖时不能换内功', 'tip');
+  g.audio.play('deny');
+  return false;
+}
 export function stashSet(s) { s.sets.list[s.sets.at] = snapshot(s); }
 
 /** 换到第 to 组；不写就换到下一组存过的。没存过的组先照抄现在这一组 */
@@ -30,12 +35,14 @@ export function switchSet(g, to) {
     if (!g.canAct()) return false;
   }
   if (to === S.at) return false;
+  // 论剑临时借来的内功不得写回江湖套路。
+  if (g.arena) return canChange(g);
   if (S.list[to] && S.list[to].inner !== s.inner && !canChange(g)) return false;
   stashSet(s);
   S.at = to;
   const t = S.list[to];
   if (t) {
-    if (s.inners[t.inner]) s.inner = t.inner;
+    if (s.inners[t.inner] && s.inner !== t.inner) { s.inner = t.inner; g.flow.reset(); }
     s.slots = fit(s, t.slots.map(id => (s.skills[id] ? id : null)));
     if (t.weapon in s.weapons) { s.weapon = t.weapon; s.armed = t.armed; }
   }

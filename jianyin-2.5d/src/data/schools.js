@@ -2,6 +2,20 @@
 
 /** 心法。how 一句话打法，short 脚边提示的字，max 攒几重 */
 export const SCHOOLS = {
+  chunyang: {
+    name: '纯阳', how: '普攻命中回气。蓄到八成，下一招满劲，打得更远，还能震出一道余劲。',
+    cost: '连着出招，气没聚好就没有余劲。',
+    short: '满', max: 0, color: [1, .77, .31], c: '#ffcf70',
+    threshold: .8, qi: 1.25, reach: .38, radius: 2.4, after: .16,
+    pulse: .48, focus: 1.02, poise: 9,
+  },
+  beiming: {
+    name: '北冥', how: '命中吸取内力。三步内吸满三口，反推一道掌劲。气血越低，吸得越多。',
+    cost: '内力不会自行回复。离开对手就要靠普攻再起手。',
+    short: '吸', max: 0, color: [.71, .58, 1], c: '#ceb0ff',
+    qi: 5.6, low: 1.4, wait: .24, blood: .45, close: 3, heal: .002,
+    surge: { charges: 3, life: 2.2, mul: 1.75, poise: 16, wait: .1 },
+  },
   yijin: {
     name: '易筋', how: '以硬碰硬：挨打、重手打中都攒劲，有劲在身出招不断。三重劲满，下一门武学化为开碑，威力翻倍，震开一圈。',
     cost: '闪避回得慢两成半。',
@@ -30,17 +44,29 @@ export const SCHOOLS = {
     name: '紫霞', how: '三步半外可点燃和引爆火种。距离越远，追击和爆燃越强。六步时火种亮金。',
     cost: '贴身命中会散掉火种，原有灼烧留下。',
     short: '火', max: 0, color: [1, .46, .16], c: '#ffaf65',
-    reach: 3.5, range: 3.15, mul: 2.2, boss: 4.7, fullRange: 6, far: 1.1, sparks: 1.05, qi: 13, splash: 1.15, poise: 18,
+    reach: 3.5, range: 3.15, mul: 1.85, boss: 3.65, fullRange: 6, far: .96, sparks: .98, qi: 11, splash: 1.05, poise: 18,
     volley: { step: 1.25, spark: 1.1 }, arrow: { range: 1.14, life: 1.95, every: .5, mul: .13, gap: 1.95 },
   },
 };
 
 /** 心诀。school 属于哪派，数值跟着自己 */
 export const HEARTS = {
+  juqi:      { school: 'chunyang', name: '聚气', desc: '普攻连到第三下，回气翻倍。', mul: 2 },
+  huti:      { school: 'chunyang', name: '护体', desc: '内力全满，耗去一成半内力挡下一次伤害。', cost: .15, wait: 9 },
+  guiyuan:   { school: 'chunyang', name: '归元', desc: '满劲一招打中三人，返还一半内力。', count: 3, part: .5 },
+  ningshen:  { school: 'chunyang', name: '凝神', desc: '站稳半息，回气加快。运转北冥时改为多吸内力。', wait: .5, mul: 1.6 },
+  changhong: { school: 'chunyang', name: '长虹', desc: '满劲接破绽收尾，向前补一道剑气。', mul: 1.35, speed: 17, range: 9, width: .85 },
+  yiqi:      { school: 'chunyang', name: '一气', desc: '满劲出招，不会被打断。' },
+  jingtun:   { school: 'beiming', name: '鲸吞', desc: '武学打中两步外的对手，把人往身前扯。', pull: 12, boss: 4, reach: 2 },
+  huajin:    { school: 'beiming', name: '化劲', desc: '被吸过内力的敌人，接下来两息出手轻两成。', life: 2, mul: .8 },
+  nimai:     { school: 'beiming', name: '逆脉', desc: '内力不足时用气血补足，至少留两成气血。', cost: 1.5, floor: .2 },
+  tiegu:     { school: 'beiming', name: '贴骨', desc: '三步之内换招，吸取内力翻倍。', mul: 2 },
+  daoliu:    { school: 'beiming', name: '倒流', desc: '内力满后将溢出的气转为护盾，最多护住一成气血。', cap: .1, ratio: .8, life: 4 },
+  tonggui:   { school: 'beiming', name: '同归', desc: '气血不足三成时打倒敌人，回一成气血。', low: .3, heal: .1 },
   fanzhen:  { school: 'yijin', name: '反震', desc: '出招时挨打，把力道震回对手身上，并削他的架势。', mul: .7, poise: 26 },
   huanjin:  { school: 'yijin', name: '以守换劲', desc: '格挡住一击，也攒一重劲。' },
   budong:   { school: 'yijin', name: '不动如山', desc: '交手时站定半息，得一重劲。动过之后才能再得。', wait: .5 },
-  jieli:    { school: 'taijixin', name: '借力', desc: '弹反时，身边的敌人一起失衡。', range: 3.8 },
+  jieli:    { school: 'taijixin', name: '借力', desc: '弹反时身边的敌人一起失衡，还能震退其他围攻的喽啰。', range: 3.8, gap: .45, push: 5 },
   qianyin:  { school: 'taijixin', name: '牵引', desc: '贴身闪过，把对手带到身后，露出背来。', gap: 1.6, stun: .7, boss: .35 },
   liushi:   { school: 'taijixin', name: '留势', desc: '势能存两重。存满再出手，这一招打两遍。', max: 2 },
   lianhuan: { school: 'jiuyin', name: '连环碎', desc: '碎冰时，周围的敌人各积四重寒。', chill: 4 },
@@ -64,4 +90,4 @@ export const HEARTS = {
 };
 export const heartsOf = school => Object.keys(HEARTS).filter(k => HEARTS[k].school === school);
 /** 论剑台：开场选一派和一条心诀，过了这几阵各再选一条 */
-export const TRIAL = { schools: ['yijin', 'taijixin', 'jiuyin', 'zixia'], choices: 3, more: [2, 4] };
+export const TRIAL = { schools: ['yijin', 'taijixin', 'jiuyin', 'zixia', 'chunyang', 'beiming'], choices: 3, more: [2, 4] };

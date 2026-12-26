@@ -1,3 +1,4 @@
+import { stones } from './pilgrimage.js';
 // 七处江湖地界。单位为米，x 向东、z 向南；视线始终由南向北，所以屋舍坐北朝南，河道在南侧最好看
 import { FISH_SPOTS } from './fishing.js';
 import { ALL_ENCOUNTERS } from './encounters.js';
@@ -293,6 +294,7 @@ const fits = (m, p) => { if (inView(m, p)) return false; const c = cover(m, p); 
 function finish(m) {
   const { guide: [, x, z], rest: [, rx, rz] } = m.byway;
   m.sight = [{ x, z }, { x: rx, z: rz }, ...ROAD_TALES['road_' + m.id].steps.filter(s => s.type === 'place')];
+  stones(m);
   // 台基上还叠有地形起伏，台阶两头要接上实际地面。寒山原本在最后一级差了半米。
   for (const s of m.stairs) {
     s.y0 = m.height(s.x, s.z0);

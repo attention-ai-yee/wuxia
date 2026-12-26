@@ -7,6 +7,8 @@ import { ATLAS, MAP_IDS } from '../data/maps.js';
 import { FISH } from '../data/fishing.js';
 import { DEEDS, DEED_CATS, DEED_TIERS, DEED_DYES, MAP_REWARDS } from '../data/deeds.js';
 import { ensureDeeds, mapProgress, syncDeeds } from '../game/deeds.js';
+import { fillHearts } from './heartBook.js';
+import { HEARTS } from '../data/schools.js';
 import { fillRosterIndex, showRoster, rosterCount } from './roster.js';
 import { iconHtml } from './icons.js';
 
@@ -22,7 +24,7 @@ const badge=id=>{
   return el;
 };
 const options=[
-  ['foes','对手',FOES],['people','人物',NPC],['skills','武学',SKILLS],['links','共鸣',RESO],['fish','鱼鲜',FISH],['deeds','阅历',DEEDS],['roster','名录',null],
+  ['foes','对手',FOES],['people','人物',NPC],['skills','武学',SKILLS],['links','共鸣',RESO],['fish','鱼鲜',FISH],['deeds','阅历',DEEDS],['roster','名录',null],['hearts','心诀',HEARTS],
 ];
 const nameOf=key=>{
   const [i,k]=key.split('+');
@@ -151,7 +153,7 @@ function showDeed(ui, box, key) {
   }
 }
 
-export function notebook(ui) {
+export function notebook(ui, heart = null, manual = null) {
   syncDeeds(ui.G);
   const root=node('div','','notebook'), tabs=node('div','','note-tabs');
   const spread=node('div','','note-spread'), index=node('div','','note-index'), page=node('article','','note-body');
@@ -161,6 +163,10 @@ export function notebook(ui) {
   const tab=(button,group,data)=>{
     for(const item of tabs.children) item.setAttribute('aria-pressed',String(item===button));
     index.replaceChildren();page.replaceChildren();
+    if (group === 'hearts') {
+      fillHearts(ui, index, page, heart, manual);
+      return;
+    }
     if (group === 'roster') {
       fillRosterIndex(ui, index, page);
       return;
@@ -208,7 +214,10 @@ export function notebook(ui) {
   };
   for(const [group,title,data] of options) {
     let count, total;
-    if (group === 'roster') {
+    if (group === 'hearts') {
+      count = Object.keys(HEARTS).filter(id => s.hearts.own[id]).length;
+      total = Object.keys(HEARTS).length;
+    } else if (group === 'roster') {
       const rc = rosterCount(s); count = rc.done; total = rc.total;
     } else {
       const owned=group==='skills'?s.skills:group==='fish'?(s.fish?.caught || {}):group==='deeds'?ensureDeeds(s).done:s.book[group], keys=group==='deeds'?DEEDS.map(x=>x.id):Object.keys(data);
@@ -221,6 +230,6 @@ export function notebook(ui) {
   }
   ui.frame('见闻录',root,'wide');
   ui.kind='notebook';
-  const first=Object.keys(s.book.foes).length?'foes':Object.keys(s.book.links).length?'links':Object.keys(s.book.people).length?'people':'skills';
+  const first=heart || manual ? 'hearts' : Object.keys(s.book.foes).length?'foes':Object.keys(s.book.links).length?'links':Object.keys(s.book.people).length?'people':'skills';
   tabs.querySelector('[data-book="'+first+'"]').onclick();
 }

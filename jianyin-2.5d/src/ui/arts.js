@@ -61,7 +61,7 @@ function matesOf(k) {
 
 function tile(k, s, on) {
   const d = SKILLS[k] || INNER[k], lv = SKILLS[k] ? s.skills[k] : s.inners[k], role = SKILLS[k] && roleOf(k);
-  return el(`<button class="tile ${lv ? '' : 'off'} ${on ? 'on' : ''}" data-k="${k}">${iconHtml(k)}${role ? `<i class="dot ${role.mark || ''} ${role.kind === '收尾' ? 'end' : ''}"></i>` : ''}<span>${d.name}</span>${on ? `<em>${SKILLS[k] ? s.slots.indexOf(k) + 1 : '运'}</em>` : ''}</button>`);
+  return el(`<button class="tile ${lv ? '' : 'off'} ${on ? 'on' : ''}" data-k="${k}">${iconHtml(k)}${role ? `<i class="dot ${role.mark || ''} ${role.kind === '收尾' ? 'end' : ''}"></i>` : ''}<span${d.name.length > 4 ? ' class="long-name"' : ''}>${d.name}</span>${on ? `<em>${SKILLS[k] ? s.slots.indexOf(k) + 1 : '运'}</em>` : ''}</button>`);
 }
 
 /** 右侧详情 */
@@ -93,8 +93,16 @@ function detail(ui, k, act) {
     s.slots.forEach((_, i) => { const n = el(`<button class="ghost ${i === at ? 'on' : ''}" data-to="${i}">${i + 1}</button>`); n.onclick = () => { putArt(s, k, i); act.done(); }; to.append(n); });
   } else {
     const on = act.running === k, q = el(`<button ${on ? 'disabled' : ''}>${on ? '运转中' : '运转'}</button>`);
-    q.onclick = () => { if (!canChange(G)) return; s.inner = k; G.calc(); ui.audio.play('bell', null, { v: -5 }); if (!G.guide.pair(k)) ui.redo('arts'); };
-    bs.append(q, ui.up('inner', k, lv));
+    q.onclick = () => { if (!canChange(G)) return; s.inner = k; G.flow.reset(); G.calc(); ui.audio.play('bell', null, { v: -5 }); if (!G.guide.pair(k)) ui.redo('arts'); };
+    const hearts = el('<button class="ghost" data-to-hearts="' + k + '">心诀</button>');
+    hearts.onclick = () => ui.hearts(null, k);
+    const up = ui.up('inner', k, lv);
+    if (G.arena) {
+      q.disabled = up.disabled = true;
+      up.textContent = '下台再练';
+    }
+    bs.append(q, up, hearts);
+    add('<p class="dim">六派共用内功层数。心诀各自配备。</p>');
   }
   return box;
 }

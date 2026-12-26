@@ -4,7 +4,7 @@ export const EXTRA_SLOT=4;
 export function inherit(source, initial) {
   return { ...initial, cycle:(source.cycle || 0)+1, lv:source.lv, xp:source.xp, sp:source.sp,
     weapons:{...source.weapons}, gear:structuredClone(source.gear || null), weapon:source.weapon, armed:source.armed, slots:[...source.slots], sets:structuredClone(source.sets || null),
-    skills:{...source.skills}, inner:source.inner, inners:{...source.inners},
+    hearts:structuredClone(source.hearts), arenaRecords:{...source.arenaRecords}, skills:{...source.skills}, inner:source.inner, inners:{...source.inners},
     book:structuredClone(source.book || {}), best:structuredClone(source.best || {}), arenaBest:source.arenaBest || 0 };
 }
 

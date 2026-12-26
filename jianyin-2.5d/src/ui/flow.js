@@ -14,14 +14,27 @@ export function drawFlow(hud, G, u) {
     for (let i = 0; i < F.max; i++) lamp(x0 + (i * 16 + 8) * u, y, i < F.n, 6 * u * (i < F.n ? beat : 1));
     hud.text(S.short, x0 - 10 * u, y + 6 * u, 17 * u, F.full ? '#fff3c8' : S.c, { al: 'center' });
   }
-  if (F.is('zixia')) for (const f of G.foes) {
+  if (F.is('chunyang') || F.is('beiming')) {
+    const solar = F.is('chunyang');
+    const full = solar ? p.qi >= G.stats.maxQi * S.threshold : p.hp <= G.stats.maxHp * S.blood;
+    if (full || p.combatT > 0) {
+      v.project(p.x, p.gy, p.z, at);
+      const ready = solar ? full : F.drainAt > G.time;
+      const y = at.y + 18 * u;
+      if (solar) lamp(at.x + 12 * u, y, ready, (full ? 7 : 5) * u);
+      else for (let i = 0; i < S.surge.charges; i++) lamp(at.x + (10 + i * 12) * u, y, i < F.sips, 5 * u);
+      hud.text(solar && !full ? '聚' : S.short, at.x - 8 * u, y + 6 * u, 17 * u,
+        full ? '#fff3c8' : S.c, { al: 'center' });
+    }
+  }
+  if (F.trained('zixia')) for (const f of G.foes) {
     if (f.dead || f.hidden || !(f.burn > 0 && f.embers > 0)) continue;
     v.project(f.x, f.gy, f.z, at);
     const color = heat(p, f) >= 1 ? '#ffe391' : S.c;
     for (let i = 0; i < f.embers; i++) lamp(at.x + (i - (f.embers - 1) / 2) * 11 * u, at.y + 10 * u, true, 4.7 * u, color);
     hud.text('火', at.x, at.y + 30 * u, 15 * u, color, { al: 'center' });
   }
-  if (F.is('jiuyin')) for (const f of G.foes) {
+  if (F.trained('jiuyin')) for (const f of G.foes) {
     if (f.dead || f.hidden || !(f.chill > 0 || f.frozen > 0 || f.bind > 0)) continue;
     v.project(f.x, f.gy, f.z, at); const w = 44 * u, x = at.x - w / 2, y = at.y + 9 * u, k = f.frozen > 0 || f.bind > 0 ? 1 : Math.min(1, f.chill / FORCE.freeze);
     g.fillStyle = 'rgba(28,22,17,.6)'; g.fillRect(x - 1, y - 1, w + 2, 6 * u + 2); g.fillStyle = k === 1 ? '#e8fbff' : S.c; g.fillRect(x, y, w * k, 6 * u);

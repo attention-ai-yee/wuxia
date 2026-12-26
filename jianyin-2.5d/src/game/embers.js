@@ -19,7 +19,7 @@ export function kindle(g, f, stack = true) {
 
 export function fireHit(g, f, o) {
   if (o.detonated || o.echo || o.el === null) return;
-  if (!g.flow.is('zixia')) return;
+  if (!g.flow.trained('zixia')) return;
   if (distance(g.player, f) < S.reach) {
     // 贴身打乱蓄火，身上的灼烧不受影响。
     if (f.embers) f.embers = 0;
@@ -27,7 +27,7 @@ export function fireHit(g, f, o) {
   }
   const src = g.src, flame = heat(g.player, f);
   // 单次出招对每个已点燃的目标只追加一次。普攻能点火，不能反复打出追击。
-  if (flame > 0 && src?.id && fireCount(f) && !src.sparked?.has(f)) {
+  if (g.flow.is('zixia') && flame > 0 && src?.id && fireCount(f) && !src.sparked?.has(f)) {
     (src.sparked ??= new Set()).add(f);
     g.fx.spawn({ type: T.STAR, x: f.x, y: f.gy + .84, z: f.z, color: COL.gold, w: 1.2 + flame, life: .18 });
     g.after(.065, () => g.hitFoe(f, { type: 'dot', mul: S.sparks * flame, tc: S.c }));
@@ -61,6 +61,7 @@ export function burnGround(g, x, z, q = HEARTS.yujin) {
 export function detonate(g, f, o) {
   const layers = fireCount(f), src = g.src;
   if (!layers || !src || o.echo || src.fireHit?.has(f) || distance(g.player, f) < S.reach) return;
+  const far = distance(g.player, f) >= S.fullRange;
   (src.fireHit ??= new Set()).add(f);
   const { x, z, gy } = f, p = g.player, force = 1 + S.far * heat(p, f);
   f.burn = f.embers = f.burnD = 0;
@@ -96,13 +97,15 @@ export function detonate(g, f, o) {
   // 等本次击中结算完再扩散。连发招式不能把同一人连锁引爆。
   g.after(.055, () => {
     g.hitFoe(f, { type: 'dot', pierce: true, mul: ((f.boss ? S.boss : S.mul) + (layers - 1) * HEARTS.juyan.mul) * force, tc: S.c });
+    let spread = 0;
     g.area(x, z, wind ? wind.length : r, e => {
       if (e === f || e.friendly) return;
       const u = e.x - x, v = e.z - z;
       if (Math.hypot(u, v) > r + e.rad && (!wind || u * dx + v * dz < 0 || Math.abs(u * dz - v * dx) > wind.width + e.rad)) return;
       kindle(g, e);
-      g.hitFoe(e, { type: 'dot', mul: S.splash, tc: S.c });
+      if (g.hitFoe(e, { type: 'dot', mul: S.splash, tc: S.c }) && g.flow.road.ready(e)) spread++;
     });
+    g.flow.road.ignite(f, spread, far);
   });
 }
 
