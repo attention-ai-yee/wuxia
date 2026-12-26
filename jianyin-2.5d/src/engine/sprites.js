@@ -15,7 +15,7 @@ attribute vec4 aSize;  // 宽(负数=朝左) 高 旋转 前后偏移
 attribute vec4 aUv;    // 图集偏移与缩放
 attribute vec4 aFx;    // 摆动 倾斜 受击闪白 不透明度
 attribute vec4 aTint;  // 染色 rgb + 换衣强度
-attribute vec4 aPup;   // 前两位留空，压缩 自发光
+attribute vec4 aPup;   // 衣摆惯性 发力驱身 压缩 自发光
 uniform float uTime, uWind; varying vec2 vUv; varying vec4 vTint; varying vec4 vFx; varying vec3 vW; varying float vH; varying vec2 vFoot; varying float vGlow; varying float vS; varying float vW2; uniform sampler2D tDeep; uniform float uDeep;
 // 沿着视线往后退这么多米：正对镜头时和原画一样，走到旁边才看出前后。墙脚不许退到地面以下
 float deep(vec2 p){ return uDeep>0.?min(textureLod(tDeep,uv,0.).r*uDeep,max(0.,(p.y-.02)/${SIN})):0.; }
@@ -24,6 +24,10 @@ vec2 pose(){
   float s=sign(aSize.x), w=abs(aSize.x);
   // 单张立绘的走路：上身起伏，下摆左右错步
   p.y*=1.-aPup.z; p.x*=1.+aPup.z*.6;
+  // 连续衣摆惯性与发力躯干驱动（脚底钉死，不压扁人物宽度）
+  float hemBand=sin(clamp((y-.06)/.38,0.,1.)*3.14159);
+  float torsoBand=smoothstep(.34,.76,y)*(1.-.22*smoothstep(.80,1.,y));
+  p.x+=(aPup.x*hemBand+aPup.y*torsoBand)*s*w;
   p.x+=aFx.y*s*y*aSize.y;
   float ph=aPos.x*.7+aPos.z*.9;
   float gust=sin(uTime*1.1+ph)*.6+sin(uTime*2.3+ph*1.7+y*2.)*.4;
@@ -180,7 +184,7 @@ export class SpriteBatch {
     const u = s.uv; if (u) a.aUv.setXYZW(i, u[0], u[1], u[2], u[3]); else a.aUv.setXYZW(i, 0, 0, 1, 1);
     a.aFx.setXYZW(i, s.sway || 0, s.lean || 0, s.flash || 0, s.alpha ?? 1);
     const t = s.tint; if (t) a.aTint.setXYZW(i, t[0], t[1], t[2], t[3] || 0); else a.aTint.setXYZW(i, 1, 1, 1, 0);
-    a.aPup.setXYZW(i, 0, 0, s.squash || 0, s.glow || 0);
+    a.aPup.setXYZW(i, s.hem || 0, s.drive || 0, s.squash || 0, s.glow || 0);
     return i;
   }
   setAlpha(i, v) { if (Math.abs(this.a.aFx.getW(i) - v) > .004) { this.a.aFx.setW(i, v); this.a.aFx.needsUpdate = true; } }

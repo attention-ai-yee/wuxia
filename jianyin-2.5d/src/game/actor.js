@@ -15,18 +15,20 @@ export const HAND = {
 };
 const span = (a, n = 8) => Array.from({ length: n }, (_, i) => a + i);
 export const POSE = {
-  hero: { idle: 0, front: 15, back: 18, walk: [1, 2, 3, 4, 5, 6, 7, 8], wfront: span(24), rfront: span(32), wback: span(40), rback: span(48), warm: span(64), run: [9, 10, 11, 12, 13, 14], wind: 21, strike: 22, hurt: 23, swing: 56, ready: 62, low: 63, block: 72, jolt: 73, shuffle: [72, 74, 75, 76, 75, 77] },
+  hero: { idle: 0, front: 15, back: 18, walk: [1, 2, 3, 4, 5, 6, 7, 8], wfront: span(24), rfront: span(32), wback: span(40), rback: span(48), warm: span(68, 12), run: [9, 10, 11, 12, 13, 14], wind: 21, strike: 22, hurt: 23, windSeq: span(86, 3), strikeSeq: span(89, 3), swing: 56, ready: 66, low: 67, block: 80, jolt: 81, shuffle: [80, 82, 83, 84, 83, 85] },
   xie: { idle: 0, wind: 3, strike: 4, hurt: 5 },
   blade: { idle: 0, wind: 1, strike: 2, hurt: 0 }, thug: { idle: 0, wind: 1, strike: 2, hurt: 0 },
 };
 const NONE = { idle: 0 };
 /** 挥兵器的手：手臂从高到低 SWING.n 帧，按兵器转到的角度挑一帧，手和兵器一起走 */
-const SWING = { n: 6, from: .52, step: .342 };
+const SWING = { n: 10, from: .39, step: .217 };
 /** 兵器与小臂的夹角：平时 rest；挥动时手腕最多往回扣 back、往前送 on */
 export const WRIST = { rest: -1.2, back: -1.9, on: .45 };
 const BLADED = { sword: 1, saber: 1, dagger: 1 }, GRIP = { staff: .42, bow: .5, dagger: .18 };
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
-const armFor = wa => { let a = wrap(wa - .7) + .7; if (a > 2.4) a = Math.max(-.9, 2.4 - (a - 2.4) * 1.3); return clamp(SWING.from + (a + .9) * .518, SWING.from, SWING.from + SWING.step * (SWING.n - 1)); };
+const armFor = wa => { let a = wrap(wa - .7) + .7; if (a > 2.4) a = Math.max(-.9, 2.4 - (a - 2.4) * 1.3); return clamp(SWING.from + (a + .9) * .591, SWING.from, SWING.from + SWING.step * (SWING.n - 1)); };
+const pickArr = (arr, t) => arr[Math.floor(clamp(t || 0, 0, .999) * arr.length)];
+const metaSeq = v => (Array.isArray(v) ? Array.from({ length: v[1] }, (_, i) => v[0] + i) : v !== undefined ? [v] : null);
 export const WTEX = {};
 const WLEN = { sword: 1.42, saber: 1.35, staff: 2.2, dagger: .72, bow: 1.45 };
 export function initWeapons() {
@@ -53,24 +55,40 @@ export function drawActor(view, a, dt) {
   const d = step - (a.gd ?? step); a.gd = step;
   if (moving && dt > 0) { const len = Math.max((facing ? (running ? m.frcycle : m.fcycle) : armed && !running ? m.acycle : running ? m.rcycle : m.wcycle) * k, Math.abs(d) / dt / (running ? GAIT.run : GAIT.walk)); a.gait = (a.gait ?? step) + d / len; }
   const ph = (((a.gait || 0) % 1) + 1) % 1, cyc = r => r[0] + Math.floor(ph * r[1]) % r[1], seq = q => q[Math.floor(ph * q.length) % q.length];   // 后退时步态倒着走
-  if (pose === 'block') f = P.block;
-  else if (pose === 'jolt') f = P.jolt;
-  else if (pose === 'shuffle') f = seq(P.shuffle);
-  else if (moving && facing) f = seq(P[(running ? 'r' : 'w') + a.dir]);
-  else if (running) f = m.run ? cyc(m.run) : seq(P.run);
-  else if (moving && P.walk) f = seq(armed ? P.warm : P.walk);
-  else if (moving) f = cyc(m.walk);
-  else if (pose === 'wind') { f = P.swing && BLADED[a.wpn] && a.sSw > .6 ? swing() : P.wind ?? m.wind ?? 0; }
-  else if (pose === 'strike') { f = P.swing && BLADED[a.wpn] && a.sSw !== undefined ? swing() : P.strike ?? m.strike ?? 0; }
-  else if (pose === 'hurt' || pose === 'dead') { f = P.hurt ?? m.hurt ?? 0; }
-  else f = P.front && a.dir === 'front' ? P.front : P.back && a.dir === 'back' ? P.back : armed ? (a.wa < .8 ? P.low : P.ready) : P.front && !(a.combatT > 0) && !a.aggro && !a.armed ? P.front : P.idle;   // 平时露正脸，备战时侧身
-  if (pose === 'idle') squash += Math.sin(performance.now() * .0021 + a.x) * .006;
+  a.animT = (a.animT || 0) + (dt || 0);
+  let drive = 0, hem = 0;
+  if (pose === 'block') { f = P.block; hem = .01 * Math.sin(a.animT * 2.2 + a.x); }
+  else if (pose === 'jolt') { f = P.jolt; drive = -.045; hem = .03; }
+  else if (pose === 'shuffle') { f = seq(P.shuffle); hem = -.018 + .012 * Math.sin(ph * 4 * Math.PI); }
+  else if (moving && facing) { f = seq(P[(running ? 'r' : 'w') + a.dir]); drive = running ? .02 : 0; hem = running ? -.045 - .015 * Math.sin(ph * 4 * Math.PI) : -.015 + .012 * Math.sin(ph * 4 * Math.PI); }
+  else if (running) { f = m.run ? cyc(m.run) : seq(P.run); drive = .025; hem = -.055 - .02 * Math.sin(ph * 4 * Math.PI); }
+  else if (moving && P.walk) { f = seq(armed ? P.warm : P.walk); hem = -.02 + .014 * Math.sin(ph * 4 * Math.PI); }
+  else if (moving) { f = cyc(m.walk); hem = -.02 + .014 * Math.sin(ph * 4 * Math.PI); }
+  else if (pose === 'wind') {
+    const wt = a.act ? clamp(a.act.t / Math.max(a.act.wind || .12, .05), 0, 1) : .7;
+    f = P.swing && BLADED[a.wpn] && a.sSw > .6 ? swing() : P.windSeq ? pickArr(P.windSeq, wt) : metaSeq(P.wind ?? m.wind) ? pickArr(metaSeq(P.wind ?? m.wind), wt) : 0;
+    drive = -.055 * wt * wt; hem = .03 * wt;
+  }
+  else if (pose === 'strike') {
+    const st = a.act ? clamp((a.act.t - (a.act.wind || 0)) / Math.max((a.act.dur || .35) - (a.act.wind || 0), .12), 0, 1) : .5;
+    f = P.swing && BLADED[a.wpn] && a.sSw !== undefined ? swing() : P.strikeSeq ? pickArr(P.strikeSeq, st) : metaSeq(P.strike ?? m.strike) ? pickArr(metaSeq(P.strike ?? m.strike), st) : 0;
+    drive = .08 * Math.exp(-st * 4.2); hem = -.065 * Math.sin(Math.min(st * 1.35, 1) * Math.PI);
+  }
+  else if (pose === 'hurt' || pose === 'dead') {
+    const ht = clamp(1 - (a.hurt || 0) / .28, 0, 1), hk = pose === 'hurt' ? clamp((a.hurt || .2) / .28, 0, 1) : 0;
+    f = pickArr(metaSeq(P.hurt ?? m.hurt ?? 0), ht);
+    drive = -.065 * hk; hem = .045 * hk;
+  }
+  else { f = P.front && a.dir === 'front' ? P.front : P.back && a.dir === 'back' ? P.back : armed ? (a.wa < .8 ? P.low : P.ready) : P.front && !(a.combatT > 0) && !a.aggro && !a.armed ? P.front : P.idle; hem = .012 * Math.sin(a.animT * 2.4 + a.x); }   // 平时露正脸，备战时侧身
+  if (pose === 'idle') squash += Math.sin(a.animT * 2.1 + a.x) * .005;
   let yy = y; if (pose === 'dead') { rot = -1.45 * clamp((a.deadT || 0) * 4, 0, 1); yy += .1; }
-  // 姿势之间平滑过渡。出招、受击的姿态全靠动作帧，不要把整张图歪过去
+  // 姿势之间平滑过渡。出招、受击的姿态全靠动作帧与细微躯干/衣摆惯性，不把整张图歪过去
   const e = 1 - Math.exp(-(dt || 0) * (pose === 'strike' ? 38 : 24)); squash = a.sSq = lerp(a.sSq ?? squash, squash, e); squash += (a.flash || 0) * .07;
+  const driveOut = a.sDr = dt ? lerp(a.sDr ?? drive, drive, 1 - Math.exp(-dt * (pose === 'strike' ? 32 : 18))) : drive;
+  const hemOut = a.sHm = dt ? lerp(a.sHm ?? hem, hem, 1 - Math.exp(-dt * 14)) : hem;
   const face = (a.face || 1) < 0 ? -1 : 1;   // 转身直接换面。压窄再翻面会有几帧薄得像纸片
   const ax = a.x + (a.jx || 0);
-  const sp = { x: ax, y: yy - 12 * k * TALL * STRETCH, ground: y0, z: a.z, w: 640 * k, h: 512 * k * TALL, face, uv: [(f % m.cols) / m.cols, 1 - (Math.floor(f / m.cols) + 1) / m.rows, 1 / m.cols, 1 / m.rows], tint: a.dye, flash: a.flash || 0, alpha: a.alpha ?? 1, squash, rot, glow: a.glow || 0 };
+  const sp = { x: ax, y: yy - 12 * k * TALL * STRETCH, ground: y0, z: a.z, w: 640 * k, h: 512 * k * TALL, face, uv: [(f % m.cols) / m.cols, 1 - (Math.floor(f / m.cols) + 1) / m.rows, 1 / m.cols, 1 / m.rows], tint: a.dye, flash: a.flash || 0, alpha: a.alpha ?? 1, squash, rot, hem: hemOut, drive: driveOut, glow: a.glow || 0 };
   view.sprite(key, sp);
   if (!a.shade) { const air = clamp(1 - (a.air || 0) * .5, .2, 1) * (a.alpha ?? 1), wide = pose === 'dead' ? 1.1 : pose === 'strike' || pose === 'run' ? .72 : .5; view.contact(ax, a.z - .15, wide * s, .25 * s, .78 * air); if (pose !== 'dead') view.contact(ax, a.z - .13, .3 * s, .15 * s, .95 * air); }
   a.hx = ax; a.hy = yy + 1.1; a.hz = a.z;

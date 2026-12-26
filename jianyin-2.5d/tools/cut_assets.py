@@ -229,30 +229,41 @@ def rigged(name, art, cols, fight=False, extra=0):
     cells = [cell(p) for p in art] + F; r = -(-len(cells) // cols); S = np.zeros((r * CH, cols * CW, 4), np.uint8)
     for k, c in enumerate(cells): S[k // cols * CH:(k // cols + 1) * CH, k % cols * CW:(k % cols + 1) * CW] = c
     save(resize(S, .6), f'char/{name}')
-    out = {'cols': cols, 'rows': r, 'n': len(cells), 'h': int(art[0].shape[0]), 'walk': [m['walk'][0] + n0, 8], 'wcycle': m['wcycle']}
+    out = {'cols': cols, 'rows': r, 'n': len(cells), 'h': int(art[0].shape[0]), 'walk': [m['walk'][0] + n0, m['walk'][1]], 'wcycle': m['wcycle']}
     if fight:
-        out |= {'run': [m['run'][0] + n0, 6], 'rcycle': m['rcycle']}
-        if not extra: out |= {k: m[k] for k in ('wind', 'strike', 'hurt')}
+        out |= {'run': [m['run'][0] + n0, m['run'][1]], 'rcycle': m['rcycle']}
+        if not extra:
+            for k in ('wind', 'strike', 'hurt'):
+                v = m[k]; out[k] = [v[0] + n0, v[1]] if isinstance(v, list) else v + n0
     if H[0]: out['hand'] = {str(i + len(art)): [round(h[0]), round(h[1])] + list(h[2:]) for i, h in enumerate(H)}
     return out
 
-meta = {'cell': [CW, CH], 'base': BASE, 'char': {}, 'world': {}}
+CHAR_ONLY = '--char' in sys.argv
+meta = json.load(open(f'{OUT}/meta.json', 'r')) if CHAR_ONLY else {'cell': [CW, CH], 'base': BASE, 'char': {}, 'world': {}}
+meta['cell'] = [CW, CH]; meta['base'] = BASE; meta['char'] = {}
 shen, walk, paces, stride = rows('shen', 2), rows('walk', 2), rows('paces', 2), rows('stride', 2)
 # 0 立 1-8 走 9-14 跑 15-17 正面 18-20 背面 21 蓄 22 击 23 受，后面是补的帧：
-# 24-31 正面走 32-39 正面跑 40-47 背面走 48-55 背面跑 56-61 挥兵器（手臂从高到低） 62 备战 63 格挡 64-71 持兵器走 72 架住 73 挨打后沉 74-77 架着挪步
-extra, hands = rig.hero([cell(walk[1]), cell(walk[2])], [cell(walk[4]), cell(walk[5])], cell(shen[0]), cell(shen[4]))
+# 24-31 正面走 32-39 正面跑 40-47 背面走 48-55 背面跑 56-65 挥兵器 10 帧（躯干随动） 66 备战 67 格挡 68-79 持兵器走 12 帧
+# 80 架住 81 挨打后沉 82-85 架着挪步 86-88 空手蓄势 3 帧 89-91 空手出击 3 帧
+extra, hands = rig.hero([cell(walk[1]), cell(walk[2])], [cell(walk[4]), cell(walk[5])], cell(shen[0]), cell(shen[4]), cell(shen[3]))
 import stance
 for f, h in stance.guard(cell(shen[5])): extra.append(f); hands.append(h)
-meta['char']['hero'] = sheet('hero', [shen[0]] + paces + stride + walk + shen[3:], 8, more=extra, tone=True) | {'wcycle': 530, 'rcycle': 764, 'fcycle': 470, 'frcycle': 640, 'acycle': 167, 'hand': {str(i + 24): [round(h[0]), round(h[1]), h[2]] for i, h in enumerate(hands)}}      # 步幅按原画两脚间距量得
-meta['char']['xie'] = rigged('xie', rows('hero', 2), 5, True, 14)   # 0立 1-2疾行 3蓄 4击 5受 6-13走 14-19跑
+uf, uh = rig.hero_unarmed(cell(shen[3]), cell(shen[4])); extra += uf; hands += uh
+meta['char']['hero'] = sheet('hero', [shen[0]] + paces + stride + walk + shen[3:], 10, scale=.6, more=extra, tone=True) | {'wcycle': 530, 'rcycle': 764, 'fcycle': 470, 'frcycle': 640, 'acycle': 167, 'hand': {str(i + 24): [round(h[0]), round(h[1]), h[2]] for i, h in enumerate(hands)}}      # 步幅按原画两脚间距量得
+meta['char']['xie'] = rigged('xie', rows('hero', 2), 6, True, 22)   # 0立 1-2疾行 3蓄 4击 5受 6-17走 18-27跑
 act, folk = rows('actors', 2), rows('folk', 2)
-meta['char']['blade'] = rigged('blade', act[:3], 6, True, 14)     # 0立 1跨步 2击 3-10走 11-16跑
-meta['char']['thug'] = rigged('thug', folk[:3], 6, True, 14)
+meta['char']['blade'] = rigged('blade', act[:3], 6, True, 22)     # 0立 1跨步 2击 3-14走 15-24跑
+meta['char']['thug'] = rigged('thug', folk[:3], 6, True, 22)
 loc = rows('locals', 2)
 names = ['keeper', 'porter', 'scholar', 'elder', 'chief', 'scout', 'youth', 'raider', 'granny', 'girl', 'picker', 'lady']
 singles = dict(zip(names, loc), escort=folk[3], herbgirl=folk[4], guard=act[3], doctor=act[4])
-for n, p in singles.items():                                      # 0立 1-8走；能打的再加 9-14跑 15蓄 16击 17受
-    f = n in ('chief', 'scout', 'youth', 'raider', 'lady'); meta['char'][n] = rigged(n, [p], 6 if f else 3, f)
+for n, p in singles.items():                                      # 0立 1-12走；能打的再加 13-22跑 23-25蓄 26-28击 29-30受
+    f = n in ('chief', 'scout', 'youth', 'raider', 'lady'); meta['char'][n] = rigged(n, [p], 6 if f else 4, f)
+
+if CHAR_ONLY:
+    json.dump(meta, open(f'{OUT}/meta.json', 'w'), indent=1)
+    print('已重切全部角色图集')
+    sys.exit(0)
 
 faces = {'me': walk[0], 'hero': shen[0], 'xie': rows('hero', 2)[0], 'blade': act[0], 'thug': folk[0]} | singles
 for n, p in faces.items(): portrait(cell(p), BUST, 2.25, n)

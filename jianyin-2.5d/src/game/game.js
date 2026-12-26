@@ -264,7 +264,18 @@ export class Game {
     if (a) {
       a.t += dt; if (a.t >= a.dur) { p.act = null; } else {
         const hit = a.t >= a.wind; p.pose = a.dose ? (hit ? 'idle' : 'wind') : hit ? 'strike' : 'wind'; p.combatT = 4; if (a.nock) p.pose = 'strike'; if (a.flurry) p.pose = Math.floor(a.t / a.flurry) % 2 ? 'strike' : 'wind'; if (a.hide) { p.hide = a.t < a.dur - .25; p.pose = 'strike'; }
-        if (a.spin) { p.pose = 'strike'; p.face = Math.sin(a.t * 24) > 0 ? 1 : -1; p.wa = 1.57; } else if (a.a0 !== undefined) p.wa = hit ? lerp(a.a0, a.a1, 1 - (1 - clamp((a.t - a.wind) / .13, 0, 1)) ** 2) : a.a0; else if (p.armed) p.wa = hit ? 1.6 : -.3;
+        if (a.spin) { p.pose = 'strike'; p.face = Math.sin(a.t * 24) > 0 ? 1 : -1; p.wa = 1.57; }
+        else if (a.a0 !== undefined) {
+          const dir = Math.sign(a.a1 - a.a0) || 1;
+          if (!hit) {
+            const wt = clamp(a.t / Math.max(a.wind, .05), 0, 1);
+            p.wa = a.a0 - dir * .14 * wt * wt;
+          } else {
+            const st = a.t - a.wind;
+            if (st <= .14) { const u = clamp(st / .14, 0, 1); p.wa = lerp(a.a0 - dir * .14, a.a1 + dir * .1, 1 - (1 - u) ** 4); }
+            else { const rec = clamp((st - .14) / Math.max(a.dur - a.wind - .14, .12), 0, 1); p.wa = lerp(a.a1 + dir * .1, a.a1, 1 - (1 - rec) ** 2); }
+          }
+        } else if (p.armed) p.wa = hit ? 1.6 : -.3;
         if (a.normal && a.t > a.wind + .1 && m.l && a.t > a.dur * .62) p.act = null; const wk = a.walk || (a.normal ? .45 : 0); if (wk && m.l && !this.cine) this.move(p, m.x * st.speed * wk * dt, m.z * st.speed * wk * dt); if (a.normal && this.mouse.r && !p.gHeld && a.t > .05) p.act = null; if (!a.spin) p.face = Math.cos(p.aim) >= 0 ? 1 : -1; p.dir = 'side'; return; }
     }
     if (p.hurt > 0) { p.pose = 'hurt'; return; }

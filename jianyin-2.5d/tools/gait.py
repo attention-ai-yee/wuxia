@@ -84,10 +84,10 @@ def cycle(view, top, lining, leg, n, reach, lift, stance, bob=0, lean=0, drift=3
         p = i / n; rise = -bob * (.5 - .5 * np.cos(2 * P2 * p)); out = np.zeros((CH, CW, 4), np.float32)
         def body(x, y):
             w = step(300, 235, y); t = np.clip((y - 250) / 150, 0, 1) ** 2; ux, uy = x - H[0], y - 235
-            qx, qy = W @ np.stack([ux, uy]); return x + (H[0] + qx - x) * w + t * drift * np.sin(2 * P2 * p + y / 60), y + (235 + qy - y) * w + rise
-        # 手臂与同侧的腿错开半个循环；flex 是往后、往前摆到头时的肘弯
+            qx, qy = W @ np.stack([ux, uy]); return x + (H[0] + qx - x) * w + t * drift * np.sin(2 * P2 * p - .35 + y / 58), y + (235 + qy - y) * w + rise
+        # 手臂与同侧的腿错开半个循环，肘弯略滞后一拍更柔顺；flex 是往后、往前摆到头时的肘弯
         pose = []
-        for a in v.get('arms', ()): c = -np.cos(P2 * (p + a['leg'] * .5)); pose.append((swing * c + a.get('rest', 0), flex[0] + (flex[1] - flex[0]) * (.5 + .5 * c)))
+        for a in v.get('arms', ()): c = -np.cos(P2 * (p + a['leg'] * .5)); ce = -np.cos(P2 * (p + a['leg'] * .5) - .28); pose.append((swing * c + a.get('rest', 0), flex[0] + (flex[1] - flex[0]) * (.5 + .5 * ce)))
         moves = [(lambda f: lambda x, y: body(*f(x, y)))(reach_arm(a, *q)) for a, q in zip(v.get('arms', ()), pose)]
         for a, im, f in zip(v.get('arms', ()), arms, moves):
             if not a['over']: out = over(out, warp(im, f))
@@ -119,5 +119,5 @@ def hero(front, back, ready):
         for args, sw in (((8, 31, 20, .6, 2, 0, 3), dict(swing=17, flex=(4, 20))), ((8, 44, 44, .42, 6, 5, 5), dict(swing=25, flex=(22, 52)))):
             f, h = cycle(name, rest, lin, leg, *args, arms=arms, **sw); F += f; H += h
     v = VIEW['armed']; a, lin = trunk(ready, v); leg = limb(ready, v)
-    f, _ = cycle('armed', a, lin, leg, 8, 50, 22, .6, 2, 0, 4)
+    f, _ = cycle('armed', a, lin, leg, 12, 50, 22, .6, 1.5, 0, 4)
     return F, H, f

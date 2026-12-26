@@ -52,17 +52,30 @@ export function blend({ J, begin, full }) {
     view.r.readRenderTargetPixels(view.rtShadow, Math.floor(u * 1024), Math.floor(v * 1024), 1, 1, buf);
     return buf[0] / 255;
   };
-
-  // 画一次有人物、一次没人物，相减得到人物像素并统计周围景物像素
-  const sampleActor = (actor, setAlpha) => {
+  // 同一个站位测多套衣色或多种敌人时复用没人物的底图 b，大幅减少软件渲染次数
+  const captureBg = (setAlpha) => {
     g.paused = true;
-    setAlpha(1);
-    g.update(0);
-    const a = shot();
     setAlpha(0);
     g.update(0);
     const b = shot();
     setAlpha(1);
+    g.paused = false;
+    return b;
+  };
+
+  // 画一次有人物、复用没人物的底图，相减得到人物像素并统计周围景物像素
+  const sampleActor = (actor, setAlpha, cachedBg = null) => {
+    g.paused = true;
+    setAlpha(1);
+    g.update(0);
+    const a = shot();
+    let b = cachedBg;
+    if (!b) {
+      setAlpha(0);
+      g.update(0);
+      b = shot();
+      setAlpha(1);
+    }
     g.paused = false;
 
     const q = gl.width / view.w;
@@ -157,7 +170,7 @@ export function blend({ J, begin, full }) {
       if (occluded(p.x, p.z)) continue;
       view.look(p.x, p.gy, p.z - 1.6, 0, true);
       view.occlude([p], 0, true);
-      g.update(0);
+      g.paused = true; g.update(0); g.paused = false;
       view.render();
       const sh = shadowAt(p.x - sd[0] * 0.45, p.z - sd[1] * 0.45);
       if (sh < 0) continue;
@@ -199,10 +212,11 @@ export function blend({ J, begin, full }) {
     g.place(p, sun[0], sun[1]);
     view.look(p.x, p.gy, p.z - 1.6, 0, true);
     for (let i = 0; i < 6; i++) g.update(1 / 60);
+    const sunBg = captureBg(v => { p.alpha = v; });
     let sunBuyi = null;
     for (const tier of TIERS) {
       p.dye = tier.dye || undefined;
-      const m = sampleActor(p, v => { p.alpha = v; });
+      const m = sampleActor(p, v => { p.alpha = v; }, sunBg);
       log[`${id}_sun_${tier.name}`] = m && [+m.hiDiff.toFixed(3), +m.cP95.toFixed(3), +m.chromaDiff.toFixed(3), +m.contrast.toFixed(3)];
       checkOne(`${id} 太阳·${tier.name}`, m, { snow, checkChroma: true });
       if (tier === TIERS[0]) sunBuyi = m;
@@ -212,9 +226,10 @@ export function blend({ J, begin, full }) {
     g.place(p, shade[0], shade[1]);
     view.look(p.x, p.gy, p.z - 1.6, 0, true);
     for (let i = 0; i < 6; i++) g.update(1 / 60);
+    const shadeBg = captureBg(v => { p.alpha = v; });
     for (const tier of [TIERS[0], TIERS[3]]) {
       p.dye = tier.dye || undefined;
-      const m = sampleActor(p, v => { p.alpha = v; });
+      const m = sampleActor(p, v => { p.alpha = v; }, shadeBg);
       log[`${id}_shade_${tier.name}`] = m && [+m.hiDiff.toFixed(3), +m.cP95.toFixed(3), +m.chromaDiff.toFixed(3), +m.contrast.toFixed(3)];
       checkOne(`${id} 阴影·${tier.name}`, m, { snow, checkChroma: true });
       if (tier === TIERS[0] && sunBuyi && m) {
@@ -227,11 +242,12 @@ export function blend({ J, begin, full }) {
     if (id === 'town') {
       g.place(p, sun[0], sun[1]);
       view.look(p.x, p.gy, p.z - 1.6, 0, true);
+      const flBg = captureBg(v => { p.alpha = v; });
       p.dye = TIERS[3].dye;
       p.flash = 0; p.glow = 0;
-      const base = sampleActor(p, v => { p.alpha = v; });
+      const base = sampleActor(p, v => { p.alpha = v; }, flBg);
       p.flash = 1; p.glow = 0.6;
-      const litUp = sampleActor(p, v => { p.alpha = v; });
+      const litUp = sampleActor(p, v => { p.alpha = v; }, flBg);
       p.flash = 0; p.glow = 0;
       if (base && litUp && litUp.cP90 - base.cP90 < R.flash) {
         bad.push(`发招闪白提亮不足（仅 ${(litUp.cP90 - base.cP90).toFixed(3)}，应至少 ${R.flash}）`);
@@ -246,6 +262,11 @@ export function blend({ J, begin, full }) {
   const p = g.player;
   p.alpha = 0;
   p.hide = true;
+  g.foes = [];
+  const probeFoe = makeFoe('thug', 16, 1.0, 12);
+  g.place(probeFoe, 16, 1.0);
+  view.look(probeFoe.x, probeFoe.gy, probeFoe.z - 1.6, 0, true);
+  const foeBg = captureBg(() => {});
   for (const [kind, def] of Object.entries(FOES)) {
     const f = makeFoe(kind, 16, 1.0, 12);
     g.place(f, 16, 1.0);
@@ -255,7 +276,7 @@ export function blend({ J, begin, full }) {
     f.alpha = 1;
     g.foes = [f];
     view.look(f.x, f.gy, f.z - 1.6, 0, true);
-    const m = sampleActor(f, v => { f.alpha = v; });
+    const m = sampleActor(f, v => { f.alpha = v; }, foeBg);
     log[`foe_${kind}`] = m && [+m.hiDiff.toFixed(3), +m.cP95.toFixed(3), +m.colorDiff.toFixed(3), +m.contrast.toFixed(3)];
     checkOne(`敌人 ${def.name}`, m, { snow: false, checkChroma: false });
   }

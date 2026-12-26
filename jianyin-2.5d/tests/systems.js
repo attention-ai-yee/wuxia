@@ -37,9 +37,11 @@ import { fishing } from './case-fishing.js';
 import { deeds } from './case-deeds.js';
 import { heartLore } from './case-lore.js';
 import { blend } from './case-blend.js';
+import { motion } from './case-motion.js';
 export const tests = {
   走路平稳() { return steady({ J }); },
   转身不变薄() { return solid({ J, begin, full }); },
+  动作流畅() { return motion({ J, begin, full, steps }); },
   剧情() { return story({ J, begin, full }); },
   护具() { return gear({ J, begin, full }); },
   疗伤药() { return heals({ J, begin, full, steps }); },

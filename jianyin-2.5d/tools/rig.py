@@ -141,7 +141,8 @@ class Puppet:
         R = rot(np.radians(lean))
         for k, f in (('near', near), ('far', far)):
             H, K, A = self.J[k]; off = -7 if k == 'near' else 9
-            tgt = np.array([self.cx + off + f[0], A[1] + self.sole[k] - f[1]]); g = (A[1] + self.sole[k] - H[1]) / (A[1] - H[1]); l1, l2 = np.hypot(*(K - H)) * g, np.hypot(*(A - K)) * g; T[k] = (tgt, l1, l2, f[2], g)
+            pad = abs(f[2]) * .22 if f[1] == 0 else 0   # 着地旋转脚掌时微抬踝点，避免鞋尖鞋跟扎进地面
+            tgt = np.array([self.cx + off + f[0], A[1] + self.sole[k] - f[1] - pad]); g = (A[1] + self.sole[k] - H[1]) / (A[1] - H[1]); l1, l2 = np.hypot(*(K - H)) * g, np.hypot(*(A - K)) * g; T[k] = (tgt, l1, l2, f[2], g)
             if level:
                 k2 = np.hypot(*(tgt - H)) / ((l1 + l2) * (.99 - .06 * min(f[1] / 20, 1))); T[k] = (tgt, l1 * k2, l2 * k2, f[2], g * k2); continue
             reach = (l1 + l2) * .985; dx = tgt[0] - H[0]; drop = max(drop, (tgt[1] - np.sqrt(max(reach ** 2 - dx * dx, 400))) - H[1])
@@ -190,30 +191,48 @@ def warp8(img, fn):
     o = warp(img, fn); a = o[..., 3:]; return np.dstack([np.where(a > 1, o[..., :3] * 255 / np.maximum(a, 1), 0), a[..., 0]]).clip(0, 255).astype(np.uint8)
 
 def foot(p, S, lift, stance=.58):
-    """一只脚在步态周期 p 处的位置：着地段匀速后移，离地段抬脚前摆"""
+    """一只脚在步态周期 p 处的位置：着地段匀速后移，离地段抬脚前摆（控住脚掌角度防鞋尖陷地）"""
     p %= 1
     if p < stance:
-        t = p / stance; return S * (1 - 2 * t), 0, -14 * max(0, 1 - t * 6) + 24 * max(0, (t - .72) / .28)
-    t = (p - stance) / (1 - stance); e = t * t * (3 - 2 * t); return S * (2 * e - 1), lift * np.sin(np.pi * t) ** .8, 24 + (-38) * t
+        t = p / stance; return S * (1 - 2 * t), 0, -9 * max(0, 1 - t * 6) + 14 * max(0, (t - .74) / .26)
+    t = (p - stance) / (1 - stance); e = t * t * (3 - 2 * t); return S * (2 * e - 1), lift * np.sin(np.pi * t) ** .8, 14 + (-23) * t
 
 def animate(cell, name, fight=False):
-    """返回 帧列表、每帧持兵器的手、步长信息"""
+    """返回 帧列表、每帧持兵器的手、步长信息。走路 12 帧、跑步 10 帧、出招多帧连贯"""
     s = RIG[name]; P = Puppet(cell, s); robe = s.get('robe'); S = 40 if robe else 66; F, H = [], []
     def add(*a, **k): f, h = P.pose(*a, **k); F.append(f); H.append(h)
-    for i in range(8):
-        p = i / 8; a, b = foot(p, S, 16 if robe else 24), foot(p + .5, S, 16 if robe else 24); c = np.cos(2 * np.pi * p)
-        add(a, b, lean=1.5, sway=-4 - 1.5 * np.sin(4 * np.pi * p), spread=3 * np.cos(4 * np.pi * p), swing=c * 6, level=True)
-    meta = {'walk': [1, 8], 'wcycle': round(2 * S / .58)}
+    for i in range(12):
+        p = i / 12; a, b = foot(p, S, 16 if robe else 24), foot(p + .5, S, 16 if robe else 24); c = np.cos(2 * np.pi * p - .22)
+        add(a, b, lean=1.5, sway=-4 - 1.8 * np.sin(4 * np.pi * p - .35), spread=3 * np.cos(4 * np.pi * p), swing=c * 7, level=True)
+    meta = {'walk': [1, 12], 'wcycle': round(2 * S / .58)}
     if fight:
         S = 50 if robe else 96
-        for i in range(6):
-            p = i / 6; a, b = foot(p, S, 58, .38), foot(p + .5, S, 58, .38); c = np.cos(2 * np.pi * p)
-            add(a, b, lean=13, sway=-10, spread=6 * np.cos(4 * np.pi * p), swing=c * 9, bob=9 * (.5 - .5 * np.cos(4 * np.pi * p)), arm=(24 - 20 * c) if 'cut' in s and not s.get('art') else None)
+        for i in range(10):
+            p = i / 10; a, b = foot(p, S, 56, .38), foot(p + .5, S, 56, .38); c = np.cos(2 * np.pi * p - .25)
+            add(a, b, lean=12.5, sway=-9.5 - 2.0 * np.sin(4 * np.pi * p - .4), spread=6 * np.cos(4 * np.pi * p), swing=c * 10, bob=8 * (.5 - .5 * np.cos(4 * np.pi * p)), arm=(24 - 22 * c) if 'cut' in s and not s.get('art') else None)
         bow = name == 'scout'
-        add((-46, 0, 0), (34, 0, 0), lean=-7, sway=4, arm=90 if bow else 128)             # 蓄势
-        add((-88, 0, 22), (76, 0, 0), lean=4 if bow else 15, sway=-14, arm=90 if bow else 84)   # 出招
-        add((-34, 0, 0), (26, 6, -10), lean=-15, sway=10, arm=30)                        # 受击
-        meta |= {'run': [9, 6], 'rcycle': round(2 * S / .38), 'wind': 15, 'strike': 16, 'hurt': 17}
+        # 蓄势 3 帧：逐步后蓄抬臂
+        if bow:
+            add((-20, 0, 0), (20, 0, 0), lean=-2, sway=1, arm=42)
+            add((-34, 0, 0), (28, 0, 0), lean=-4.5, sway=2.5, arm=70)
+            add((-46, 0, 0), (34, 0, 0), lean=-7, sway=4, arm=90)
+        else:
+            add((-18, 0, 0), (16, 0, 0), lean=-2, sway=1, arm=52)
+            add((-34, 0, 0), (26, 0, 0), lean=-5, sway=2.5, arm=94)
+            add((-46, 0, 0), (34, 0, 0), lean=-8, sway=4, arm=128)
+        # 出招 3 帧：发力前冲 → 充分伸展 → 收势回稳
+        if bow:
+            add((-62, 0, 10), (50, 0, 0), lean=2, sway=-6, arm=94)
+            add((-82, 0, 18), (68, 0, 0), lean=4, sway=-12, arm=90)
+            add((-56, 0, 8), (44, 0, 0), lean=1, sway=-5, arm=76)
+        else:
+            add((-64, 0, 12), (52, 0, 0), lean=8, sway=-7, arm=108)
+            add((-84, 0, 20), (70, 0, 0), lean=14, sway=-13, arm=82)
+            add((-56, 0, 8), (44, 0, 0), lean=7, sway=-6, arm=62)
+        # 受击 2 帧：后仰 → 稳住重心
+        add((-34, 0, 0), (26, 4, -8), lean=-14, sway=10, arm=30)
+        add((-20, 0, 0), (16, 0, -4), lean=-7, sway=4, arm=22)
+        meta |= {'run': [13, 10], 'rcycle': round(2 * S / .38), 'wind': [23, 3], 'strike': [26, 3], 'hurt': [29, 2]}
     return F, H, meta
 
 
@@ -238,10 +257,63 @@ def bend(cell, poly, pivot, hand, angles, keep=20, wide=99):
         F.append(np.dstack([np.where(a > 1, out[..., :3] * 255 / np.maximum(a, 1), 0), a[..., 0]]).clip(0, 255).astype(np.uint8)); H.append((float(q[0][0]) - 320, BASE - float(q[1][0]), aim(*P, float(q[0][0]), float(q[1][0]))))
     return F, H
 
-def hero(front, back, stand, lunge):
-    """主角补的帧：正面走 8、正面跑 8、背面走 8、背面跑 8、挥兵器 6、备战 1、格挡 1、持兵器走 8"""
+def hero_swing(cell, poly, pivot, hand, angles, leans, sways, keep=24, wide=99):
+    """主角挥兵器 10 帧：手臂旋转同时耦合轻度躯干蓄势/前送与下摆随动，脚底钉死不离地"""
+    m = np.zeros((CH, CW), np.uint8); cv2.fillPoly(m, [np.array(poly, np.int32)], 1); m = slim(m > 0, pivot, hand, wide); arm = layer(cell, m); P = np.array(pivot, float); near = np.hypot(XX - P[0], YY - P[1]) < keep
+    base = layer(cell, ~m | near); n, lab, st, _ = cv2.connectedComponentsWithStats((base[..., 3] > 40).astype(np.uint8))
+    for i in range(1, n):
+        if st[i, 4] < 400: base[lab == i] = 0
+    edge = (cv2.dilate((m & ~near).astype(np.uint8), np.ones((5, 5))) > 0) & (base[..., 3] > 0) & (cv2.erode((base[..., 3] > 90).astype(np.uint8), np.ones((3, 3))) == 0); base[edge, :3] = (base[edge, :3] * .4).astype(np.uint8)
+    hip = np.array([320., 325.]); F, H = [], []
+    for deg, ld, sw in zip(angles, leans, sways):
+        r = rot(np.radians(deg)); la = np.radians(ld)
+        def torso(x, y, la=la, sw=sw):
+            wt = step(340, 210, y); a = la * wt
+            ux, uy = x - hip[0], y - hip[1]
+            tx = hip[0] + ux * np.cos(a) - uy * np.sin(a)
+            ty = hip[1] + ux * np.sin(a) + uy * np.cos(a)
+            hw = np.sin(np.clip((y - 290) / 170, 0, 1) * np.pi)
+            return tx + sw * hw, ty
+        def f(x, y, r=r, torso=torso):
+            ax, ay = r @ np.stack([x - P[0], y - P[1]]) + P[:, None]
+            return torso(ax, ay)
+        pre = base.astype(np.float32); pre[..., :3] *= pre[..., 3:] / 255
+        out = over(warp(base, torso), warp(arm, f)); a = out[..., 3:]
+        p2 = torso(np.array([float(P[0])]), np.array([float(P[1])]))
+        q2 = f(np.array([float(hand[0])]), np.array([float(hand[1])]))
+        F.append(np.dstack([np.where(a > 1, out[..., :3] * 255 / np.maximum(a, 1), 0), a[..., 0]]).clip(0, 255).astype(np.uint8))
+        H.append((float(q2[0][0]) - 320, BASE - float(q2[1][0]), aim(float(p2[0][0]), float(p2[1][0]), float(q2[0][0]), float(q2[1][0]))))
+    return F, H
+
+def hero_unarmed(wind_cell, strike_cell):
+    """由手绘蓄势、出击原画派生各 3 帧渐进动作（含微沉重心、转腰前送与衣摆惯性），脚底严格贴地"""
+    hip = np.array([320., 325.]); F, H = [], []
+    def mk(cell, specs, hand_xy, base_aim):
+        hx, hy = hand_xy
+        for ld, dy, sw in specs:
+            la = np.radians(ld)
+            def torso(x, y, la=la, dy=dy, sw=sw):
+                wt = step(350, 210, y); a = la * wt
+                ux, uy = x - hip[0], y - hip[1]
+                tx = hip[0] + ux * np.cos(a) - uy * np.sin(a)
+                ty = hip[1] + ux * np.sin(a) + uy * np.cos(a) + dy * step(465, 310, y)
+                hw = np.sin(np.clip((y - 290) / 170, 0, 1) * np.pi)
+                return tx + sw * hw, ty
+            out = warp(cell, torso); a = out[..., 3:]
+            F.append(np.dstack([np.where(a > 1, out[..., :3] * 255 / np.maximum(a, 1), 0), a[..., 0]]).clip(0, 255).astype(np.uint8))
+            qx, qy = torso(np.array([float(hx)]), np.array([float(hy)]))
+            H.append((float(qx[0]) - 320, BASE - float(qy[0]), round(base_aim + la, 2)))
+    mk(wind_cell, [(-1.5, 2, 1.5), (-3.5, 4, 3.5), (-5.5, 6, 5.5)], (367, 33), .35)
+    mk(strike_cell, [(1.5, 2, -2.0), (4.0, 4, -6.0), (2.0, 1, -3.0)], (532, 185), 1.53)
+    return F, H
+
+def hero(front, back, stand, lunge, wind_cell=None):
+    """主角补的帧：正面走 8、正面跑 8、背面走 8、背面跑 8、挥兵器 10、备战 1、格挡 1、持兵器走 12；（空手蓄势3+出击3由 cut_assets 接在格挡之后）"""
     import gait
-    F3, H3 = bend(lunge, [(386, 182), (410, 171), (440, 162), (470, 162), (520, 156), (556, 162), (556, 214), (520, 216), (480, 220), (432, 234), (400, 238), (380, 216)], (390, 194), (530, 183), [-56, -38, -18, 2, 22, 42], 24)
+    F3, H3 = hero_swing(lunge, [(386, 182), (410, 171), (440, 162), (470, 162), (520, 156), (556, 162), (556, 214), (520, 216), (480, 220), (432, 234), (400, 238), (380, 216)], (390, 194), (530, 183),
+                        [-60, -47, -34, -21, -8, 5, 18, 30, 40, 48],
+                        [-3.0, -2.5, -1.8, -0.8, 0.2, 1.2, 2.2, 2.8, 2.2, 1.2],
+                        [5.0, 4.0, 2.5, 1.0, -1.0, -3.5, -6.0, -8.0, -6.5, -4.0], 24)
     F4, H4 = bend(stand, [(346, 224), (384, 212), (410, 282), (406, 304), (370, 304), (360, 262)], (368, 222), (389, 277), [-38, -84], 15, 17)
     F, H, F5 = gait.hero(front, back, F4[0])      # 持兵器走路：上身保持备战的姿势，兵器不会在两只手之间跳
     return F + F3 + F4 + F5, H + H3 + H4 + [H4[0]] * len(F5)

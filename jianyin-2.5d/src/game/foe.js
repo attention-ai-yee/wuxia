@@ -85,8 +85,8 @@ const end = (f, rest = .7) => { f.act = null; f.rest = rest * (f.boss ? (f.phase
 function stepAct(g, f, dt, d, ang) {
   const a = f.act, m = a.m, p = g.player, fx = g.fx; a.t += dt; const w = a.wind, wt = clamp(a.t / w, 0, 1), dmg = f.atkV * (m.dmg || 1), y = f.gy + .06, col = f.kind === 'master' || f.kind === 'blood' ? COL.blood : f.wpn ? [.95, .9, .82] : COL.gold;
   const melee = (R, half, dir, mul = 1, o) => { if (Math.hypot(p.x - f.x, p.z - f.z) < R + .35 && Math.abs(angDiff(Math.atan2(p.z - f.z, p.x - f.x), dir)) < half && (p.air || 0) < 1.3) return g.hurtPlayer(dmg * mul, f, o); };
-  const swing = (k) => { f.wa = a.n % 2 ? 2.4 - k * 2.6 : -.6 + k * 2.8; };
-  if (a.t < w) { if (a.t < w * .55 && m.t !== 'charge') { a.ang += clamp(angDiff(ang, a.ang), -4 * dt, 4 * dt); f.face = Math.cos(a.ang) >= 0 ? 1 : -1; } f.pose = 'wind'; f.wa = -.5; f.glow = wt * .12;
+  const swing = (k) => { const e = 1 - (1 - clamp(k, 0, 1)) ** 3; f.wa = a.n % 2 ? 2.45 - e * 2.7 : -.65 + e * 2.9; };
+  if (a.t < w) { if (a.t < w * .55 && m.t !== 'charge') { a.ang += clamp(angDiff(ang, a.ang), -4 * dt, 4 * dt); f.face = Math.cos(a.ang) >= 0 ? 1 : -1; } f.pose = 'wind'; f.wa = .1 - .72 * wt * wt; f.glow = wt * .12;
     // 出手前一瞬兵器闪光：所有敌招同一个信号，看见就该闪或弹反
     if (!a.cue && m.t !== 'heal' && m.t !== 'summon' && m.t !== 'blink' && a.t > w - FOE_RULE.flash) { a.cue = 1; g.audio.play('cue', f); fx.spawn({ type: T.STAR, x: f.hx ?? f.x, y: f.hy ?? f.gy + 1.5, z: f.z, w: f.boss ? 2.6 : 1.9, life: FOE_RULE.flash, up: 1, color: [1, .62, .4], zb: 5 }); } } else f.glow = 0;
   switch (m.t) {
