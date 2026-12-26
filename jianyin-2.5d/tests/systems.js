@@ -101,8 +101,8 @@ export const tests = {
   },
   闪避次数() {
     const bad = [], g = J().game, count = (over) => { begin(full({ map: 'grove', ...over })); g.foes = []; const p = g.player; let n = 0; steps(5); p.dashN = g.stats.dashes; for (let i = 0; i < 60; i++) { p.dashT = 0; const k = p.dashN; g.dash(); n += p.dashN < k; } return n; };
-    for (const [main, want] of [[0, 1], [8, 1], [9, 2], [15, 3]]) { const n = count({ main }); if (n !== want) bad.push(`主线第 ${main} 步能连闪 ${n} 次，应为 ${want}`); }
-    if (count({ main: 0, cycle: 1 }) !== 3) bad.push('再入江湖没有保留身法');
+    for (const [main, want] of [[0, 1], [8, 1], [9, 2], [17, 2]]) { const n = count({ main }); if (n !== want) bad.push(`主线第 ${main} 步能连闪 ${n} 次，应为 ${want}`); }
+    if (count({ main: 0, cycle: 1 }) !== 2) bad.push('再入江湖没有保留身法');
     begin(full({ map: 'valley', main: 8 })); g.advance(); if (g.stats.dashes !== 2 || g.player.dashN !== 2) bad.push('学到踏水步后没有马上多一次闪避'); return bad;
   },
   预输入与取消() {

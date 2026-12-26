@@ -114,7 +114,7 @@ export class Game {
   rest(here) { this.ui.fade(true); setTimeout(() => { const p = this.player; p.hp = this.stats.maxHp; p.qi = this.stats.maxQi; p.poison = p.burn = 0; this.audio.play('heal'); this.ui.fade(false); this.toast(here ? '伤势痊愈' : '一夜好眠'); this.persist(true); }, 500); }
   buff(id, t, name) { this.buffs[id] = { t, max: t, name }; }
   // ---------- 主线 ----------
-  advance() { const s = this.save; s.main++; s.mainN = 0; const step = DODGE.learn.find(q => q.main === s.main); if (step) { this.calc(); this.player.dashN = this.stats.dashes; this.ui.scroll('领悟身法', step.name, 'lingbo', `${step.from}，能连着闪避${'一二三'[this.stats.dashes - 1]}次。`, '按 ' + this.controls.name('dash') + ' 闪避'); } this.gainXp(40 + s.main * 32); const m = MAIN[s.main]; if (m) { this.toast(`新的目标：${m.title}`, 'gold'); this.audio.play('page'); } this.spawnBoss(); this.persist(true); }
+  advance() { const s = this.save; s.main++; s.mainN = 0; const step = DODGE.learn.find(q => q.main === s.main); if (step) { this.calc(); this.player.dashN = this.stats.dashes; this.ui.scroll('领悟身法', step.name, 'lingbo', `${step.from}，能连着闪避${'一两'[this.stats.dashes - 1]}次。`, '按 ' + this.controls.name('dash') + ' 闪避'); } this.gainXp(40 + s.main * 32); const m = MAIN[s.main]; if (m) { this.toast(`新的目标：${m.title}`, 'gold'); this.audio.play('page'); } this.spawnBoss(); this.persist(true); }
   progress(type, kind) {
     if (this.escort || this.arena || this.quests.duel) return;
     const s=this.save, m=MAIN[s.main];
