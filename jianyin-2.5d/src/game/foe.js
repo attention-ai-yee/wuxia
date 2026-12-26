@@ -174,7 +174,7 @@ function stepAct(g, f, dt, d, ang) {
 }
 const elc = (el, c) => el === 'poison' ? COL.green : el === 'burn' ? COL.fire : el === 'chill' ? COL.ice : c;
 function shot(g, f, a, sp, dmg, o) {
-  g.shoot({ team: 'e', elite:f.elite, x: f.x + Math.cos(a) * .8, z: f.z + Math.sin(a) * .8, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, dmg, life: o.arrow ? 1.1 : 1.5, lamp: o.arrow ? 0 : o.big ? 5 : 1.8, ...o, poise: 0,
+  g.shoot({ team: 'e', sender: f, elite:f.elite, x: f.x + Math.cos(a) * .8, z: f.z + Math.sin(a) * .8, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, dmg, life: o.arrow ? 1.1 : 1.5, lamp: o.arrow ? 0 : o.big ? 5 : 1.8, ...o, poise: 0,
     draw(s, fx) { const d = Math.atan2(s.vz, s.vx); if (o.palm) { fx.put(T.PALM, s.x, s.wy + .2, s.z, 2.9, 2.9, { up: 1, rot: Math.cos(d) < 0 ? Math.PI : 0, color: s.color }); fx.put(T.BEAM, s.x - Math.cos(d) * 1.6, s.wy, s.z - Math.sin(d) * 1.6, 4, 1.5, { rot: d, color: s.color, a: .6 }); } else if (o.arrow) { fx.put(T.TRAIL, s.x - Math.cos(d) * .95, s.wy, s.z - Math.sin(d) * .95, 2, .34, { rot: d, color: s.team === 'p' ? COL.gold : V.cue, t: s.t, a: .68 }); fx.put(T.ARROW, s.x, s.wy, s.z, 1.3, .3, { rot: scr(Math.cos(d), Math.sin(d)), up: 1, color: s.team === 'p' ? COL.gold : [.42, .3, .2], add: s.team === 'p' ? .8 : 0 }); } else { fx.put(T.TRAIL, s.x - Math.cos(d) * .67, s.wy, s.z - Math.sin(d) * .67, 1.85, .69, { rot: d, t: s.t, color: s.color }); fx.put(T.SOFT, s.x, s.wy, s.z, .75, .75, { up: 1, color: s.color }); } } });
 }
 void Y;

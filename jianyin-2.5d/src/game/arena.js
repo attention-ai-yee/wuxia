@@ -42,7 +42,7 @@ export class Arena {
     if(a?.ask!=='school') return;
     if(id && TRIAL.schools.includes(id)) {
       s.inners={...s.inners,[id]:Math.max(...Object.values(s.inners))};
-      s.inner=id;
+      s.inner=id; g.flow.reset();
       g.calc();
       a.school=id;
     }
@@ -96,6 +96,7 @@ export class Arena {
       a.paid=a.wave;
       const s=g.save;
       s.arenaBest=Math.max(s.arenaBest,a.wave);
+      s.arenaRecords[s.inner] = Math.max(s.arenaRecords[s.inner] || 0, a.wave);
       g.give({silver:A.waveSilver+a.wave*A.silverGain});
       g.gainXp(A.waveXp+a.wave*A.xpGain);
       if(a.wave%A.cycle===0){

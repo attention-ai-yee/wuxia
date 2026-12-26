@@ -135,7 +135,7 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 .arts .cols{display:grid;grid-template-columns:minmax(0,1fr) 19.5em;gap:1.2em}.arts h3{font-size:1.25em;margin:0 0 .25em}
 .tiles{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:.3em;margin-bottom:.6em}
 .tile{position:relative;display:grid;justify-items:center;gap:.2em;padding:.4em 0 .3em;background:rgba(255,250,235,.5);color:var(--ink);border-color:#cdb88a}
-.tile span:not(.ic){font-size:.84em}.tile .ic{width:2.8em;height:2.8em}.tile:hover:not(:disabled){background:#ead9ae}
+.tile span:not(.ic){font-size:.84em}.tile span.long-name{font-size:.74em;letter-spacing:-.04em}.tile .ic{width:2.8em;height:2.8em}.tile:hover:not(:disabled){background:#ead9ae}
 .tile.off .ic{filter:grayscale(1) brightness(.6)}.tile.off{opacity:.5}.tile.fade{opacity:.2}
 .tile em{position:absolute;right:.2em;top:.2em;font:600 .72em Noto,sans-serif;background:var(--red);color:#fff8e6;border-radius:.25em;padding:.1em .4em}
 .tile.on{border-color:var(--red)}
@@ -254,3 +254,37 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 .cloud-row{display:flex;gap:.6em;align-items:center;margin:.6em 0}
 .cloud-row b{flex:1;font-family:ui-monospace,Consolas,monospace;font-size:1.25em;letter-spacing:.06em;user-select:all}
 .cloud-row input{flex:1;min-width:0;padding:.45em .6em;font:inherit;text-transform:uppercase;background:var(--paper);border:1px solid #ae9162}
+
+/* 见闻录沿用左右两页。心诀先显示空位和下一关，石刻原文留在下方。 */
+.note-tabs:has([data-book=hearts]){gap:.4em}
+.note-tabs:has([data-book=hearts]) button{padding:.45em .65em}
+.note-index .heart-index{display:flex;align-items:center;gap:.7em;padding:.48em .55em}
+.heart-index>span{display:grid;place-items:center;width:2.6em;height:2.6em}
+.heart-index>span>*{width:100%;height:100%}
+.heart-index small{margin-left:auto;color:#725b40}
+.heart-top,.heart-lesson,.heart-detail{display:flex;align-items:center;gap:.65em}
+.heart-top{border-bottom:1px solid #ad957467;padding-bottom:.65em}
+.heart-top button,.heart-list button,.heart-detail button{padding:.36em .6em}
+.heart-top button{flex:1;white-space:nowrap}
+.heart-lesson{line-height:1.6;padding:.65em 0}
+.heart-lesson b,.heart-detail button{flex:none}
+.heart-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.48em}
+.heart-list button{display:flex;justify-content:space-between;gap:.2em;align-items:center}
+.heart-list button small{opacity:.82;font-size:.8em}
+.heart-list button[aria-pressed=true],.heart-top button[aria-pressed=true]{background:var(--red);color:var(--paper);border-color:#61281c}
+.heart-detail{justify-content:space-between;padding:.7em 0 .4em;border-bottom:1px solid #ad957458;line-height:1.55}
+.heart-detail small{display:block;color:#735336;font-size:.95em}
+.heart-detail .red{color:var(--red)}
+.lesson-row:has([data-school]:nth-child(6)){grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-height:760px){
+  .lesson-row:has([data-school]:nth-child(6)){gap:.5em}
+  .lesson-row:has([data-school]:nth-child(6)) .lesson{font-size:.9em;gap:.25em;padding:.5em .72em;line-height:1.43}
+  .lesson-row:has([data-school]:nth-child(6)) .lesson b{font-size:1.45em}
+  .note-tabs:has([data-book=hearts]) button{padding:.4em .46em}
+  .note-body:has(.heart-top){padding:.58em 1em}
+  .note-index:has(.heart-index){display:grid;grid-template-rows:repeat(6,minmax(0,1fr));padding-block:0}
+  .note-index .heart-index{padding:.16em .44em;gap:.54em}
+  .heart-index>span{height:2.16em;width:2.16em}
+  .heart-list{gap:.32em}
+  .heart-lesson,.heart-detail{padding:.42em 0}
+}

@@ -10,7 +10,9 @@ import { COL, INNER, FORCE, ULT_RULE } from '../data/arts.js';
 import { AGGRO } from '../data/foes.js';
 import { REMEDIES } from '../data/medicine.js';
 import { PACE, PARRY } from '../data/rules.js';
-import { SCHOOLS } from '../data/schools.js';
+import { ward, pull } from './breath.js';
+import { HEARTS, SCHOOLS } from '../data/schools.js';
+import { PRACTICE } from '../data/pilgrimage.js';
 import { clamp, dist, angDiff, STRETCH, PITCH } from '../engine/common.js';
 
 export const Y = 1.15;                          // 出手高度
@@ -32,7 +34,7 @@ export const Combat = {
     if (f.boss && !this.arena && !f.aggro && !this.boss) this.bossStart(f);
     const p = this.player, st = this.stats, inn = INNER[p.inner];
     if (f.block && !f.stagger && !f.act && Math.random() < f.block && o.type !== 'dot') { this.fx.spawn({ type: T.STAR, x: f.x, y: f.gy + 1.4, z: f.z, w: 1.6, life: .2, up: 1, color: COL.white, zb: 3 }); clash(this, f, o.dir ?? Math.atan2(f.z - p.z, f.x - p.x), 'block'); this.audio.play('block', f); this.text(f.x, f.gy + 2.6, f.z, '格挡', { c: '#cfd8d8' }); f.kx = Math.cos(o.dir || 0) * 3; f.kz = Math.sin(o.dir || 0) * 3; return 0; }
-    const link = finish(this, f, o), flow = this.flow.power(); let d = st.atk * o.mul * link * flow.mul * (1 + (inn.bonus?.[o.type] || 0) * (1 + .12 * (p.inners[p.inner] - 1))) * st.dmg * (.92 + Math.random() * .16);
+    const link = o.echo ? 1 : finish(this, f, o), flow = this.flow.power(); let d = st.atk * o.mul * link * flow.mul * (1 + (inn.bonus?.[o.type] || 0) * (1 + .12 * (p.inners[p.inner] - 1))) * st.dmg * (.92 + Math.random() * .16);
     const crit = o.type !== 'dot' && (Math.random() < st.crit + (o.crit || 0) || (f.stagger > 0 && Math.random() < .25)); if (crit) d *= 1.7;
     if (f.stagger > 0) d *= 1.35; if (f.frozen > 0 || f.bind > 0) d *= 1.25; if (f.armor && !(f.stagger > 0) && !o.pierce && !(f.sunder > 0)) d *= .72;
     if (f.elite) d *= eliteGuard(this,f,o); d *= this.mode.dealt;
@@ -41,7 +43,7 @@ export const Combat = {
     if (st.leech && !f.dummy) this.heal(d * st.leech, true);
     if (o.type !== 'dot') {
       if (!f.dummy) this.gainRage(o.ult ? 0 : clamp(o.mul * 2.2, .8, 6)); p.combo++; p.comboT = 2.6;
-      this.hitFx(f, o, crit); this.applyEl(f, o.el === null ? null : o.el || inn.el, o); afterHit(this, f, o); this.flow.hit(f, o);
+      this.hitFx(f, o, crit); this.applyEl(f, o.el === null ? null : o.el || inn.el, o); if (!o.echo) afterHit(this, f, o); this.flow.hit(f, o, link > 1);
       const pace = PACE[f.boss ? 'boss' : 'foe']; if (!(f.stagger > 0)) f.poiseV -= (o.poise ?? o.mul * 16) * flow.poise * (crit ? 1.4 : 1) * (f.steady > 0 && !flow.through ? pace.firm : 1) * grit(f).take;
       const heavy = f.armor || f.boss;
       if (f.poiseV <= 0) { if (!f.dummy) this.school.broken(); this.flow.broken(f); openUp(this, f); this.freeze = Math.max(this.freeze, .09); }
@@ -51,6 +53,7 @@ export const Combat = {
         if (!f.act?.super && !late && (f.hurtN || 0) < PACE.foe.flinch) { f.act = null; if (o.dir !== undefined && Math.abs(Math.cos(o.dir)) > .25) f.face = Math.cos(o.dir) > 0 ? -1 : 1; f.hurt = .28; f.hurtN = (f.hurtN || 0) + 1; f.hurtAt = this.time; }
       }
       const kb = f.dummy ? 0 : (o.kb ?? 2.2) * (f.boss ? .25 : f.armor ? .5 : 1); if (kb && o.dir !== undefined) { f.kx = Math.cos(o.dir) * kb; f.kz = Math.sin(o.dir) * kb; if (kb > 6 && !heavy) f.vy = 3.4; }
+      if (!o.echo) pull(this.flow, f);
       if (o.stun && !f.boss) f.stun = Math.max(f.stun || 0, o.stun); else if (o.stun) f.stun = Math.max(f.stun || 0, o.stun * .3 * grit(f).take);
     }
     if(f.practice || f.dummy) f.hp=f.maxHp;
@@ -68,7 +71,6 @@ export const Combat = {
     if (!el) return; const p = this.player, lv = p.inners[p.inner];
     if (el === 'burn') { f.burn = 3 + lv * .3; f.burnD = Math.max(f.burnD || 0, this.stats.atk * (FORCE.burn + FORCE.burnGrow * lv) * (o.elx || 1)); }
     else if (el === 'chill') { if (f.thawAt > this.time) return; f.chill = (f.chill || 0) + (o.elx || 1); f.chillT = 4; if (f.chill >= FORCE.freeze) { const bound = this.flow.chillBoss(f); f.chill = 0; if (!bound) { f.frozen = FORCE.frozen + lv * .06; f.act = null; } f.thawAt = this.time + (bound ? SCHOOLS.jiuyin.thaw : f.frozen + FORCE.thaw); this.school.frozen(f); this.audio.play('freeze', f); this.fx.spawn({ type: T.RING, x: f.x, y: f.gy + .1, z: f.z, w: 1, grow: 3.4, life: .4, color: COL.ice }); this.text(f.x, f.gy + 3, f.z, bound ? '寒缚' : '冻结', { c: '#a8e4ff' }); } }
-    else if (el === 'drain') { if (this.time < (p.drainAt || 0)) return; p.drainAt = this.time + FORCE.drain; this.heal(1 + this.stats.maxHp * .002, true); p.qi = Math.min(this.stats.maxQi, p.qi + 1 + lv * .15); }
     else if (el === 'force') { if (!(f.stagger > 0)) f.poiseV -= (3 + lv) * (f.steady > 0 ? PACE[f.boss ? 'boss' : 'foe'].firm : 1) * grit(f).take; } else if (el === 'poison') { f.poison = 5; f.poisonD = this.stats.atk * .14; }
   },
   /** 绝技领悟之前不攒怒气 */
@@ -81,6 +83,9 @@ export const Combat = {
     const p = this.player, st = this.stats; if (p.hp <= 0 || p.inv > 0 || this.cine) { if (p.dashT > 0 && !p.dodged && from) { this.school.dodge(); this.flow.slip(from); p.dodged = true; p.qi = Math.min(st.maxQi, p.qi + 6); this.text(p.x, p.gy + 2.8, p.z, '闪', { c: '#bfeee6' }); } return false; }
     const dir = from ? Math.atan2(p.z - from.z, p.x - from.x) : 0, front = !from || Math.abs(angDiff(dir + Math.PI, p.aim)) < 1.9;
     if (p.parry > 0 && front && !o.unblock) return this.parried(from, o, dir, dmg);
+    const source = from?.sender || from;
+    if (source?.weakened > this.time) dmg *= HEARTS.huajin.mul;
+    const brace = front && !o.shot && dmg >= PRACTICE.heavy;
     let guarded = false, broken = false;
     if (p.guard && front && !o.unblock) { dmg *= .28; const c = 7 * (p.inner === 'taijixin' ? .5 : 1); if (p.qi >= c) { p.qi -= c; guarded = true; blocked(this, p, dir); clash(this, p, dir, 'block'); this.flow.block(); } else { p.guard = false; broken = true; dmg *= 2.4; clash(this, p, dir, 'break'); } }
     if(from?.practice) {
@@ -90,11 +95,13 @@ export const Combat = {
       return true;
     }
     dmg = Math.max(1, Math.round(dmg * (this.buffs.iron ? 1 - REMEDIES.iron.reduce : 1) * (1 - st.def) * this.mode.hurt));
+    dmg = ward(this.flow, dmg);
+    if (!dmg) return true;
     if (p.shield > 0) { const a = Math.min(p.shield, dmg); p.shield -= a; dmg -= a; this.audio.play('bell', p, { v: -7, rate: 1.7 }); this.fx.spawn({ type: T.RING, x: p.x, y: p.gy + 1.2, z: p.z, w: 2.2, up: 1, grow: 1.4, life: .25, color: COL.gold }); if (p.shield <= 0) this.bellBurst(); if (dmg <= 0) return true; }
     if (!guarded && !broken) hitPlayer(this, o.shot && (from?.vx || from?.vz) ? Math.atan2(from.vz, from.vx) : dir, dmg, o.shot);
     if (this.boss) this.boss.wounded=true;
     p.hp -= dmg; this.taken = (this.taken || 0) + dmg; p.flash = guarded ? .16 : 1; p.inv = .35; p.combo = 0; this.hurtV = Math.min(1, .35 + dmg / st.maxHp * 2.4); this.view.shake = Math.max(this.view.shake, .5); this.audio.play('hurt', p, { v: dmg > st.maxHp * .15 ? 2 : 0 }); this.text(p.x, p.gy + 2.5, p.z, dmg, { c: '#ff6a55', big: dmg > st.maxHp * .15 });
-    this.gainRage(5); const firm = this.flow.firm(); this.flow.hurt(dmg, from); if (!this.buffs.iron && !p.act?.super && !p.guard && !firm) { p.hurt = .22; p.act = null; if (Math.abs(Math.cos(dir)) > .25) p.face = Math.cos(dir) > 0 ? -1 : 1; p.dir = 'side'; p.kx = Math.cos(dir) * 5; p.kz = Math.sin(dir) * 5; }
+    this.gainRage(5); const firm = this.flow.firm(); this.flow.road.take(from, brace); this.flow.hurt(dmg, from); if (!this.buffs.iron && !p.act?.super && !p.guard && !firm) { p.hurt = .22; p.act = null; if (Math.abs(Math.cos(dir)) > .25) p.face = Math.cos(dir) > 0 ? -1 : 1; p.dir = 'side'; p.kx = Math.cos(dir) * 5; p.kz = Math.sin(dir) * 5; }
     if (!this.buffs.clear) {
       if (o.el === 'poison') { p.poison = 4; p.poisonD = st.maxHp * .012; } if (o.el === 'chill' || from?.elite==='frost') p.chill = 2.2; if (o.el === 'burn') { p.burn = 2.5; p.burnD = st.maxHp * .015; }
     }
@@ -116,9 +123,11 @@ export const Combat = {
   },
   flashLight(x, z, c, k = 1.2, r = 5, life = .25) { this.glows.push({ x, z, c, k, r, t: 0, life }); },
   bellBurst() { const p = this.player, big = !!p.bellWide; p.shield = 0; const r = big ? 5.4 : 4; this.audio.play('bell', p); this.audio.play('burst', p, { v: -5 }); this.view.shake = .7; this.fx.spawn({ type: T.RING, x: p.x, y: p.gy + .15, z: p.z, w: 2, grow: r, life: .45, color: COL.gold }); this.fx.spawn({ type: T.CRACK, x: p.x, y: p.gy + .06, z: p.z, w: r * 1.8, life: 1.2, color: COL.gold }); this.flashLight(p.x, p.z, COL.gold, 2, 7); this.area(p.x, p.z, r, f => this.hitFoe(f, { mul: this.sk('jinzhong') * 1.6, type: 'fist', kb: 9, dir: Math.atan2(f.z - p.z, f.x - p.x), color: COL.gold, poise: 50 })); },
-  area(x, z, r, fn) { let n = 0; for (const f of [...this.foes]) if (!f.dead && Math.hypot(f.x - x, f.z - z) < r + f.rad) { fn(f); n++; } return n; },
-  cone(x, z, dir, r, half, fn) { let n = 0; for (const f of [...this.foes]) { if (f.dead || f.hidden) continue; const dx = f.x - x, dz = f.z - z, d = Math.hypot(dx, dz); if (d < r + f.rad && (d < .9 || Math.abs(angDiff(Math.atan2(dz, dx), dir)) < half)) { fn(f); n++; } } return n; },
-  shoot(o) { this.shots.push({ t: 0, life: 1.4, r: .45, y: Y, hit: new Set(), src: this.src, ...o }); },
+  area(x, z, r, fn) { r += this.src?.reach || 0; let n = 0; for (const f of [...this.foes]) if (!f.dead && Math.hypot(f.x - x, f.z - z) < r + f.rad) { fn(f); n++; } return n; },
+  cone(x, z, dir, r, half, fn) { r += this.src?.reach || 0; let n = 0; for (const f of [...this.foes]) { if (f.dead || f.hidden) continue; const dx = f.x - x, dz = f.z - z, d = Math.hypot(dx, dz); if (d < r + f.rad && (d < .9 || Math.abs(angDiff(Math.atan2(dz, dx), dir)) < half)) { fn(f); n++; } } return n; },
+  shoot(o) {
+    if (o.team === 'p' && this.src?.reach && !o.o?.echo) o.r = (o.r || .45) + this.src.reach * .5;
+    this.shots.push({ t: 0, life: 1.4, r: .45, y: Y, hit: new Set(), src: this.src, ...o }); },
   zone(o) { this.zones.push({ t: 0, every: .4, acc: 0, src: this.src, ...o }); return o; },
 
   stepCombat(dt) {
