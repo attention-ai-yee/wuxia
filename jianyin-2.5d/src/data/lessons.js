@@ -23,5 +23,5 @@ export const ARENA = {
   waveSilver:20, silverGain:12, waveXp:30, xpGain:22, milestones:2, heal:.30,
   bossOrder:['ghost','duniang','chief','luohan','xie','master'],
   kinds:['disciple','blood','monk','assassin','poison','brute','archer'],
-  bonus: { hp:1.45, atk:1.20, rank:4 },
+  bonus: { hp:1.45, atk:1.20 },
 };

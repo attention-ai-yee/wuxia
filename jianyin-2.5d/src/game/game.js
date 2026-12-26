@@ -3,6 +3,9 @@ import { drawPickups, drawFires } from './pickups.js';
 import { drawGuard } from './guard.js';
 import { prepareBook, discover, observe, notice } from './notebook.js';
 import { Arena } from './arena.js';
+import { Flow } from './schools.js';
+import { stepPost, drawPost } from './post.js';
+import { SCHOOLS } from '../data/schools.js';
 import { timeBoss, recordBoss, seasoned } from './legacy.js';
 import { ARENA } from '../data/lessons.js';
 import { comfortableLook } from './comfort.js';
@@ -16,6 +19,9 @@ import { addHerb, dropOre, herbAt, sellHerbs } from './materials.js';
 import { beginCast, drawMarks, pressCloser, tryClose, missClose } from './combos.js';
 import { Scenes } from './scenes.js';
 import { enterTown, stepTown, pickWalkTarget, canStepFolk, testTownStalls, useTownStall } from './town.js';
+import { enterEncounters, stepEncounters, triggerEncounter, drawEncounters } from './encounters.js';
+import { enterFishing, stepFishing, drawFishing, mealEffect } from './fishing.js';
+import { stepDeeds, syncDeeds, noteHerbPick, noteKill, noteStat, deedDyeOf } from './deeds.js';
 import { Quests } from './quests.js';
 import { SIDE } from '../data/side.js';
 import { T } from '../engine/fx.js';
@@ -35,39 +41,39 @@ import { TIERS, GEAR_RULE } from '../data/gear.js';
 import { dropMedicine } from './medicine.js';
 import { prepareSets, stashSet, switchSet, fitSlots } from './sets.js';
 import { Paths } from './paths.js';
-import { TIER, PACE, MODE, PARRY, DODGE, LEVEL, foeLevel, bossLevel, xpFade } from '../data/rules.js';
+import { TIER, PACE, MODE, PARRY, DODGE, LEVEL, foeLevel, bossLevel, levelSpan, xpFade } from '../data/rules.js';
 import { ACTIONS } from '../data/controls.js';
 import { startEscort, stepEscort, endEscort, drawEscort } from './escort.js';
-import { enterSites, stepSites, restAt } from './sites.js';
+import { enterSites, stepSites, restAt, depth } from './sites.js';
 import { clamp, lerp, angDiff, STRETCH } from '../engine/common.js';
 
 const DASH = .22; // 闪避时长，速度先快后慢
 /** 存档格式。改了格式就加一，旧行迹直接作废，不写兼容代码 */
 export const SAVE = 4;
 const ART_KEYS = [1, 2, 3, 4, 5, 6, 7, 8].map(n => ACTIONS['art' + n][1]);
-export const NEW = () => ({ v: SAVE, name: '沈行舟', lv: 1, xp: 0, sp: 1, silver: 20, pill: 2, herbs: 0, herb: {}, ore: { shutie: 2, niupi: 1 }, skills: { luohan: 1, saotang: 1 }, inners: { chunyang: 1 }, inner: 'chunyang', slots: ['luohan', 'saotang', null, null, null, null], sets: null, weapons: { fist: 0 }, weapon: 'fist', armed: false, jades: [], jade: null, main: 0, mainN: 0, flags: {}, side: {}, meds: {}, gear: null, secondary: null, tracked: null, escorts: 0, bounty: null, map: 'town', at: null, seen: ['town'], arenaBest: 0, best: {}, cycle: 0, book: {}, guide: null, time: 0 });
+export const NEW = () => ({ v: SAVE, name: '沈行舟', lv: 1, xp: 0, sp: 1, silver: 20, pill: 2, herbs: 0, herb: {}, ore: { shutie: 2, niupi: 1 }, skills: { luohan: 1, saotang: 1 }, inners: { chunyang: 1 }, inner: 'chunyang', slots: ['luohan', 'saotang', null, null, null, null], sets: null, weapons: { fist: 0 }, weapon: 'fist', armed: false, jades: [], jade: null, main: 0, mainN: 0, flags: {}, side: {}, meds: {}, gear: null, secondary: null, tracked: null, escorts: 0, bounty: null, map: 'town', at: null, seen: ['town'], arenaBest: 0, best: {}, cycle: 0, book: {}, posts: {}, enc: null, fish: null, deeds: null, guide: null, time: 0 });
 const COLLIDE = { pine: .5, ginkgo: .45, bamboo: .75, bamboo2: .75, peach: .42, willow: .5, maple: .55, camphor: .6, lion: .6, well: .95, signpost: .25, table: .8, jars: .7, baskets: .6, millstone: .85, shrine: .5 };
 // 正上正下时左右不翻面；正面与侧面之间留一点余量，沿着分界走不会来回跳
 // 药丛的颜色：各味药看得出不同
 const FACE = (a, dir) => { const c = Math.cos(dir), s = Math.sin(dir), edge = a.dir === 'side' ? .82 : .72; if (Math.abs(c) > .1) a.face = c > 0 ? 1 : -1; a.dir = s > edge ? 'front' : s < -edge ? 'back' : 'side'; };
 
 export class Game {
-  constructor(view, audio) { this.quests = new Quests(this); this.scenes = new Scenes(this); this.school = new Arena(this); this.guide = new Guide(this); this.paths = new Paths(this); this.view = view; this.fx = view.fx; this.audio = audio; this.foes = []; this.npcs = []; this.glows = []; this.time = 0; this.hurtV = 0; this.paused = true; this.initCombat(); this.keys = new Set(); this.mouse = { x: 0, y: 0 }; this.toasts = []; this.buffs = {}; this.banner = null; }
+  constructor(view, audio) { this.quests = new Quests(this); this.scenes = new Scenes(this); this.school = new Arena(this); this.flow = new Flow(this); this.guide = new Guide(this); this.paths = new Paths(this); this.view = view; this.fx = view.fx; this.audio = audio; this.foes = []; this.npcs = []; this.glows = []; this.time = 0; this.hurtV = 0; this.paused = true; this.initCombat(); this.keys = new Set(); this.mouse = { x: 0, y: 0 }; this.toasts = []; this.buffs = {}; this.banner = null; }
   // ---------- 开局与存档 ----------
   start(save, slot) {
     this.guide.reset(); this.initCombat(); prepareBook(save); prepareSets(save);
     this.keys.clear(); this.mouse.l = this.mouse.r = false;
     this.buffs = {}; this.want = null; this.offers = null; this.save = save; this.slot = slot; const s = save;
-    this.player = { x: 0, z: 0, face: 1, dir: 'side', aim: 0, sheet: 'hero', dist: 0, pose: 'idle', hp: 1, qi: 1, rage: s.rage || 0, kx: 0, kz: 0, ghosts: [], step: 0, comboGap: 9, combo: 0, dashN: 1, dashCd: 0, parryCd: 0, cds: {}, rad: .4, skills: s.skills, inners: s.inners, get inner() { return s.inner; }, get weapon() { return s.weapon; }, get armed() { return s.armed; }, get jade() { return s.jade; } };
+    this.player = { x: 0, z: 0, face: 1, dir: 'side', aim: 0, sheet: 'hero', dist: 0, pose: 'idle', hp: 1, qi: 1, rage: s.rage || 0, kx: 0, kz: 0, ghosts: [], step: 0, comboGap: 9, combo: 0, dashN: 1, dashCd: 0, parryCd: 0, cds: {}, rad: .4, skills: s.skills, get inners() { return s.inners; }, get inner() { return s.inner; }, get weapon() { return s.weapon; }, get armed() { return s.armed; }, get jade() { return s.jade; } };
     prepareGear(s); this.calc(); this.player.hp = this.stats.maxHp; this.player.qi = this.stats.maxQi; this.enter(s.map, s.at); this.paused = false;
     if (s.guide) this.guide.begin(s.guide);
   }
   persist(quiet) { if (this.arena || this.escort || this.quests.duel) return; const s = this.save; stashSet(s); s.time = Math.round(s.time); s.at = this.map.safe || !this.foes.some(f => f.aggro && !f.dead) ? [this.player.x, this.player.z] : s.at; s.map = this.map.id; s.when = Date.now(); s.v = SAVE; try { localStorage.setItem('jianyin25-' + this.slot, JSON.stringify(s)); if (!quiet) this.toast('已存档'); } catch { this.toast('存档失败：浏览器禁止了本地存储'); } }
   calc() {
     const s = this.save, inn = INNER[s.inner], w = WEAPONS[s.armed ? s.weapon : this.fistWeapon()], ref = s.weapons[s.armed ? s.weapon : this.fistWeapon()] || 0, j = JADES[s.jade] || {}, p = this.player;
-    const il = 1 + .06 * ((s.inners[s.inner] || 1) - 1), low = p && this.stats && p.hp < this.stats.maxHp * .4, q = worn(s);
-    this.stats = { maxHp: Math.round((110 + s.lv * 16) * (inn.hp || 1) * il * (1 + q.hpMul) + q.hp), maxQi: Math.round(90 + s.lv * 4 + (j.qi || 0) + q.qi), atk: (11 + s.lv * 2.3 + weaponAtk(w, ref) + q.atk) * (1 + q.atkMul), def: Math.min(GEAR_RULE.cap.def, Math.min(.4, s.lv * .009) + q.def), crit: .08 + (w.crit || 0) + (j.crit || 0) + q.crit, dmg: (1 + (j.dmg || 0) + q.dmg) * (this.buffs.wine ? 1.1 : 1) * (j.rage && low ? 1 + j.rage : 1), leech: (w.leech || 0) + q.leech, regen: 5.2 * (inn.regen || 1) * il * (1 + q.regenMul), cdr: 1 - Math.min(GEAR_RULE.cap.cdr, (j.cdr || 0) + q.cdr), speed: 5.1 * (1 + (j.speed || 0) + q.speed), dash: 1.5 * (1 - (j.dash || 0) - q.dash), hpRegen: j.hpRegen || 0, parry: .2 * (inn.parry || 1), dashes: 1 + (s.cycle ? DODGE.learn.length : DODGE.learn.filter(q => s.main >= q.main).length) };
-    if (p) { p.dye = s.gear.on.body && TIERS[s.gear.on.body.tier].dye || undefined; p.hp = Math.min(p.hp, this.stats.maxHp); p.qi = Math.min(p.qi, this.stats.maxQi); }
+    const il = 1 + .06 * ((s.inners[s.inner] || 1) - 1), low = p && this.stats && p.hp < this.stats.maxHp * .4, q = worn(s), ml = mealEffect(s, this.buffs);
+    this.stats = { maxHp: Math.round((110 + s.lv * 16) * (inn.hp || 1) * il * (1 + q.hpMul) + q.hp), maxQi: Math.round(90 + s.lv * 4 + (j.qi || 0) + q.qi), atk: (11 + s.lv * 2.3 + weaponAtk(w, ref) + q.atk) * (1 + q.atkMul), def: Math.min(GEAR_RULE.cap.def, Math.min(.4, s.lv * .009) + q.def), crit: .08 + (w.crit || 0) + (j.crit || 0) + q.crit, dmg: (1 + (j.dmg || 0) + q.dmg) * (this.buffs.wine ? 1.1 : 1) * (1 + (ml.dmg || 0)) * (j.rage && low ? 1 + j.rage : 1), leech: (w.leech || 0) + q.leech, regen: 5.2 * (inn.regen || 1) * il * (1 + q.regenMul + (ml.regen || 0)), cdr: 1 - Math.min(GEAR_RULE.cap.cdr, (j.cdr || 0) + q.cdr), speed: 5.1 * (1 + (j.speed || 0) + q.speed + (ml.speed || 0)), dash: 1.5 * (1 - (j.dash || 0) - q.dash) * (SCHOOLS[s.inner]?.dash || 1), hpRegen: (j.hpRegen || 0) + (ml.hpRegen || 0), parry: .2 * (inn.parry || 1), dashes: 1 + (s.cycle ? DODGE.learn.length : DODGE.learn.filter(q => s.main >= q.main).length) };
+    if (p) { p.dye = deedDyeOf(s) || (s.gear.on.body && TIERS[s.gear.on.body.tier].dye) || undefined; p.hp = Math.min(p.hp, this.stats.maxHp); p.qi = Math.min(p.qi, this.stats.maxQi); }
   }
   fistWeapon() { const w = this.save.weapons; return Object.keys(w).filter(k => WEAPONS[k].kind === 'fist').sort((a, b) => WEAPONS[b].atk - WEAPONS[a].atk)[0] || 'fist'; }
   kind() { return WEAPONS[this.save.armed ? this.save.weapon : 'fist'].kind; }
@@ -78,18 +84,21 @@ export class Game {
   enter(id, at) {
     this.quests.duel = null;
     const m = this.map = makeMap(id), s = this.save; this.view.load(m); s.map = id; if (!s.seen.includes(id)) s.seen.push(id);
-    this.shots = []; this.zones = []; this.queue = []; this.boss = null; this.arena = null; endEscort(this); this.cine = false; this.foePair = null; this.pairCd = 1.5; this.pairLog = []; this.buildColliders(); this.paths.reset();
+    this.shots = []; this.zones = []; this.queue = []; this.boss = null; this.arena = null; endEscort(this); this.cine = false; this.foePair = null; this.flow.reset(); this.pairCd = 1.5; this.pairLog = []; this.buildColliders(); this.paths.reset();
     const p = this.player, a = at || m.start || m.exits[0].at0 || [m.exits[0].x, m.exits[0].z]; this.place(p, a[0], a[1]); p.gy = this.view.ground(p.x, p.z); p.act = null; p.hide = false; this.entry = [p.x, p.z];
-    this.foes = []; for (const [k, x, z, n] of m.spawns) { const lv = this.foeLv(); for (let i = 0; i < n; i++) { const f = makeFoe(k, x + (i - (n - 1) / 2) * 1.6, z + (i % 2) * 1.2, lv); seasoned(this.save, f); this.place(f, f.x, f.z); f.hx0 = f.x; f.hz0 = f.z; this.foes.push(f); } }
+    this.foes = []; const deep = depth(m); for (const [k, x, z, n] of m.spawns) { const lv = this.foeLv() + Math.round(deep(x, z) * LEVEL.deep); for (let i = 0; i < n; i++) { const f = makeFoe(k, x + (i - (n - 1) / 2) * 1.6, z + (i % 2) * 1.2, lv); seasoned(this.save, f); this.place(f, f.x, f.z); f.hx0 = f.x; f.hz0 = f.z; this.foes.push(f); } }
     this.spawnBoss();
     enterOrder(this); enterSites(this);
     this.npcs = m.npcs.map((n, i) => { const d = NPC[n.id] || {}; const q = { sheet: n.sprite || d.sheet, name: n.name || d.name, role: d.role, dye: d.dye, talk: d.role ? n.id : null, x: n.x, z: n.z, hx0: n.x, hz0: n.z, roam: n.roam, face: i % 2 ? 1 : -1, dir: 'side', dist: 0, pose: 'idle', wait: 1 + i % 4, rad: .4 }; this.place(q, q.x, q.z); return q; });
     enterTown(this);
-    this.herbs = m.herbs.map((h, i) => ({ ...h, kind: herbAt(id, i), on: true })); for (const h of this.herbs) this.place(h, h.x, h.z); this.chests = m.chests.map(c => ({ ...c, open: !!s.flags['chest_' + c.id] })); for (const c of this.chests) this.place(c, c.x, c.z);
-    this.view.look(p.x, p.gy, p.z - 1.6, 0, true); this.view.occlude([p], 0, true); this.banner = { name: m.name, sub: m.sub, t: 0 }; if (!m.safe && DANGER[id] > s.lv + 2) this.toast(`这里的敌人至少 ${DANGER[id]} 重，打不过就先退`, 'tip'); this.audio.music(m.music); this.audio.ambient(m.id); this.calc(); this.near = null;
+    enterEncounters(this);
+    enterFishing(this);
+    this.herbs = m.herbs.map((h, i) => ({ ...h, idx: i, kind: herbAt(id, i), on: true })); for (const h of this.herbs) this.place(h, h.x, h.z); this.chests = m.chests.map(c => ({ ...c, open: !!s.flags['chest_' + c.id] })); for (const c of this.chests) this.place(c, c.x, c.z);
+    syncDeeds(this);
+    this.view.look(p.x, p.gy, p.z - 1.6, 0, true); this.view.occlude([p], 0, true); this.banner = { name: m.name, sub: m.sub, t: 0 }; if (!m.safe && DANGER[id] > s.lv + 2) this.toast(`这里的敌人 ${levelSpan(DANGER[id], s.cycle)} 重，打不过就先退`, 'tip'); this.audio.music(m.music); this.audio.ambient(m.id); this.calc(); this.near = null;
   }
-  foeLv() { if (this.save.cycle) return Math.max(this.save.lv, (this.map.lv||1)+ARENA.bonus.rank); return foeLevel(this.map.lv || 1, this.save.lv); }
-  spawnBoss() { const m = MAIN[this.save.main]; if (m?.type === 'boss' && m.map === this.map.id && this.map.boss) { const b = this.map.boss, f = makeFoe(b.kind, b.x, b.z, this.save.cycle ? this.foeLv() : bossLevel(this.map.lv || 1, this.save.lv), { base: this.map.lv || 1 }); seasoned(this.save, f); this.place(f, f.x, f.z); f.hx0 = f.x; f.hz0 = f.z; f.face = -1; this.foes.push(f); } }
+  foeLv() { return foeLevel(this.map.lv || 1, this.save.cycle); }
+  spawnBoss() { const m = MAIN[this.save.main]; if (m?.type === 'boss' && m.map === this.map.id && this.map.boss) { const b = this.map.boss, f = makeFoe(b.kind, b.x, b.z, bossLevel(this.map.lv || 1, this.save.cycle), { base: this.map.lv || 1 }); seasoned(this.save, f); this.place(f, f.x, f.z); f.hx0 = f.x; f.hz0 = f.z; f.face = -1; this.foes.push(f); } }
   buildColliders() {
     this.cols = []; for (const p of this.map.props) { if (p.float || p.k === 'hills' || p.k === 'bush' || p.k === 'bank') continue; const c = { x: p.x, z: p.z }; if (p.pass) { for (const s of [-1, 1]) this.cols.push({ x: p.x + s * p.w * .34, z: p.z - .8, hw: p.w * .16, z0: p.z - 1.6, z1: p.z + .1 }); continue; } if (isBuilding(p.k)) Object.assign(c, { hw: p.w * .46, z0: p.z - 3.6, z1: p.z + .1 }); else if (p.k === 'archway') { for (const s of [-1, 1]) this.cols.push({ x: p.x + s * p.w * .34, z: p.z, r: .5 }); continue; } else if (p.k === 'lanterns') { for (const s of [-1, 1]) this.cols.push({ x: p.x + s * p.w * .43, z: p.z, r: .25 }); continue; } else if (['rail', 'fence', 'quay'].includes(p.k)) Object.assign(c, { hw: p.w * .5, z0: p.z - .15, z1: p.z + .15 }); else if (['stall', 'teastall', 'umbrella', 'cart', 'herbcart', 'dock', 'drying_rack', 'wash_steps'].includes(p.k)) Object.assign(c, { hw: p.w * .42, z0: p.z - 1.1, z1: p.z + .1 }); else if (p.k === 'rock' || p.k === 'rocks') { c.hw = p.w * .4; c.z0 = p.z - .7; c.z1 = p.z + .05; } else c.r = (COLLIDE[p.k] || .5) * (p.s || 1); this.cols.push(c); }
     this.grid = new Map(); for (const c of this.cols) { const r = (c.hw || c.r) + 1, z0 = (c.z0 ?? c.z - c.r) - 1, z1 = (c.z1 ?? c.z + c.r) + 1; for (let i = Math.floor((c.x - r) / 4); i <= Math.floor((c.x + r) / 4); i++) for (let j = Math.floor(z0 / 4); j <= Math.floor(z1 / 4); j++) { const k = i * 1000 + j; (this.grid.get(k) || this.grid.set(k, []).get(k)).push(c); } }
@@ -144,7 +153,7 @@ export class Game {
   }
   promote(f,id) { promote(f,id); }
   orderAction(type) { if(type!=='fist') breakOrder(this,'fist'); }
-  claimBounty() { const b = this.save.bounty; if (!b || b.failed || b.k<b.n) return; this.save.bounty = null; this.offers = null; this.give({ silver: b.silver }); this.gainXp(b.xp); this.save.sp++; this.toast('修为 +1', 'gold'); this.persist(true); }
+  claimBounty() { const b = this.save.bounty; if (!b || b.failed || b.k<b.n) return; this.save.bounty = null; this.offers = null; this.give({ silver: b.silver }); this.gainXp(b.xp); this.save.sp++; this.toast('修为 +1', 'gold'); noteStat(this, 'bounties'); this.persist(true); }
   ending() { this.save.flags.end = 1; this.persist(true); setTimeout(() => this.ui.ending(), 900); }
   tip(k) { if(this.guide.active) return; const key=id=>this.controls.name(id);
     const T2 = { skill: '按 '+key('skills')+' 出招。按 '+key('arts')+' 调整。', weapon: '按 '+key('arm')+' 切换兵器与空手。剑法、刀法会自动拔出对应兵器。', inner: '按 '+key('arts')+' 换内功，按 '+key('notebook')+' 查看共鸣搭配。', level: '按 '+key('arts')+' 用修为提升武学与内功。', parry: '弹反成功后，下一击威力大增。', close: '敌人露出破绽，按 '+key('close')+' 趁机收尾。' }; if (this.save.flags['tip_' + k]) return; this.save.flags['tip_' + k] = 1; this.toast(T2[k], 'tip'); }
@@ -165,6 +174,7 @@ export class Game {
     this.fx.burst(4, (i, r) => ({ type: T.INK, x: f.x + (r() - .5) * 1.4, y: f.gy + .05, z: f.z + (r() - .5), w: .6 + r() * 1.1, life: 5, color: f.spare ? [.2, .18, .15] : [.24, .06, .05], a: .42, add: 0 }));
     notice(this,f,true);
     recordBoss(this,f);
+    noteKill(this,f);
     if (this.arena) this.school.kill(f);
     if (f.duel) { this.quests.settle(true); return; }
     if (f.elite) ash(this,f);
@@ -182,11 +192,11 @@ export class Game {
   aimPoint(max) { const p = this.player, m = this.aimAt, dx = m.x - p.x, dz = m.z - p.z, d = Math.hypot(dx, dz) || 1, k = Math.min(d, max) / d; let x = p.x + dx * k, z = p.z + dz * k; if (!this.walkable(x, z) || Math.abs(this.view.ground(x, z) - p.gy) > 2.2) { x = p.x; z = p.z; } return { x, z }; }
   canAct() { const p = this.player; return p.hp > 0 && !this.cine && !(p.hurt > 0) && !(p.dashT > 0) && (!p.act || p.act.normal && p.act.t > p.act.wind + .03); }
   cast(i) {
-    const p = this.player, s = this.save, id = s.slots[i]; if (!id || !this.canAct()) { if (id) this.want = { k: 'cast', i, t: .3 }; return; } const d = SKILLS[id], cost = this.arena?.free ? 0 : d.cost; if (p.cds[id] > 0) return;
+    const p = this.player, s = this.save, id = s.slots[i]; if (!id || !this.canAct() && !this.flow.swift()) { if (id) this.want = { k: 'cast', i, t: .3 }; return; } const d = SKILLS[id], cost = this.arena?.free || this.flow.free() ? 0 : d.cost; if (p.cds[id] > 0) return;
     if (d.need) { const fits = k => suits(WEAPONS[k].kind, d.need), have = fits(s.weapon) ? s.weapon : Object.keys(s.weapons).filter(fits).sort((a, b) => WEAPONS[b].atk - WEAPONS[a].atk)[0]; if (!have) { this.toast(`「${d.name}」需要${{ sword: '剑', saber: '刀', blade: '刀或剑', bow: '弓' }[d.need]}`); return; } if (s.weapon !== have || !s.armed) { s.weapon = have; s.armed = true; this.calc(); this.audio.play('draw', p); } }
     if (p.qi < cost) { this.text(p.x, p.gy + 2.6, p.z, '内力不足', { c: '#8fc7d8' }); this.audio.play('deny'); return; } this.school.spend(); this.orderAction(d.type === 'blade' ? this.kind() : d.type); p.qi -= cost; p.cds[id] = d.cd * this.stats.cdr; p.combatT = 4; const r = this.guide.plain ? null : reso(s.inner, id);
     if(r) discover(this,id);
-    this.text(p.x, p.gy + 3, p.z, r ? r[0] : d.name, { c: r ? '#ffd76a' : '#fff4dc', big: true, slow: true }); this.src = beginCast(this, id); CAST[id](this, p, r); this.src = null; this.stage(d, p.act?.wind ?? 0, r && INNER[s.inner].color);
+    this.text(p.x, p.gy + 3, p.z, r ? r[0] : d.name, { c: r ? '#ffd76a' : '#fff4dc', big: true, slow: true }); const src = this.src = beginCast(this, id), twice = this.flow.spend(src); CAST[id](this, p, r); if (twice) this.after((p.act?.dur || .3) + .05, () => { if (p.hp > 0 && !(p.dashT > 0)) CAST[id](this, p, r); }); this.src = null; this.stage(d, p.act?.wind ?? 0, r && INNER[s.inner].color);
   }
   /** 所有武学共用的三段：聚气（手上光团、脚下收束的气环）、出手（一闪、震屏）、消散（各招式自己的余劲） */
   stage(d, wind, extra) {
@@ -197,7 +207,7 @@ export class Game {
     this.after(w, () => { if (p.hp <= 0) return; if (t.star) this.fx.spawn({ type: T.STAR, x: p.x + hx(), y: p.gy + 1.35, z: p.z + hz(), w: t.star, life: .15, up: 1, color: d.color, zb: 4 }); if (t.shake) this.view.shake = Math.max(this.view.shake, t.shake); if (extra) this.fx.spawn({ type: T.RING, x: p.x, y: p.gy + .1, z: p.z, w: 1, grow: 3.6, life: .36, color: extra }); });
   }
   ult() { const p = this.player; if (!this.hasUlt() || p.rage < 100) return; if (!this.canAct()) { this.want = { k: 'ult', t: .3 }; return; } this.school.ultimate(); this.orderAction(this.kind()); p.rage = 0; const u = ULT[this.kind()]; this.audio.play('rage', p); this.slow = .35; this.view.shake = .5; this.ultT = { name: u.name, t: 0 }; p.combatT = 5; u.run(this, p); }
-  dash() { const p = this.player; if (p.hp <= 0 || this.cine) return; if (p.dashT > 0 || p.act?.hide || p.leap || p.hurt > .1) { this.want = { k: 'dash', t: .25 }; return; } const free = !!this.buffs.lingbo; if (free) { if (this.time < (p.glideAt || 0)) return; p.glideAt = this.time + ART_RULE.glide; } else { if (p.dashN < 1) return; p.dashN--; } breakSnare(this, '脱身'); p.act = null; this.queueCancel(); const m = this.input(), a = m.l ? m.a : p.aim; p.dashA = a; this.school.dash(); p.dashT = DASH; p.inv = Math.max(p.inv || 0, DODGE.inv); p.dodged = false; p.hurt = 0; FACE(p, a); p.dir = 'side'; this.audio.play('dash', p); dust(this, p.x, p.z, 4); }
+  dash() { const p = this.player; if (p.hp <= 0 || this.cine) return; if (p.dashT > 0 || p.act?.hide || p.leap || p.hurt > .1) { this.want = { k: 'dash', t: .25 }; return; } const free = !!this.buffs.lingbo; if (free) { if (this.time < (p.glideAt || 0)) return; p.glideAt = this.time + ART_RULE.glide; } else { if (p.dashN < 1) return; p.dashN--; } breakSnare(this, '脱身'); p.act = null; this.queueCancel(); const m = this.input(), a = m.l ? m.a : p.aim; p.dashA = a; this.school.dash(); this.flow.dash(); p.dashT = DASH; p.inv = Math.max(p.inv || 0, DODGE.inv); p.dodged = false; p.hurt = 0; FACE(p, a); p.dir = 'side'; this.audio.play('dash', p); dust(this, p.x, p.z, 4); }
   queueCancel() { /* 已出手的判定照常结算，只中断姿势 */ }
   toggleArm() { const s = this.save; if (s.weapon === 'fist' || WEAPONS[s.weapon].kind === 'fist') { const o = Object.keys(s.weapons).find(k => WEAPONS[k].kind !== 'fist'); if (!o) { this.toast('还没有兵器'); this.audio.play('deny'); return; } s.weapon = o; } s.armed = !s.armed; this.calc(); this.audio.play(s.armed ? 'draw' : 'sheath'); this.player.step = 0; }
   drink() { return useMedicine(this); }
@@ -207,13 +217,13 @@ export class Game {
   }
   input() { const analog=this.controls?.stick(); if (analog) return analog; const k = this.keys; let x = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0), z = (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) - (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0); const l = Math.hypot(x, z); return { x: l ? x / l : 0, z: l ? z / l : 0, l, a: Math.atan2(z, x) }; }
   press(c) { if (this.paused || !this.player) return; const n = ART_KEYS.indexOf(c); if (n >= 0) return this.cast(n); switch (c) { case 'Space': return this.dash(); case 'KeyR': return this.ult(); case 'KeyQ': return this.drink(); case 'KeyT': return this.second(); case 'KeyX': return this.toggleArm(); case 'KeyC': return switchSet(this); case 'KeyE': return pressCloser(this); case 'KeyF': return this.interact(); } }
-  interact() { if (this.guide.active || this.escort || this.arena || this.quests.duel) return; const n = this.near; if (!n || this.cine || this.player.hp <= 0) return; if (n.t === 'npc') { const q = n.o, p = this.player; if (this.foes.some(f => f.aggro && !f.dead && Math.hypot(f.x - p.x, f.z - p.z) < 10)) { this.toast('强敌在侧，无暇闲谈'); return; } q.face = p.x > q.x ? 1 : -1; p.face = -q.face; this.save.book.people[q.talk] ??= this.map.id; const d = talk(this, q.talk); this.audio.play('click'); this.ui.dialogue(d.pages.map(x => ({ who: x.who || q.talk, say: x.say })), d.choices, d.done); } else if (n.t === 'stall') { useTownStall(this, n.o); } else if (n.t === 'herb') { if (!n.o.on) return; n.o.on = false; n.o.wait = MEDICINE_RULE.regrow; addHerb(this.save, n.o.kind); this.audio.play('pluck', n.o); this.toast(`采得${HERBS[n.o.kind].name}（${this.save.herb[n.o.kind]}）`); this.progress('herb'); } else if (n.t === 'rest') { restAt(this, n.o); } else if (n.t === 'chest') { const c = n.o; c.open = true; this.save.flags['chest_' + c.id] = 1; this.audio.play('chest', c); this.audio.play('good', null, { v: -3 }); this.fx.spawn({ type: T.STAR, x: c.x, y: c.gy + 1, z: c.z, w: 3, life: .5, up: 1, color: COL.gold }); this.give(c.loot); drop(this, 'chest'); this.persist(true); } else if (n.t === 'exit') { this.travel(n.o.to, n.o.at); } }
+  interact() { if (this.guide.active || this.escort || this.arena || this.quests.duel) return; const n = this.near; if (!n || this.cine || this.player.hp <= 0) return; if (n.t === 'npc') { const q = n.o, p = this.player; if (this.foes.some(f => f.aggro && !f.dead && Math.hypot(f.x - p.x, f.z - p.z) < 10)) { this.toast('强敌在侧，无暇闲谈'); return; } q.face = p.x > q.x ? 1 : -1; p.face = -q.face; this.save.book.people[q.talk] ??= this.map.id; const d = talk(this, q.talk); this.audio.play('click'); this.ui.dialogue(d.pages.map(x => ({ who: x.who || q.talk, say: x.say })), d.choices, d.done); } else if (n.t === 'stall') { useTownStall(this, n.o); } else if (n.t === 'enc') { triggerEncounter(this, n.o); } else if (n.t === 'fish') { this.ui.openFishing(n.o); } else if (n.t === 'herb') { if (!n.o.on) return; n.o.on = false; n.o.wait = MEDICINE_RULE.regrow; addHerb(this.save, n.o.kind); noteHerbPick(this, n.o.idx, n.o.kind); this.audio.play('pluck', n.o); this.toast(`采得${HERBS[n.o.kind].name}（${this.save.herb[n.o.kind]}）`); this.progress('herb'); } else if (n.t === 'rest') { restAt(this, n.o); } else if (n.t === 'chest') { const c = n.o; c.open = true; this.save.flags['chest_' + c.id] = 1; this.audio.play('chest', c); this.audio.play('good', null, { v: -3 }); this.fx.spawn({ type: T.STAR, x: c.x, y: c.gy + 1, z: c.z, w: 3, life: .5, up: 1, color: COL.gold }); this.give(c.loot); drop(this, 'chest'); syncDeeds(this); this.persist(true); } else if (n.t === 'exit') { this.travel(n.o.to, n.o.at); } }
 
   // ---------- 每帧 ----------
   update(real) {
     const v = this.view; let dt = Math.min(real, .05); this.time += dt; v.begin(this.time); if (!this.map) return;
     if (this.freeze > 0) { this.freeze -= real; dt *= .04; } else if (this.slow > 0) { this.slow -= real; dt *= .3; } if (this.paused) dt = 0;
-    const p = this.player; if (dt) { this.save.time += real; timeBoss(this,real); this.stepPlayer(dt); regrow(this.herbs, dt); this.stepWorld(dt); timer(this,dt); stepSites(this); this.quests.update(); this.scenes.update(dt); stepFoeCoord(this, dt); this.foes = this.foes.filter(f => stepFoe(this, f, dt)); this.stepCombat(dt); this.guide.update(); this.fx.step(dt); if (this.arena) this.stepArena(dt); if (this.escort) this.stepEscort(dt); } else { for (const z of this.zones) z.draw?.(z, this.fx); }
+    const p = this.player; if (dt) { this.save.time += real; timeBoss(this,real); this.stepPlayer(dt); regrow(this.herbs, dt); this.stepWorld(dt); timer(this,dt); stepSites(this); stepPost(this); this.quests.update(); this.scenes.update(dt); stepFoeCoord(this, dt); this.foes = this.foes.filter(f => stepFoe(this, f, dt)); this.stepCombat(dt); this.guide.update(); this.fx.step(dt); if (this.arena) this.stepArena(dt); if (this.escort) this.stepEscort(dt); } else { for (const z of this.zones) z.draw?.(z, this.fx); }
     this.drawWorld(real); this.sounds(real, dt); this.lead(real); comfortableLook(this, p.x + this.ldx, p.gy + (p.air || 0) * .3, p.z - 1.6 + this.ldz, real); v.occlude([p, ...this.foes.filter(f => f.aggro && !f.dead && Math.hypot(f.x - p.x, f.z - p.z) < 10)], real);
     this.hurtV = Math.max(0, this.hurtV - real * 1.8); const low = p.hp / this.stats.maxHp; v.grade.uHurt.value = Math.max(this.hurtV * .8, low < .3 && p.hp > 0 ? .3 + Math.sin(this.time * 5) * .12 : 0); if (this.ui.set.dim) v.grade.uHurt.value *= .38; v.grade.uInk.value = lerp(v.grade.uInk.value, p.hp <= 0 ? .95 : this.ultT && this.ultT.t < .45 ? .55 : 0, .12); if (this.ultT) { this.ultT.t += real; if (this.ultT.t > 1.4) this.ultT = null; }
     for (const t of this.toasts) t.t += real; this.toasts = this.toasts.filter(t => t.t < (t.c === 'tip' ? 7 : 3.6)); if (this.banner) { this.banner.t += real; if (this.banner.t > 3.2) this.banner = null; }
@@ -233,7 +243,8 @@ export class Game {
     const p = this.player, st = this.stats, m = this.input(); p.gy = this.view.ground(p.x, p.z); this.controls?.aim(); this.aimAt = this.view.pick(this.mouse.x, this.mouse.y, p.gy + .6); if (p.lock && ((p.lock.t -= dt) <= 0 || p.lock.f.dead)) p.lock = null; if (p.lock) this.aimAt = { x: p.lock.f.x, z: p.lock.f.z };
     else if (this.controls?.device !== 'pad' && p.look && this.hotbar?.over(this.mouse.x, this.mouse.y)) this.aimAt = { x: p.x + p.look.x, z: p.z + p.look.z };   // 鼠标去点技能栏，朝向先不动
     else p.look = { x: this.aimAt.x - p.x, z: this.aimAt.z - p.z };
-    for (const k of ['inv', 'hurt', 'parry', 'riposte', 'pillCd', 'chill', 'burn', 'poison', 'comboT', 'combatT', 'shieldT']) if (p[k] > 0) p[k] -= dt; for (const k in p.cds) if (p.cds[k] > 0) p.cds[k] -= dt; for (const k in this.buffs) { this.buffs[k].t -= dt; if (this.buffs[k].t <= 0) { delete this.buffs[k]; if (k === 'jinzhong' && p.shield > 0) this.bellBurst(); if (k === 'wine') this.calc(); } }
+    for (const k of ['inv', 'hurt', 'parry', 'riposte', 'pillCd', 'chill', 'burn', 'poison', 'comboT', 'combatT', 'shieldT']) if (p[k] > 0) p[k] -= dt; for (const k in p.cds) if (p.cds[k] > 0) p.cds[k] -= dt; for (const k in this.buffs) { this.buffs[k].t -= dt; if (this.buffs[k].t <= 0) { delete this.buffs[k]; if (k === 'jinzhong' && p.shield > 0) this.bellBurst(); if (k === 'wine' || k === 'meal') this.calc(); } }
+    this.flow.step(dt);
     p.flash = Math.max(0, (p.flash || 0) - dt * 5); p.comboGap += dt; if (!(p.comboT > 0)) p.combo = 0; for (const h of p.ghosts) h.t += dt; p.ghosts = p.ghosts.filter(h => h.t < .35);
     if (p.hp <= 0) { p.pose = 'dead'; p.deadT += dt; return; }
     if (this.save.jade === 'jade_blood') { const low = p.hp < st.maxHp * .4; if (low !== this._low) { this._low = low; this.calc(); } }
@@ -277,7 +288,10 @@ export class Game {
     const p = this.player; let best = null, bd = 2.1; const test = (t, o, r = 0, label) => { const d = Math.hypot(o.x - p.x, o.z - p.z) - r; if (d < bd) { bd = d; best = { t, o, label }; } };
     for (const n of this.npcs) { const near = Math.hypot(p.x - n.x, p.z - n.z) < 2.6; if (near && Math.abs(p.x - n.x) > .3) n.face = p.x > n.x ? 1 : -1; if (n.talk) test('npc', n, .2, `与${n.name}交谈`); if (n.roam && near) n.pose = 'idle'; else if (n.roam) { n.wait -= dt; if (n.wait < 0) { n.wait = 4 + Math.random() * 6; pickWalkTarget(this, n); } const dx = (n.tx ?? n.x) - n.x, dz = (n.tz ?? n.z) - n.z, l = Math.hypot(dx, dz); if (l > .3) { const sx = dx / l * 1.25 * dt, sz = dz / l * 1.25 * dt; if (!canStepFolk(this, n, sx, sz) || !this.move(n, sx, sz)) n.tx = n.x; n.dist += 1.25 * dt; n.pose = 'walk'; if (Math.abs(dx) > .1) n.face = dx > 0 ? 1 : -1; } else n.pose = 'idle'; } }
     testTownStalls(this, test);
-    for (const h of this.herbs) if (h.on) test('herb', h, 0, '采' + HERBS[h.kind].name); for (const c of this.chests) if (!c.open) test('chest', c, 0, '打开木匣'); for (const c of this.map.rests) test('rest', c, .3, `在${c.name}歇脚`); for (const e of this.map.exits) { test('exit', e, .8, this.save.main < UNLOCK[e.to] ? `${e.label}（有人把守）` : `前往${e.label}${DANGER[e.to] ? `（敌人约 ${foeLevel(DANGER[e.to], this.save.lv)} 重）` : ''}`); } this.near = this.escort ? this.near : this.guide.active || this.arena || this.quests.duel ? null : best;
+    stepEncounters(this, dt, test);
+    stepFishing(this, dt, test);
+    stepDeeds(this);
+    for (const h of this.herbs) if (h.on) test('herb', h, 0, '采' + HERBS[h.kind].name); for (const c of this.chests) if (!c.open) test('chest', c, 0, '打开木匣'); for (const c of this.map.rests) test('rest', c, .3, `在${c.name}歇脚`); for (const e of this.map.exits) { test('exit', e, .8, this.save.main < UNLOCK[e.to] ? `${e.label}（有人把守）` : `前往${e.label}${DANGER[e.to] ? `（敌人 ${levelSpan(DANGER[e.to], this.save.cycle)} 重）` : ''}`); } this.near = this.escort ? this.near : this.guide.active || this.arena || this.quests.duel ? null : best;
     observe(this);
     if (this.map.safe || this.boss) return; const fight = this.foes.some(f => f.aggro && !f.dead); this.calm = fight ? 0 : (this.calm || 0) + dt; if (this.arena) return; if (fight) this.audio.music('encounter'); else if (this.calm > 4) this.audio.music(this.map.music);
   }
@@ -289,7 +303,7 @@ export class Game {
     if (p.shield > 0) { fx.put(T.SHELL, p.x, p.gy + 1.35, p.z, 3.1, 3.3, { up: 1, color: COL.gold, a: .75, z: 1 }); v.lamp(p.x, p.z, 4, COL.gold, .5); } if (p.guard) drawGuard(this, p); if (p.rage >= 100 && this.hasUlt() && Math.random() < .2) fx.spawn({ type: T.SPARK, x: p.x + (Math.random() - .5) * 1.1, y: p.gy + .2, z: p.z - .1, w: .5, h: .07, rot: 1.57, life: .6, up: 1, color: inner, v: [0, 2.6, 0], a: .8 });
     if (p.hp > 0) v.lamp(p.x, p.z, 3.4, [.5, .48, .42], .22);
     for (const n of this.npcs) { drawActor(v, n, dt); }
-    drawMarks(this);
+    drawEncounters(this, dt); drawFishing(this); drawPost(this); drawMarks(this);
     for (const f of this.foes) { if (f.alpha !== undefined && f.alpha < .03) continue; if (f.dummy) { const key = A.tex.p_dummy ? 'p_dummy' : 'p_table', dm = A.meta.world[key], dh = key === 'p_dummy' ? 1.85 : 1.4, dw = dm ? dh * dm[0] / dm[1] : 1.35; v.sprite(key, { x: f.x + (f.jx || 0), y: f.gy, ground: f.gy, z: f.z, w: dw, h: dh, tint: key === 'p_dummy' ? undefined : [.92, .82, .64, 0], flash: f.flash }); if (f.frozen > 0) fx.put(T.SHELL, f.x, f.gy + 1.1, f.z, 2.2, 2.5, { up: 1, color: COL.ice, a: .8, z: 1 }); continue; } if (f.elite) eliteDraw(this,f); if (f.boss && f.phase && !f.dead) { fx.put(T.RING, f.x, f.gy + .07, f.z, 2.8, 2.8, { color: COL.red, a: .5, t: .5 }); if (Math.random() < .3) fx.spawn({ type: T.FLAME, x: f.x + (Math.random() - .5), y: f.gy + .6, z: f.z, w: 1, h: 1.6, life: .5, up: 1, color: COL.red, v: [0, 1.6, 0], a: .55 }); } const d = f.dye; if (f.dye2) { f.dye = f.dye2; f.glow = .15; } drawActor(v, f, dt); f.dye = d; if (f.frozen > 0) fx.put(T.SHELL, f.x, f.gy + 1.2, f.z, 2.4, 2.8, { up: 1, color: COL.ice, a: .8, z: 1 }); }
     const t = this.time, m = this.map; drawPickups(this, t); drawFires(this, t);
     drawEscort(this, dt);

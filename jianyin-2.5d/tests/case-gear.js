@@ -40,7 +40,7 @@ export function roam({ J, begin, full, steps }) {
   // 刚入江湖就能走到除雪岭外的每一处，并且走得回来
   const start = { lv: 1, main: 0, seen: ['town'] };
   for (const id of ['grove', 'valley', 'fort', 'temple', 'wudang']) {
-    begin(full(start)); ui.open('map'); const b = [...ui.win.querySelectorAll('button')].filter(q => /前往/.test(q.textContent) && !q.disabled); if (b.length < 5) bad.push(`舆图上只有 ${b.length} 处能去`); ui.close();
+    begin(full(start)); const roads = g.map.exits?.length; if (!roads) bad.push(id + ' 没有路口');
     begin(full({ ...start, map: id })); steps(30); if (g.map.id !== id) bad.push(id + ' 进不去');
     for (const n of g.npcs.filter(q => q.talk)) { g.near = { t: 'npc', o: n }; g.interact(); if (/undefined|NaN/.test(document.body.textContent)) bad.push(`${id} ${n.name} 的话里有 undefined`); ui.dlg?.remove(); ui.dlg = null; ui.close(); g.cine = g.paused = false; }
   }

@@ -23,7 +23,7 @@ export function resonance({ J, begin, full }) {
     if (id === 'yiyang') g.foes.push(second);
     if (id === 'xianglong') g.foes.push(flank);
     g.initCombat();
-    g.buffs = {}; g.want = null; p.chain = null;
+    g.buffs = {}; g.flow.reset(); g.want = null; p.chain = null;
     g.save.slots[0] = id;
     g.save.inner = inner;
     g.save.armed = false; g.save.weapon = 'iron';

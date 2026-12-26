@@ -29,7 +29,7 @@ export const SKILL_MAX = 5;
 /** 每精进一层，招式威力加几成 */
 export const SKILL_GROW = .12;
 /** 劲力的上限。freeze 积几重寒冻住，thaw 解冻后几秒内冻不住（首领更久）；drain 吸取两次之间至少隔多久 */
-export const FORCE = { freeze: 8, frozen: 1.3, bossFrozen: .5, thaw: 6, bossThaw: 14, burn: .055, burnGrow: .012, drain: .35 };
+export const FORCE = { freeze: 8, frozen: 1.3, thaw: 6, burn: .055, burnGrow: .012, drain: .35 };
 /** 太极剑圈能化去几枚飞矢，金钟罩能挡气血上限的几成，凌波时两次闪避至少隔多久 */
 export const ART_RULE = { deflect: 2, deflectHeart: 3, bell: .17, bellGrow: .025, bellWide: 1.3, bellTime: 6, glide: .6 };
 /** 绝技要到击败谢孤鸿之后才领悟。gain 怒气积攒快慢，inv 起手时有几秒打不断 */
@@ -39,9 +39,9 @@ export const ULT_RULE = { main: 14, gain: .55, inv: .7 };
 export const INNER = {
   chunyang: { name: '纯阳功', glyph: '纯', color: gold, desc: '根基扎实，内力回复 +25%。', el: null, regen: 1.25 },
   zixia:    { name: '紫霞神功', glyph: '霞', color: COL.fire, desc: '真气炽烈，命中灼烧敌人。剑法、箭术威力 +8%。', el: 'burn', bonus: { sword: .08, bow: .08 } },
-  jiuyin:   { name: '九阴真经', glyph: '阴', color: COL.ice, desc: '至阴至寒，命中积寒，八重冻结，解冻后一时冻不住第二次。指法、暗器威力 +8%。', el: 'chill', bonus: { finger: .08, hidden: .08 } },
-  yijin:    { name: '易筋经', glyph: '易', color: [1, .82, .4], desc: '脱胎换骨，气血上限 +12%，拳掌、指法威力 +12%。', el: 'force', hp: 1.12, bonus: { fist: .12, finger: .12 } },
-  taijixin: { name: '太极心法', glyph: '极', color: cyan, desc: '以柔克刚，格挡省力，化解时机更宽。剑法威力 +10%。', el: null, regen: 1.15, parry: 1.35, bonus: { sword: .1 } },
+  jiuyin:   { name: '九阴真经', glyph: '阴', color: COL.ice, desc: '至阴至寒，命中积寒，八重冻结。用重手打碎冰，伤及周围。首领冻不住，改为寒缚，出手变慢。', el: 'chill' },
+  yijin:    { name: '易筋经', glyph: '易', color: [1, .82, .4], desc: '脱胎换骨，气血上限 +12%。挨打、重手打中都攒劲，三重劲满，下一门武学化为开碑，威力翻倍，削韧加倍，震开一圈。闪避回得慢。', el: 'force', hp: 1.12 },
+  taijixin: { name: '太极心法', glyph: '极', color: cyan, desc: '以柔克刚，格挡省力，弹反时机更宽。弹反或贴身闪过得一重势，下一门武学不耗内力、威力加八成，还能打断自己的动作抢先出手。', el: null, regen: 1.15, parry: 1.35 },
   beiming:  { name: '北冥神功', glyph: '冥', color: COL.purple, desc: '海纳百川，命中吸取少许内力与气血。', el: 'drain', regen: 1.05, bonus: { finger: .06, fist: .06 } },
 };
 /** 内功 × 武学 共鸣：装备了对应内功，招式会变 */

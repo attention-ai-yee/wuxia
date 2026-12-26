@@ -17,7 +17,7 @@ export function hard({ J, begin, full }) {
       begin(full({ map, main, lv, gear: null, pill: 3, meds: { pill2: 3 }, slots: [...slots], skills: Object.fromEntries(slots.map(s => [s, k])), inners: { chunyang: 1 }, inner: 'chunyang', weapons: { fist: 0, iron: strong ? k + 3 : k }, jades: [] }));
       if (strong) for (const it of Object.values(g.save.gear.on)) Object.assign(it, { q: 3, plus: 5 });
       g.calc(); const p = g.player, b = g.map.boss; g.place(p, b.x, b.z + 5); g.taken = 0; p.hp = g.stats.maxHp;
-      const all = g.foes = kinds.map((q, i) => { const f = makeFoe(q, b.x + (i - (kinds.length - 1) / 2) * 1.6, b.z, (who === 'boss' ? bossLevel : foeLevel)(g.map.lv, lv), { base: g.map.lv, aggro: true, seen: 99, leashless: true }); g.place(f, f.x, f.z); return f; });
+      const all = g.foes = kinds.map((q, i) => { const f = makeFoe(q, b.x + (i - (kinds.length - 1) / 2) * 1.6, b.z, (who === 'boss' ? bossLevel : foeLevel)(g.map.lv), { base: g.map.lv, aggro: true, seen: 99, leashless: true }); g.place(f, f.x, f.z); return f; });
       if (all[0].boss) g.boss = all[0];
       let react = 0, seen = null;
       for (let t = 0; t < 120 && p.hp > 0 && all.some(f => !f.dead); t += 1 / 60) {

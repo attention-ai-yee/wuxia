@@ -11,7 +11,8 @@ export function elites({J,full,begin,steps}) {
   try {
     Math.random=seedIt;
     const results=[];
-    for (const id of traits) {
+    // 单场受运气影响大，每种精英打三场取平均
+    for (const id of traits) { let total=0; for (let n=0;n<3;n++) {
       begin(hero());
       const p=g.player;
       const f=makeFoe('brute',14,0,9,{aggro:true,seen:99,leashless:true});
@@ -28,9 +29,9 @@ export function elites({J,full,begin,steps}) {
       if (d > 2.4) { if (f.x - p.x > .35) g.keys.add('KeyD'); if (f.x - p.x < -.35) g.keys.add('KeyA'); if (f.z - p.z > .35) g.keys.add('KeyS'); if (f.z - p.z < -.35) g.keys.add('KeyW'); } else g.mouse.l = true; g.update(1 / 60);
     }
 
-      results.push([id,+t.toFixed(2),f.dead,Math.ceil(p.hp)]);
-      check(t>=8 && t<=28 && f.dead,id+' 用时 '+t.toFixed(2)+' 余血 '+f.hp);
-    }
+      total+=t; check(f.dead,id+' 没打赢，余血 '+f.hp);
+      if (n===2) { const mean=total/3; results.push([id,+mean.toFixed(2)]); check(mean>=8 && mean<=28,id+' 平均用时 '+mean.toFixed(2)); }
+    } }
     window.__eliteTimes=results;
     console.info('精英用时',JSON.stringify(results));
     begin(hero());

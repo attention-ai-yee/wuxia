@@ -1,3 +1,4 @@
+import { SCHOOLS } from '../data/schools.js';
 import { seasoned } from './legacy.js';
 import { eliteStep } from './elites.js';
 // 敌人的脑子：巡逻、发觉、包围、轮流出手；首领半血后换招
@@ -40,7 +41,7 @@ export function stepFoe(g, f, dt) {
   f.dotT = (f.dotT || 0) + dt; if (f.dotT > .5) { f.dotT = 0; if (f.burn > 0) { g.hitFoe(f, { mul: f.burnD * .5 / g.stats.atk, type: 'dot', tc: '#ff9b52' }); g.fx.spawn({ type: T.FLAME, x: f.x, y: f.gy + 1.2, z: f.z, w: 1.1, h: 1.7, life: .4, up: 1, color: COL.fire, zb: 2 }); } if (f.poison > 0) { g.hitFoe(f, { mul: f.poisonD * .5 / g.stats.atk, type: 'dot', tc: '#a4dd62' }); g.fx.spawn({ type: T.SOFT, x: f.x, y: f.gy + 1.6, z: f.z, w: .6, life: .6, up: 1, color: COL.green, v: [0, .8, 0] }); } if (f.dead) return true; }
   if (f.vy !== undefined) { f.air = (f.air || 0) + f.vy * dt; f.vy -= 13 * dt; if (f.air <= 0) { f.air = 0; f.vy = undefined; } }
   if (f.elite) eliteStep(g,f,dt);
-  f.dye2 = f.frozen > 0 ? [.6, .85, 1.2, 0] : null; f.wa = undefined;
+  if (f.bind > 0) f.bind -= dt; f.dye2 = f.frozen > 0 ? [.6, .85, 1.2, 0] : f.bind > 0 ? [.75, .92, 1.12, 0] : null; f.wa = undefined;
   slide(g, f, dt); if (f.frozen > 0) return true;
   if (f.stagger > 0 || f.stun > 0) { f.act = null; f.pose = f.stagger > 0 ? 'hurt' : 'idle'; f.jx = f.stun > 0 ? Math.sin(f.stun * 40) * .02 : 0; if (Math.random() < dt * 5) g.fx.spawn({ type: T.STAR, x: f.x + (Math.random() - .5), y: f.gy + 2.4, z: f.z, w: .6, life: .3, up: 1, color: COL.gold }); return true; } f.jx = 0;
   if (f.hurt > 0) { f.pose = 'hurt'; f.jx = Math.sin(f.hurt * 95) * .14 * f.hurt; return true; }
@@ -49,7 +50,7 @@ export function stepFoe(g, f, dt) {
     if(g.guide.ready(f,dt,d,ang)) begin(g,f,f.moves[0],ang);
     return true;
   }
-  if (f.act) { stepAct(g, f, dt, d, ang); return true; }
+  if (f.act) { stepAct(g, f, dt * (f.bind > 0 ? SCHOOLS.jiuyin.slow : 1), d, ang); return true; }
   if (!f.aggro) {
     const sight = f.boss ? 9 : 8.5; if (f.boss && f.back != null && !(up && d < sight)) return goHome(g, f, d, dt);
     if (up && !g.cine && d < sight && !f.asleep) { wake(g, f); }

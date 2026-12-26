@@ -3,6 +3,7 @@ import { seasoned } from './legacy.js';
 import { makeFoe } from './foe.js';
 import { T } from '../engine/fx.js';
 import { COL } from '../data/arts.js';
+import { HEARTS, TRIAL, heartsOf } from '../data/schools.js';
 
 const qi=(g,n)=>{ g.player.qi=Math.min(g.stats.maxQi,g.player.qi+n); };
 
@@ -15,7 +16,7 @@ export class Arena {
     g.persist(true);
     g.foes=[];
     g.initCombat();
-    g.arena={wave:0,rest:A.firstPause,learned:[],choices:[],free:false,last:false};
+    g.arena={wave:0,rest:A.firstPause,learned:[],choices:[],free:false,last:false,hearts:[],ask:'school',back:{inner:g.save.inner,inners:{...g.save.inners}}};
     g.place(g.player,13,-3);
     g.audio.music('encounter');
     g.toast('论剑开始','gold');
@@ -23,6 +24,7 @@ export class Arena {
   leave() {
     const g=this.g;
     if(!g.arena) return;
+    Object.assign(g.save,g.arena.back);
     g.buffs={};
     g.initCombat();
     g.ultT=g.want=null;
@@ -33,6 +35,29 @@ export class Arena {
       step:0,combo:0,comboT:0,rage:0,ghosts:[],hurt:0,bellWarm:false,cds:{},hp:g.stats.maxHp,qi:g.stats.maxQi});
     g.enter('wudang',[8,-3.6]);
     g.persist(true);
+  }
+  /** 开场选流派。没学过的也能试，层数照自己练得最深的那门内功 */
+  choose(id) {
+    const g=this.g,a=g.arena,s=g.save;
+    if(a?.ask!=='school') return;
+    if(id && TRIAL.schools.includes(id)) {
+      s.inners={...s.inners,[id]:Math.max(...Object.values(s.inners))};
+      s.inner=id;
+      g.calc();
+      a.school=id;
+    }
+    g.ui.close();
+    a.ask=a.school?'heart':null;
+  }
+  /** 可以再装的心诀 */
+  hearts() { const a=this.g.arena; return a.school?heartsOf(a.school).filter(k=>!a.hearts.includes(k)):[]; }
+  take(id) {
+    const g=this.g,a=g.arena;
+    if(a?.ask!=='heart' || !this.hearts().includes(id)) return;
+    a.hearts.push(id);
+    a.ask=null;
+    g.ui.close();
+    g.toast('心诀「'+HEARTS[id].name+'」','gold');
   }
   pick(id) {
     const a=this.g.arena;
@@ -47,13 +72,15 @@ export class Arena {
   update(dt) {
     const g=this.g,a=g.arena;
     if(!a || g.player.hp<=0 || a.choices.length) return;
+    if(a.ask) { if(!g.ui.win && !g.ui.dlg) g.ui.school(a.ask); return; }
     if(this.has('return') && g.player.hp<g.stats.maxHp*A.critHealth) {
       for(const k in g.player.cds) g.player.cds[k]=Math.max(0,g.player.cds[k]-dt*A.cooldownBonus);
     }
     if(g.foes.some(f=>!f.dead)) return;
     a.rest-=dt;
     if(a.rest>0) return;
-    if(a.wave) {
+    if(a.wave && a.paid!==a.wave) {
+      a.paid=a.wave;
       const s=g.save;
       s.arenaBest=Math.max(s.arenaBest,a.wave);
       g.give({silver:A.waveSilver+a.wave*A.silverGain});
@@ -78,6 +105,7 @@ export class Arena {
           return;
         }
       }
+      if(TRIAL.more.includes(a.wave) && this.hearts().length) { a.ask='heart'; return; }
     }
     this.wave();
   }

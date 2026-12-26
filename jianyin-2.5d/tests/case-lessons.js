@@ -2,7 +2,7 @@ export function lessons({J,begin,full,steps}) {
   const {game:g,ui,LESSONS,makeFoe}=J();
   const bad=[], check=(v,m)=>{if(!v)bad.push(m);};
   begin(full({map:'wudang',lv:20}));
-  g.startArena();
+  g.startArena(); g.school.choose(null);
   const p=g.player;
   for(let frame=0;frame<60*240 && g.arena.wave<16;frame++) {
     if(g.arena.choices.length) {
@@ -55,13 +55,13 @@ export function lessons({J,begin,full,steps}) {
   };
   for(const id of Object.keys(LESSONS)) {
     Object.assign(p,{hp:g.stats.maxHp,qi:80,inv:0,act:null,rage:0,cds:{},hurt:0,dashN:2,pillCd:0,dodged:false});
-    g.startArena();g.arena.learned=[id];g.arena.rest=100;
+    g.startArena(); g.school.choose(null);g.arena.learned=[id];g.arena.rest=100;
     const f=makeFoe('thug',p.x+1,p.z,7,{stun:9,hp:1e6,maxHp:1e6});g.foes=[f];
     check(checks[id]?.(f),id+' 未生效');
     g.school.leave();
     check(!g.school.has(id) && !g.arena && !g.queue.length && !g.shots.length,id+' 离台残留');
   }
-  g.startArena();
+  g.startArena(); g.school.choose(null);
   g.arena.learned=['borrow','lion'];
   g.arena.free=true;g.buffs.wine={t:10};g.calc();
   g.revive();

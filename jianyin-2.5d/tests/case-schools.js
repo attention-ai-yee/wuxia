@@ -1,0 +1,98 @@
+// 流派：每派的心法和每条心诀都要触发一次；换派后旧状态清干净；论剑台能选派，下台换回来
+export function schools({ J, begin, full, steps }) {
+  const { game: g, ui, makeFoe, SCHOOL } = J(), bad = [], check = (v, m) => { if (!v) bad.push(m); }, P = { x: -28, z: 1 }, { HEARTS, SCHOOLS } = SCHOOL;
+  const setup = (inner, hearts = [], boss = 0) => {
+    begin(full({ map: 'fort', lv: 15, inner, inners: { [inner]: 3 }, slots: ['luohan', 'saotang', 'tieshan', null, null, null] }));
+    const p = g.player, mk = (x, z) => { const f = makeFoe('thug', x, z, 1, { hp: 1e6, maxHp: 1e6, poiseV: 1e6, poise: 1e6, aggro: true, seen: 99, leashless: true, boss }); g.place(f, x, z); f.gy = g.view.ground(f.x, f.z); f.stun = 99; return f; };
+    const a = mk(P.x + 1.6, P.z), b = mk(P.x + 2.4, P.z + 1.4); g.foes = [a, b]; g.initCombat(); g.boss = null; g.flow.reset(); g.flow.last = inner;
+    if (hearts.length) g.arena = { hearts, learned: [], choices: [], wave: 1, rest: 99, ask: null, back: {} };
+    Object.assign(p, P, { act: null, qi: 90, cds: {}, inv: 0, hurt: 0, aim: 0, kx: 0, kz: 0, vel: 0, dashT: 0 }); p.gy = g.view.ground(p.x, p.z); p.hp = g.stats.maxHp; g.mouse.l = g.mouse.r = false; g.keys.clear();
+    return [p, a, b, g.flow];
+  };
+  const run = n => { for (let i = 0; i < n; i++) { g.freeze = 0; steps(1); } };
+  // 易筋
+  let [p, a, b, F] = setup('yijin');
+  for (let i = 0; i < 3; i++) { p.inv = 0; g.hurtPlayer(5, a); } check(F.full, '易筋挨三下没有攒满劲');
+  { p.inv = 0; p.hurt = 0; p.act = { t: 0, wind: 0, dur: 1 }; g.hurtPlayer(5, a); check(p.act, '劲满时挨打仍断招'); p.act = null; p.hurt = 0; }
+  { const h = b.hp; g.cast(1); run(30); check(F.n < 3 && b.hp < h, '开碑没有放出来'); }
+  [p, a, b, F] = setup('yijin'); g.hitFoe(a, { mul: 1.6, type: 'fist', dir: 0 }); check(F.n === 1, '重手没有攒劲');
+  [p, a, b, F] = setup('yijin', ['fanzhen']); p.act = { t: 0, wind: 0, dur: 1 }; { const h = a.hp; g.hurtPlayer(20, a); check(a.hp < h, '反震没有伤到对手'); }
+  [p, a, b, F] = setup('yijin', ['huanjin']); p.guard = true; g.hurtPlayer(5, a); check(F.n === 1, '以守换劲没有攒劲');
+  [p, a, b, F] = setup('yijin', ['budong']); run(40); check(F.n === 1, '不动如山没有攒劲'); run(60); check(F.n === 1, '不动如山站着一直涨');
+  // 太极
+  [p, a, b, F] = setup('taijixin'); g.parried(a, {}, 0); check(F.n === 1, '弹反没有得势'); p.qi = 0; p.act = { t: 0, wind: .3, dur: 2 }; g.cast(0); check(p.cds.luohan > 0 && F.n === 0, '有势时不能抢先出手'); 
+  [p, a, b, F] = setup('taijixin'); g.parried(a, {}, 0); run(260); check(F.n === 0, '势没有散');
+  [p, a, b, F] = setup('taijixin', ['jieli']); g.parried(a, {}, 0); check(b.mark?.k === 'off', '借力没有带到旁人');
+  [p, a, b, F] = setup('taijixin', ['qianyin']); g.dash(); p.inv = .2; g.hurtPlayer(5, a); check(F.n === 1 && a.x < p.x && a.stun > 0, '牵引没有把人带到身后');
+  { const hits = twice => { [p, a, b, F] = setup('taijixin', ['liushi']); g.parried(a, {}, 0); if (twice) g.parried(a, {}, 0); const h = a.hp; let n = 0; const real = g.hitFoe; g.hitFoe = function (f, o) { if (f === a) n++; return real.call(this, f, o); }; p.aim = 0; g.cast(1); run(70); g.hitFoe = real; return n; }; const one = hits(false), two = hits(true); check(two > one, `留势没有打两遍 ${one} ${two}`); }
+  // 九阴
+  [p, a, b, F] = setup('jiuyin'); g.applyEl(a, 'chill', { elx: 9 }); check(a.frozen > 0, '没有冻住'); { const h = b.hp; g.hitFoe(a, { mul: 1.6, type: 'fist', dir: 0 }); run(6); check(!(a.frozen > 0) && b.hp < h, '重手没有碎冰'); }
+  [p, a, b, F] = setup('jiuyin', [], 1); a.stun = 0; g.applyEl(a, 'chill', { elx: 9 }); check(a.bind > 0 && !(a.frozen > 0), '首领没有寒缚');
+  [p, a, b, F] = setup('jiuyin', ['lianhuan']); g.applyEl(a, 'chill', { elx: 9 }); g.hitFoe(a, { mul: 1.6, type: 'fist', dir: 0 }); run(6); check(b.chill >= 4, '连环碎没有积寒');
+  [p, a, b, F] = setup('jiuyin', ['hanmang']); g.applyEl(a, 'chill', { elx: 9 }); g.hitFoe(a, { mul: 1.6, type: 'fist', dir: 0 }); run(4); check(g.shots.length === HEARTS.hanmang.n, '寒芒没有飞出冰针'); run(60); check(b.chill > 0, '冰针没有打中旁人');
+  [p, a, b, F] = setup('jiuyin', ['shuangbu']); p.aim = 0; g.keys.add('KeyD'); g.dash(); run(30); g.keys.clear(); check(g.zones.some(z => z.id === 'frost') && (a.chill > 0 || b.chill > 0), '霜步没有结霜');
+  // 换派清空，论剑台选派
+  [p, a, b, F] = setup('yijin'); F.gain(); g.save.inners.taijixin = 1; g.save.inner = 'taijixin'; g.calc(); run(1); check(F.n === 0, '换派后劲没有清掉');
+  begin(full({ map: 'wudang', lv: 20, inner: 'chunyang', inners: { chunyang: 4 } })); g.startArena(); run(2);
+  ui.win?.querySelector('[data-school="jiuyin"]')?.click(); check(g.save.inner === 'jiuyin' && g.save.inners.jiuyin === 4, '论剑台没有换上流派'); check(g.player.inners.jiuyin === 4, '主角身上的内功层数没有跟着换'); run(2);
+  check(ui.win?.querySelectorAll('[data-heart]').length === 3, '没有三条心诀可选'); ui.win?.querySelector('[data-heart]')?.click(); check(g.arena.hearts.length === 1, '没有装上心诀');
+  for (let i = 0; i < 60 * 60 && g.arena.wave < 4; i++) { ui.win?.querySelector('[data-heart]')?.click(); g.player.hp = g.stats.maxHp; const f = g.foes.find(q => !q.dead); if (f && i % 30 === 0) g.killFoe(f, { type: 'fist' }); g.update(1 / 60); }
+  check(g.arena.hearts.length === 2, '过了第二阵没有再得心诀'); g.school.leave(); check(g.save.inner === 'chunyang' && !g.save.inners.jiuyin, '下台后没有换回内功');
+  check(Object.values(HEARTS).every(h => SCHOOLS[h.school]), '心诀没有流派');
+  return bad;
+}
+
+const tally = {};
+const seeded = sd => () => { sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+/** 每派一位会用它的模拟玩家。要打得赢；要比只运转纯阳功的普通打法明显快；乱打不能反而更快；三派之间不能差太多 */
+export function power({ J, begin, full }) {
+  const { game: g, ui, view, makeFoe, RULES, SCHOOL } = J(), bad = [], rnd = Math.random, N = 4, FPS = 1 / 60;
+  const slots = ['luohan', 'saotang', 'tieshan', 'dianxue', 'jingang', 'qinna'], HEAVY = new Set(['tieshan', 'jingang', 'xianglong']);
+  const FIGHTS = [['temple', ['luohan'], 14], ['wudang', ['xie'], 18], ['temple', ['monk', 'monk', 'brute', 'thug', 'archer'], 14]];
+  const fight = (school, smart, [map, kinds, lv], n) => {
+    Math.random = seeded(500 + n);
+    begin(full({ map, main: 14, lv, gear: null, pill: 3, meds: { pill3: 3 }, slots: [...slots], skills: Object.fromEntries(slots.map(s => [s, 3])), inners: { [school]: 3 }, inner: school, weapons: { fist: 0, iron: 3 }, armed: false, jades: [] }));
+    const p = g.player, b = g.map.boss, boss = kinds.length === 1; g.arena = { hearts: SCHOOL.heartsOf(school), learned: [], choices: [], wave: 1, rest: 1e9, ask: null, back: {} };
+    g.foes = kinds.map((k, i) => { const f = makeFoe(k, b.x + (i - kinds.length / 2) * 1.6, b.z, boss ? RULES.bossLevel(g.map.lv) : lv + 1, { base: g.map.lv, aggro: true, seen: 99, leashless: true }); g.place(f, f.x, f.z); return f; });
+    const cnt = tally[school + (smart ? '+' : '')] ??= {}, wrap = (o, k) => { const own = Object.getPrototypeOf(o)[k]; o[k] = function (...a) { cnt[k] = (cnt[k] || 0) + 1; return own.apply(this, a); }; }; for (const k of ['gain', 'shock', 'shatter', 'parry', 'slip', 'hurt']) wrap(g.flow, k);
+    g.place(p, b.x, b.z + 5); g.boss = boss ? g.foes[0] : null; p.hp = g.stats.maxHp;
+    let t = 0, react = 0, seen = null, think = 0, hold = 0;
+    while (t < 150 && g.foes.some(f => !f.dead) && p.hp > 0) {
+      t += FPS; if (ui.win) ui.close(); ui.dlg?.remove(); ui.dlg = null; g.cine = g.paused = false;
+      const F = g.flow, live = g.foes.filter(f => !f.dead).sort((a, c) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(c.x - p.x, c.z - p.z));
+      const f = (smart && school === 'jiuyin' && live.find(q => (q.frozen > 0 || q.bind > 0) && Math.hypot(q.x - p.x, q.z - p.z) < 6)) || live[0], d = Math.hypot(f.x - p.x, f.z - p.z), q = view.project(f.x, (f.gy || 0) + .6, f.z);
+      g.mouse.x = q.x; g.mouse.y = q.y; g.keys.clear(); g.mouse.l = false; if ((hold -= FPS) <= 0) g.mouse.r = false;
+      const foe = live.find(e => e.act && e.act !== seen && Math.hypot(e.x - p.x, e.z - p.z) < 4.5);
+      if (foe) { seen = foe.act; react = Math.random() < .55 ? Math.max(.12, foe.act.wind - (smart && school === 'taijixin' ? .12 : .1)) : 0; }
+      if (react > 0 && (react -= FPS) <= 0) {
+        if (smart && school === 'taijixin' && !(p.parryCd > 0)) { g.mouse.r = true; hold = .15; }
+        else if (!(smart && school === 'yijin' && (F.full || p.hp > g.stats.maxHp * .6))) { g.keys.add(p.x > f.x ? 'KeyD' : 'KeyA'); g.dash(); }
+      }
+      if (p.hp < g.stats.maxHp * .35) g.drink();
+      const rush = smart && (school === 'taijixin' && F.n > 0 || school === 'yijin' && F.full);
+      if (((think -= FPS) <= 0 || rush) && d < 4 && !(smart && school === 'taijixin' && (react > 0 || g.mouse.r) && !rush)) {
+        think = .6 + Math.random() * .7; const ready = slots.map((id, i) => id && !(p.cds[id] > 0) ? i : -1).filter(i => i >= 0), big = ready.filter(i => HEAVY.has(slots[i])), small = ready.filter(i => !HEAVY.has(slots[i]));
+        let i = ready[Math.random() * ready.length | 0];
+        if (smart && school === 'jiuyin') i = f.frozen > 0 || f.bind > 0 ? big[0] ?? small[0] : f.thawAt > g.time + 3 || !(f.chill > 3) ? ready[Math.random() * ready.length | 0] : small[0] ?? big[1];   // 快冻住时留一门重手
+        else if (smart && rush) i = big[0] ?? (school === 'yijin' && slots.some(id => HEAVY.has(id) && p.cds[id] < 1.6) ? undefined : small[0]);
+        else if (smart && school === 'yijin') i = big[0] ?? small[0];   // 留一门重手等劲满
+        if (i !== undefined) g.cast(i);
+      }
+      if (d > 2.4) { if (f.x - p.x > .35) g.keys.add('KeyD'); if (f.x - p.x < -.35) g.keys.add('KeyA'); if (f.z - p.z > .35) g.keys.add('KeyS'); if (f.z - p.z < -.35) g.keys.add('KeyW'); } else if (!g.mouse.r) g.mouse.l = true;
+      g.update(FPS);
+    }
+    return [t, p.hp > 0 && g.foes.every(f => f.dead)];
+  };
+  try {
+    const all = {}, base = FIGHTS.map(row => { let t = 0; for (let n = 0; n < N; n++) t += fight('chunyang', false, row, n)[0]; return +(t / N).toFixed(1); });
+    for (const school of SCHOOL.TRIAL.schools) all[school] = [false, true].map(smart => FIGHTS.map(row => { let t = 0, w = 0; for (let n = 0; n < N; n++) { const [s, ok] = fight(school, smart, row, n); t += s; w += ok; } return [+(t / N).toFixed(1), w]; }));
+    console.log('门派强弱 ' + JSON.stringify(all) + ' 普通 ' + base + '\n每十二场各触发几次 ' + JSON.stringify(tally)); const sum = r => r.reduce((s, q) => s + q[0], 0), good = Object.entries(all).map(([k, r]) => [k, sum(r[1])]), mid = [...good].sort((a, b) => a[1] - b[1])[good.length >> 1][1];
+    for (const [k, [plain, smart]] of Object.entries(all)) {
+      if (smart.reduce((s, q) => s + q[1], 0) < N * FIGHTS.length * .6) bad.push(`${k} 会用也常输 ${JSON.stringify(smart)}`);
+      const gain = 1 - sum(smart) / base.reduce((s, q) => s + q, 0), lazy = 1 - sum(smart) / sum(plain);
+      if (gain < .1) bad.push(`${k} 只比普通打法快 ${(gain * 100).toFixed(0)}%`); if (lazy < -.05) bad.push(`${k} 乱打反而快 ${(-lazy * 100).toFixed(0)}%`);
+    }
+    for (const [k, t] of good) if (Math.abs(t / mid - 1) > .25) bad.push(`${k} 用时 ${t.toFixed(0)} 秒，和中位数 ${mid.toFixed(0)} 秒差得太多`);
+  } finally { Math.random = rnd; g.keys.clear(); g.mouse.l = g.mouse.r = false; }
+  return bad;
+}
