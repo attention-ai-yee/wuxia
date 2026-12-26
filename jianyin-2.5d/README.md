@@ -1,4 +1,4 @@
-# 剑隐千山 2.5D
+# 剑隐千山 2.5D 0.9.0
 
 电脑端即时战斗武侠。地形、桥和石阶是真正的立体地面，人物与屋舍用原有手绘立绘，所有东西共用同一套光照、投影、雾色和水面倒影。
 
@@ -9,12 +9,16 @@
 需要 Node.js 22.12 以上。
 
 ```
-npm install
+npm ci
+npx playwright install chromium
 npm start          # 浏览器打开 http://127.0.0.1:5180
 npm run desktop    # 桌面窗口
 npm run package    # 生成 Windows 版，在 dist/desktop
-npm test           # 数据核对与系统检查（先 npm run build，首次另需 npx playwright install chromium）
+npm run build && npm test   # 数据、字库和浏览器系统检查
+npm run playthrough        # 从新档跑完十七步主线
 ```
+
+自动试玩按步报告游戏内用时、等级和倒下次数。单步超过六分钟、累计倒下超过十五次或页面报错时返回非零。推送到 main 或发起涉及此目录的 PR 时，持续检查会构建并运行系统测试。
 
 ## 操作
 
