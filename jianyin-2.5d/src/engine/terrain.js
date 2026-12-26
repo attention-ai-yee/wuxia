@@ -44,11 +44,14 @@ void main(){
       float relief=clamp((r0-r1)*3.4+(r2-r3)*1.3,-.42,.34), streak=fbm(vec2(hor*4.6,vW.y*.55+a*2.));
       w=mix(vec3(g),e2,.35)*vec3(1.02,1.,.95)*cWall*(.66+.42*a); w*=.92+relief*(1.-aside*.7); w*=.8+.34*mix(streak,.5,aside*.8); w*=.8+.24*smoothstep(.3,.55,r0); w*=.86+.3*max(0.,-vN.x); }
     w=mix(w,vec3(.36,.42,.25),smoothstep(.55,.75,fbm(vec2(hor*.8,vW.y*2.)))*(uRock>.5?.22:.5));
+    w=mix(w,vec3(.66,.71,.8),uSnow*.55);
     w=mix(w,vec3(.9,.93,.97),uSnow*smoothstep(.62,.7,mid)*.6);
     float wet=smoothstep(uWater+.55,uWater,vW.y); w*=1.-wet*.45;
     c=mix(w,c,smoothstep(.62,.8,vN.y));
   }
   float sh=shadowAt(p,2.); sh=max(sh,cloudAt(p)); c*=1.-contactAt(p)*vec3(.74,.71,.64);
+  // 地面退后一步：色淡一点、反差小一点，人物和房屋才站得出来
+  c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.8); c=mix(c,vec3(.52,.49,.42),.1);
   c=lit(c,sh*.95,lampAt(p));
   gl_FragColor=vec4(fogged(c,vW),1.);
 }`;

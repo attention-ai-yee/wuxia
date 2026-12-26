@@ -17,6 +17,7 @@ export async function loadAssets(onProgress) {
   const jobs = [];
   for (const n in A.meta.char) jobs.push([n, `assets/char/${n}.webp`]);
   for (const n in A.meta.world) jobs.push([n, `assets/world/${n}.webp`]);
+  for (const n of A.meta.depth) jobs.push(['deep_' + n, `assets/depth/${n}.webp`]);
   let done = 0; const total = jobs.length + 2;
   const step = () => onProgress?.(++done / total);
   await Promise.all(jobs.map(async ([k, u]) => { A.tex[k] = await tex(u); step(); }));

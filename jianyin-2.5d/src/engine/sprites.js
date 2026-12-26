@@ -5,6 +5,10 @@ import { G, LIGHT_GLSL, STRETCH, PITCH } from './common.js';
 const quad = new THREE.PlaneGeometry(1, 1, 2, 10);
 quad.translate(0, .5, 0);
 
+/** 有进深的物件用密一些的网格，按进深图把画面推出前后 */
+const relief = [[84, 56], [22, 26]].map(([w, h]) => { const g = new THREE.PlaneGeometry(1, 1, w, h); g.translate(0, .5, 0); return g; }), DEEP = 5;   // DEEP 与 tools/relief.py 一致
+
+const SIN = Math.sin(PITCH).toFixed(5), TAN = Math.tan(PITCH).toFixed(5);
 const ATTRS = /* glsl */`
 attribute vec4 aPos;   // 脚底 xyz + 投影面高度
 attribute vec4 aSize;  // 宽(负数=朝左) 高 旋转 前后偏移
@@ -12,7 +16,9 @@ attribute vec4 aUv;    // 图集偏移与缩放
 attribute vec4 aFx;    // 摆动 倾斜 受击闪白 不透明度
 attribute vec4 aTint;  // 染色 rgb + 换衣强度
 attribute vec4 aPup;   // 前两位留空，压缩 自发光
-uniform float uTime, uWind; varying vec2 vUv; varying vec4 vTint; varying vec4 vFx; varying vec3 vW; varying float vH; varying vec2 vFoot; varying float vGlow; varying float vS;
+uniform float uTime, uWind; varying vec2 vUv; varying vec4 vTint; varying vec4 vFx; varying vec3 vW; varying float vH; varying vec2 vFoot; varying float vGlow; varying float vS; uniform sampler2D tDeep; uniform float uDeep;
+// 沿着视线往后退这么多米：正对镜头时和原画一样，走到旁边才看出前后。墙脚不许退到地面以下
+float deep(vec2 p){ return uDeep>0.?min(textureLod(tDeep,uv,0.).r*uDeep,max(0.,(p.y-.02)/${SIN})):0.; }
 vec2 pose(){
   float y=position.y; vec2 p=vec2(position.x*aSize.x, y*aSize.y);
   float s=sign(aSize.x), w=abs(aSize.x);
@@ -30,7 +36,9 @@ void common_(){ vUv=aUv.xy+uv*aUv.zw; vTint=aTint; vFx=aFx; vH=position.y; vFoot
 `;
 const VARY = `varying vec2 vUv; varying vec4 vTint; varying vec4 vFx; varying vec3 vW; varying float vH; varying vec2 vFoot; varying float vGlow; varying float vS; uniform sampler2D map;`;
 
-const MAIN_V = ATTRS + `void main(){ common_(); vec2 p=pose(); vec3 w=vec3(aPos.x+p.x, aPos.y+p.y*${STRETCH.toFixed(5)}, aPos.z+aSize.w); vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`;
+const MAIN_V = ATTRS + `void main(){ common_(); vec2 p=pose(); float d=deep(p); vec3 w=vec3(aPos.x+p.x, aPos.y+p.y*${STRETCH.toFixed(5)}-d*${TAN}, aPos.z+aSize.w-d); vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
+  // 进深只用来分自身的前后，和地面、人物比前后时仍按立面算，免得墙脚被坡地吃掉
+  if(uDeep>0.){ vec4 q=projectionMatrix*viewMatrix*vec4(w+vec3(0.,d*${TAN},d)*.97,1.); gl_Position.z=q.z/q.w*gl_Position.w; } }`;
 const RECOLOR = `
 vec3 dress(vec3 c, vec4 t){
   float mx=max(c.r,max(c.g,c.b)), mn=min(c.r,min(c.g,c.b));
@@ -39,7 +47,7 @@ vec3 dress(vec3 c, vec4 t){
   return mix(c, c*t.rgb*1.12, cloth*t.a);
 }`;
 const MAIN_F = LIGHT_GLSL + VARY + RECOLOR + /* glsl */`
-uniform vec2 uTexel; uniform float uSnow, uKind; uniform vec3 uBounce; uniform vec2 uShadowDir;
+uniform vec2 uTexel; uniform float uSnow, uKind, uDeep; uniform vec3 uBounce; uniform vec2 uShadowDir;
 void main(){
   vec4 t=texture2D(map,vUv);
   float fw=max(fwidth(t.a),.0001);
@@ -61,11 +69,20 @@ void main(){
     // 粗黑描边化进衣色里，与场景的细线条一致
     vec3 soft=dress(textureLod(map,vUv,2.6).rgb,vTint); if(vTint.a<.001) soft*=vTint.rgb; float ink=smoothstep(.3,.08,dot(t.rgb,vec3(.33)))*rim; c=mix(c,soft*.72,ink*.6);
   }
+  // 有进深的物件按转折面补一层明暗：朝光的侧面亮，背光的侧面和檐下暗
+  if(uDeep>0.){
+    vec3 n=normalize(cross(dFdx(vW),dFdy(vW))+1e-6); if(n.z<0.) n=-n;
+    // 顺着视线的侧壁上贴图被拉长，会出条纹，换成附近的平均色
+    float wall=1.-smoothstep(.12,.42,abs(dot(n,vec3(0.,${SIN},${Math.cos(PITCH).toFixed(5)})))); c=mix(c,textureLod(map,vUv,4.5).rgb/max(textureLod(map,vUv,4.5).a,.3)*.8,wall*.85);
+    c*=1.+clamp(-n.x*sign(uShadowDir.x),-.7,.4)*.55; c*=1.-.25*smoothstep(-.45,-.95,n.y);
+  }
   vec2 foot=vFoot-uShadowDir*.45;
   float sh=max(shadowAt(foot,2.5),cloudAt(vFoot));
   vec3 lamp=lampAt(vFoot+vec2(0.,.4));
   // 贴地处压暗，消除人物“浮”在地上的感觉
   c*=mix(uKind>.5?.5:.66,1.,smoothstep(0.,uKind>.5?.2:.16,vH));
+  // 房屋道具也染上地面的反光并提一档亮度，不再是冷灰一块贴在暖地上
+  if(uKind<.5){ c=mix(c,c*uBounce,.5*(1.-vH*.35)); c*=1.12; } else c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.9);
   if(uKind>.5){ c*=mix(.84,1.,smoothstep(.1,.75,vH)); sh=clamp(sh+max(0.,side)*.75,0.,1.); c*=1.+max(0.,-side)*.2; c=mix(c,c*uBounce,.3*(1.-vH*.9)); c*=1.+.16*smoothstep(.15,.6,vH); }   // 反光只染下摆，上身略提亮，在同色地面上也分得开
   c=lit(c,sh*mix(.85,.62,uKind),lamp*(1.-vH*.35));
   c+=vec3(1.,.93,.78)*.06*smoothstep(.55,1.,vH)*(1.-sh);
@@ -76,10 +93,10 @@ void main(){
   gl_FragColor=vec4(c,a*vFx.w);
 }`;
 const SHADOW_V = ATTRS + `uniform vec2 uShadowDir; uniform float uLen, uKind;
-void main(){ common_(); vec2 p=pose(); float h=(aPos.y-aPos.w)/${STRETCH.toFixed(5)}+p.y;
+void main(){ common_(); vec2 p=pose(); float d=deep(p), h=(aPos.y-aPos.w)/${STRETCH.toFixed(5)}+p.y-d*${SIN};
   // 人物与草木按“正对着光”的剪影投影，影子才有身形，不是一条细线
   vec2 q=normalize(vec2(uShadowDir.y,-uShadowDir.x)); if(q.x<0.) q=-q; vec2 across=mix(vec2(1.,0.),q,max(uKind,step(.05,aFx.x)*.75)); across*=mix(1.,.8,uKind);
-  vec3 w=vec3(aPos.x+p.x*across.x+h*uShadowDir.x*uLen, 0., aPos.z+aSize.w-.17*uKind+p.x*across.y+h*uShadowDir.y*uLen); vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`;
+  vec3 w=vec3(aPos.x+p.x*across.x+h*uShadowDir.x*uLen, 0., aPos.z+aSize.w-d-.17*uKind+p.x*across.y+h*uShadowDir.y*uLen); vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`;
 const SHADOW_F = VARY + `void main(){ float a=smoothstep(.3,.6,texture2D(map,vUv).a)*vFx.w; if(a<.05) discard; gl_FragColor=vec4(a*mix(1.,.72,vH),0.,0.,a); }`;
 // 房屋墙脚的接触暗部：沿着画里墙脚的轮廓落地，斜的墙脚也贴得住。FWD 是暗部往前晕开的米数
 const FWD = .9, DROP = (1 / Math.sin(PITCH)).toFixed(4);
@@ -89,7 +106,7 @@ const BASE_F = VARY + `varying float vH1; float at(float h){ return h<0.?0.:step
 void main(){ float h=vUv.y*vH1-${FWD}/${DROP}; if(h>1.1) discard; float a=at(h)*(1.-at(h-.12)); for(int i=1;i<=6;i++){ float o=float(i)/6.; if(at(h)<.5) a=max(a,at(h+o*${FWD}/${DROP})*(1.-o)*(1.-o*.5)); } gl_FragColor=vec4(0.,a*.85*vFx.w,0.,0.); }`;
 const REFL_V = ATTRS + `uniform float uWater;
 void main(){ common_(); vec2 p=pose(); float y=uWater-(aPos.y-uWater)-p.y*${STRETCH.toFixed(5)}*.8;
-  vec3 w=vec3(aPos.x+p.x+sin(y*5.+uTime*2.2)*.07, y, aPos.z+aSize.w); vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`;
+  vec3 w=vec3(aPos.x+p.x+sin(y*5.+uTime*2.2)*.07, y, aPos.z+aSize.w-deep(p)); vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`;
 const REFL_F = LIGHT_GLSL + VARY + RECOLOR + `void main(){ vec4 t=texture2D(map,vUv); if(t.a<.4) discard; gl_FragColor=vec4(fogged(lit(dress(t.rgb,vTint),.25,vec3(0.)),vW),1.); }`;
 
 /** 地面反光色，换图时更新：人物下半身会沾上脚下土地的颜色 */
@@ -97,11 +114,12 @@ export const BOUNCE = { value: new THREE.Vector3(1, 1, 1) };
 const FIELDS = ['aPos', 'aSize', 'aUv', 'aFx', 'aTint', 'aPup'];
 
 export class SpriteBatch {
-  /** opt: cap 容量, dynamic 每帧更新, shadow 投影长度(0=不投影), reflect 是否倒影, base 墙脚暗部, kind 1=人物 */
+  /** opt: cap 容量, dynamic 每帧更新, shadow 投影长度(0=不投影), reflect 是否倒影, base 墙脚暗部, deep 进深图, kind 1=人物 */
   constructor(tex, opt = {}) {
     this.cap = opt.cap || 1; this.n = 0; this.dynamic = !!opt.dynamic;
     const g = this.geo = new THREE.InstancedBufferGeometry();
-    g.index = quad.index; g.setAttribute('position', quad.attributes.position); g.setAttribute('uv', quad.attributes.uv);
+    const q = opt.deep ? relief[opt.base ? 0 : 1] : quad;
+    g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv);
     this.a = {};
     for (const f of FIELDS) {
       const at = new THREE.InstancedBufferAttribute(new Float32Array(this.cap * 4), 4);
@@ -110,7 +128,7 @@ export class SpriteBatch {
     }
     g.instanceCount = 0;
     const im = tex.image || { width: 1024, height: 1024 };
-    const u = { ...G, map: { value: tex }, uTexel: { value: new THREE.Vector2(1 / im.width, 1 / im.height) }, uKind: { value: opt.kind || 0 }, uBounce: BOUNCE, uLen: { value: opt.shadow ?? 1 } };
+    const u = { ...G, map: { value: tex }, uTexel: { value: new THREE.Vector2(1 / im.width, 1 / im.height) }, uKind: { value: opt.kind || 0 }, uBounce: BOUNCE, uLen: { value: opt.shadow ?? 1 }, tDeep: { value: opt.deep || null }, uDeep: { value: opt.deep ? DEEP : 0 } };
     const mk = (v, f, o) => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, vertexShader: v, fragmentShader: f, side: THREE.DoubleSide, ...o })); m.frustumCulled = false; return m; };
     this.mesh = mk(MAIN_V, MAIN_F, { alphaToCoverage: true });
     this.mesh.renderOrder = 5;

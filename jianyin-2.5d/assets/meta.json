@@ -1362,5 +1362,34 @@
    357,
    273
   ]
- }
+ },
+ "depth": [
+  "b_escort",
+  "b_manor",
+  "b_tavern",
+  "b_apothecary",
+  "b_cottage",
+  "b_herbshop",
+  "b_winestreet",
+  "b_clothshop",
+  "b_smithy",
+  "b_gate_fort",
+  "b_archway",
+  "p_lion",
+  "p_well",
+  "p_stall",
+  "p_jars",
+  "p_table",
+  "p_baskets",
+  "p_cart",
+  "p_herbcart",
+  "p_rocks",
+  "p_teastall",
+  "p_boat",
+  "p_boat2",
+  "p_millstone",
+  "p_shrine",
+  "p_dummy",
+  "p_signpost"
+ ]
 }

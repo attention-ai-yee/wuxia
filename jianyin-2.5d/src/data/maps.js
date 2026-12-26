@@ -94,7 +94,7 @@ function town() {
   // 西市：摊子分两排，中间走人
   m.add('stall', -38.4, -2.4).add('teastall', -31.4, -2.6).add('umbrella', -25.4, -2.6).add('stall', -36.6, 5, { f: -1 }).add('herbcart', -40.8, 4.6).add('baskets', -34.6, -2.8).add('jars', -28.2, -3).add('table', -26, 4.2);
   // 酒肆、镖局门前，十字口，河街
-  m.add('jars', -24.6, -7.4).add('table', -12.4, -1.6).add('table', -21, -1.8).add('baskets', 16.4, -7.4).add('lion', 16.8, -7).add('lion', 25.2, -7, { f: -1 }).add('cart', 28.6, -2).add('signpost', 17, 4.4).add('signpost', -27.6, 6, { f: -1 }).add('archway', 43.2, 1.8, { h: 6 }).add('archway', -43.4, 1.8, { h: 6 });
+  m.add('jars', -24.6, -7.4).add('table', -12.4, -1.6).add('table', -21, -1.8).add('baskets', 16.4, -7.4).add('cart', 28.6, -2).add('signpost', 17, 4.4).add('signpost', -27.6, 6, { f: -1 }).add('archway', 43.2, 1.8, { h: 6 }).add('archway', -43.4, 1.8, { h: 6 });
   m.add('dock', -21, 10.5, { y: -1.2 }).add('baskets', -16.4, 7).add('jars', -23.8, 6.6).add('table', 1.4, 6.4).add('stall', 6.4, 5, { f: -1 });
   m.add('maple', -5, 6.4, { s: .85 }).add('willow', -11.4, 7.4).add('willow', 28, 6.6, { f: -1 }).add('ginkgo', 37, 5.6).add('willow', 9.4, 7.8, { s: .75 }).add('ginkgo', -40, 7.4, { s: .9 });
   // 南岸：几户人家，晾布架、河边洗衣石阶，铁匠铺单独在水边，怕火星子落到街上
@@ -207,7 +207,7 @@ function temple() {
   // 台基两侧是没削平的山坡，进香的石板路从中间上去
   m.lift([[[[-25, 14, 9], [-17, 16, 8], [-11, 17.4, 5]], 1.9], [[[27, 14, 8], [18, 16, 8], [11, 17.4, 5]], 1.9]]); m.clear = [[0, 2, 14], [0, -14, 11], [0, 29, 3.6]];
   m.paint = b => { b.fill('grass'); for (let i = 0; i < 14; i++) b.blob(i % 2 ? 'moss' : 'dirt', (m.r() - .5) * 96, (m.r() - .5) * 80, 4 + m.r() * 6, 3 + m.r() * 4, .85, .7); b.rect('slab', -21, -20, 21, -8, 1); b.rect('slab', -19, -6, 19, 11, 1.2); roadsPaint(m, b, 'dirt'); };
-  m.add('escort', 0, -17.6, { h: 7.4 }).add('manor', -20, -17).add('manor', 20, -17, { f: -1 }).add('archway', 0, 17.4, { h: 6.4 }).add('lion', -5.4, 16).add('lion', 5.4, 16, { f: -1 }).add('lion', -5.4, -8.4).add('lion', 5.4, -8.4, { f: -1 });
+  m.add('escort', 0, -17.6, { h: 7.4 }).add('manor', -20, -17).add('manor', 20, -17, { f: -1 }).add('archway', 0, 17.4, { h: 6.4 }).add('lion', -5.4, 16).add('lion', 5.4, 16, { f: -1 });
   for (const x of [-15.6, -7.6, 7.6, 15.6]) { m.add('bank', x, 12.5, { h: 2.5, sx: .33 }).add('bank', x, -6.3, { h: 2.5, sx: .33 }); } for (const x of [-26, 26]) m.add('bank', x, 12.5, { h: 2.5, sx: .56 }).add('bank', x, -6.3, { h: 2.5, sx: .56 });
   m.add('ginkgo', -15, 6, { s: 1.15 }).add('ginkgo', 15, 6, { s: 1.1, f: -1 }).add('pine', -13, -10.4).add('pine', 13, -10.4, { f: -1 }).add('jars', -17.6, -3.6).add('well', 16.6, -3).add('ginkgo', -8, 23.4).add('maple', 6, 23.4).add('signpost', 3.4, 31.6);
   m.crest(['bush', 'rock', 'maple', 'bush'], 2.8, { s: .75 });
@@ -228,7 +228,7 @@ function wudang() {
   m.stairs = [{ x: 18, wid: 6, z0: -13, z1: -10.2, y0: 1.2, y1: 0 }];
   m.roads = [[[[-36, 20], [-28, 16], [-17, 11], [-6, 6], [5, 1], [16, -4], [18, -12]], 3.6, 'slab'], [[[20, 0], [22, 8], [24, 18]], 3, 'dirt'], [[[-8, 4], [-9, -5], [-10, -11], [0, -10.6], [8, -8]], 2.6, 'dirt']]; m.clear = [[16, -5, 11], [-6, 6, 7], [24, 18, 5], [18, -16, 6], [-11, -13, 4]];
   m.paint = b => { b.fill('grass'); for (let i = 0; i < 12; i++) b.blob('moss', (m.r() - .5) * 90, (m.r() - .5) * 70, 4 + m.r() * 6, 3 + m.r() * 4, .85, .8); roadsPaint(m, b); b.blob('slab', 16, -5, 11.5, 8, .12); b.blob('slab', -6, 6, 6, 4.5, .15); };
-  m.add('escort', 18, -17.6, { h: 6.6, tint: [.88, .95, 1, 0] }).add('archway', -27, 13.4).add('lion', 13, -13.6).add('lion', 23, -13.6, { f: -1 }).add('pine', -17, -15.4).add('rock', -14, -17.6).add('pine', 29, -10, { f: -1 }).add('pine', -15, 2).add('pine', 1, 12, { f: -1 }).add('rock', -36, 11).add('rock', 31, 14).add('pine', 30.5, 21).add('pine', -36, 23, { s: .8 }).add('table', 27, 19).add('peach', -22, 20, { s: .9 }).add('bamboo', 30, -3).add('bamboo2', 6, -14.6);
+  m.add('escort', 18, -17.6, { h: 6.6, tint: [.88, .95, 1, 0] }).add('archway', -27, 13.4).add('pine', -17, -15.4).add('rock', -14, -17.6).add('pine', 29, -10, { f: -1 }).add('pine', -15, 2).add('pine', 1, 12, { f: -1 }).add('rock', -36, 11).add('rock', 31, 14).add('pine', 30.5, 21).add('pine', -36, 23, { s: .8 }).add('table', 27, 19).add('peach', -22, 20, { s: .9 }).add('bamboo', 30, -3).add('bamboo2', 6, -14.6);
   m.scatter(['pine', 'bamboo2', 'rock'], 12, [-38, -20, 34, 26], 4.6).scatter(['bush'], 16, [-38, -18, 34, 26], 3); m.props = m.props.filter(p => m.height(p.x, p.z) > -.6);
   for (let i = 0; i < 9; i++) m.add('hills', -56 + i * 15 + (i % 2) * 5, -34 - (i % 3) * 6, { s: .7 + (i % 3) * .25, y: -7, f: i % 2 ? 1 : -1 }); for (const [x, z, s] of [[-30, -14, .36], [38, 30, .3], [6, 26, .28], [44, 2, .4], [-46, -4, .4]]) m.add('hills', x, z, { s, y: -4.6 });
   m.exits = [{ x: -36, z: 20.5, to: 'temple', at: [33.5, -1.6], label: '少室山' }, { x: 27.6, z: 20, to: 'snow', at: [-34, 22], label: '寒山雪岭', need: 'wudang' }];
@@ -247,7 +247,7 @@ function snow() {
   // 山门台基往南拖出一条石脊，把冰湖和山道隔开；其余是雪岭伸进来的坡脚
   m.lift([[[[9.6, -8, 8], [10.4, -2, 7], [12.4, 4.4, 4.4]], 2.4], [[[-52, 13, 16], [-43, 13, 9], [-39, 13, 5]], 2.2], [[[17, 40, 20], [18.4, 27, 11], [19.4, 21, 5]], 2.2], [[[52, 1, 16], [41, 1, 9], [34, .6, 5]], 2.2]]); m.stairs = [{ x: 20, wid: 6.4, z0: -8.2, z1: -4.4, y0: 1.8, y1: .1 }]; m.clear = [[20, -15, 11], [10, 9, 4.5], [-27, 6, 5], [-6, 4, 2.5], [30, 16, 6]];
   m.paint = b => { b.fill('moss'); for (let i = 0; i < 22; i++) b.blob('grass', (m.r() - .5) * 100, (m.r() - .5) * 76, 4 + m.r() * 6, 3 + m.r() * 4, .85, .8); b.rect('slab', 7, -20, 33, -9.2, 1.2); roadsPaint(m, b); };
-  m.add('escort', 20, -20.4, { h: 7.4, tint: [.86, .86, .94, 0] }).add('manor', 3, -20.6, { tint: [.9, .92, 1, 0] }).add('manor', 37, -20.6, { f: -1, tint: [.9, .92, 1, 0] }).add('archway', 20, 2.4, { h: 6.2 }).add('lion', 14.6, -9.4).add('lion', 25.4, -9.4, { f: -1 }).add('lanterns', 9.4, -13).add('lanterns', 31, -13).add('cottage', 32, 9, { f: -1 }).add('cart', -22, -5).add('signpost', -34, 24);
+  m.add('escort', 20, -20.4, { h: 7.4, tint: [.86, .86, .94, 0] }).add('manor', 3, -20.6, { tint: [.9, .92, 1, 0] }).add('manor', 37, -20.6, { f: -1, tint: [.9, .92, 1, 0] }).add('archway', 20, 2.4, { h: 6.2 }).add('lanterns', 9.4, -13).add('lanterns', 31, -13).add('cottage', 32, 9, { f: -1 }).add('cart', -22, -5).add('signpost', -34, 24);
   for (const x of [4, 11, 29.6, 37]) m.add('bank', x, -6.8, { h: 2.6, sx: .36 });
   m.crest(['pine', 'rock', 'bush'], 3).scatter(['pine', 'pine', 'pine', 'camphor'], 36, [-42, -22, 42, 30], 4.6).scatter(['rock'], 16, [-42, -22, 42, 30], 5).scatter(['bush'], 12, [-42, -20, 42, 30], 3).border(['pine', 'pine', 'rock'], { y: 2.5 });
   m.fires = [[11.4, -10.4], [28.6, -10.4], [-22, 9.6]]; for (const [x, z] of m.fires) m.lamp(x, z, 5.5, .7); m.lamp(9.4, -12, 4, .4, [1, .4, .25]).lamp(31, -12, 4, .4, [1, .4, .25]);
