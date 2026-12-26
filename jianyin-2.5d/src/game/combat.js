@@ -2,7 +2,7 @@ import { notice } from './notebook.js';
 import { eliteGuard, struck } from './elites.js';
 // 交手规则：命中结算、劲力状态、飞行物、场地与定时招式
 import { T } from '../engine/fx.js';
-import { COL, INNER } from '../data/arts.js';
+import { COL, INNER, FORCE, ULT_RULE } from '../data/arts.js';
 import { REMEDIES } from '../data/medicine.js';
 import { PACE } from '../data/rules.js';
 import { clamp, dist, angDiff, STRETCH, PITCH } from '../engine/common.js';
@@ -34,7 +34,7 @@ export const Combat = {
     this.text(f.x, f.gy + 2.5, f.z, d, { c: crit ? '#ffce54' : o.type === 'dot' ? (o.tc || '#ff9b52') : '#fff8e8', big: crit });
     if (st.leech) this.heal(d * st.leech, true);
     if (o.type !== 'dot') {
-      p.rage = Math.min(100, p.rage + (o.ult ? 0 : clamp(o.mul * 2.2, .8, 6))); p.combo++; p.comboT = 2.6;
+      this.gainRage(o.ult ? 0 : clamp(o.mul * 2.2, .8, 6)); p.combo++; p.comboT = 2.6;
       this.hitFx(f, o, crit); this.applyEl(f, o.el || inn.el, o);
       const pace = PACE[f.boss ? 'boss' : 'foe']; if (!(f.stagger > 0)) f.poiseV -= (o.poise ?? o.mul * 16) * (crit ? 1.4 : 1) * (f.steady > 0 ? pace.firm : 1);
       const heavy = f.armor || f.boss;
@@ -62,11 +62,14 @@ export const Combat = {
   },
   applyEl(f, el, o) {
     if (!el) return; const p = this.player, lv = p.inners[p.inner];
-    if (el === 'burn') { f.burn = 3 + lv * .3; f.burnD = Math.max(f.burnD || 0, this.stats.atk * (.1 + .02 * lv) * (o.elx || 1)); }
-    else if (el === 'chill') { f.chill = (f.chill || 0) + (o.elx || 1); f.chillT = 4; if (f.chill >= 5) { f.chill = 0; f.frozen = f.boss ? .7 : 1.8 + lv * .1; f.act = null; this.school.frozen(f); this.audio.play('freeze', f); this.fx.spawn({ type: T.RING, x: f.x, y: f.gy + .1, z: f.z, w: 1, grow: 3.4, life: .4, color: COL.ice }); this.text(f.x, f.gy + 3, f.z, '冻结', { c: '#a8e4ff' }); } }
-    else if (el === 'drain') { this.heal(1 + this.stats.maxHp * .004, true); p.qi = Math.min(this.stats.maxQi, p.qi + 1.2 + lv * .25); }
+    if (el === 'burn') { f.burn = 3 + lv * .3; f.burnD = Math.max(f.burnD || 0, this.stats.atk * (FORCE.burn + FORCE.burnGrow * lv) * (o.elx || 1)); }
+    else if (el === 'chill') { if (f.thawAt > this.time) return; f.chill = (f.chill || 0) + (o.elx || 1); f.chillT = 4; if (f.chill >= FORCE.freeze) { f.chill = 0; f.frozen = f.boss ? FORCE.bossFrozen : FORCE.frozen + lv * .06; f.thawAt = this.time + f.frozen + (f.boss ? FORCE.bossThaw : FORCE.thaw); f.act = null; this.school.frozen(f); this.audio.play('freeze', f); this.fx.spawn({ type: T.RING, x: f.x, y: f.gy + .1, z: f.z, w: 1, grow: 3.4, life: .4, color: COL.ice }); this.text(f.x, f.gy + 3, f.z, '冻结', { c: '#a8e4ff' }); } }
+    else if (el === 'drain') { if (this.time < (p.drainAt || 0)) return; p.drainAt = this.time + FORCE.drain; this.heal(1 + this.stats.maxHp * .002, true); p.qi = Math.min(this.stats.maxQi, p.qi + 1 + lv * .15); }
     else if (el === 'force') { if (!(f.stagger > 0)) f.poiseV -= (3 + lv) * (f.steady > 0 ? PACE[f.boss ? 'boss' : 'foe'].firm : 1); } else if (el === 'poison') { f.poison = 5; f.poisonD = this.stats.atk * .14; }
   },
+  /** 绝技领悟之前不攒怒气 */
+  gainRage(n) { const p = this.player; if (this.hasUlt()) p.rage = Math.min(100, p.rage + n * ULT_RULE.gain); },
+  hasUlt() { return this.save.main >= ULT_RULE.main || !!this.save.cycle; },
   heal(n, quiet) { const p = this.player; if (p.hp <= 0) return; const b = p.hp; p.hp = Math.min(this.stats.maxHp, p.hp + n); if (!quiet && p.hp - b > 1) this.text(p.x, p.gy + 2.6, p.z, '+' + Math.round(p.hp - b), { c: '#a8ec8f' }); },
 
   /** 玩家受击，返回是否真的挨到 */
@@ -85,7 +88,7 @@ export const Combat = {
     if (p.shield > 0) { const a = Math.min(p.shield, dmg); p.shield -= a; dmg -= a; this.audio.play('bell', p, { v: -7, rate: 1.7 }); this.fx.spawn({ type: T.RING, x: p.x, y: p.gy + 1.2, z: p.z, w: 2.2, up: 1, grow: 1.4, life: .25, color: COL.gold }); if (p.shield <= 0) this.bellBurst(); if (dmg <= 0) return true; }
     if (this.boss) this.boss.wounded=true;
     p.hp -= dmg; this.taken = (this.taken || 0) + dmg; p.flash = 1; p.inv = .35; p.combo = 0; this.hurtV = Math.min(1, .35 + dmg / st.maxHp * 2.4); this.view.shake = Math.max(this.view.shake, .5); this.audio.play('hurt', p, { v: dmg > st.maxHp * .15 ? 2 : 0 }); this.text(p.x, p.gy + 2.5, p.z, dmg, { c: '#ff6a55', big: dmg > st.maxHp * .15 });
-    p.rage = Math.min(100, p.rage + 5); if (!this.buffs.iron && !p.act?.super && !p.guard) { p.hurt = .22; p.act = null; p.kx = Math.cos(dir) * 5; p.kz = Math.sin(dir) * 5; }
+    this.gainRage(5); if (!this.buffs.iron && !p.act?.super && !p.guard) { p.hurt = .22; p.act = null; p.kx = Math.cos(dir) * 5; p.kz = Math.sin(dir) * 5; }
     if (!this.buffs.clear) {
       if (o.el === 'poison') { p.poison = 4; p.poisonD = st.maxHp * .012; } if (o.el === 'chill' || from?.elite==='frost') p.chill = 2.2; if (o.el === 'burn') { p.burn = 2.5; p.burnD = st.maxHp * .015; }
     }
@@ -94,7 +97,7 @@ export const Combat = {
   parried(from, o, dir) {
     this.school.parry();
     if(from?.practice) this.guide.defend(true);
-    const p = this.player; p.inv = .3; p.qi = Math.min(this.stats.maxQi, p.qi + (p.jade === 'jade_cloud' ? 26 : 14)); p.rage = Math.min(100, p.rage + 12); this.freeze = .11; this.view.shake = .45; this.audio.play('parry', p);
+    const p = this.player; p.inv = .3; p.qi = Math.min(this.stats.maxQi, p.qi + (p.jade === 'jade_cloud' ? 26 : 14)); this.gainRage(12); this.freeze = .11; this.view.shake = .45; this.audio.play('parry', p);
     const x = p.x + Math.cos(p.aim) * .7, z = p.z + Math.sin(p.aim) * .7; this.fx.spawn({ type: T.STAR, x, y: p.gy + 1.5, z, w: 3.2, life: .24, up: 1, color: COL.gold, zb: 5 }); this.fx.spawn({ type: T.RING, x, y: p.gy + 1.4, z, w: 1, grow: 3.2, life: .3, up: 1, color: COL.gold }); this.text(p.x, p.gy + 2.9, p.z, '弹反', { c: '#ffd76a', big: true });
     this.flashLight(x, z, COL.gold, 1.6); p.riposte = 1.6; this.tip?.('parry');
     if (from?.poise && !o.shot) { from.poiseV -= from.boss ? 48 : 90; from.act = null; from.hurt = .5; from.kx = Math.cos(dir + Math.PI) * 5; from.kz = Math.sin(dir + Math.PI) * 5; if (from.poiseV <= 0) { const pace = PACE[from.boss ? 'boss' : 'foe']; from.poiseV = from.poise; from.stagger = pace.stagger + .6; from.steady = from.stagger + pace.steady; this.audio.play('stagger', from); this.text(from.x, from.gy + 3.1, from.z, '破绽', { c: '#ffb13d', big: true }); } }

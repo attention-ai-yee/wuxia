@@ -108,3 +108,16 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 .q0{color:#5c4c3a}.q1{color:#33692f}.q2{color:#235c94}.q3{color:#7b3a9c}.q4{color:#b4530f}
 .up{color:#2f7332}.down{color:#a8372b}
 .pref-bar h3{margin:0}
+
+/* 武学：套路页签、拖动换位 */
+.sets-row{display:flex;gap:.6em;align-items:stretch;margin-bottom:.8em}
+.sets-row p{margin:0 0 0 auto;align-self:center;max-width:15em;font-size:.9em}
+.set-tab{display:grid;gap:.25em;justify-items:start;background:rgba(255,250,235,.5);color:var(--ink);border-color:#cdb88a;padding:.4em .7em;min-width:11.5em}
+.set-tab:hover:not(:disabled){background:#ead9ae}.set-tab.on{border-color:var(--red);background:#f7edd2}
+.set-tab .ic{width:1.5em;height:1.5em;margin-right:.12em}.set-tab span{display:flex}.set-tab small{color:var(--dim)}
+.arts .sl,.arts .r .card:not(.off){cursor:grab;touch-action:none}.arts .sl{user-select:none}.arts .bar .sl{padding:.4em .5em;min-width:5.9em}
+.dragging,.dragging *{cursor:grabbing!important;user-select:none}
+.bar .sl.drop{border-color:var(--red);background:#ead9ae;box-shadow:0 0 0 2px var(--red) inset}
+.drag{position:fixed;z-index:60;transform:translate(-50%,-50%) scale(1.15);filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
+.drag,.drag *{pointer-events:none!important}
+.drag .ic{width:3.4em;height:3.4em}

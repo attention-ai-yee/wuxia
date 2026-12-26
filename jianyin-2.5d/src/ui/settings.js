@@ -11,7 +11,7 @@ export function help(ui) {
   const box=element('div','','help');
   const rows=[
     ['身手',['move','移动'],['sprint','疾跑'],['dash','轻功闪避，可连用两次'],['attack',ui.set.hold?'按住连招':'点按一击'],['guard','面向来招按住格挡，击中前按下弹反']],
-    ['武学',['aim','瞄准'],['skills','施放五格武学'],['ult','怒气满时放绝技'],['arm','换兵器或空手'],['pill','金创药'],['second','副药']],
+    ['武学',['aim','瞄准'],['skills','施放六格武学'],['set','换一套武学和内功'],['ult','怒气满时放绝技，后期领悟'],['arm','换兵器或空手'],['pill','疗伤药'],['second','副药']],
     ['行走',['use','交谈、采药、开匣、换图'],['bag','行囊'],['arts','武学与内功'],['map','舆图'],['journal','任务簿与支线追踪'],['notebook','见闻录'],['menu','选单']],
   ];
   for (const [title,...lines] of rows) {

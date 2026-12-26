@@ -16,7 +16,7 @@ export function installBot() {
     }
     // 反应：看见红圈后延迟约 0.3 秒闪避，成功率约六成五
     const th = g.foes.find(q => q.act && !q.dead && Math.hypot(q.x - p.x, q.z - p.z) < 4.2); if (th && th.act !== seenAct) { seenAct = th.act; react = Math.random() < .65 ? Math.max(.28, th.act.wind - .12) : 0; } if (react > 0) { react -= dt; if (react <= 0) { keys(p.x - f.x + (Math.random() - .5) * 3, p.z - f.z + (Math.random() - .5) * 3); g.dash(); } }
-    if (p.hp < g.stats.maxHp * .4) g.drink(); if (p.rage >= 100) g.ult(); if (Math.random() < dt * 1.6) { const i = Math.random() * 5 | 0; const id = g.save.slots[i]; if (id && (d < 4 || ['jingang', 'liumai', 'xianglong', 'huayu', 'yiyang'].includes(id))) g.cast(i); }
+    if (p.hp < g.stats.maxHp * .4) g.drink(); if (p.rage >= 100) g.ult(); if (Math.random() < dt * 1.6) { const i = Math.random() * 6 | 0; const id = g.save.slots[i]; if (id && (d < 4 || ['jingang', 'liumai', 'xianglong', 'huayu', 'yiyang'].includes(id))) g.cast(i); }
     if (d > 2.4) keys(f.x - p.x, f.z - p.z); else { g.keys.clear(); g.mouse.l = true; } return true;
   };
   B.step = () => {
@@ -32,11 +32,16 @@ export function installBot() {
   // 只换上实际学到的武学。罗汉堂之后的招式不会自动放进已满的快捷栏。
   B.prepare = () => {
     const s = g.save;
-    if (s.skills.jinzhong && s.skills.xianglong && s.skills.liumai && s.skills.jingang) {
-      s.slots = ['luohan', 'jingang', 'liumai', 'xianglong', 'jinzhong'];
+    if (s.skills.xianglong && s.skills.liumai && s.skills.jingang) {
+      s.slots = ['luohan', 'jingang', 'liumai', 'xianglong', 'taiji', s.skills.dugu ? 'dugu' : 'huayu'];
     }
     // 拣到好护具就换上，走的是装备窗口里的同一个按钮
     if (s.gear.bag.length) { ui.close(); ui.open('bag'); [...ui.win.querySelectorAll('button')].find(b => b.textContent === '换上最好的').click(); ui.close(); }
+    // 像玩家一样花钱：先补药，剩下的锻兵器。按的是商店和铁匠铺里的按钮
+    const spend = (open, want) => { for (let i = 0; i < 12 && want(); i++) { open(); const b = [...ui.win.querySelectorAll('.card button')].find(q => !q.disabled); if (!b) break; b.click(); } ui.close(); };
+    if (s.main > 1) spend(() => ui.shop('药铺', ['pill']), () => s.pill < 4);
+    if (s.main > 6) spend(() => ui.shop('药铺', ['pill2']), () => (s.meds.pill2 || 0) < 3);
+    spend(() => ui.forge(), () => s.silver > 150);
     if (s.jades.includes('jade_heart')) s.jade = 'jade_heart';
   };
   B.grow = () => { const s = g.save; let c = true; while (c && s.sp > 0) { c = false; for (const k of s.slots.filter(Boolean)) if (g.upgrade('skill', k)) { c = true; break; } if (!c && g.upgrade('inner', s.inner)) c = true; } const o = ['yijin', 'beiming']; for (const k of o) if (s.inners[k]) s.inner = k; g.calc(); };

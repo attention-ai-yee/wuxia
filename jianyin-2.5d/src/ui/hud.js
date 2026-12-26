@@ -2,6 +2,7 @@ import { MEDICINE_RULE, REMEDIES, stock, pickHeal } from '../data/medicine.js';
 import { IconBar } from './icons.js';
 // 平视界面：气血、武学栏、首领血条、飘字、小地图，全部画在一张画布上
 import { SKILLS, INNER, WEAPONS, xpNeed } from '../data/arts.js';
+import { SET_NAMES } from '../game/sets.js';
 import { MAIN } from '../data/story.js';
 import { A } from '../engine/assets.js';
 import { STRETCH, clamp } from '../engine/common.js';
@@ -28,7 +29,7 @@ export class Hud {
     // 左上：头像与气血
     const k = 1 - Math.exp(-dt * 5); sh.hp = Math.max(p.hp / st.maxHp, sh.hp + (p.hp / st.maxHp - sh.hp) * k * .6); sh.qi += (p.qi / st.maxQi - sh.qi) * k * 2; const px = 62 * u, py = 62 * u, R = 38 * u;
     g.fillStyle = 'rgba(28,22,17,.75)'; g.beginPath(); g.arc(px, py, R + 5 * u, 0, 7); g.fill(); g.save(); g.beginPath(); g.arc(px, py, R, 0, 7); g.clip(); g.drawImage(this.portrait(), px - R, py - R, R * 2, R * 2); g.restore(); g.lineWidth = 2; g.strokeStyle = '#c9a862'; g.beginPath(); g.arc(px, py, R, 0, 7); g.stroke();
-    g.lineWidth = 4 * u; g.strokeStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.arc(px, py, R + 5 * u, 0, 7); g.stroke(); const rk = p.rage / 100; g.strokeStyle = rk >= 1 ? `hsl(38 95% ${62 + Math.sin(G.time * 8) * 12}%)` : '#c8862e'; g.beginPath(); g.arc(px, py, R + 5 * u, -1.571, -1.571 + rk * 6.283); g.stroke();
+    g.lineWidth = 4 * u; g.strokeStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.arc(px, py, R + 5 * u, 0, 7); g.stroke(); const rk = G.hasUlt() ? p.rage / 100 : 0; g.strokeStyle = rk >= 1 ? `hsl(38 95% ${62 + Math.sin(G.time * 8) * 12}%)` : '#c8862e'; g.beginPath(); g.arc(px, py, R + 5 * u, -1.571, -1.571 + rk * 6.283); g.stroke();
     const bx = 112 * u, bw = 272 * u; this.bar(bx, 34 * u, bw, 19 * u, p.hp / st.maxHp, sh.hp, '#d0503c', '#8e2519'); this.bar(bx, 58 * u, bw * .86, 13 * u, p.qi / st.maxQi, sh.qi, '#5fb0a6', '#2b6f6d'); if (p.shield > 0) { g.fillStyle = 'rgba(255,212,110,.85)'; g.fillRect(bx, 31 * u, bw * clamp(p.shield / st.maxHp, 0, 1), 3 * u); }
     this.text(`${Math.ceil(p.hp)} / ${st.maxHp}`, bx + 10 * u, 48.5 * u, 13 * u, '#fff6e4', { w: 600, st: 2.5 }); this.text(`${s.name}　第 ${s.lv} 重`, bx, 26 * u, 15 * u, '#fbf1d8', { w: 600 }); g.fillStyle = 'rgba(28,22,17,.6)'; g.fillRect(bx, 76 * u, bw * .74, 3.5 * u); g.fillStyle = '#d8bf82'; g.fillRect(bx, 76 * u, bw * .74 * clamp(s.xp / xpNeed(s.lv), 0, 1), 3.5 * u);
     for (let i = 0; i < 2; i++) { g.fillStyle = i < p.dashN ? '#bfe9dd' : 'rgba(30,24,18,.6)'; g.beginPath(); g.ellipse(bx + bw * .74 + (14 + i * 16) * u, 78 * u, 6 * u, 3.4 * u, -.3, 0, 7); g.fill(); g.strokeStyle = 'rgba(28,22,17,.8)'; g.lineWidth = 1; g.stroke(); }
@@ -52,7 +53,7 @@ export class Hud {
   }
   slots(G, u, W, H) {
     const g = this.g, s = G.save, p = G.player, now = G.time, warm = '#ffe2a0', plain = '#f1e4c6';
-    const S = 58 * u, side = 48 * u, gap = 12 * u, n = 5, tot = n * S + (n - 1) * gap, x0 = W / 2 - tot / 2, y = H - S - 34 * u, cy = y + S / 2;
+    const S = 58 * u, side = 48 * u, gap = 12 * u, n = s.slots.length, tot = n * S + (n - 1) * gap, x0 = W / 2 - tot / 2, y = H - S - 34 * u, cy = y + S / 2;
     const under = (t, x, size = 12) => this.text(t, x, y + S + 17 * u, size * u, plain, { al: 'center' });
     const over = (t, x, size = side) => this.text(t, x, cy - size / 2 - 6 * u, 12 * u, warm, { al: 'center', w: 700 });
     const blank = (x, size) => { g.fillStyle = 'rgba(30,24,19,.5)'; g.beginPath(); g.roundRect(x - size / 2, cy - size / 2, size, size, size * .15); g.fill(); };
@@ -72,11 +73,11 @@ export class Hud {
     const w = WEAPONS[s.armed ? s.weapon : G.fistWeapon()], lx = x0 - 52 * u, rx = x0 + tot + 52 * u, nx = lx - 66 * u;
     this.icons.draw('weapon', w.kind, lx, cy, side, {}, now); over(G.controls.name('attack'), lx);
     under(`${w.name}${s.weapons[s.weapon] && s.armed ? '+' + s.weapons[s.weapon] : ''}`, lx);
-    this.icons.draw('inner', s.inner, nx, cy, side, {}, now); over('内功', nx); under(INNER[s.inner].name, nx);
+    this.icons.draw('inner', s.inner, nx, cy, side, {}, now); over(`${G.controls.name('set')} ${SET_NAMES[s.sets.at]}`, nx); under(INNER[s.inner].name, nx);
 
-    const full = p.rage >= 100;
+    const known = G.hasUlt(), full = known && p.rage >= 100;
     this.icons.draw('ult', 'ult', rx, cy, side, { ready: full, left: 1 - clamp(p.rage / 100, 0, 1), glow: full ? .22 + .18 * Math.sin(now * 6) : 0 }, now);
-    over(G.controls.name('ult'), rx); under('绝技', rx);
+    over(G.controls.name('ult'), rx); under(known ? '绝技' : '未领悟', rx);
 
     const wait = Math.max(0, p.pillCd || 0), rest = clamp(wait / MEDICINE_RULE.cooldown, 0, 1), px = rx + 66 * u, tx = rx + 132 * u, med = REMEDIES[s.secondary];
     const heal = pickHeal(s, G.stats.maxHp - p.hp), pills = stock(s, heal);

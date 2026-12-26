@@ -9,6 +9,8 @@ const until = async (f, ms = 4000) => { const t = performance.now(); while (!f()
 
 import { resonance } from './case-resonance.js';
 import { side } from './case-side.js';
+import { arts, sets } from './case-arts.js';
+import { detour } from './case-maps.js';
 import { hudCheck } from './case-hud.js';
 import { medicine } from './case-medicine.js';
 import { elites } from './case-elites.js';
@@ -48,6 +50,9 @@ export const tests = {
   },
   界面显示() { return hudCheck({ J, begin, full }); },
   支线() { return side({ J, begin, full, steps, until }); },
+  武学获取() { return arts({ J, begin, full, steps }); },
+  套路() { return sets({ J, begin, full, steps }); },
+  绕路() { return detour({ J, begin, full, steps }); },
   共鸣() { return resonance({ J, begin, full, steps, until }); },
   // 从入口真实行走能否到达每个人物、出口、草药、木匣、首领
   地图可达() {
@@ -72,7 +77,7 @@ export const tests = {
       const h = f.hp; g.cast(0); if (!(p.cds[id] > 0)) bad.push(`${inner}+${id} 没有出手`); steps(50, () => { p.inv = 1; }); if (h === f.hp && !['lingbo', 'jinzhong'].includes(id)) bad.push(`${inner}+${id} 没有伤害`);
       if (!Number.isFinite(p.x + p.hp + p.qi + f.hp)) bad.push(`${inner}+${id} 数值异常`);
     }
-    for (const w of ['fist', 'iron', 'wild']) { s.weapon = w; s.armed = w !== 'fist'; g.calc(); g.player.rage = 100; g.player.act = null; g.ult(); if (g.player.rage >= 100) bad.push(`${w} 绝技没有出手`); steps(150, () => { g.player.inv = 1; }); }
+    g.player.rage = 100; g.ult(); if (g.player.rage < 100) bad.push('主线没到就能放绝技'); s.main = 17; for (const w of ['fist', 'iron', 'wild']) { s.weapon = w; s.armed = w !== 'fist'; g.calc(); g.player.rage = 100; g.player.act = null; g.ult(); if (g.player.rage >= 100) bad.push(`${w} 绝技没有出手`); steps(150, () => { g.player.inv = 1; }); }
     return bad;
   },
   弹反与格挡() {

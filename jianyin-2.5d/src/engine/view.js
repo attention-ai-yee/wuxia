@@ -161,7 +161,7 @@ export class View {
   occlude(who, dt, snap) {
     for (const o of this.occl) {
       if (o.bob) { o.b.a.aPos.setY(o.i, o.y + Math.sin(G.uTime.value * 1.1 + o.ph) * .06); o.b.a.aPos.needsUpdate = true; continue; }
-      const hide = who.some(p => { const dz = o.z - p.z; return dz > .15 && dz < o.h * 1.5 && Math.abs(o.x - p.x) < o.w * .52 + .25; });
+      const hide = who.some(p => { const dz = o.z - p.z; return dz > .15 && dz < (o.h + Math.max(0, o.y - (p.gy ?? o.y))) * 1.5 && Math.abs(o.x - p.x) < o.w * .52 + .25; });
       const t = hide ? (o.big ? .38 : .34) : 1; if (Math.abs(o.a - t) < .01) continue; o.a = snap ? t : lerp(o.a, t, 1 - Math.exp(-dt * 9)); if (Math.abs(o.a - t) < .012) o.a = t; o.b.setAlpha(o.i, o.a);
     }
   }

@@ -11,7 +11,7 @@ export const LESSONS = {
   remedy:['引药','用药时一并恢复内力。','chunyang'],
   opening:['开门','每阵起手，回气并补足轻功。','yijin'],
   last:['背水','每阵可留一线生机，免一次致命伤。','yijin'],
-  storm:['雷动','放出绝技，五格武学立即可用。','zixia'],
+  storm:['雷动','放出绝技，六格武学立即可用。','zixia'],
   edge:['藏锋','普攻连招收尾时，击中的敌人护体暂破。','taijixin'],
   cleanse:['沐风','贴身闪过一击，消去寒、毒、火。','beiming'],
 };

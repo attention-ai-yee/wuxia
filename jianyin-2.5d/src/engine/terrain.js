@@ -17,7 +17,11 @@ void main(){
   vec3 dirt=mix(texture2D(tDirt,u).rgb,texture2D(tDirt,u.yx*.61+.37).rgb,smoothstep(.35,.65,mid))*cDirt;
   vec3 grass=mix(texture2D(tGrass,u).rgb,texture2D(tGrass,u.yx*.57+.21).rgb,smoothstep(.35,.65,mid))*cGrass;
   vec3 moss=mix(texture2D(tMoss,u).rgb,texture2D(tMoss,u.yx*.63+.5).rgb,smoothstep(.35,.65,mid))*cMoss;
-  vec3 slab=texture2D(tSlab,p*vec2(.125,.105)).rgb*cSlab;
+  // 石板按块换取样位置并带一点冷暖，接缝处压进泥苔，大片铺地看不出同一张图在重复
+  vec2 su=p*vec2(.125,.105); float cut=fbm(p*.16+71.)+(fbm(p*.9+13.)-.5)*.16, seam=smoothstep(.016,.0,abs(cut-.5))*smoothstep(.35,.6,mid);
+  vec3 slab=(cut>.5?texture2D(tSlab,su).rgb:texture2D(tSlab,vec2(1.-su.x,su.y)*1.13+vec2(.37,.61)).rgb)*cSlab;
+  slab*=(cut>.5?vec3(1.03,1.,.95):vec3(.95,.98,1.02))*(.86+.28*fbm(p*.33+5.));
+  slab=mix(slab,mix(dirt,moss,.4)*.8,seam*.5);
   float e=(mid-.5)*.5;
   vec3 c=dirt;
   c=mix(c,grass,smoothstep(.36,.64,s.g+e+(lum(grass)-.5)*.3));
@@ -26,10 +30,11 @@ void main(){
   float sw=s.r+(mid-.5)*.34+(lum(slab)-.58)*.9*step(.02,s.r)*(1.-smoothstep(.7,1.,s.r));
   c=mix(c,slab,smoothstep(.45,.55,sw));
   c*=.78+big*.42; c=mix(c,c*vec3(.86,.93,1.06),smoothstep(.45,.75,fbm(p*.09+20.))*.8);
-  if(uSnow>0.){ float n=smoothstep(.22,.6,big*.7+mid*.45+(1.-s.r)*.18); c=mix(c,vec3(.87,.9,.95)*(.93+mid*.12),n*.93*uSnow); }
+  if(uSnow>0.){ float n=smoothstep(.22,.6,big*.7+mid*.45+(1.-s.r)*.18); n*=1.-.62*(1.-smoothstep(.15,.7,s.g+s.b+s.r))*smoothstep(.25,.6,mid+.12);  // 常走的路雪踩薄了，露出土色
+    c=mix(c,vec3(.87,.9,.95)*(.93+mid*.12),n*.93*uSnow); }
   float ao=1.;
   if(vN.y<.8){
-    float hor=abs(vN.x)>abs(vN.z)?p.y:p.x;
+    float hor=abs(vN.x)>abs(vN.z)?p.y:p.x, aside=smoothstep(.35,.8,abs(vN.x));
     vec3 w=texture2D(tWall,vec2(hor*.2,vW.y*.2)).rgb*cWall;
     w*=.62+.3*mid+.12*max(0.,-vN.x);
     if(uRock>.5){ // 天然崖壁：皴法式的层叠岩面
@@ -37,7 +42,7 @@ void main(){
       // 斧劈皴：竖向长、横向碎的石面，按左右起伏给明暗，不勾线
       vec2 k=vec2(hor*.95+a*1.2,vW.y*.5-a*.6); float r0=fbm(k), r1=fbm(k+vec2(.1,.03)), r2=fbm(k*vec2(3.1,2.2)+5.), r3=fbm(k*vec2(3.1,2.2)+vec2(5.16,5.04));
       float relief=clamp((r0-r1)*3.4+(r2-r3)*1.3,-.42,.34), streak=fbm(vec2(hor*4.6,vW.y*.55+a*2.));
-      w=mix(vec3(g),e2,.35)*vec3(1.02,1.,.95)*cWall*(.66+.42*a); w*=.92+relief; w*=.8+.34*streak; w*=.8+.24*smoothstep(.3,.55,r0); w*=.86+.3*max(0.,-vN.x); }
+      w=mix(vec3(g),e2,.35)*vec3(1.02,1.,.95)*cWall*(.66+.42*a); w*=.92+relief*(1.-aside*.7); w*=.8+.34*mix(streak,.5,aside*.8); w*=.8+.24*smoothstep(.3,.55,r0); w*=.86+.3*max(0.,-vN.x); }
     w=mix(w,vec3(.36,.42,.25),smoothstep(.55,.75,fbm(vec2(hor*.8,vW.y*2.)))*(uRock>.5?.22:.5));
     w=mix(w,vec3(.9,.93,.97),uSnow*smoothstep(.62,.7,mid)*.6);
     float wet=smoothstep(uWater+.55,uWater,vW.y); w*=1.-wet*.45;

@@ -1,10 +1,17 @@
 // 人物、主线、对话。台词与奖励都在这里；主线进度在 save.main，支线独立保存
-import { SKILLS, INNER, WEAPONS, JADES } from './arts.js';
+import { SKILLS, INNER, WEAPONS, JADES, INNER_SRC } from './arts.js';
 import { board, describe as bountyText } from '../game/orders.js';
 import { MAP_IDS } from './maps.js';
 import { addMedicine } from '../game/medicine.js';
 
 const drugs = s => ['pill', 'pill5', ...(s.lv >= 5 ? ['pill2'] : []), ...(s.lv >= 10 ? ['pill3'] : [])];
+
+/** 陆书生听来的传闻：还没学会的武学，一次说一条 */
+function rumour(g) {
+  const s = g.save, left = [...Object.keys(SKILLS).filter(k => !s.skills[k]).map(k => [SKILLS[k].name, SKILLS[k].src]), ...Object.keys(INNER).filter(k => !s.inners[k]).map(k => [INNER[k].name, INNER_SRC[k]])];
+  const pick = left[(s.flags.rumour = (s.flags.rumour || 0) + 1) % left.length];
+  g.ui.dialogue([{ who: 'scholar', say: pick ? `「${pick[0]}」么？书上记着：${pick[1]}。` : '天下武学你都见过了，我这儿已经没有新鲜事。' }]);
+}
 
 export const NPC = {
   keeper: { name: '顾掌柜', sheet: 'keeper', role: '青溪酒肆' }, escortmaster: { name: '沈镖头', sheet: 'escort', role: '威远镖局' }, smith: { name: '老陈', sheet: 'guard', role: '铁匠铺' }, elder: { name: '白老郎中', sheet: 'elder', role: '药铺' },
@@ -68,7 +75,7 @@ function everyday(g, id, leave) {
     case 'elder': return { pages: S('药材都是苏丫头从谷里送来的，放心用。'), choices: [['炼药', () => g.ui.pharmacy()], shop('买药', drugs(s)), ['卖草药（每株 18 两）', () => g.sellHerbs()], leave] };
     case 'escortmaster': return { pages: S(s.main > 4 ? '竹林太平多了。只是药车照旧要有人押，少侠可愿走一趟？' : '竹林不清，镖车不敢动啊。'), choices: s.main > 4 ? [['接镖：护送药车穿过听竹林', () => g.startEscort()], leave] : [leave] };
     case 'smith': return { pages: S('兵器这东西，三分看料，七分看火候。'), choices: [shop('看看兵器', ['wild', 'glove', 'lake', ...(s.main >= 10 ? ['frost'] : []), ...(s.main >= END ? ['dragon'] : [])]), ['看看护具', () => g.ui.gearShop()], ['锻造', () => g.ui.forge()], leave] };
-    case 'scholar': return { pages: S('旧书残卷，真假自辨。若有一本是真的，那便是你的缘分。'), choices: [shop('翻翻书摊', ['book:huayu', 'book:yiyang', 'book:lingbo', 'book:zixia', 'book:jiuyin']), leave] };
+    case 'scholar': return { pages: S('真本从来不摆在街边卖。我这儿只有前人练功的批注，和一肚子道听途说。'), choices: [['打听武学下落', () => rumour(g)], shop('翻翻批注', ['note1', 'note2', 'note3']), leave] };
     case 'granny': return !s.flags.granny ? { pages: S('年轻人，眼神好不好使？我这老腰弯不下去啦。', '替我采四株草药来，我把老头子留下的玉佩给你。'), choices: [[s.herbs >= 4 ? '给她四株草药' : `还差几株（${s.herbs}/4）`, () => { if (s.herbs >= 4) { s.herbs -= 4; s.flags.granny = 1; if (s.tracked === 'granny') s.tracked = null; g.give({ item: 'jade_wind', silver: 40 }); g.persist(true); } }], leave] } : { pages: S('那玉佩可还合用？老头子年轻时，走路带风哩。') };
     case 'ferryman': return { pages: S('去哪儿？有水的地方，我都能送。'), choices: [['打开舆图', () => g.ui.open('map')], leave] };
     case 'board': return board(g);
@@ -86,20 +93,20 @@ export { bountyText };
 export const BOSS = {
   ghost: { open: '又来一个送死的。令牌在我手里，有本事来拿。', pages: [['ghost', '咳……令牌……血衣楼不会放过你……'], ['me', '血衣楼？']], reward: g => { g.give({ silver: 60 }); g.learn('huayu'); g.save.flags.token = 1; } },
   duniang: { open: '哪里来的俊俏郎君，陪姐姐玩玩？', pages: [['duniang', '你师父……也中过我的毒。他可比你能忍。']], reward: g => { g.give({ item: 'jade_heart', herbs: 2 }); } },
-  chief: { open: '好胆！老子的刀，正缺人磨！', pages: [['chief', '痛快……刀给你。信……也给你。'], ['me', '（信上只有一行字：少室山债未清，勿念。是师父的笔迹。）']], reward: g => { g.giveWeapon('sand'); g.learn('podao'); g.learn('xuefeng'); } },
-  luohan: { open: '施主请。贫僧手重，得罪了。', pages: [['luohan', '好身手。这两门功夫，施主当得起。']], reward: g => { g.learn('xianglong'); g.learn('jinzhong'); g.giveWeapon('vajra'); } },
-  xie: { open: '师弟，回去吧。这条路，我守着就够了。', pages: [['xie', '……你比我强。那便由你去见他。'], ['xie', '这套剑，是他清醒时教我的。现在给你。']], reward: g => { g.learn('dugu'); g.giveWeapon('heaven'); } },
+  chief: { open: '好胆！老子的刀，正缺人磨！', pages: [['chief', '痛快……刀给你。信……也给你。'], ['me', '（信上只有一行字：少室山债未清，勿念。是师父的笔迹。）']], reward: g => { g.giveWeapon('sand'); g.learn('podao'); } },
+  luohan: { open: '施主请。贫僧手重，得罪了。', pages: [['luohan', '好身手。这两门功夫，施主当得起。']], reward: g => { g.learn('xianglong'); g.giveWeapon('vajra'); } },
+  xie: { open: '师弟，回去吧。这条路，我守着就够了。', pages: [['xie', '……你比我强。那便由你去见他。'], ['xie', '这套剑，是他清醒时教我的。现在给你。']], reward: g => { g.learn('dugu'); g.giveWeapon('heaven'); g.ui.scroll('领悟', '绝技', 'ult', '怒气攒满后施展。拳、剑、刀各有一式。', '按 ' + g.controls.name('ult') + ' 施展'); g.player.rage = 0; } },
   master: { open: '行舟……快走……不，既然来了，就把内力留下！', pages: [['master', '行舟？……是你啊。你长高了。'], ['me', '师父。'], ['master', '北冥这门功夫，错不在它。错在我想要的太多。你拿去，替我把它练正了。'], ['master', '还有，那半块玉……替我还给酒肆的掌柜。']], reward: g => { g.learnInner('beiming'); g.give({ item: 'jade_frost' }); } },
 };
+function note(g, id) { const n = +id.slice(-1); g.save.flags[id] = 1; g.save.sp += n; g.toast(`修为 +${n}`, 'gold'); }
 export const GOODS = {
   pill: { name: '金创药', desc: '恢复 70 点气血。', price: 22, buy: g => { g.save.pill++; } }, pill5: { name: '金创药 ×5', desc: '一次备齐，划算些。', price: 95, buy: g => { g.save.pill += 5; } },
   pill2: { name: '续断膏', desc: '恢复 160 点气血。', price: 58, buy: g => addMedicine(g.save, 'pill2') }, pill3: { name: '九花玉露丸', desc: '恢复 320 点气血。', price: 130, buy: g => addMedicine(g.save, 'pill3') },
   wine: { name: '杏花酒', desc: '回满内力，三分钟内伤害 +10%。', price: 30, buy: g => { g.player.qi = g.stats.maxQi; g.buff('wine', 180, '杏花酒'); g.calc(); } },
-  'book:huayu': { book: 'huayu', price: 180 }, 'book:yiyang': { book: 'yiyang', price: 420 }, 'book:lingbo': { book: 'lingbo', price: 360 }, 'book:zixia': { inner: 'zixia', price: 450 }, 'book:jiuyin': { inner: 'jiuyin', price: 520 },
+note1: { name: '《拳经批注》', desc: '前人练功的心得。修为 +1。', price: 160, own: g => !!g.save.flags.note1, buy: g => note(g, 'note1') }, note2: { name: '《行气图解》', desc: '画得潦草，道理不差。修为 +2。', price: 480, own: g => !!g.save.flags.note2, buy: g => note(g, 'note2') }, note3: { name: '《剑隐手札》', desc: '不知何人所留。修为 +3。', price: 1100, own: g => !!g.save.flags.note3, buy: g => note(g, 'note3') },
 };
 export function good(id) {
-  const d = GOODS[id]; if (d?.book) return { ...d, name: `《${SKILLS[d.book].name}》`, desc: SKILLS[d.book].desc, own: g => !!g.save.skills[d.book], buy: g => g.learn(d.book) };
-  if (d?.inner) return { ...d, name: `《${INNER[d.inner].name}》内功`, desc: INNER[d.inner].desc, own: g => !!g.save.inners[d.inner], buy: g => g.learnInner(d.inner) }; if (d) return d;
+  const d = GOODS[id]; if (d) return d;
   if (WEAPONS[id]) return { ...WEAPONS[id], own: g => id in g.save.weapons, buy: g => g.giveWeapon(id), sub: `攻击 +${WEAPONS[id].atk}` }; const j = JADES[id]; return { ...j, own: g => g.save.jades.includes(id), buy: g => g.give({ item: id }) };
 }
 export { MAP_IDS };

@@ -4,29 +4,37 @@ export const COL = { gold, cyan, ink, jade, red: [1, .28, .16], fire: [1, .5, .1
 
 /** need: 需要的兵器类型；type 决定受哪些内功加成 */
 export const SKILLS = {
-  luohan:   { name: '罗汉拳', tier: 'light', glyph: '拳', type: 'fist', cost: 16, cd: 4, mul: .62, color: gold, desc: '欺身直进，六记快拳连成一气，末拳震退。', src: '自幼所学' },
-  jingang:  { name: '大力金刚指', tier: 'mid', glyph: '指', type: 'finger', cost: 24, cd: 5, mul: 2.5, color: gold, desc: '凝劲一指，金芒贯穿一线之敌，破去护体与架势。', src: '白老郎中' },
-  taiji:    { name: '太极剑', tier: 'mid', glyph: '太', type: 'sword', need: 'sword', cost: 32, cd: 11, mul: .5, color: cyan, desc: '以剑画圆，阴阳图随身流转四息，牵引敌人、化去飞矢。', src: '沈镖头' },
-  liumai:   { name: '六脉神剑', tier: 'light', glyph: '脉', type: 'finger', cost: 30, cd: 6.5, mul: .85, color: cyan, desc: '六道无形剑气自指端连发，追索敌人。', src: '段公子' },
-  huayu:    { name: '漫天花雨', tier: 'light', glyph: '雨', type: 'hidden', cost: 18, cd: 5, mul: .55, color: [.7, .9, .5], desc: '十二枚飞针扇面撒出，中者染毒。', src: '竹林秘匣 / 书摊' },
-  yiyang:   { name: '一阳指', tier: 'light', glyph: '阳', type: 'finger', cost: 20, cd: 7, mul: 1.6, color: [1, .9, .55], desc: '隔空点穴，定住敌人两息，并为自己疗伤。', src: '赤沙寨秘箱 / 书摊' },
-  lingbo:   { name: '凌波微步', tier: 'move', glyph: '凌', type: 'move', cost: 22, cd: 14, mul: 0, color: jade, desc: '五息之内身法如烟：疾行、闪避不耗次数，擦身而过削敌。', src: '书摊' },
-  podao:    { name: '破军刀', tier: 'heavy', glyph: '破', type: 'saber', need: 'saber', cost: 28, cd: 7, mul: 2.9, color: [1, .5, .25], desc: '腾身跃起，一刀劈落，震裂大地。', src: '赤沙寨主' },
-  xuefeng:  { name: '血刀旋风', tier: 'mid', glyph: '旋', type: 'saber', need: 'saber', cost: 34, cd: 10, mul: .55, color: [1, .25, .2], desc: '人刀合一旋身疾斩，每次命中吸取气血。', src: '赤沙寨主' },
-  xianglong:{ name: '降龙掌', tier: 'heavy', glyph: '龙', type: 'fist', cost: 38, cd: 9, mul: 3.1, color: gold, desc: '亢龙有悔，龙形掌劲横贯而出，沿途之敌尽被掀飞。', src: '少室山' },
-  jinzhong: { name: '金钟罩', tier: 'mid', glyph: '钟', type: 'guard', cost: 30, cd: 16, mul: 1.2, color: gold, desc: '金钟护体，吸收伤害；破碎或期满时向四周震荡。', src: '少室山' },
-  dugu:     { name: '独孤九剑', tier: 'light', glyph: '独', type: 'sword', need: 'sword', cost: 40, cd: 12, mul: 1.05, color: [.86, .92, 1], desc: '有进无退，身化剑光在众敌之间连闪数剑。', src: '武当谢孤鸿' },
+  luohan:   { name: '罗汉拳', tier: 'light', glyph: '拳', type: 'fist', cost: 16, cd: 5.5, mul: .5, color: gold, desc: '欺身直进，六记快拳连成一气，末拳震退。', src: '自幼所学' },
+  jingang:  { name: '大力金刚指', tier: 'mid', glyph: '指', type: 'finger', cost: 26, cd: 7, mul: 2.2, color: gold, desc: '凝劲一指，金芒贯穿一线之敌，破去护体与架势。', src: '白老郎中' },
+  taiji:    { name: '太极剑', tier: 'mid', glyph: '太', type: 'sword', need: 'sword', cost: 36, cd: 18, mul: .3, color: cyan, desc: '以剑画圆，剑圈随身流转三息，牵引敌人，化去头两枚飞矢，每精进一层多化一枚。', src: '沈镖头' },
+  liumai:   { name: '六脉神剑', tier: 'light', glyph: '脉', type: 'finger', cost: 34, cd: 10, mul: .68, color: cyan, desc: '六道无形剑气自指端连发，追索敌人。', src: '段公子' },
+  huayu:    { name: '漫天花雨', tier: 'light', glyph: '雨', type: 'hidden', cost: 22, cd: 8, mul: .4, color: [.7, .9, .5], desc: '十二枚飞针扇面撒出，中者染毒。', src: '击败鬼手杜三更' },
+  yiyang:   { name: '一阳指', tier: 'light', glyph: '阳', type: 'finger', cost: 26, cd: 14, mul: 1.5, color: [1, .9, .55], desc: '隔空点穴，定住敌人一息半，并为自己略疗伤势。', src: '支线「指上春风」，苏女医' },
+  lingbo:   { name: '凌波微步', tier: 'move', glyph: '凌', type: 'move', cost: 30, cd: 22, mul: 0, color: jade, desc: '四息之内身法如烟：疾行、闪避不耗次数，擦身而过削敌。', src: '奇遇「水上足迹」，段公子' },
+  podao:    { name: '破军刀', tier: 'heavy', glyph: '破', type: 'saber', need: 'saber', cost: 30, cd: 10, mul: 2.6, color: [1, .5, .25], desc: '腾身跃起，一刀劈落，震裂大地。', src: '击败赤沙寨主' },
+  xuefeng:  { name: '血刀旋风', tier: 'mid', glyph: '旋', type: 'saber', need: 'saber', cost: 36, cd: 14, mul: .48, color: [1, .25, .2], desc: '人刀合一旋身疾斩，每次命中吸取气血。', src: '支线「血刀残谱」，老陈' },
+  xianglong:{ name: '降龙掌', tier: 'heavy', glyph: '龙', type: 'fist', cost: 42, cd: 14, mul: 2.7, color: gold, desc: '亢龙有悔，龙形掌劲横贯而出，沿途之敌尽被掀飞。', src: '击败罗汉堂首座' },
+  jinzhong: { name: '金钟罩', tier: 'mid', glyph: '钟', type: 'guard', cost: 40, cd: 28, mul: 1.2, color: gold, desc: '金钟护体六息，替你挡下一小截伤害。破碎或期满时向四周震荡。', src: '支线「前院三问」，知客弟子' },
+  dugu:     { name: '独孤九剑', tier: 'light', glyph: '独', type: 'sword', need: 'sword', cost: 46, cd: 20, mul: .6, color: [.86, .92, 1], desc: '有进无退，身化剑光在众敌之间连闪数剑。', src: '击败谢孤鸿' },
 };
 export const SKILL_MAX = 5;
+/** 每精进一层，招式威力加几成 */
+export const SKILL_GROW = .12;
+/** 劲力的上限。freeze 积几重寒冻住，thaw 解冻后几秒内冻不住（首领更久）；drain 吸取两次之间至少隔多久 */
+export const FORCE = { freeze: 8, frozen: 1.3, bossFrozen: .5, thaw: 6, bossThaw: 14, burn: .055, burnGrow: .012, drain: .35 };
+/** 太极剑圈能化去几枚飞矢，金钟罩能挡气血上限的几成，凌波时两次闪避至少隔多久 */
+export const ART_RULE = { deflect: 2, deflectHeart: 3, bell: .17, bellGrow: .025, bellWide: 1.3, bellTime: 6, glide: .6 };
+/** 绝技要到击败谢孤鸿之后才领悟。gain 怒气积攒快慢，inv 起手时有几秒打不断 */
+export const ULT_RULE = { main: 14, gain: .55, inv: .7 };
 
 /** el: 命中附带的劲力 */
 export const INNER = {
-  chunyang: { name: '纯阳功', glyph: '纯', color: gold, desc: '根基扎实，内力回复 +40%。', el: null, regen: 1.4 },
-  zixia:    { name: '紫霞神功', glyph: '霞', color: COL.fire, desc: '真气炽烈，命中灼烧敌人。剑法威力 +12%。', el: 'burn', bonus: { sword: .12 } },
-  jiuyin:   { name: '九阴真经', glyph: '阴', color: COL.ice, desc: '至阴至寒，命中积寒，五重冻结。指法、暗器威力 +12%。', el: 'chill', bonus: { finger: .12, hidden: .12 } },
-  yijin:    { name: '易筋经', glyph: '易', color: [1, .82, .4], desc: '脱胎换骨，气血上限 +25%，拳掌、指法威力 +22%。', el: 'force', hp: 1.25, bonus: { fist: .22, finger: .22 } },
-  taijixin: { name: '太极心法', glyph: '极', color: cyan, desc: '以柔克刚，格挡省力，化解时机更宽。剑法威力 +15%。', el: null, regen: 1.2, parry: 1.6, bonus: { sword: .15 } },
-  beiming:  { name: '北冥神功', glyph: '冥', color: COL.purple, desc: '海纳百川，命中吸取内力与气血。', el: 'drain', regen: 1.1, bonus: { finger: .1, fist: .1 } },
+  chunyang: { name: '纯阳功', glyph: '纯', color: gold, desc: '根基扎实，内力回复 +25%。', el: null, regen: 1.25 },
+  zixia:    { name: '紫霞神功', glyph: '霞', color: COL.fire, desc: '真气炽烈，命中灼烧敌人。剑法威力 +8%。', el: 'burn', bonus: { sword: .08 } },
+  jiuyin:   { name: '九阴真经', glyph: '阴', color: COL.ice, desc: '至阴至寒，命中积寒，八重冻结，解冻后一时冻不住第二次。指法、暗器威力 +8%。', el: 'chill', bonus: { finger: .08, hidden: .08 } },
+  yijin:    { name: '易筋经', glyph: '易', color: [1, .82, .4], desc: '脱胎换骨，气血上限 +12%，拳掌、指法威力 +12%。', el: 'force', hp: 1.12, bonus: { fist: .12, finger: .12 } },
+  taijixin: { name: '太极心法', glyph: '极', color: cyan, desc: '以柔克刚，格挡省力，化解时机更宽。剑法威力 +10%。', el: null, regen: 1.15, parry: 1.35, bonus: { sword: .1 } },
+  beiming:  { name: '北冥神功', glyph: '冥', color: COL.purple, desc: '海纳百川，命中吸取少许内力与气血。', el: 'drain', regen: 1.05, bonus: { finger: .06, fist: .06 } },
 };
 /** 内功 × 武学 共鸣：装备了对应内功，招式会变 */
 export const RESO = {
@@ -41,7 +49,7 @@ export const RESO = {
   'jiuyin+lingbo':     ['踏雪无痕', '擦身积寒，足迹留下减速的寒气。'],
   'yijin+jingang':    ['金刚伏魔', '指劲沿途炸开金芒，落点再起一重震荡。'],
   'yijin+luohan':     ['十八罗汉', '快拳增至九记，末拳化为开碑重手。'],
-  'yijin+jinzhong':   ['金身不坏', '金钟护盾厚度提升六成，震荡范围更大。'],
+  'yijin+jinzhong':   ['金身不坏', '金钟护盾厚度提升三成，震荡范围更大。'],
   'yijin+xianglong':  ['双龙出海', '左右各再分出一道龙形掌劲。'],
   'zixia+dugu':       ['紫电青霜', '每一次闪击留下一片灼地。'],
   'zixia+podao':      ['火烧连营', '劈落处烈焰四起。'],
@@ -60,14 +68,16 @@ export const RESO = {
 export const RESONANCE = {
   iceCircle: 2,
   fist: { qi: 1.5, lastQi: 5, shatter: 2 },
-  bell: { regen: .022, pulse: .8 },
+  bell: { regen: .01, pulse: .8 },
   dragon: { width: 3.6, ahead: 3.8, speed: 8, qi: 5 },
   drop: { radius: 4.4, speed: 7.5, delay: .46, mul: .52 },
   needles: { radius: 1.12, life: 2.05, mul: .21 },
-  ray: { width: .68, length: 11, shared: .78, stun: 2 },
+  ray: { width: .68, length: 11, shared: .78, stun: 1.5 },
   spin: { radius: 3.6, speed: 1.85 },
   trail: { radius: 1.28, life: 1.35, gap: .24, slow: .42, chill: 2 },
 };
+/** 高阶武学的来历：学会之前在武学窗口和陆书生口中给出线索 */
+export const INNER_SRC = { zixia: '奇遇「紫气东来」，清虚道长', jiuyin: '奇遇「九阴残卷」，陆书生', yijin: '少室山扫地老僧', taijixin: '武当清虚道长', beiming: '血衣楼主' };
 export const reso = (inner, skill) => RESO[`${inner}+${skill}`];
 
 export const WEAPONS = {
