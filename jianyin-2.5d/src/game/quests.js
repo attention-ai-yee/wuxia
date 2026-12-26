@@ -17,6 +17,7 @@ export class Quests {
   step(id) { return SIDE[id]?.steps[this.s.side?.[id]?.step]; }
   available(id) {
     const q = SIDE[id], s = this.s;
+    if (q.reward.inner && s.inners[q.reward.inner] || q.reward.learn && !q.reward.sp && s.skills[q.reward.learn]) return false;
     return !s.side?.[id] && s.main >= q.gate && (!q.escort || s.escorts > 0);
   }
   offer(npc) {
@@ -41,6 +42,8 @@ export class Quests {
       if (this.s.tracked === id) this.s.tracked = null;
       const r = q.reward;
       if (r.silver) this.g.give({ silver:r.silver });
+      if (r.learn) this.g.learn(r.learn);
+      if (r.inner) this.g.learnInner(r.inner);
       if (r.sp) { this.s.sp += r.sp; this.g.toast('修为 +' + r.sp, 'gold'); }
       if (r.recipes) this.g.toast('学会铁骨膏和火油的方子', 'gold');
       this.g.toast('了结「'+ q.title +'」', 'gold');
@@ -151,10 +154,11 @@ export class Quests {
   }
   update() {
     if (this.blocked) return;
-    const q=this.step('master'), g=this.g;
-    if (q?.type!=='place' || g.map.id!==q.map || Math.hypot(g.player.x-q.x,g.player.z-q.z)>SIDE_RULE.reach) return;
+    const g=this.g, here=q=>q?.type==='place' && g.map.id===q.map && Math.hypot(g.player.x-q.x,g.player.z-q.z)<=SIDE_RULE.reach;
+    const id=Object.keys(this.s.side).find(k=>here(this.step(k))), q=id && this.step(id);
+    if (!q) return;
     if (g.foes.some(f=>f.aggro && !f.dead && Math.hypot(f.x-q.x,f.z-q.z)<10)) return;
-    g.ui.dialogue(pages('me',[q.say]),null,()=>this.advance('master'));
+    g.ui.dialogue(pages('me',[q.say]),null,()=>this.advance(id));
   }
   objective(id=this.s.tracked) {
     if (!id) return null;
@@ -162,7 +166,7 @@ export class Quests {
     return this.step(id);
   }
   destination(step) {
-    return step.map || ({doctor:'valley',monk:'temple',taoist:'wudang'}[step.npc] || 'town');
+    return step.map || ({doctor:'valley',duan:'valley',monk:'temple',taoist:'wudang'}[step.npc] || 'town');
   }
   target() {
     const g=this.g, step=this.objective();

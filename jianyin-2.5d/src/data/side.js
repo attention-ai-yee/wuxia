@@ -54,7 +54,7 @@ export const SIDE = {
     ],
   },
   questions: {
-    title:'前院三问', npc:'monk', gate:12, reward:{ sp:2 },
+    title:'前院三问', npc:'monk', gate:12, reward:{ sp:1, learn:'jinzhong' },
     intro:['罗汉堂问你能不能赢，前院问你怎么赢。','拳掌、指法、兵器，各过一场。', '点到为止，只用当场约好的本领。'],
     steps:[
       ...['拳掌','指法','兵器'].map((name,i)=>({
@@ -74,5 +74,60 @@ export const SIDE = {
     ],
   },
 };
+
+export const FAR = {
+  spring: {
+    title:'指上春风', npc:'doctor', gate:8, reward:{ learn:'yiyang' },
+    intro:['毒是拔了，谷里却还躺着六个中了刺客暗手的人。','穴道封死，汤药灌不进去。得有人用指力替他们解开。','先替我把谷中的刺客赶走，再采些新草来。'],
+    steps:[
+      hunt('valley','assassin',2,'赶走回春谷中的血衣刺客'),
+      { type:'herbs', npc:'doctor', n:6, text:'带六株草药给回春谷的苏女医',
+        lines:['够了。你看好，这一指要落在膻中，三分力，七分意。','能救人的指法，也能定住人。它叫「一阳指」。'] },
+    ],
+  },
+  steps: {
+    title:'水上足迹', npc:'duan', gate:9, reward:{ learn:'lingbo' },
+    intro:['你可曾见过有人踩着水走路？','我见过。她每到一处水边，就留下一只湿脚印，等我去找。','我找了三处就懒了。剩下的，你替我走完？'],
+    steps:[
+      { type:'place', map:'valley', x:12, z:-9, title:'潭边', text:'水上足迹 · 回春谷的瀑布潭边', say:'石上一只浅浅的脚印，脚尖朝西。水从上面淌过，它却不散。' },
+      { type:'place', map:'grove', x:3.5, z:12, title:'溪畔', text:'水上足迹 · 听竹林的溪流西岸', say:'第二只脚印落在溪石上。两步之间，隔着整条溪。' },
+      { type:'place', map:'town', x:-21, z:7.4, title:'渡口', text:'水上足迹 · 青溪镇的渡口', say:'第三只脚印踏在渡口木板边，后面再没有了。她是从水面上走的。' },
+      visit('duan','回潭边把足迹的走法告诉段公子',['左三右二，进一退半……原来是照着卦位走的。','她哪里是等我，分明是在教我。可惜我太懒。','这套步子叫「凌波微步」。你记住了，就算我也走过。']),
+    ],
+  },
+  bloodsaber: {
+    title:'血刀残谱', npc:'smith', gate:10, reward:{ learn:'xuefeng' },
+    intro:['雷震天那口刀我看过，刀背上有血槽，不是中原的打法。','他手下还有几个刀手偷学过，招式不全，倒把自己人伤了。','把他们清了，免得祸害旁人。残谱若找得到，带来我看看。'],
+    steps:[
+      hunt('fort','blade',5,'在赤沙寨击退偷练血刀的刀手'),
+      { type:'duel', npc:'smith', text:'在铁匠铺外迎战追来的血刀传人', kind:'blood', name:'血刀传人',
+        lines:['谱子交出来！那是我师门的东西。','（来人提刀堵在铺子门口，满身酒气。）'], hp:2.4 },
+      visit('smith','把残谱交给老陈',['这谱子缺的是收势，难怪越练越疯。','我打了一辈子刀，懂一点：刀转得起来，更要停得下来。','收势我替你补上了。拿去，别学他们。']),
+    ],
+  },
+  purple: {
+    title:'紫气东来', npc:'taoist', gate:11, reward:{ inner:'zixia' },
+    intro:['有一门功夫，要在日出时看着东边练。','我年轻时看过三处日出，每一处都写了半句口诀。','字还在不在，我也说不准。你若肯走，走到了自然明白。'],
+    steps:[
+      { type:'place', map:'fort', x:30, z:11, title:'寨东', text:'紫气东来 · 赤沙寨东头望日处', say:'石上刻着：「气如朝霞，初起最淡。」' },
+      { type:'place', map:'temple', x:18, z:3, title:'银杏下', text:'紫气东来 · 少室山前院东侧银杏旁', say:'树身上刻着：「淡而不断，方能燎原。」' },
+      { type:'place', map:'wudang', x:27, z:-6, title:'崖东', text:'紫气东来 · 武当云台东崖', say:'崖边刻着：「火候到时，不必催它。」天边正好亮起来。' },
+      { type:'duel', npc:'taoist', text:'找清虚道长的弟子印证口诀', kind:'disciple', name:'守炉弟子', spare:true, hp:2.4,
+        lines:['口诀齐了，就差一场真打。','我这弟子守了十年丹炉，火气正旺。你去试试他。'] },
+      visit('taoist','听清虚道长讲完口诀',['看见了么？他越急，你越稳。','这便是「紫霞神功」。别拿它烧屋子。']),
+    ],
+  },
+  ninefold: {
+    title:'九阴残卷', npc:'scholar', gate:15, reward:{ inner:'jiuyin' },
+    intro:['我收过一页残纸，寒气重得墨都结冰。','上面三个字，九阴经。其余的，听说在血衣卫手里，藏在寒山。','少侠，这回我不问价。我只想知道后面写了什么。'],
+    steps:[
+      hunt('snow','blood',6,'从寒山雪岭的血衣卫身上夺回残页'),
+      { type:'place', map:'snow', x:-6, z:4, title:'冰湖边', text:'九阴残卷 · 寒山雪岭冰湖北岸', say:'残页贴在冰面上，字迹一点点浮出来：「至阴处，有一线阳。」' },
+      { type:'place', map:'temple', x:9, z:-11, title:'藏经处', text:'九阴残卷 · 少室山大殿东侧', say:'老僧扫到这里就停了扫帚，留下半页压在石缝里的经文。' },
+      visit('scholar','把残卷带回给陆书生拼合',['合上了！原来第一页是劝人别练的。','我抄一份留着读，真本你拿走。这样的东西，不该摆在摊子上。']),
+    ],
+  },
+};
+Object.assign(SIDE, FAR);
 
 export const SIDE_RULE = { reach: 2.3, forgeMax: 9, duelOffset: 4, granny: 4 };

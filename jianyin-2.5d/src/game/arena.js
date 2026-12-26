@@ -62,7 +62,7 @@ export class Arena {
         s.sp+=A.milestones;
         g.toast('修为 +'+A.milestones,'gold');
         g.heal(g.stats.maxHp*A.heal);
-        const order=Object.keys(LESSONS).filter(k=>!this.has(k)).map(id=>({
+        const order=Object.keys(LESSONS).filter(k=>!this.has(k) && (k!=='storm' || this.g.hasUlt())).map(id=>({
           id, score:Math.random()+(LESSONS[id][2]===s.inner ? A.affinity : 0),
         })).sort((x,y)=>y.score-x.score);
         // 已经学过的心得不叠加。余下不足三份时，可以重温并回气。

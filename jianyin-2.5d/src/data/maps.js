@@ -95,7 +95,7 @@ function grove() {
   m.exits = [{ x: -50, z: 2, to: 'town', at: [42, 1.5], label: '青溪镇' }, { x: 50, z: -2, to: 'fort', at: [-40, 6], label: '赤沙寨' }];
   m.spawns = [['thug', -34, 0, 2], ['thug', -13, -3, 3], ['archer', -20, -9, 1], ['thug', -10, 18, 2], ['blade', -8, 20, 1], ['archer', 2, 14, 1], ['blade', 20, 3, 2], ['brute', 26, 4, 1], ['assassin', 24, 20, 2], ['thug', 34, 12, 2], ['blade', 41, -2, 2]];
   m.boss = { kind: 'ghost', x: 43, z: -4 };
-  m.herbs = [{ x: -40, z: 14 }, { x: -24, z: -14 }, { x: -2, z: -12 }, { x: 18, z: 14 }, { x: 36, z: 20 }, { x: -6, z: 25 }]; m.chests = [{ id: 'g1', x: -6, z: 21.4, loot: { silver: 60, item: 'jade_wind' } }, { id: 'g2', x: 26, z: 22.6, loot: { silver: 50, book: 'huayu' } }];
+  m.herbs = [{ x: -40, z: 14 }, { x: -24, z: -14 }, { x: -2, z: -12 }, { x: 18, z: 14 }, { x: 36, z: 20 }, { x: -6, z: 25 }]; m.chests = [{ id: 'g1', x: -6, z: 21.4, loot: { silver: 60, item: 'jade_wind' } }, { id: 'g2', x: 26, z: 22.6, loot: { silver: 90, pill: 1 } }];
   return m;
 }
 // ================= 回春谷 =================
@@ -143,7 +143,7 @@ function fort() {
   m.fires = [[6, 6], [-26, 8.6], [26, 17], [11, -12.2], [29.2, -12.2]]; for (const [x, z] of m.fires) m.lamp(x, z, 6, 1);
   m.exits = [{ x: -42, z: 6.5, to: 'grove', at: [46.5, -2], label: '听竹林' }];
   m.spawns = [['thug', -30, 5, 3], ['archer', -20, 9, 2], ['brute', -4, 3, 2], ['blade', 4, 4, 3], ['archer', 8, -6, 2], ['thug', 24, 12, 3], ['brute', 22, 14, 1], ['assassin', -26, -9, 3], ['blade', 14, 0, 2]]; m.boss = { kind: 'chief', x: 20, z: -14.6 };
-  m.chests = [{ id: 'f1', x: 30, z: 14, loot: { silver: 120, item: 'jade_blood' } }, { id: 'f2', x: -29, z: -10.4, loot: { silver: 90, book: 'yiyang' } }]; m.herbs = [{ x: 34, z: 20 }, { x: -36, z: -4 }];
+  m.chests = [{ id: 'f1', x: 30, z: 14, loot: { silver: 120, item: 'jade_blood' } }, { id: 'f2', x: -29, z: -10.4, loot: { silver: 150, pill: 2 } }]; m.herbs = [{ x: 34, z: 20 }, { x: -36, z: -4 }];
   return m;
 }
 // ================= 少室山 =================
