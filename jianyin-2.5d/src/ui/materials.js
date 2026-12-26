@@ -77,20 +77,21 @@ export function oreRows(ui, box) {
 /** 西市杂货摊：卖锻材和药材，货单随主线进度扩充 */
 export function grocerShop(ui) {
   const g = ui.G, s = g.save, b = document.createElement('div'); b.className = 'list';
-  const p = document.createElement('p'); p.className = 'dim'; p.textContent = `银两 ${s.silver}　货随江湖行踪增补`; b.append(p);
+  const disc = ['yes', 'paid'].includes(s.enc?.chain?.peddler_saved) ? .9 : 1;
+  const p = document.createElement('p'); p.className = 'dim'; p.textContent = `银两 ${s.silver}　货随江湖行踪增补${disc < 1 ? '（货郎谢恩九折）' : ''}`; b.append(p);
   const ores = GROCER_STOCK.filter(([kind, , gate]) => kind === 'ore' && s.main >= gate);
   const herbs = GROCER_STOCK.filter(([kind, , gate]) => kind === 'herb' && s.main >= gate);
   if (ores.length) b.append(title('锻材'));
   for (const [, id] of ores) {
-    const o = ORES[id], c = ui.card('ore_' + id, 0, `${o.name}　有 ${oreOf(s, id)}`, o.note);
-    c.append(button(o.price + ' 两', s.silver < o.price, () => {
-      s.silver -= o.price; addOre(s, id); ui.audio.play('coins'); g.persist(true); grocerShop(ui);
+    const o = ORES[id], cost = Math.max(1, Math.round(o.price * disc)), c = ui.card('ore_' + id, 0, `${o.name}　有 ${oreOf(s, id)}`, o.note);
+    c.append(button(cost + ' 两', s.silver < cost, () => {
+      s.silver -= cost; addOre(s, id); ui.audio.play('coins'); g.persist(true); grocerShop(ui);
     }));
     b.append(c);
   }
   if (herbs.length) b.append(title('药材'));
   for (const [, id] of herbs) {
-    const h = HERBS[id], cost = Math.round(h.price * 1.4), c = ui.card('herb_' + id, 0, `${h.name}　有 ${herbOf(s, id)}`, h.note);
+    const h = HERBS[id], cost = Math.max(1, Math.round(h.price * 1.4 * disc)), c = ui.card('herb_' + id, 0, `${h.name}　有 ${herbOf(s, id)}`, h.note);
     c.append(button(cost + ' 两', s.silver < cost, () => {
       s.silver -= cost; addHerb(s, id); ui.audio.play('coins'); g.persist(true); grocerShop(ui);
     }));
