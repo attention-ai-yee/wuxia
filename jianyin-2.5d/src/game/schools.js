@@ -1,4 +1,5 @@
 // 流派心法。战斗代码只在命中、挨打、弹反、闪过、出招这些地方通知这里，数值见 src/data/schools.js
+import { joint } from './joint.js';
 import { SCHOOLS, HEARTS } from '../data/schools.js';
 import { PRACTICE } from '../data/pilgrimage.js';
 import { Mastery } from './heartRoad.js';
@@ -15,7 +16,7 @@ export class Flow {
   constructor(g) { this.g = g; this.road = new Mastery(g); this.reset(); }
   reset() {
     this.road.reset();
-    this.drainAt = this.wardAt = this.strengthAt = this.turnAt = this.shellUntil = -Infinity;
+    this.jointAt = this.drainAt = this.wardAt = this.strengthAt = this.turnAt = this.shellUntil = -Infinity;
     this.sips = this.focus = this.shell = this.strength = this.turn = 0;
     this.n = 0; this.t = 0; this.still = 0; this.stood = false; this.gainAt = -9; this.trail = 0; this.dodge = null; this.shade = null; this.shadeAt = 0; this.frostAt = 0;
   }
@@ -103,6 +104,9 @@ export class Flow {
     const g = this.g, S = this.school, src = g.src; if (!S || o.type === 'dot' || o.echo) return;
     if (!f.practice && !g.guide.plain) {
       this.road.hit(f, src, finish);
+      if (src?.sun) joint(g, 'chunyang', f);
+      if (src?.open) joint(g, 'yijin', f);
+      if (src?.lent) joint(g, 'taijixin', f);
       sunHit(this, f, o, src, finish);
       absorb(this, f);
     }
@@ -144,6 +148,7 @@ export class Flow {
     } else f.brittle = f.bind = f.frozen = 0;
     f.chill = 0;
     const deliberate = g.src?.id && f.frozenBy !== g.src.n;
+    if (deliberate && !second) joint(g, 'jiuyin', f);
     const quick = deliberate && !second && g.time - f.frozenAt <= q.early;
     const scale = second ? H.chegu.mul : quick ? q.quick : deliberate ? q.follow : q.incidental;
     if (quick) {

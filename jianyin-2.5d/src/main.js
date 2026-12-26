@@ -1,5 +1,6 @@
 import { T } from './engine/fx.js';
 import { POST } from './data/post.js';
+import * as SUMMIT from './data/summit.js';
 import * as SCHOOL from './data/schools.js';
 import { preload as preloadPortraits } from './ui/portrait.js';
 import { HERBS } from './data/materials.js';
@@ -16,7 +17,7 @@ import * as RULES from './data/rules.js';
 import { SOUNDS, AMBIENT, SOUND_RULE } from './data/sounds.js';
 import { makeMap, cover } from './data/maps.js';
 import * as COMBOS from './data/combos.js';
-import { LESSONS } from './data/lessons.js';
+import { LESSONS, ARENA } from './data/lessons.js';
 import * as scenes from './data/scenes.js';
 import * as story from './data/story.js';
 import { TRACES, SIDE } from './data/side.js';
@@ -69,5 +70,5 @@ function main() {
   };
   const tick = dt => { game.controls.poll(dt); if (!game.map || ui.title) return; game.update(dt); view.render(); hud.draw(game, dt); if (!game.paused) { auto += dt; if (auto > 60) { auto = 0; if (game.player.hp > 0) game.persist(true); } } };
   if (!location.hash.includes('manual')) requestAnimationFrame(frame);
-  window.__jy = { T, Cloud, HERB_KINDS: Object.keys(HERBS), game, view, ui, hud, tick, A, THREE, HAND, POSE, FOES, TIERS, SKILLS, INNER, RESO, COMBOS, makeMap, cover, TRACES, SIDE, LESSONS, SCHOOL, POST, DANGER: story.DANGER, RULES, SOUNDS, AMBIENT, SOUND_RULE, makeFoe, STORY: { ...scenes, ...story }, ENCOUNTERS, ENC_SYS, FISHING, FISH_SYS, DEED_DATA, DEED_SYS, CHATTER, LORE, ZONE_DATA, ZONE_SYS };
+  window.__jy = { T, Cloud, HERB_KINDS: Object.keys(HERBS), game, view, ui, hud, tick, A, THREE, HAND, POSE, FOES, TIERS, SKILLS, INNER, RESO, COMBOS, makeMap, cover, TRACES, SIDE, LESSONS, ARENA, SCHOOL, SUMMIT, POST, DANGER: story.DANGER, RULES, SOUNDS, AMBIENT, SOUND_RULE, makeFoe, STORY: { ...scenes, ...story }, ENCOUNTERS, ENC_SYS, FISHING, FISH_SYS, DEED_DATA, DEED_SYS, CHATTER, LORE, ZONE_DATA, ZONE_SYS };
 }

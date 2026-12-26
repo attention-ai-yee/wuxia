@@ -1,3 +1,4 @@
+import { addRecords } from './reprise.js';
 import { LESSONS } from '../data/lessons.js';
 import { INNER } from '../data/arts.js';
 import { FOES } from '../data/foes.js';
@@ -57,6 +58,7 @@ export function showRecords(ui) {
       element('span',item?'无伤 '+item.clean+' 次':'—'));
     list.append(p);
   }
+  addRecords(ui.G,list);
   const back=element('button','返回行囊');
   back.onclick=()=>ui.bag();
   ui.frame('战绩',[list,back]);

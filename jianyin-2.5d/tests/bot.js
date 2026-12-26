@@ -3,7 +3,7 @@ export function installBot() {
   const { game: g, ui, view } = window.__jy, B = window.__bot = { log: [], deaths: 0, t: 0, err: [], stepT: 0 };
   const aim = f => { const q = view.project(f.x, (f.gy || 0) + .6, f.z); g.mouse.x = q.x; g.mouse.y = q.y; };
   const keys = (dx, dz) => { g.keys.clear(); if (dx > .35) g.keys.add('KeyD'); if (dx < -.35) g.keys.add('KeyA'); if (dz > .35) g.keys.add('KeyS'); if (dz < -.35) g.keys.add('KeyW'); };
-  const near = () => { let b = null, d = 1e9; for (const f of g.foes) { if (f.dead || f.hidden) continue; const e = Math.hypot(f.x - g.player.x, f.z - g.player.z); if (e < d) { d = e; b = f; } } return [b, d]; };
+  const near = () => { let b = null, d = 1e9; for (const f of g.foes) { if (f.dead || f.hidden || f.dummy) continue; const e = Math.hypot(f.x - g.player.x, f.z - g.player.z); if (e < d) { d = e; b = f; } } return [b, d]; };
   let react = 0, seenAct = null;
   B.fight = dt => {
     const p = g.player, [f, d] = near(); g.mouse.l = g.mouse.r = false; if (!f || d > 13) return false; aim(f);
@@ -34,17 +34,33 @@ export function installBot() {
   B.prepare = () => {
     const s = g.save;
     // 有铺垫有收尾地配满各格，兵器不合手的不带
-    const kind = s.armed ? s.weapon === 'wild' || s.weapon === 'dragon' ? 'saber' : 'sword' : 'fist', fit = k => { const n = window.__jy.SKILLS[k].need; return !n || n === kind || (n === 'blade' && kind !== 'fist'); };
-    const n = s.slots.length; s.slots = ['liumai', 'jingang', 'dianxue', 'xianglong', 'tieshan', 'luohan', 'qinna', 'chaoshui', 'taiji', 'saotang', 'dugu', 'huayu'].filter(k => s.skills[k] && fit(k)).slice(0, n);
+    if (s.skills.podao && s.weapons.sand !== undefined) {
+      s.weapon = 'sand';
+      s.armed = true;
+      g.calc();
+    }
+    const kind = g.kind(), fit = k => { const n = window.__jy.SKILLS[k].need; return !n || n === kind || (n === 'blade' && kind !== 'fist'); };
+    const n = s.slots.length; s.slots = ['liumai', 'jingang', 'dianxue', 'podao', 'chaoshui', 'xianglong', 'tieshan', 'luohan', 'saotang', 'qinna', 'taiji', 'dugu', 'huayu'].filter(k => s.skills[k] && fit(k)).slice(0, n);
     while (s.slots.length < n) s.slots.push(null);
     // 拣到好护具就换上，走的是装备窗口里的同一个按钮
     if (s.gear.bag.length) { ui.close(); ui.open('bag'); [...ui.win.querySelectorAll('button')].find(b => b.textContent === '换上最好的').click(); ui.close(); }
     // 像玩家一样花钱：先补药，剩下的锻兵器。按的是商店和铁匠铺里的按钮
     const spend = (open, want) => { for (let i = 0; i < 12 && want(); i++) { open(); const b = [...ui.win.querySelectorAll('.card button')].find(q => !q.disabled); if (!b) break; b.click(); } ui.close(); };
+    // 到了十重，药铺已有九花玉露丸。优先把银两留给能扛住后期重招的药。
+    if (s.lv >= 10) spend(() => ui.shop('药铺', ['pill3']), () => (s.meds.pill3 || 0) < 2);
     if (s.main > 1) spend(() => ui.shop('药铺', ['pill']), () => s.pill < 4);
     if (s.main > 6) spend(() => ui.shop('药铺', ['pill2']), () => (s.meds.pill2 || 0) < 3);
     spend(() => ui.forge(), () => s.silver > 150);
     if (s.jades.includes('jade_heart')) s.jade = 'jade_heart';
   };
-  B.grow = () => { const s = g.save; let c = true; while (c && s.sp > 0) { c = false; for (const k of s.slots.filter(Boolean)) if (g.upgrade('skill', k)) { c = true; break; } if (!c && g.upgrade('inner', s.inner)) c = true; } const o = ['yijin', 'beiming']; for (const k of o) if (s.inners[k]) s.inner = k; g.calc(); };
+  B.grow = () => {
+    const s = g.save;
+    for (const k of ['yijin', 'beiming']) if (s.inners[k]) s.inner = k;
+    while (s.sp > 0) {
+      if (s.inners[s.inner] < 3 && g.upgrade('inner', s.inner)) continue;
+      if (s.slots.some(k => k && g.upgrade('skill', k))) continue;
+      if (!g.upgrade('inner', s.inner)) break;
+    }
+    g.calc();
+  };
 }

@@ -1,4 +1,5 @@
 // 紫霞用已点燃的目标接收尾。灼烧和火种共用时限，油火本身不会自动引爆。
+import { joint } from './joint.js';
 import { SCHOOLS, HEARTS } from '../data/schools.js';
 import { COL } from '../data/arts.js';
 import { T } from '../engine/fx.js';
@@ -63,6 +64,7 @@ export function detonate(g, f, o) {
   if (!layers || !src || o.echo || src.fireHit?.has(f) || distance(g.player, f) < S.reach) return;
   const far = distance(g.player, f) >= S.fullRange;
   (src.fireHit ??= new Set()).add(f);
+  joint(g, 'zixia', f);
   const { x, z, gy } = f, p = g.player, force = 1 + S.far * heat(p, f);
   f.burn = f.embers = f.burnD = 0;
   o.detonated = true;

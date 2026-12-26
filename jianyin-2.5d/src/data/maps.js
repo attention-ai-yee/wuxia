@@ -225,7 +225,7 @@ function temple() {
   m.scatter(['ginkgo', 'pine', 'maple', 'camphor'], 36, [-38, -24, 38, 33], 5).scatter(['bush'], 26, [-38, -24, 38, 33], 3).scatter(['rock'], 7, [-38, -24, 38, 33], 7, { s: .8 }).border(['pine', 'ginkgo', 'camphor'], { y: 3 });
   for (const x of [-4.5, 4.5]) m.lamp(x, -15, 5, .7); m.fires.push([0, -11.6]); m.lamp(0, -11.6, 5, .8);
   m.exits = [{ x: 0, z: 34, to: 'town', at: [-51, 1.5], label: '青溪镇' }, { x: 37, z: -2, to: 'wudang', at: [-33, 20], label: '武当云台' }];
-  m.npcs = [{ id: 'abbot', x: 3.4, z: -13 }, { id: 'monk', x: -5, z: 9 }]; m.spawns = [['monk', -10, 3, 2], ['monk', 10, 3, 2], ['monk', 0, -2, 2], ['blood', -28, 2, 3], ['blood', 28, 2, 2], ['assassin', 30, 19, 2], ['assassin', -30, 21, 2]]; m.boss = { kind: 'luohan', x: 0, z: 2 };
+  m.npcs = [{ id: 'abbot', x: 3.4, z: -13 }, { id: 'monk', x: -5, z: 9 }]; m.spawns = [['monk', -18, 3, 2], ['monk', 18, 3, 2], ['monk', 17, 13, 2], ['blood', -28, 2, 3], ['blood', 28, 2, 2], ['assassin', 30, 19, 2], ['assassin', -30, 21, 2]]; m.boss = { kind: 'luohan', x: 0, z: 2 };
   m.herbs = [{ x: -30, z: 7 }, { x: 24, z: 24 }, { x: -22, z: 28 }]; m.chests = [{ id: 's1', x: -32, z: -12, loot: { silver: 150, pill: 2 } }, { id: 's2', x: 32, z: 20, loot: { silver: 120, item: 'jade_mind' } }];
   return m;
 }

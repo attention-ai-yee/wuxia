@@ -1,3 +1,4 @@
+import { challengePay, challengeWave, countdown } from './challenge.js';
 import { ARENA as A, LESSONS } from '../data/lessons.js';
 import { seasoned } from './legacy.js';
 import { makeFoe } from './foe.js';
@@ -12,11 +13,12 @@ export class Arena {
   has(id) { return !!this.g.arena?.learned.includes(id); }
   start() {
     const g=this.g;
-    if(g.arena || g.escort || g.quests.duel || g.boss || g.map.id!=='wudang') return;
+    if(g.arena || g.rematch || g.escort || g.quests.duel || g.boss || g.map.id!=='wudang') return;
     g.persist(true);
     g.foes=[];
+    g.near = g.pin = g.trail = null;
     g.initCombat();
-    g.arena={wave:0,rest:A.firstPause,learned:[],choices:[],free:false,last:false,hearts:[],ask:'school',back:{inner:g.save.inner,inners:{...g.save.inners}}};
+    g.arena={rules:[],wave:0,rest:A.firstPause,learned:[],choices:[],free:false,last:false,hearts:[],ask:'school',back:{inner:g.save.inner,inners:{...g.save.inners}}};
     g.place(g.player,13,-3);
     g.audio.music('encounter');
     g.toast('论剑开始','gold');
@@ -89,16 +91,18 @@ export class Arena {
     if(this.has('return') && g.player.hp<g.stats.maxHp*A.critHealth) {
       for(const k in g.player.cds) g.player.cds[k]=Math.max(0,g.player.cds[k]-dt*A.cooldownBonus);
     }
-    if(g.foes.some(f=>!f.dead)) return;
+    if(g.foes.some(f=>!f.dead)) {
+      countdown(g,dt);
+      return;
+    }
+    a.left = null;
     a.rest-=dt;
     if(a.rest>0) return;
     if(a.wave && a.paid!==a.wave) {
       a.paid=a.wave;
       const s=g.save;
       s.arenaBest=Math.max(s.arenaBest,a.wave);
-      s.arenaRecords[s.inner] = Math.max(s.arenaRecords[s.inner] || 0, a.wave);
-      g.give({silver:A.waveSilver+a.wave*A.silverGain});
-      g.gainXp(A.waveXp+a.wave*A.xpGain);
+      challengePay(g);
       if(a.wave%A.cycle===0){
         s.sp+=A.milestones;
         g.toast('修为 +'+A.milestones,'gold');
@@ -147,6 +151,7 @@ export class Arena {
       const n=Math.min(A.maxFoes,3+(a.wave>>1));
       for(let i=0;i<n;i++) put(A.kinds[Math.floor(Math.random()*Math.min(A.kinds.length,2+a.wave))],i,n);
     }
+    challengeWave(a,boss,put);
   }
   parry() {
     const g=this.g;

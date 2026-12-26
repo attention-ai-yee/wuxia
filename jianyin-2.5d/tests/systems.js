@@ -8,6 +8,10 @@ const nearest = () => { const g = J().game; let b, d = 1e9; for (const f of g.fo
 const until = async (f, ms = 4000) => { const t = performance.now(); while (!f()) { if (performance.now() - t > ms) return false; await hold(30); } return true; };
 
 import { resonance } from './case-resonance.js';
+import { trialCases } from './case-challenge.js';
+import { reviewCases } from './case-review.js';
+import { oldFights } from './case-reprise.js';
+import { jointCases } from './case-joint.js';
 import { heartRoad } from './case-heart-road.js';
 import { bow } from './case-bow.js';
 import { reach } from './case-reach.js';
@@ -178,6 +182,10 @@ export const tests = {
     const bad = [], g = J().game; begin(full({ map: 'wudang', lv: 20 })); g.startArena(); g.school.choose(null); const p = g.player; for (let i = 0; i < 60 * 90 && g.arena?.wave < 7; i++) { if(g.arena.choices.length) J().ui.win.querySelector('[data-lesson]').click(); p.hp = g.stats.maxHp; const f = nearest(); if (f && i % 40 === 0) g.killFoe(f, {}); g.update(1 / 60); if (g.arena?.wave === 5 && g.foes.some(q => q.boss)) bad.boss = 1; }
     if (!(g.arena?.wave >= 7)) bad.push('卡在第 ' + g.arena?.wave + ' 阵'); if (!bad.boss) bad.push('第五阵没有高手'); if (g.save.arenaBest < 6) bad.push('成绩没有记录'); if (g.save.arenaRecords[g.save.inner] !== g.save.arenaBest) bad.push('没有按派别留下论剑成绩'); if (g.cine) bad.push('剧情锁没有解除'); return [...bad];
   },
+  async 拆招与复起() { return reviewCases({ J, begin, full, until }); },
+  论剑加试() { return trialCases({ J, begin, full, steps }); },
+  重访旧战() { return oldFights({ J, begin, full, steps }); },
+  六种合招() { return jointCases({ J, begin, full, steps }); },
   async 六派实战() { return power({ J, begin, full, circuit: true }); },
   async 门派强弱() { return power({ J, begin, full }); },
   async 心诀入江湖() { return heartRoad({ J, begin, full, steps }); },

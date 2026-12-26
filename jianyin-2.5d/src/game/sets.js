@@ -17,7 +17,7 @@ export function prepareSets(s) {
   stashSet(s);
 }
 /** 换内功要先脱离战斗 */
-export const fighting = g => !g.guide.active && g.foes.some(f => f.aggro && !f.dead);
+export const fighting = g => !!g.rematch || !g.guide.active && g.foes.some(f => f.aggro && !f.dead);
 export function canChange(g) {
   if (!g.arena && !g.escort && !g.quests.duel && !fighting(g)) return true;
   g.toast(g.arena ? '下台后再换内功和套路' : '交手和护镖时不能换内功', 'tip');

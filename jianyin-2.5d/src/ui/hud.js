@@ -1,3 +1,7 @@
+import { LIMIT } from '../data/summit.js';
+import { reprisePoint } from '../game/reprise.js';
+import { forbidden } from '../game/challenge.js';
+import { challengeHud } from './summit.js';
 import { drawFlow } from './flow.js';
 import { FINISH, MARKS, roleOf } from '../data/combos.js';
 import { ripe, closer } from '../game/combos.js';
@@ -65,15 +69,16 @@ export class Hud {
     g.fillStyle = 'rgba(28,22,17,.75)'; g.beginPath(); g.arc(px, py, R + 5 * u, 0, 7); g.fill(); g.save(); g.beginPath(); g.arc(px, py, R, 0, 7); g.clip(); g.drawImage(this.portrait(), px - R, py - R, R * 2, R * 2); g.restore(); g.lineWidth = 2; g.strokeStyle = '#c9a862'; g.beginPath(); g.arc(px, py, R, 0, 7); g.stroke();
     g.lineWidth = 4 * u; g.strokeStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.arc(px, py, R + 5 * u, 0, 7); g.stroke(); const rk = G.hasUlt() ? p.rage / 100 : 0; g.strokeStyle = rk >= 1 ? `hsl(38 95% ${62 + Math.sin(G.time * 8) * 12}%)` : '#c8862e'; g.beginPath(); g.arc(px, py, R + 5 * u, -1.571, -1.571 + rk * 6.283); g.stroke();
     const bx = 112 * u, bw = 272 * u; this.bar(bx, 34 * u, bw, 19 * u, p.hp / st.maxHp, sh.hp, '#d0503c', '#8e2519'); this.bar(bx, 58 * u, bw * .86, 13 * u, p.qi / st.maxQi, sh.qi, '#5fb0a6', '#2b6f6d'); if (p.shield > 0) { g.fillStyle = 'rgba(255,212,110,.85)'; g.fillRect(bx, 31 * u, bw * clamp(p.shield / st.maxHp, 0, 1), 3 * u); }
-    this.text(`${Math.ceil(p.hp)} / ${st.maxHp}`, bx + 10 * u, 48.5 * u, 13 * u, '#fff6e4', { w: 600, st: 2.5 }); this.text(`${s.name}${s.deeds?.title ? ' · ' + s.deeds.title : ''}　第 ${s.lv} 重`, bx, 26 * u, 15 * u, '#fbf1d8', { w: 600 }); g.fillStyle = 'rgba(28,22,17,.6)'; g.fillRect(bx, 76 * u, bw * .74, 3.5 * u); g.fillStyle = '#d8bf82'; g.fillRect(bx, 76 * u, bw * .74 * clamp(s.xp / xpNeed(s.lv), 0, 1), 3.5 * u);
+    this.text(`${Math.ceil(p.hp)} / ${st.maxHp}`, bx + 10 * u, 48.5 * u, 13 * u, '#fff6e4', { w: 600, st: 2.5 }); this.text(`${s.name}${s.deeds?.title ? ' · ' + s.deeds.title : ''}　第 ${s.lv} 重`, bx, 26 * u, 15 * u, '#fbf1d8', { w: 600 }); g.fillStyle = 'rgba(28,22,17,.6)'; g.fillRect(bx, 76 * u, bw * .74, 3.5 * u); g.fillStyle = '#d8bf82'; g.fillRect(bx, 76 * u, bw * .74 * (s.lv >= LIMIT ? 1 : clamp(s.xp / xpNeed(s.lv), 0, 1)), 3.5 * u);
     for (let i = 0; i < st.dashes; i++) { g.fillStyle = i < p.dashN ? '#bfe9dd' : 'rgba(30,24,18,.6)'; g.beginPath(); g.ellipse(bx + bw * .74 + (14 + i * 16) * u, 78 * u, 6 * u, 3.4 * u, -.3, 0, 7); g.fill(); g.strokeStyle = 'rgba(28,22,17,.8)'; g.lineWidth = 1; g.stroke(); }
     { const x = bx + bw * .74 + (18 + st.dashes * 16) * u, y = 78 * u, r = 6 * u; g.fillStyle = p.parryCd > 0 ? 'rgba(30,24,18,.6)' : '#ffd76a'; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); g.fill(); g.stroke(); }   // 金菱亮着才弹得出来
     let ix = bx; for (const id in G.buffs) { const b = G.buffs[id]; this.text(`${b.name} ${Math.ceil(b.t)}`, ix, 98 * u, 13 * u, '#ffe2a0'); ix += 96 * u; } if (p.snare > 0) { this.text('被绊', ix, 98 * u, 13 * u, '#ff9b52'); ix += 56 * u; } if (p.poison > 0) this.text('中毒', ix, 98 * u, 13 * u, '#b4e57a'); if (s.sp > 0 && !G.guide.active) this.text(`修为 ${s.sp}　按 ${G.controls.name('arts')} 提升`, bx, 117 * u, 13 * u, '#ffd76a');
     // 主线
     if(G.arena?.free) this.text('借力 · 下招免耗',W/2,H-111*u,16*u,'#ffe6a3',{al:'center'});
-    const m = G.guide.active ? null : MAIN[s.main], qy = 142 * u; if (m) { g.fillStyle = 'rgba(28,22,17,.5)'; g.beginPath(); g.roundRect(20 * u, qy, 330 * u, 56 * u, 3); g.fill(); g.fillStyle = '#b23a2c'; g.fillRect(20 * u, qy, 3.5 * u, 56 * u); this.text(m.title, 36 * u, qy + 24 * u, 20 * u, '#fbe9c4', { f: BR, st: 0 }); this.text(m.n ? `${m.text}（${s.mainN}/${m.n}）` : m.text, 36 * u, qy + 44 * u, 12.5 * u, '#e9dcc0', { st: 0 }); }
+    challengeHud(this, G, u, bx);
+    const m = G.guide.active || G.rematch || G.arena ? null : MAIN[s.main], qy = 142 * u; if (m) { g.fillStyle = 'rgba(28,22,17,.5)'; g.beginPath(); g.roundRect(20 * u, qy, 330 * u, 56 * u, 3); g.fill(); g.fillStyle = '#b23a2c'; g.fillRect(20 * u, qy, 3.5 * u, 56 * u); this.text(m.title, 36 * u, qy + 24 * u, 20 * u, '#fbe9c4', { f: BR, st: 0 }); this.text(m.n ? `${m.text}（${s.mainN}/${m.n}）` : m.text, 36 * u, qy + 44 * u, 12.5 * u, '#e9dcc0', { st: 0 }); }
     if (s.tracked && !G.quests.blocked && G.quests.objective()) this.text('支线　' + (G.quests.target()?G.quests.detail():'此地已清，离开后再来'), 24 * u, qy + (s.bounty ? 101 : 79) * u, 13 * u, '#96f1da');
-    if (s.bounty) { const b = s.bounty; this.text(`${b.failed ? "失手，回镇重揭" : "悬赏"}　${G.ui.bounty(b)} ${b.k}/${b.n}`, 24 * u, qy + 78 * u, 13 * u, b.k >= b.n ? '#ffd76a' : '#efe3c8'); }
+    if (s.bounty && !G.rematch && !G.arena) { const b = s.bounty; this.text(`${b.failed ? "失手，回镇重揭" : "悬赏"}　${G.ui.bounty(b)} ${b.k}/${b.n}`, 24 * u, qy + 78 * u, 13 * u, b.k >= b.n ? '#ffd76a' : '#efe3c8'); }
     // 目标方向
     const mk = G.marker(); if (mk && !G.boss) { v.project(mk.x, v.ground(mk.x, mk.z) + 2.9, mk.z, o); const off = o.x < 60 || o.x > W - 60 || o.y < 70 || o.y > H - 130; if (off) { const cx = W / 2, cy = H / 2, a = Math.atan2(o.y - cy, o.x - cx), q = Math.min((W / 2 - 90 * u) / Math.abs(Math.cos(a) || 1e-6), (H / 2 - 215 * u) / Math.abs(Math.sin(a) || 1e-6)); g.save(); g.translate(cx + Math.cos(a) * q, cy + Math.sin(a) * q); g.rotate(a); g.fillStyle = '#ffd26a'; g.strokeStyle = 'rgba(40,28,16,.85)'; g.lineWidth = 3; g.beginPath(); g.moveTo(16 * u, 0); g.lineTo(-8 * u, -10 * u); g.lineTo(-3 * u, 0); g.lineTo(-8 * u, 10 * u); g.closePath(); g.stroke(); g.fill(); g.restore(); this.text(`${Math.round(Math.hypot(mk.x - p.x, mk.z - p.z))} 步`, cx + Math.cos(a) * (q - 34 * u), cy + Math.sin(a) * (q - 34 * u) + 5, 13 * u, '#ffe2a0', { al: 'center' }); } }
     drawFlow(this, G, u); this.slots(G, u, W, H); this.mini(G, u, W, dt);
@@ -154,12 +159,12 @@ export class Hud {
     if (known) { spots.add('ult', rx, cy, side); this.icons.draw('ult', 'ult', rx, cy, side, { ready: full, left: 1 - clamp(p.rage / 100, 0, 1), glow: full ? .22 + .18 * Math.sin(now * 6) : 0 }, now);
     over(G.controls.name('ult'), rx); under('绝技', rx); }
 
-    const wait = Math.max(0, p.pillCd || 0), rest = clamp(wait / MEDICINE_RULE.cooldown, 0, 1), px = rx + (known ? 66 : 0) * u, tx = px + 66 * u, med = REMEDIES[s.secondary];
+    const noPill = forbidden(G), wait = Math.max(0, p.pillCd || 0), rest = clamp(wait / MEDICINE_RULE.cooldown, 0, 1), px = rx + (known ? 66 : 0) * u, tx = px + 66 * u, med = REMEDIES[s.secondary];
     const heal = pickHeal(s, G.stats.maxHp - p.hp), pills = stock(s, heal);
-    spots.add('pill', px, cy, side); spots.add('second', tx, cy, side); this.icons.draw('pill', 'med_' + heal, px, cy, side, { ready: pills > 0 && !wait, left: rest }, now);
-    over(G.controls.name('pill'), px); under(wait ? `${Math.ceil(wait)} 息` : `${REMEDIES[heal].name} ×${pills}`, px);
-    if (med) this.icons.draw('second', 'med_' + s.secondary, tx, cy, side, { ready: stock(s, s.secondary) > 0 && !wait, left: rest }, now); else blank(tx, side);
-    over(G.controls.name('second'), tx); under(wait ? `${Math.ceil(wait)} 息` : med ? `${med.name} ×${stock(s, s.secondary)}` : '副药', tx);
+    spots.add('pill', px, cy, side); spots.add('second', tx, cy, side); this.icons.draw('pill', 'med_' + heal, px, cy, side, { ready: !noPill && pills > 0 && !wait, left: rest }, now);
+    over(G.controls.name('pill'), px); under(noPill ? '禁药' : wait ? `${Math.ceil(wait)} 息` : `${REMEDIES[heal].name} ×${pills}`, px);
+    if (med) this.icons.draw('second', 'med_' + s.secondary, tx, cy, side, { ready: !noPill && stock(s, s.secondary) > 0 && !wait, left: rest }, now); else blank(tx, side);
+    over(G.controls.name('second'), tx); under(noPill ? '禁药' : wait ? `${Math.ceil(wait)} 息` : med ? `${med.name} ×${stock(s, s.secondary)}` : '副药', tx);
     this.text(`银两 ${s.silver}`, W - 24 * u, H - 22 * u, 14 * u, '#ecd28a', { al: 'right' }); const menu=[['bag','行囊'],['arts','武学'],['journal','任务簿'],['map','舆图'],['menu','菜单']];
     const label=menu.map(([id,title])=>G.controls.name(id)+' '+title).join('　');
     const size=Math.min(12*u,(lx-118*u)/(label.length*.82));
@@ -173,6 +178,8 @@ export class Hud {
       dot(s.x, s.z, 5, '#493527');
       dot(s.x, s.z, 3.6, '#fee39b');
     }
+    const site = reprisePoint(G);
+    if (site) dot(site.x, site.z, 4.4, '#ffe6a3');
     for (const n of G.npcs) if (n.talk) dot(n.x, n.z, 3.2, '#2f6fa0'); for (const h of G.herbs) if (h.on) dot(h.x, h.z, 2.4, '#3f9a4a'); for (const tr of TRANSITS[m.id] || []) { const tx = cx + (tr.x - p.x) * sc, ty = cy + (tr.z - p.z) * sc; g.save(); g.translate(tx, ty); g.rotate(.785); g.fillStyle = transitOpen(G, tr) ? '#7ef5d8' : '#cfc5aa'; g.strokeStyle = '#243a34'; g.lineWidth = 1.2; g.fillRect(-3.6 * u, -3.6 * u, 7.2 * u, 7.2 * u); g.strokeRect(-3.6 * u, -3.6 * u, 7.2 * u, 7.2 * u); g.restore(); } for (const f of G.foes) if (!f.dead) dot(f.x, f.z, f.boss || f.elite ? 5.5 : 3, f.dummy ? '#b89a64' : f.wanted ? '#9942a5' : '#b8372b'); const side = G.quests.target();
     if (side) {
       const dx = (side.x - p.x) * sc, dz = (side.z - p.z) * sc;

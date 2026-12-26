@@ -94,6 +94,16 @@ export class View {
 
   // ---------- 场景搭建 ----------
   load(map) {
+    // 地形和布景由地图种子固定。同图复活只换交互对象，不销毁再上传同一批网格。
+    if (this.ter && !this.keep && this.map.id === map.id && this.map.seed === map.seed) {
+      this.map = map;
+      for (const batch of Object.values(this.dyn)) batch.dispose(false);
+      this.dyn = {};
+      this.fx.list.length = 0;
+      this.fx.begin();
+      this.ln = this.shake = 0;
+      return;
+    }
     this.unload(); this.map = map; const L = map.light || {}, set = (u, v) => v && u.value.set(...v);
     set(G.uSun, L.sun || [1, .95, .84]); set(G.uShade, L.shade || [.5, .54, .66]); set(G.uFog, L.fog || [.86, .84, .76]); set(G.uFogRange, L.fogRange || [9, 34, .85, 0]);
     set(G.uShadowDir, L.dir || [.95, .5]); G.uSnow.value = map.snow || 0; G.uWind.value = L.wind ?? 1; G.uWater.value = map.water ? map.water.y : -99;
