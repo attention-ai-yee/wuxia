@@ -12,6 +12,7 @@ import { canForge, payForge } from '../game/materials.js';
 import { artsPanel } from './arts.js';
 import { journal } from './journal.js';
 import { WEAPONS, JADES, SKILL_MAX, reso } from '../data/arts.js';
+import { foeLevel } from '../data/rules.js';
 import { NPC, HERO, UNLOCK, DANGER, good, bountyText, MAIN, END } from '../data/story.js';
 import { FOES } from '../data/foes.js';
 import { ATLAS } from '../data/maps.js';
@@ -87,9 +88,11 @@ export class UI {
       const [x, y, n] = ATLAS[k], open = s.main >= UNLOCK[k], here = G.map.id === k;
       const pend = mapPending(G, k), tags = [];
       if (pend.side) tags.push(`支线 ${pend.side}`);
+      if (pend.camp) tags.push(`营地 ${pend.camp}`);
+      if (pend.guard) tags.push(`强敌 ${pend.guard}`);
       if (pend.chest) tags.push(`木匣 ${pend.chest}`);
       const meta = tags.length ? tags.join(' · ') : '已清';
-      const q = el(`<button class="pin ${here ? 'here' : ''} ${m?.map === k ? 'goal' : ''}" data-map="${k}" style="left:${x}%;top:${y}%" ${open && safe && !here ? '' : 'disabled'}>${n}<small>${here ? '身在此处' : !open ? '谢孤鸿把守' : safe ? (DANGER[k] ? `前往　敌人约 ${DANGER[k]} 重` : '前往') : '战中不可行'}</small><span class="pin-meta">${meta}</span></button>`);
+      const q = el(`<button class="pin ${here ? 'here' : ''} ${m?.map === k ? 'goal' : ''}" data-map="${k}" style="left:${x}%;top:${y}%" ${open && safe && !here ? '' : 'disabled'}>${n}<small>${here ? '身在此处' : !open ? '谢孤鸿把守' : safe ? (DANGER[k] ? `前往　敌人约 ${foeLevel(DANGER[k], s.lv)} 重` : '前往') : '战中不可行'}</small><span class="pin-meta">${meta}</span></button>`);
       q.onclick = () => { this.close(); const mp = { town: [-11, 2.5], grove: [-46, 2], valley: [-34, 22.5], fort: [-39, 6.5], temple: [0, 30], wudang: [-33, 19], snow: [-36, 22] }; G.travel(k, mp[k]); };
       b.append(q);
     }

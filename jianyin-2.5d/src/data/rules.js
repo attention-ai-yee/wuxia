@@ -59,3 +59,17 @@ export const PROP_RULE = {
 
 /** 弓。shots 三箭一轮 [倍率, 时长, 拉弦, 击退]；near 以内算贴身，伤害乘 tight；walk 拉弓时的脚步 */
 export const BOW = { shots: [[.62, .44, .17, 1.4], [.62, .44, .17, 1.4], [1.15, .62, .3, 5]], reset: 1, range: 12.5, speed: 26, near: 2.3, tight: .5, walk: .6 };
+
+/** 敌人等级。follow 主角每比本图高一重，敌人长几成；boss 首领只比主角低几重；camp 营地和守关的比同图高几重
+ *  fade 敌人低过主角 slack 重之后，每再低一重历练少几成，最少留 least */
+export const LEVEL = { follow: .75, boss: 1, camp: 2, slack: 3, fade: .15, least: .2 };
+export const foeLevel = (base, lv) => Math.max(base, Math.round(base + (lv - base) * LEVEL.follow));
+export const bossLevel = (base, lv) => Math.max(base, lv - LEVEL.boss);
+export const xpFade = (foe, lv) => Math.max(LEVEL.least, Math.min(1, 1 - (lv - foe - LEVEL.slack) * LEVEL.fade));
+
+/** 野地。back 营地清掉后再出几趟远门会被占回去，again 第二次起赏银打几折；near 多近报名号
+ *  guard 守关强敌在精英之上再乘几倍，borrow 各从哪个敌人那里借一招；gear 按哪种来源掉护具 */
+export const SITE = {
+  back: 6, again: .4, near: 13, sp: { camp: 1, guard: 2 }, gear: { camp: 'elite', guard: 'boss' }, xp: { base: 40, lv: 26 },
+  guard: { hp: 1.7, atk: 1.12, poise: 1.6, xp: 2, borrow: { blade: ['assassin', 0], brute: ['monk', 0], blood: ['brute', 0], monk: ['disciple', 1], disciple: ['assassin', 0] } },
+};

@@ -146,11 +146,13 @@ export class View {
   begin(time) { G.uTime.value = time; for (const k in this.dyn) this.dyn[k].reset(); this.fx.begin(); this.ln = 0; this.cn = 0; }
   look(x, y, z, dt, snap) {
     const m = this.map, f = this.focus, k = snap ? 1 : 1 - Math.exp(-dt * 7), hx = 11 * Math.min(1.25, this.cam.aspect / 1.6);
-    f.x = lerp(f.x, clamp(x, -m.w / 2 + hx, m.w / 2 - hx), k); f.y = lerp(f.y, y, k * .6 + (snap ? .4 : 0)); f.z = lerp(f.z, clamp(z, -m.d / 2 + 9, m.d / 2 - 6), k);
+    f.x = lerp(f.x, clamp(x, m.ox - m.w / 2 + hx, m.ox + m.w / 2 - hx), k); f.y = lerp(f.y, y, k * .6 + (snap ? .4 : 0)); f.z = lerp(f.z, clamp(z, m.oz - m.d / 2 + 9, m.oz + m.d / 2 - 6), k);
     this.shake = Math.max(0, this.shake - dt * 2.6); const s = this.shake ** 2 * .5, t = G.uTime.value * 40;
     const kd = Math.exp(-dt * 13); this.kx *= kd; this.kz *= kd; const ox = Math.sin(t * 1.3) * s + this.kx, oy = Math.sin(t * 1.7 + 2) * s, D = CAM_DIST * this.zoom;
     this.cam.position.set(f.x + ox, f.y + 2.5 + Math.sin(PITCH) * D + oy, f.z + Math.cos(PITCH) * D + this.kz); this.cam.rotation.set(-PITCH, 0, 0); this.cam.updateMatrixWorld();
-    G.uFocus.value.copy(f); this.top.position.set(f.x, 100, f.z); this.top.updateMatrixWorld();
+    // 影子图按格对齐，镜头移动时影子边缘不会来回抖
+    const gx = VIEW_W / 1024, gz = (VIEW_N + VIEW_S) / 1024, tx = Math.round(f.x / gx) * gx, tz = Math.round(f.z / gz) * gz;
+    G.uFocus.value.set(tx, f.y, tz); this.top.position.set(tx, 100, tz); this.top.updateMatrixWorld();
   }
   /** 命中时镜头顺着出招方向轻轻一顿 */
   kick(dir, k) { const s = .13 * k; this.kx = clamp(this.kx + Math.cos(dir) * s, -.32, .32); this.kz = clamp(this.kz + Math.sin(dir) * s, -.32, .32); }

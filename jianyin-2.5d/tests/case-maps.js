@@ -33,7 +33,7 @@ export function terrain({ J }) {
   for (const id of ['town', 'grove', 'valley', 'fort', 'temple', 'wudang', 'snow']) {
     const m = makeMap(id), W = m.w / 2, D = m.d / 2, rise = (x, z) => m.rise?.(x, z) || 0, dry = m.water ? m.water.y + .3 : -.5;
     for (const [p] of m.ridges || []) {
-      const [x, z, w] = p[0], rooted = Math.abs(x) > W - 3 || Math.abs(z) > D - 3 || [-w / 2, 0, w / 2].some(b => m.height(x, z + b) - rise(x, z + b) > 1);
+      const [x, z, w] = p[0], rooted = Math.abs(x - m.ox) > W - 3 || Math.abs(z - m.oz) > D - 3 || [-w / 2, 0, w / 2].some(b => m.height(x, z + b) - rise(x, z + b) > 1);
       if (!rooted && Math.min(...p.map(q => q[2])) < 6) bad.push(`${id} 有一道坡孤零零立在 ${x},${z}`);
       for (let i = 1; i < p.length; i++) if (p[i][2] > p[i - 1][2] + .7) bad.push(`${id} ${x},${z} 的坡越往前越宽`);
     }

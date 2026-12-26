@@ -57,7 +57,7 @@ void main(){
 }`;
 
 export function buildTerrain(map) {
-  const x0 = -map.w / 2 - MARGIN, z0 = -map.d / 2 - MARGIN, W = map.w + MARGIN * 2, D = map.d + MARGIN * 2;
+  const x0 = map.ox - map.w / 2 - MARGIN, z0 = map.oz - map.d / 2 - MARGIN, W = map.w + MARGIN * 2, D = map.d + MARGIN * 2;
   const nx = Math.round(W / CELL) + 1, nz = Math.round(D / CELL) + 1;
   const H = new Float32Array(nx * nz);
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) H[j * nx + i] = map.height(x0 + i * CELL, z0 + j * CELL);

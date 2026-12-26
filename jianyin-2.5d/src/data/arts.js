@@ -114,4 +114,5 @@ export const JADES = {
   jade_cloud: { name: '云纹佩', desc: '内力上限 +50，弹反回复更多内力。', qi: 50, price: 480 },
   jade_frost: { name: '玄霜佩', desc: '所有伤害 +15%，会心 +8%。', dmg: .15, crit: .08, price: 900 },
 };
-export const xpNeed = lv => Math.round(46 * lv ** 1.42);
+/** 升到下一重要多少历练。后段更陡，免得一张图没走完就练到顶 */
+export const xpNeed = lv => Math.round(46 * lv ** 1.42 * (1 + lv * .05));

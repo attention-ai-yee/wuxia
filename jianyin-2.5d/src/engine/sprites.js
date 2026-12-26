@@ -16,7 +16,7 @@ attribute vec4 aUv;    // 图集偏移与缩放
 attribute vec4 aFx;    // 摆动 倾斜 受击闪白 不透明度
 attribute vec4 aTint;  // 染色 rgb + 换衣强度
 attribute vec4 aPup;   // 前两位留空，压缩 自发光
-uniform float uTime, uWind; varying vec2 vUv; varying vec4 vTint; varying vec4 vFx; varying vec3 vW; varying float vH; varying vec2 vFoot; varying float vGlow; varying float vS; uniform sampler2D tDeep; uniform float uDeep;
+uniform float uTime, uWind; varying vec2 vUv; varying vec4 vTint; varying vec4 vFx; varying vec3 vW; varying float vH; varying vec2 vFoot; varying float vGlow; varying float vS; varying float vW2; uniform sampler2D tDeep; uniform float uDeep;
 // 沿着视线往后退这么多米：正对镜头时和原画一样，走到旁边才看出前后。墙脚不许退到地面以下
 float deep(vec2 p){ return uDeep>0.?min(textureLod(tDeep,uv,0.).r*uDeep,max(0.,(p.y-.02)/${SIN})):0.; }
 vec2 pose(){
@@ -32,9 +32,9 @@ vec2 pose(){
   float c=cos(aSize.z*s), n=sin(aSize.z*s);
   return vec2(p.x*c+p.y*n, p.y*c-p.x*n);
 }
-void common_(){ vUv=aUv.xy+uv*aUv.zw; vTint=aTint; vFx=aFx; vH=position.y; vFoot=aPos.xz; vGlow=aPup.w; vS=sign(aSize.x); }
+void common_(){ vUv=aUv.xy+uv*aUv.zw; vTint=aTint; vFx=aFx; vH=position.y; vFoot=aPos.xz; vGlow=aPup.w; vS=sign(aSize.x); vW2=min(abs(aSize.x),3.); }
 `;
-const VARY = `varying vec2 vUv; varying vec4 vTint; varying vec4 vFx; varying vec3 vW; varying float vH; varying vec2 vFoot; varying float vGlow; varying float vS; uniform sampler2D map;`;
+const VARY = `varying vec2 vUv; varying vec4 vTint; varying vec4 vFx; varying vec3 vW; varying float vH; varying vec2 vFoot; varying float vGlow; varying float vS; varying float vW2; uniform float uKind; uniform sampler2D map;`;
 
 const MAIN_V = ATTRS + `void main(){ common_(); vec2 p=pose(); float d=deep(p); vec3 w=vec3(aPos.x+p.x, aPos.y+p.y*${STRETCH.toFixed(5)}-d*${TAN}, aPos.z+aSize.w-d); vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
   // 进深只用来分自身的前后，和地面、人物比前后时仍按立面算，免得墙脚被坡地吃掉
@@ -47,7 +47,7 @@ vec3 dress(vec3 c, vec4 t){
   return mix(c, c*t.rgb*1.12, cloth*t.a);
 }`;
 const MAIN_F = LIGHT_GLSL + VARY + RECOLOR + /* glsl */`
-uniform vec2 uTexel; uniform float uSnow, uKind, uDeep; uniform vec3 uBounce; uniform vec2 uShadowDir;
+uniform vec2 uTexel; uniform float uSnow, uDeep; uniform vec3 uBounce; uniform vec2 uShadowDir;
 void main(){
   vec4 t=texture2D(map,vUv);
   float fw=max(fwidth(t.a),.0001);
@@ -77,7 +77,7 @@ void main(){
     c*=1.+clamp(-n.x*sign(uShadowDir.x),-.7,.4)*.55; c*=1.-.25*smoothstep(-.45,-.95,n.y);
   }
   vec2 foot=vFoot-uShadowDir*.45;
-  float sh=max(shadowAt(foot,2.5),cloudAt(vFoot));
+  float sh=max(uKind>.5?shadowAt(foot,2.5):propShade(vFoot,uShadowDir,vW2),cloudAt(vFoot));
   vec3 lamp=lampAt(vFoot+vec2(0.,.4));
   // 贴地处压暗，消除人物“浮”在地上的感觉
   c*=mix(uKind>.5?.5:.66,1.,smoothstep(0.,uKind>.5?.2:.16,vH));
@@ -97,7 +97,7 @@ void main(){ common_(); vec2 p=pose(); float d=deep(p), h=(aPos.y-aPos.w)/${STRE
   // 人物与草木按“正对着光”的剪影投影，影子才有身形，不是一条细线
   vec2 q=normalize(vec2(uShadowDir.y,-uShadowDir.x)); if(q.x<0.) q=-q; vec2 across=mix(vec2(1.,0.),q,max(uKind,step(.05,aFx.x)*.75)); across*=mix(1.,.8,uKind);
   vec3 w=vec3(aPos.x+p.x*across.x+h*uShadowDir.x*uLen, 0., aPos.z+aSize.w-d-.17*uKind+p.x*across.y+h*uShadowDir.y*uLen); vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`;
-const SHADOW_F = VARY + `void main(){ float a=smoothstep(.3,.6,texture2D(map,vUv).a)*vFx.w; if(a<.05) discard; gl_FragColor=vec4(a*mix(1.,.72,vH),0.,0.,a); }`;
+const SHADOW_F = VARY + `void main(){ float a=smoothstep(.3,.6,texture2D(map,vUv).a)*vFx.w; if(a<.05) discard; float s=a*mix(1.,.72,vH); gl_FragColor=vec4(s,0.,s*(1.-uKind),a); }`;
 // 房屋墙脚的接触暗部：沿着画里墙脚的轮廓落地，斜的墙脚也贴得住。FWD 是暗部往前晕开的米数
 const FWD = .9, DROP = (1 / Math.sin(PITCH)).toFixed(4);
 const BASE_V = ATTRS + `varying float vH1;

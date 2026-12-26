@@ -45,8 +45,8 @@ export const MAIN = [
 export const END = MAIN.length;
 /** 地图一开始就能随意走，只有寒山雪岭要先胜过守山的谢孤鸿（主线第 14 步） */
 export const UNLOCK = { town: 0, grove: 0, valley: 0, fort: 0, temple: 0, wudang: 0, snow: 14 };
-/** 各地敌人大约多少重，去之前给玩家看 */
-export const DANGER = { town: 0, grove: 1, valley: 4, fort: 7, temple: 10, wudang: 14, snow: 18 };
+/** 各地敌人起码多少重。主角练高了他们也跟着长，见 rules.js 的 LEVEL */
+export const DANGER = { town: 0, grove: 1, valley: 5, fort: 9, temple: 13, wudang: 17, snow: 21 };
 
 const S = (...t) => t.map(x => Array.isArray(x) ? { who: x[0], say: x[1] } : { say: x });
 const me = t => ['me', t];
