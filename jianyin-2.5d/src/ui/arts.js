@@ -1,10 +1,12 @@
-// 武学窗口：上面是三组套路和六格快捷栏，按住图标可以拖动换位；下面左边内功、右边武学
+// 武学窗口：所有武学和内功摆成一屏图标。悬停看详情，点一下固定，右侧按钮只作用于固定的那一门
 import { SKILLS, INNER, RESO, INNER_SRC } from '../data/arts.js';
 import { SET_NAMES, switchSet, putArt, stashSet } from '../game/sets.js';
-import { roleOf } from '../data/combos.js';
+import { MARKS, roleOf } from '../data/combos.js';
+import { pairs } from './hotbar.js';
 import { iconHtml } from './icons.js';
 
 const el = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
+const NEED = { sword: '需剑', saber: '需刀', blade: '需刀剑' };
 const TYPE = { fist: '拳掌', finger: '指法', sword: '剑法', saber: '刀法', hidden: '暗器', blade: '兵器', move: '身法', guard: '护体' };
 
 /** 按住图标拖动。松手落在格子上就放进那一格；从格子拖到栏外就卸下。只点不拖交给 click 处理 */
@@ -40,58 +42,132 @@ function draggable(node, id, ui, from) {
   });
 }
 
+/** 筛选。同时只选一种，不合的变淡，位置不动，免得每次都要重新找 */
+const FILTERS = [
+  ['all', '全部', () => true],
+  ['make', '铺垫', id => roleOf(id)?.kind === '铺垫'], ['finish', '收尾', id => roleOf(id)?.kind === '收尾'],
+  ...Object.entries(MARKS).map(([k, m]) => [k, m.name, id => roleOf(id)?.mark === k, k]),
+  ['fist', '拳掌', id => SKILLS[id].type === 'fist'], ['finger', '指法', id => SKILLS[id].type === 'finger'],
+  ['blade', '刀剑', id => !!SKILLS[id].need], ['hidden', '暗器', id => SKILLS[id].type === 'hidden'],
+  ['body', '身法护体', id => ['move', 'guard'].includes(SKILLS[id].type)],
+];
+const BACK = 160;   // 鼠标离开图标多少毫秒后，详情回到固定的那一门。扫过图标间的空隙时不闪
+
+/** 能和它搭上的：武学看破绽和共鸣，内功看共鸣 */
+function matesOf(k) {
+  const echo = Object.keys(RESO).map(q => q.split('+'));
+  return INNER[k] ? echo.filter(q => q[0] === k).map(q => q[1]) : [...pairs(k), ...echo.filter(q => q[1] === k).map(q => q[0])];
+}
+
+function tile(k, s, on) {
+  const d = SKILLS[k] || INNER[k], lv = SKILLS[k] ? s.skills[k] : s.inners[k], role = SKILLS[k] && roleOf(k);
+  return el(`<button class="tile ${lv ? '' : 'off'} ${on ? 'on' : ''}" data-k="${k}">${iconHtml(k)}${role ? `<i class="dot ${role.mark || ''} ${role.kind === '收尾' ? 'end' : ''}"></i>` : ''}<span>${d.name}</span>${on ? `<em>${SKILLS[k] ? s.slots.indexOf(k) + 1 : '运'}</em>` : ''}</button>`);
+}
+
+/** 右侧详情 */
+function detail(ui, k, act) {
+  const G = ui.G, s = G.save, skill = SKILLS[k], d = skill || INNER[k], lv = skill ? s.skills[k] : s.inners[k];
+  const have = q => (SKILLS[q] ? s.skills[q] : s.inners[q]), at = s.slots.indexOf(k), role = skill && roleOf(k);
+  const box = el(`<div class="info-in" data-show="${k}"><div class="top">${iconHtml(k)}<div><b>${d.name}</b><small>${skill ? TYPE[d.type] : '内功'}${skill && d.need ? '，' + NEED[d.need] : ''}　${lv ? lv + ' 层' : '未学会'}</small>${skill ? `<small>内力 ${d.cost}　调息 ${d.cd} 息</small>` : ''}</div></div><p>${d.desc}</p></div>`);
+  const add = h => { const n = el(h); box.append(n); return n; };
+  if (!lv) add(`<p class="dim">来历：${(skill ? d.src : INNER_SRC[k]) || '自幼所学'}</p>`);
+  if (role) add(`<p class="rs role"><b class="${role.mark || ''}">${role.kind}</b>${role.text}</p>`);
+  const row = (name, ids) => {
+    if (!ids.length) return;
+    const n = add(`<div class="mates"><span>${name}</span></div>`);
+    for (const q of ids) { const c = el(`<button data-go="${q}" class="${have(q) ? '' : 'off'}" title="${(SKILLS[q] || INNER[q]).name}">${iconHtml(q)}${(SKILLS[q] || INNER[q]).name}</button>`); c.onclick = () => act.pin(q); n.append(c); }
+  };
+  const echo = Object.keys(RESO).map(q => q.split('+')).filter(q => q[skill ? 1 : 0] === k).map(q => q[skill ? 0 : 1]);
+  if (skill) row('能接', pairs(k));
+  row('共鸣', echo);
+  // 没施展过的共鸣只说能共鸣，不说效果
+  const link = skill && `${s.inner}+${k}`;
+  if (link && RESO[link] && s.book.links[link]) add(`<p class="rs hot">共鸣「${RESO[link][0]}」：${RESO[link][1]}</p>`);
+  if (!lv) return box;
+  const bs = add('<div class="bs"></div>');
+  if (skill) {
+    const q = el(`<button>${at >= 0 ? '卸下' : '放入'}</button>`); q.onclick = () => act.toggle(k);
+    bs.append(q, ui.up('skill', k, lv));
+    const to = add('<div class="to"><span>放到</span></div>');
+    s.slots.forEach((_, i) => { const n = el(`<button class="ghost ${i === at ? 'on' : ''}" data-to="${i}">${i + 1}</button>`); n.onclick = () => { putArt(s, k, i); act.done(); }; to.append(n); });
+  } else {
+    const on = act.running === k, q = el(`<button ${on ? 'disabled' : ''}>${on ? '运转中' : '运转'}</button>`);
+    q.onclick = () => { s.inner = k; G.calc(); ui.audio.play('bell', null, { v: -5 }); if (!G.guide.pair(k)) ui.redo('arts'); };
+    bs.append(q, ui.up('inner', k, lv));
+  }
+  return box;
+}
+
 export function artsPanel(ui) {
-  const G = ui.G, s = G.save, practice = G.guide.stage === 'pair';
-  const b = el('<div class="arts"><div class="sets-row"></div><div class="bar"></div><div class="cols"><div class="l"><h3>内功</h3></div><div class="r"><h3>武学</h3></div></div></div>');
-  const row = b.querySelector('.sets-row'), bar = b.querySelector('.bar'), l = b.querySelector('.l'), r = b.querySelector('.r');
+  const G = ui.G, s = G.save, practice = G.guide.stage === 'pair', running = practice ? null : s.inner;
+  const b = el('<div class="arts"><div class="sets-row"></div><div class="bar"></div><div class="cols"><div class="pool"><h3>内功</h3><div class="tiles inners"></div><h3>武学</h3><div class="picks"></div><div class="tiles skills"></div></div><div class="info"></div></div></div>');
+  const row = b.querySelector('.sets-row'), bar = b.querySelector('.bar'), info = b.querySelector('.info'), inners = b.querySelector('.inners'), skills = b.querySelector('.skills'), picks = b.querySelector('.picks');
   stashSet(s);
+  if (practice) ui.art = 'chunyang';
+  if (!SKILLS[ui.art] && !INNER[ui.art]) ui.art = s.slots.find(Boolean) || s.inner;
+  if (s.slots[ui.sel]) ui.sel = null;
+
+  let back;
+  const show = k => {
+    clearTimeout(back);
+    if (info.firstChild?.dataset.show !== k) info.replaceChildren(detail(ui, k, act));
+    const mates = matesOf(k);
+    b.querySelectorAll('.tile, .sl').forEach(t => { t.classList.toggle('mate', mates.includes(t.dataset.k)); t.classList.toggle('held', t.dataset.k === ui.art); });
+  };
+  const done = () => { ui.sel = null; ui.audio.play('click'); ui.redo('arts'); if (G.controls.device === 'pad') ui.win.querySelector('.info .bs button').focus(); };
+  const act = {
+    running, done,
+    pin(k) { ui.art = k; show(k); },
+    // 先放进选中的空格，再找别的空格；都满了就换下最后一格
+    toggle(k) {
+      const at = s.slots.indexOf(k), free = s.slots.indexOf(null);
+      if (at >= 0) s.slots[at] = null; else putArt(s, k, ui.sel ?? (free >= 0 ? free : s.slots.length - 1));
+      ui.art = k; done();
+    },
+  };
+
   SET_NAMES.forEach((name, i) => {
     const t = s.sets.list[i], on = s.sets.at === i;
-    const q = el(`<button class="set-tab ${on ? 'on' : ''}"><b>${name}</b>${t ? `<span>${[t.inner, ...t.slots.filter(Boolean)].map(iconHtml).join('')}</span>` : '<small>空，点此新建</small>'}</button>`);
+    const q = el(`<button class="set-tab ${on ? 'on' : ''}"><b>${name}</b>${t ? `<span>${[t.inner, ...t.slots.filter(Boolean)].map(k => `<u data-k="${k}">${iconHtml(k)}</u>`).join('')}</span>` : '<small>空，点此新建</small>'}</button>`);
     q.onclick = () => { if (switchSet(G, i)) { ui.sel = null; ui.redo('arts'); } };
     row.append(q);
   });
   row.append(el(`<p class="dim">内功、六格武学和兵器一起存。平时按 <kbd data-hint="set">${G.controls.name('set')}</kbd> 切换。</p>`));
 
   s.slots.forEach((id, i) => {
-    const d = SKILLS[id], q = el(`<button class="sl ${ui.sel === i ? 'on' : ''}" data-i="${i}"><kbd data-hint="art${i + 1}">${G.controls.name('art' + (i + 1))}</kbd>${d ? iconHtml(id) : '<span class="ic none"></span>'}${d?.name || '空'}</button>`);
-    // 点一格选中，再点另一格，两格对调
+    const d = SKILLS[id], q = el(`<button class="sl ${!d && ui.sel === i ? 'on' : ''}" data-i="${i}" ${d ? `data-k="${id}"` : ''}><kbd data-hint="art${i + 1}">${G.controls.name('art' + (i + 1))}</kbd>${d ? iconHtml(id) : '<span class="ic none"></span>'}${d?.name || '空'}</button>`);
     q.onclick = () => {
       if (q.dataset.moved) return;
-      const a = ui.sel;
-      if (a == null) ui.sel = i;
-      else { if (a !== i) [s.slots[a], s.slots[i]] = [s.slots[i], s.slots[a]]; ui.sel = null; }
-      ui.redo('arts');
+      if (d) act.pin(id); else { ui.sel = ui.sel === i ? null : i; ui.redo('arts'); }
     };
-    if (d) draggable(q, id, ui, i);
+    if (d) { q.ondblclick = () => act.toggle(id); draggable(q, id, ui, i); }
     bar.append(q);
   });
-  bar.append(el(`<p class="dim">${practice ? '点纯阳功旁的「运转」，再使一招罗汉拳。' : '按住图标拖到别的格子就换位，拖出栏外是卸下。'}<br>修为 <b>${s.sp}</b></p>`));
+  bar.append(el(`<p class="dim">${practice ? '点右侧的「运转」，再使一招罗汉拳。' : '悬停看详情，点一下固定。<br>拖动换位，双击放入或卸下。'}<br>修为 <b>${s.sp}</b></p>`));
 
-  for (const k in INNER) {
-    const d = INNER[k], lv = s.inners[k], on = s.inner === k && !practice;
-    if (!lv) { if (INNER_SRC[k]) l.append(el(`<div class="card off">${iconHtml(k)}<div><b>${d.name}</b><p>来历：${INNER_SRC[k]}</p></div></div>`)); continue; }
-    const c = ui.card(k, d.color, `${d.name}　${lv} 层`, d.desc, on), rs = Object.keys(RESO).filter(q => q.startsWith(k + '+'));
-    c.lastChild.append(el(`<p class="rs">共鸣：${rs.map(q => { const id = q.split('+')[1]; return `<span class="${s.skills[id] ? '' : 'no'}">${SKILLS[id].name}</span>`; }).join('、')}</p>`));
-    const bs = el('<div class="bs"></div>'), q = el(`<button ${on ? 'disabled' : ''}>${on ? '运转中' : '运转'}</button>`);
-    q.onclick = () => { s.inner = k; G.calc(); ui.audio.play('bell', null, { v: -5 }); if (!G.guide.pair(k)) ui.redo('arts'); };
-    bs.append(q, ui.up('inner', k, lv)); c.append(bs); l.append(c);
-  }
+  for (const k in INNER) { const t = tile(k, s, running === k); t.onclick = () => act.pin(k); inners.append(t); }
   for (const k in SKILLS) {
-    const d = SKILLS[k], lv = s.skills[k], at = s.slots.indexOf(k);
-    if (!lv) { r.append(el(`<div class="card off">${iconHtml(k)}<div><b>${d.name}</b><p>${d.src ? '来历：' + d.src : ''}</p></div></div>`)); continue; }
-    const rs = s.book.links[s.inner + '+' + k] && RESO[s.inner + '+' + k];
-    const c = ui.card(k, d.color, `${d.name}　${lv} 层`, `<i>${TYPE[d.type]}${d.need ? { sword: '·需剑', saber: '·需刀', blade: '·需刀剑' }[d.need] : ''}　内力 ${d.cost}　调息 ${d.cd} 息</i>${d.desc}`, at >= 0);
-    const role = roleOf(k); if (role) c.querySelector('div').append(el(`<p class="rs role"><b class="${role.mark || ''}">${role.kind}</b>${role.text}</p>`));
-    if (rs) c.querySelector('div').append(el(`<p class="rs hot">共鸣「${rs[0]}」：${rs[1]}</p>`));
-    const bs = el('<div class="bs"></div>'), q = el(`<button>${at >= 0 ? '卸下' : '放入'}</button>`);
-    // 先放空格；满了就放进选中的那一格，没选过便换下最后一格
-    q.onclick = () => {
-      if (at >= 0) s.slots[at] = null;
-      else { const free = s.slots.indexOf(null); putArt(s, k, ui.sel ?? (free >= 0 ? free : s.slots.length - 1)); }
-      ui.sel = null; ui.redo('arts');
-    };
-    bs.append(q, ui.up('skill', k, lv)); c.append(bs); draggable(c, k, ui); r.append(c);
+    const t = tile(k, s, s.slots.includes(k)); skills.append(t);
+    t.onclick = () => { if (!t.dataset.moved) act.pin(k); };
+    if (s.skills[k]) { t.ondblclick = () => act.toggle(k); draggable(t, k, ui); }
   }
+  const sift = () => {
+    const f = FILTERS.find(q => q[0] === ui.artFilter) || FILTERS[0];
+    picks.querySelectorAll('button').forEach(q => q.classList.toggle('on', q.dataset.f === f[0]));
+    skills.querySelectorAll('.tile').forEach(t => t.classList.toggle('fade', !f[2](t.dataset.k)));
+  };
+  for (const [k, name, , mark] of FILTERS) { const q = el(`<button data-f="${k}">${mark ? `<i class="dot end ${mark}"></i>` : ''}${name}</button>`); q.onclick = () => { ui.artFilter = ui.artFilter === k ? 'all' : k; sift(); }; picks.append(q); }
+  sift();
+
+  const peek = e => {
+    if (ui.win?.classList.contains('dragging')) return;
+    const t = e.target.closest('[data-k]');
+    if (t) show(t.dataset.k);
+    else if (info.contains(e.target)) show(ui.art);
+    else { clearTimeout(back); back = setTimeout(() => b.isConnected && show(ui.art), BACK); }
+  };
+  b.addEventListener('pointerover', peek); b.addEventListener('focusin', peek);
+  b.addEventListener('pointerleave', () => { clearTimeout(back); show(ui.art); });
+  show(ui.art);
   ui.frame('武学', b, 'wide');
 }

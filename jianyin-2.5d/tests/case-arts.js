@@ -57,3 +57,36 @@ export function sets({ J, begin, full, steps }) {
   s().slots[5] = 'luohan'; g.player.cds = {}; g.player.qi = 99; g.player.act = null; g.press('Digit6'); steps(2); check(g.player.cds.luohan > 0, '第六格按键没有出招');
   return bad;
 }
+
+/** 武学窗口：一屏放得下，悬停和点击都能看详情，搭得上的会标出来 */
+export function panel({ J, begin, full }) {
+  const { game: g, ui, SKILLS, INNER } = J(), bad = [], check = (ok, m) => { if (!ok) bad.push(m); };
+  const all = o => Object.fromEntries(Object.keys(o).map(k => [k, 1]));
+  begin(full({ skills: all(SKILLS), inners: all(INNER), inner: 'yijin', slots: ['luohan', 'saotang', 'dianxue', 'chaoshui', 'jingang', null], book: { foes: {}, places: {}, links: { 'yijin+luohan': 1 } } }));
+  const s = () => g.save, $ = q => ui.win.querySelector(q), tile = k => $(`.tile[data-k="${k}"]`), shown = () => $('[data-show]').dataset.show;
+  const over = n => n.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+  const button = t => [...ui.win.querySelectorAll('.info button')].find(b => b.textContent === t);
+  ui.art = ui.artFilter = undefined; ui.open('arts');
+  // 检查用的画面很小，按 1024×600 窗口的大小撑开再量
+  Object.assign($('.win').style, { width: '858px', maxHeight: '528px' });
+  for (const k of [...Object.keys(SKILLS), ...Object.keys(INNER)]) {
+    if (!tile(k)) { bad.push(k + ' 没有图标'); continue; }
+    tile(k).click(); check(shown() === k, k + ' 点了不出详情');
+    const b = $('.body'); check(b.scrollHeight <= b.clientHeight + 1, k + ' 的详情让窗口出现滚动条');
+  }
+  tile('luohan').click(); over($('.sl[data-i="2"]')); check(shown() === 'dianxue', '悬停已装配的武学不出详情');
+  over($('.set-tab [data-k="yijin"]')); check(shown() === 'yijin', '悬停套路里的内功不出详情');
+  over($('.info')); check(shown() === 'luohan', '移到详情上没有回到固定的那一门');
+  const lit = k => tile(k).classList.contains('mate');
+  check(lit('saotang') && lit('qinna') && !lit('dianxue') && lit('yijin') && !lit('zixia'), '搭得上的标得不对');
+  $('[data-f="seal"]').click(); check(!tile('jingang').classList.contains('fade') && tile('luohan').classList.contains('fade'), '筛选封穴不对');
+  $('[data-f="seal"]').click(); check(!ui.win.querySelector('.tile.fade'), '再点一次没有取消筛选');
+  $('.info [data-go="saotang"]').click(); check(shown() === 'saotang', '点能接的武学没有跳过去');
+  tile('xianglong').click(); button('放入').click(); check(s().slots[5] === 'xianglong', '放入没有进空格');
+  $('.info [data-to="0"]').click(); check(s().slots[0] === 'xianglong' && s().slots[5] === 'luohan', '放到第一格没有对调');
+  button('卸下').click(); check(!s().slots.includes('xianglong'), '没有卸下');
+  tile('xianglong').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); check(s().slots.includes('xianglong'), '双击没有放入');
+  tile('zixia').click(); button('运转').click(); check(s().inner === 'zixia' && $('.info button').textContent !== '运转', '没有换内功');
+  ui.close();
+  return bad;
+}
