@@ -30,6 +30,7 @@ import { foePair } from './case-pair.js';
 import { encounters } from './case-encounters.js';
 import { fishing } from './case-fishing.js';
 import { deeds } from './case-deeds.js';
+import { heartLore } from './case-lore.js';
 export const tests = {
   走路平稳() { return steady({ J }); },
   转身不变薄() { return solid({ J, begin, full }); },
@@ -71,6 +72,7 @@ export const tests = {
   奇遇() { return encounters({ J, begin, full, steps }); },
   钓鱼() { return fishing({ J, begin, full, steps }); },
   阅历() { return deeds({ J, begin, full, steps }); },
+  心诀文字() { return heartLore({ J }); },
   敌人配合() { return foePair({ J, begin, full, steps }); },
   破绽搭配() { return combos({ J, begin, full, steps }); },
   弓() { return bow({ J, begin, full, steps }); },

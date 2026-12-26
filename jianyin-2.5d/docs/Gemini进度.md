@@ -55,3 +55,11 @@
   - 扩充 `tests/case-story.js` 校验组数、句数、六档进度下连续六次对话无空白无三连重复及陆书生奇遇/钓鱼传闻；运行 `python tools/fonts.py` 补齐字库。
 - **检查**：`npm run build` 与 `npm test 剧情 镇上日常 界面显示` 全过。
 - **仍有的不足**：镇上路人对话按固定轮换顺序播放，尚未为不同路人个体区分专属口癖。
+
+## 任务 7：心诀和悟道石的文字
+
+- **改动**：
+  - 新建 `src/data/heart_lore.js`：对照 `docs/流派计划.md` 与 `wilds.js` 补全全部三十六条心诀（`from`、`stone` 20–40 字石刻、`say`）、六位守关强敌（`liu`、`heng`、`huo`、`jieseng`、`qingfeng`、`xuejian` 各含来历三句、半血一句、败后一段）与六处营地（`zhuzhai`、`wudu`、`kuang`、`houshan`、`yunya`、`weisuo` 各两句），紧扣 `docs/剧情.md` 脉络，无假出处、无重复句子。
+  - 新建 `tests/case-lore.js` 登记「心诀文字」检查，运行 `python tools/fonts.py` 补齐字库。
+- **检查**：`npm run build` 与 `npm test 心诀文字`（含剧情与地图数据、字库、图标）全过。
+- **仍有的不足**：纯文字数据文件已就绪，待 Claude 接入悟道石与守关强敌战斗演出。
