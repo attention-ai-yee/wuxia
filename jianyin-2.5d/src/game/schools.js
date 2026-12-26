@@ -2,13 +2,15 @@
 import { SCHOOLS, HEARTS } from '../data/schools.js';
 import { T } from '../engine/fx.js';
 import { COL } from '../data/arts.js';
+import { fireHit, retreat } from './embers.js';
+import { fissure, guideShot, iceShade, returnBlow, stomp } from './heartMoves.js';
 import { brand } from './combos.js';
 
 const heavy = (S, o) => o.type !== 'dot' && ((o.poise ?? o.mul * 16) >= S.heavy || o.mul >= S.mul);
 
 export class Flow {
   constructor(g) { this.g = g; this.reset(); }
-  reset() { this.n = 0; this.t = 0; this.still = 0; this.stood = false; this.gainAt = -9; this.trail = 0; this.dodge = null; }
+  reset() { this.n = 0; this.t = 0; this.still = 0; this.stood = false; this.gainAt = -9; this.trail = 0; this.dodge = null; this.shade = null; this.shadeAt = 0; this.frostAt = 0; }
   get school() { return SCHOOLS[this.g.player?.inner]; }
   is(id) { return this.g.player?.inner === id; }
   /** 目前只有论剑台里能装心诀 */
@@ -39,15 +41,23 @@ export class Flow {
 
   hit(f, o) {
     const g = this.g, S = this.school, src = g.src; if (!S || o.type === 'dot' || o.echo) return;
+    fireHit(g, f, o);
     if (this.is('yijin')) {
       if (src?.open && !src.shook) { src.shook = true; this.shock(f); }
       else if (!src?.open && heavy(S, o) && (src ? !src.counted : g.time - this.gainAt > .4)) { if (src) src.counted = true; this.gainAt = g.time; this.gain(); }
     }
     if (this.is('jiuyin') && (f.frozen > 0 || f.bind > 0) && heavy(S, o)) this.shatter(f);
   }
+  broken(f) {
+    const src = this.g.src;
+    if (f.dummy || !src?.open || src.refund || !this.has('cuicheng')) return;
+    src.refund = true;
+    for (let i = 0; i < HEARTS.cuicheng.refund; i++) this.gain();
+  }
   /** 开碑：震开一圈 */
   shock(f) {
     const g = this.g, p = g.player, q = SCHOOLS.yijin.open, { x, z } = f, y = g.view.ground(x, z);
+    if (this.has('kaishan')) fissure(g, f);
     g.audio.play('burst', f, { v: -4 }); g.view.shake = Math.max(g.view.shake, .6);
     g.fx.spawn({ type: T.CRACK, x, y: y + .05, z, w: 4.6, life: 1, color: [.3, .2, .12], add: 0 }); g.fx.spawn({ type: T.RING, x, y: y + .12, z, w: 1, grow: q.range * 2, life: .36, color: COL.gold });
     g.after(.05, () => g.area(x, z, q.range, e => g.hitFoe(e, { mul: e === f ? q.self : q.mul, type: 'fist', dir: Math.atan2(e.z - p.z, e.x - p.x), kb: q.kb, poise: q.shock, color: COL.gold, el: null, echo: true })));
@@ -55,12 +65,19 @@ export class Flow {
   /** 重手打碎冰 */
   shatter(f) {
     const g = this.g, q = SCHOOLS.jiuyin.shatter, { x, z } = f, y = g.view.ground(x, z), H = HEARTS;
-    f.frozen = f.bind = f.chill = 0; g.audio.play('freeze', f, { rate: 1.35 }); g.text(x, y + 3, z, '碎冰', { c: '#a8e4ff', big: true });
+    const second = f.brittle > g.time;
+    if (!second && this.has('chegu')) {
+      f.brittle = g.time + H.chegu.life;
+      if (f.boss) f.bind = H.chegu.life; else f.frozen = H.chegu.life;
+    } else f.brittle = f.bind = f.frozen = 0;
+    f.chill = 0;
+    const scale = second ? H.chegu.mul : 1;
+    g.audio.play('freeze', f, { rate: 1.35 }); g.text(x, y + 3, z, '碎冰', { c: '#a8e4ff', big: true });
     g.fx.spawn({ type: T.RING, x, y: y + .7, z, w: .6, grow: q.range * 1.8, color: COL.ice, life: .3 }); g.flashLight(x, z, COL.ice, 1.6);
     g.fx.burst(12, (i, r) => ({ type: T.SPARK, x, y: y + 1.1, z, w: .5, h: .14, up: 1, life: .4 + r() * .3, color: COL.ice, rot: r() * 6.3, v: [(r() - .5) * 13, 2 + r() * 6, (r() - .5) * 10], g: 14, zb: 4 }));
     g.after(.04, () => {
-      g.hitFoe(f, { mul: f.boss ? q.boss : q.self, type: 'dot', tc: '#b1e3f1' });
-      g.area(x, z, q.range, e => { if (e === f) return; g.hitFoe(e, { mul: q.mul, type: 'dot', tc: '#b1e3f1' }); if (this.has('lianhuan')) g.applyEl(e, 'chill', { elx: H.lianhuan.chill }); });
+      g.hitFoe(f, { mul: (f.boss ? q.boss : q.self) * scale, type: 'dot', tc: '#b1e3f1' });
+      g.area(x, z, q.range, e => { if (e === f) return; g.hitFoe(e, { mul: q.mul * scale, type: 'dot', tc: '#b1e3f1' }); if (this.has('lianhuan')) g.applyEl(e, 'chill', { elx: H.lianhuan.chill }); });
       if (this.has('hanmang')) this.needles(f, x, z);
     });
   }
@@ -76,19 +93,38 @@ export class Flow {
   chillBoss(f) { if (!f.boss) return false; f.bind = SCHOOLS.jiuyin.bind; return true; }
 
   hurt(dmg, from) {
-    if (!this.is('yijin')) return; const g = this.g, p = g.player;
+    const g = this.g, p = g.player;
+    if (this.has('xuanbing') && from?.poise && !from.dead && !p.guard && g.time >= this.frostAt) {
+      this.frostAt = g.time + HEARTS.xuanbing.wait;
+      g.applyEl(from, 'chill', { elx: HEARTS.xuanbing.chill });
+    }
+    if (!this.is('yijin')) return;
     if (!p.guard) this.gain();
     if (from?.poise && !from.dead && p.act && this.has('fanzhen')) { const q = HEARTS.fanzhen; g.text(from.x, from.gy + 3, from.z, q.name, { c: this.school.c }); g.hitFoe(from, { mul: q.mul + dmg / g.stats.maxHp * 4, type: 'fist', dir: Math.atan2(from.z - p.z, from.x - p.x), kb: 3, poise: q.poise, color: COL.gold, el: null, echo: true }); }
   }
   /** 有劲在身，挨打也不断招 */
   firm() { return this.is('yijin') && this.n > 0; }
   block() { if (this.is('yijin') && this.has('huanjin')) this.gain(); }
-  parry() {
+  parry(from, damage, shot) {
+    if (!shot && from?.poise && damage > 0 && this.has('boqian')) returnBlow(this.g, from, damage);
     const g = this.g, p = g.player; if (this.is('taijixin')) this.gain();
     if (this.has('jieli')) { g.fx.spawn({ type: T.RING, x: p.x, y: p.gy + .1, z: p.z, w: 1, grow: HEARTS.jieli.range * 2, life: .35, color: COL.cyan }); g.area(p.x, p.z, HEARTS.jieli.range, f => brand(g, f, 'off')); }
   }
+  reflect(shot) { if (this.has('yuanrong')) guideShot(this.g, shot); }
+  pace(f, d) {
+    const q = HEARTS.mianzhang;
+    if (f.bind > 0) return SCHOOLS.jiuyin.slow;
+    return this.free() && d < q.range && this.has('mianzhang') ? q.pace : 1;
+  }
+  lure(f) {
+    const s = this.shade;
+    return s && f.aggro && !f.boss && !f.practice && Math.hypot(f.x - s.x, f.z - s.z) < HEARTS.bingying.range ? s : this.g.player;
+  }
+  land() { if (this.has('qianjin')) stomp(this.g); }
   /** 闪避起步：记下眼看就要打到的那一招，躲过了才算数 */
   dash() {
+    if (this.has('tuihuo')) retreat(this.g);
+    if (this.has('bingying')) iceShade(this);
     const g = this.g, p = g.player, q = SCHOOLS.taijixin.slip; this.dodge = null;
     const f = g.foes.find(e => !e.dead && e.act && e.act.t < e.act.wind && e.act.wind - e.act.t < q.soon && Math.hypot(e.x - p.x, e.z - p.z) < Math.min(e.act.m.range || 2, 3.4) + q.range);
     if (f) this.dodge = { f, act: f.act, hp: p.hp };
@@ -109,7 +145,11 @@ export class Flow {
   }
   step(dt) {
     const g = this.g, p = g.player, S = this.school;
-    if (p.inner !== this.last) { this.last = p.inner; this.reset(); }
+    if (p.inner !== this.last) {
+      if (this.last) for (const f of g.foes) { f.embers = 0; f.brittle = 0; }
+      this.last = p.inner;
+      this.reset();
+    }
     if (p.dashT > 0 && this.has('shuangbu') && (this.trail -= dt) <= 0) { this.trail = .05; this.frost(p.x, p.z); }
     const w = this.dodge; if (w) { if (w.f.dead || w.f.act !== w.act || p.hp < w.hp) this.dodge = null; else if (w.act.t > w.act.wind + .06) { g.text(p.x, p.gy + 2.8, p.z, '闪', { c: '#bfeee6' }); this.slip(w.f); } }
     if (!S) return;

@@ -1,4 +1,5 @@
 // 破绽与连环。命中属于哪门武学由 game.src 标明：施展时记下，延时、飞行物和场地都会带着它
+import { detonate } from './embers.js';
 import { T } from '../engine/fx.js';
 import { SKILLS, WEAPONS, fits } from '../data/arts.js';
 import { MARKS, MAKE, FINISH, PAYOFF, SPREAD, CHAIN, CLOSER, PAIRS } from '../data/combos.js';
@@ -36,6 +37,7 @@ export function finish(g, f, o) {
   if (m.spent) return m.spent === src.n && m.t > 0 ? F.mul : 1;
   if (m.t <= 0) return 1;
   m.spent = src.n; m.t = 1.2;
+  detonate(g, f, o);
   const p = g.player, M = MARKS[m.k];
   const recent = (p.recentArts || []).map(q => q.id);
   const trail = recent.at(-1) === src.id ? recent : [...recent, src.id].slice(-3);

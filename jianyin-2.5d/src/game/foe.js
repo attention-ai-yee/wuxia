@@ -1,6 +1,5 @@
 import { stepFall, stepImpact } from './impact.js';
 import { REACH, TECHNIQUE as V } from '../data/effects.js';
-import { SCHOOLS } from '../data/schools.js';
 import { seasoned } from './legacy.js';
 import { eliteStep } from './elites.js';
 // 敌人的脑子：巡逻、发觉、包围、轮流出手；首领半血后换招
@@ -46,12 +45,13 @@ export function stepFoe(g, f, dt) {
   slide(g, f, dt); if (f.frozen > 0) return true;
   if (f.stagger > 0 || f.stun > 0) { f.act = null; f.pose = f.stagger > 0 ? 'hurt' : 'idle'; f.jx = f.stun > 0 ? Math.sin(f.stun * 40) * .02 : 0; if (g.fx.random() < dt * 5) g.fx.spawn({ type: T.STAR, x: f.x + (g.fx.random() - .5), y: f.gy + 2.4, z: f.z, w: .6, life: .3, up: 1, color: COL.gold }); return true; } f.jx = 0;
   if (f.hurt > 0) { f.pose = 'hurt'; return true; }
-  const dx = p.x - f.x, dz = p.z - f.z, d = Math.hypot(dx, dz), ang = Math.atan2(dz, dx), up = p.hp > 0;
+  const target = g.flow.lure(f);
+  const dx = target.x - f.x, dz = target.z - f.z, d = Math.hypot(dx, dz), ang = Math.atan2(dz, dx), up = p.hp > 0;
   if (f.practice && !f.act) {
     if(g.guide.ready(f,dt,d,ang)) begin(g,f,f.moves[0],ang);
     return true;
   }
-  if (f.act) { stepAct(g, f, dt * (f.bind > 0 ? SCHOOLS.jiuyin.slow : 1), d, ang); return true; }
+  if (f.act) { stepAct(g, f, dt * g.flow.pace(f, d), d, ang); return true; }
   if (!f.aggro) {
     const sight = f.boss ? AGGRO.bossSight : f.site ? AGGRO.siteSight : AGGRO.sight;
     if (f.back != null && !(up && d < (f.boss ? sight : 4.5))) return goHome(g, f, d, dt);
