@@ -1,7 +1,8 @@
 // 敌人绕路：以主角为中心铺一张小格网，按离主角的步数往回走。直路走得通时不用它
 import { clamp } from '../engine/common.js';
 
-const S = .8, R = 22, N = R * 2 + 1, FAR = 9999;
+export const GRID_STEP = .8;
+const S = GRID_STEP, R = 22, N = R * 2 + 1, FAR = 9999;
 const NEAR = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 export class Paths {

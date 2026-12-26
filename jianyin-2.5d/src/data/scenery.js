@@ -56,7 +56,7 @@ const detail = {
   ],
   wudang: [
     ['incense', 15.1, -14.8], ['lampstone', 23.2, -14.2], ['lampstone', 12.7, -14.2],
-    ['weapons', 70.8, 16.8], ['stele', 77.9, 13.2], ['tent', 63.8, -2.35],
+    ['weapons', 70.8, 16.8], ['stele', 81.1, 19.6], ['tent', 63.8, -2.35],
     ['flag', 73.6, 37.1], ['pavilion', 54.9, 35.6], ['stone', 102, 24.3],
   ],
   snow: [

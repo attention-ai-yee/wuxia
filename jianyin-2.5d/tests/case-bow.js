@@ -14,6 +14,14 @@ export function bow({ J, begin, full, steps }) {
     check(fireBow <= fireBlade * .75, '紫霞站桩射箭超过同档剑的四分之三 ' + fireBow + '/' + fireBlade);
     console.log('紫霞站桩 ' + JSON.stringify({ fireBow, fireBlade }));
     void miss; console.log('弓 ' + JSON.stringify({ far, near, blade }));
+    const heavy = d => {
+      const q = set('hunt', d, ['chuanyun']);
+      q.go(2);
+      g.cast(0);
+      return q.go(66);
+    };
+    const arrow = heavy(7), squeezed = heavy(1.7);
+    check(arrow > 1 && squeezed > 0 && squeezed < arrow * .7, '穿云箭没有受拉弓距离限制 ' + squeezed + '/' + arrow);
     let t = set('iron', 7, ['lianzhu', 'chaoshui', 'chuanyun']); g.cast(0); t.go(3); check(g.save.weapon === 'hunt', '放连珠箭没有换上弓'); check(t.go(80) > 1, '连珠箭没射中'); check(t.f.mark?.k === 'bleed', '连珠箭没留下流血');
     t.p.act = null; g.cast(2); const hp = t.f.hp; t.go(100); check(hp - t.f.hp > g.stats.atk * 2.5, '穿云箭没有收尾'); 
     t.p.act = null; t.p.cds = {}; g.cast(1); t.go(3); check(g.save.weapon !== 'hunt', '拿着弓放出了刀剑的燕子抄水');

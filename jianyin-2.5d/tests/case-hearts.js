@@ -45,6 +45,26 @@ export function moreHearts({ J, setup, run, check }) {
   run(72);
   check(!F.shade && a.chill > 2, '冰影消失时没有碎开');
 
+  const frost = [];
+  for (const timing of ['same', 'late', 'early']) {
+    [p, a, b, F] = setup('jiuyin', [], 1);
+    g.src = { id: 'luohan', n: 21 };
+    g.applyEl(a, 'chill', { elx: 9 });
+    const thaw = a.thawAt;
+    if (timing === 'late') run(76);
+    if (timing !== 'same') g.src = { id: 'jingang', n: 22 };
+    p.qi = 30;
+    hit(a, { mul: 1.6, poise: 33 });
+    const hp = a.hp, qi = p.qi;
+    if (timing === 'early') check(!a.kx, '追击碎冰时把对手打飞，没能留下接招的距离');
+    g.src = null; run(12);
+    frost.push([hp - a.hp, thaw - a.thawAt, qi - 30]);
+  }
+  check(frost[0][0] > 0 && frost[1][0] > frost[0][0] && frost[0][1] === 0 && frost[1][1] > 0,
+    '九阴另起重招碎冰没有加重或不能提前积寒 ' + JSON.stringify(frost));
+  check(frost[0][2] === 0 && frost[1][2] === 0 && frost[2][0] > frost[1][0] &&
+    frost[2][2] === SCHOOL.SCHOOLS.jiuyin.shatter.regain, '一息内追击碎冰回气不对 ' + JSON.stringify(frost));
+
   [p, a, b, F] = setup('zixia', ['juyan', 'shunfeng', 'xiazhao']);
   hit(a);
   check(!a.embers, '贴身打也点燃了火种');
@@ -64,6 +84,27 @@ export function moreHearts({ J, setup, run, check }) {
   g.src = null; run(7);
   check(b.burn > 0, '顺风没有沿出手方向烧到远处');
 
+  [p, a, b, F] = setup('zixia');
+  const chases = [];
+  for (const d of [2, 3.5, 4.75, 6, 7.5]) {
+    a.embers = 1; a.burn = 3; a.mark = null;
+    g.place(a, p.x + d, p.z);
+    g.src = null;
+    const q = g.queue.length;
+    hit(a, { type: 'bow' });
+    check(g.queue.length === q, '普攻触发了武学追火');
+    const src = g.src = { id: 'lianzhu', n: 10 + d };
+    hit(a, { type: 'bow' }); hit(a, { type: 'bow' });
+    const pending = g.queue.filter(x => x.src === src);
+    check(pending.length === (d > 3.5 ? 1 : 0), '远射追火距离或次数不对 ' + d);
+    const hp = a.hp;
+    for (const x of pending) x.fn();
+    chases.push(hp - a.hp);
+    g.queue = []; g.src = null;
+  }
+  check(chases[0] === 0 && chases[1] === 0 && chases[2] > 0 && chases[2] < chases[3] && chases[4] > 0,
+    '紫霞追火未按距离增强 ' + chases.join('、'));
+
   [p, a, b, F] = setup('zixia', ['huoyu', 'yujin', 'tuihuo']);
   g.place(a, p.x + 4, p.z); g.place(b, p.x + 6, p.z);
   hit(a);
@@ -80,6 +121,7 @@ export function moreHearts({ J, setup, run, check }) {
   g.place(a, p.x + 1.55, p.z); a.mark = { k: 'bleed', t: 2 };
   g.src = close; hit(a, { type: 'bow' }); g.src = null;
   check(!close.fireHit, '贴身也能引爆火种');
+  check(!a.embers && a.burn > 0, '贴身命中应散去火种，保留灼烧');
   p.dashA = 0; F.dash();
   check(!g.shots.length, '朝前闪避也射出了退火');
   p.dashA = Math.PI; F.dash();

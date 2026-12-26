@@ -38,6 +38,8 @@ import { deeds } from './case-deeds.js';
 import { heartLore } from './case-lore.js';
 import { blend } from './case-blend.js';
 import { motion } from './case-motion.js';
+import { footwork } from './case-footwork.js';
+import { directions } from './case-directions.js';
 import { zonesAndAggro } from './case-zones.js';
 import { scenery } from './case-scenery.js';
 import { impact } from './case-impact.js';
@@ -83,6 +85,7 @@ export const tests = {
   物件不闪() { return still({ J, begin, full }); },
   地势() { return terrain({ J }); },
   镇上日常() { return townDaily({ J, begin, full, steps }); },
+  舆图指路() { return directions({ J, begin, full }); },
   片区与仇恨() { return zonesAndAggro({ J, begin, full, steps }); },
   战斗特效() { return impact({ J, begin, full, steps }); },
   瞄准() { return aim({ J, begin, full, steps }); },
@@ -109,6 +112,14 @@ export const tests = {
       while (q.length) { const [x, z] = q.pop(); for (const [dx, dz] of [[S, 0], [-S, 0], [0, S], [0, -S]]) { const k = key(x + dx, z + dz); if (seen.has(k)) continue; a.x = x; a.z = z; g.move(a, dx, dz); if (Math.hypot(a.x - x - dx, a.z - z - dz) > .3) continue; seen.add(k); q.push([a.x, a.z]); } }
       const ok = (o, r = 2) => { for (let x = -r; x <= r; x += S) for (let z = -r; z <= r; z += S) if (seen.has(key(o.x + x, o.z + z))) return true; };
       for (const [map,x,z,title] of J().TRACES) if (map===id && (!g.walkable(x,z) || !ok({x,z},1))) bad.push(id+' 旧迹 '+title);
+      for (const n of g.map.rests) if (!ok(n, 1)) bad.push(id+' 歇脚 '+n.name);
+      const road = J().SIDE['road_' + id];
+      if (!road || !g.npcs.some(n => n.talk === road.npc)) bad.push(id+' 缺少引路人');
+      for (const st of road?.steps || []) {
+        if (st.map !== id) bad.push(id+' 支线指错图 '+st.text);
+        if (st.type === 'place' && (!g.walkable(st.x, st.z) || !ok(st, 1))) bad.push(id+' 支线 '+st.title);
+        if (st.type === 'kill' && g.foes.filter(f => f.kind === st.kind).length < st.n) bad.push(id+' 缺少任务敌人 '+st.kind);
+      }
       for (const n of g.npcs) if (n.talk && !ok(n)) bad.push(`${id} 人物 ${n.name}`);
       for (const n of g.map.exits) if (!ok(n)) bad.push(`${id} 出口 ${n.to}`);
       for (const n of g.herbs) if (!ok(n)) bad.push(`${id} 草药 ${n.x},${n.z}`);
@@ -142,6 +153,7 @@ export const tests = {
     if (count({ main: 0, cycle: 1 }) !== 2) bad.push('再入江湖没有保留身法');
     begin(full({ map: 'valley', main: 8 })); g.advance(); if (g.stats.dashes !== 2 || g.player.dashN !== 2) bad.push('学到踏水步后没有马上多一次闪避'); return bad;
   },
+  转向与急停() { return footwork({ J, begin, full, steps }); },
   预输入与取消() {
     const bad = [], g = J().game; begin(full({ map: 'town', main: 17 })); const p = g.player; g.cine = false; g.place(p, 6, 3); g.foes = []; g.mouse.l = g.mouse.r = false; g.keys.clear(); steps(5);
     p.hurt = .18; g.tap(); steps(14); if (!p.act?.normal) bad.push('受击时点左键没有接上');

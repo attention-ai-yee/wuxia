@@ -1,6 +1,7 @@
 // 江湖阅历：七张地图探索进度、全局四十条事迹（战斗/武学搭配/游历/生计），以及称号与衣服颜色奖赏。
 // 称号与衣服颜色只做外观展示，不加任何属性。
 
+import { BYWAYS } from './byways.js';
 import { MAP_IDS } from './maps.js';
 import { ENCOUNTERS } from './encounters.js';
 import { FISH } from './fishing.js';
@@ -87,6 +88,14 @@ export const MAP_SIDES = {
   wudang: ['purple', 'sixveins', 'master', 'tale_cloud_ink', 'tale_sword_sheath'],
   snow: ['ninefold'],
 };
+
+for (const [id, path] of Object.entries(BYWAYS)) {
+  const info = MAP_META[id];
+  info.chests.push(path.chest[0]);
+  info.herbs += path.herbs.length;
+  info.landmarks.push({ id: id + '_trail', name: path.name, x: path.zone[0], z: path.zone[1], r: 5.5 });
+  MAP_SIDES[id].push('road_' + id);
+}
 
 /** 衣服颜色表（仅改变主角衣身染色，不加属性，偏向旧布与矿物色） */
 export const DEED_DYES = {

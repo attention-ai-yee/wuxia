@@ -22,7 +22,7 @@ export const SKILLS = {
   xianglong:{ name: '降龙掌', tier: 'heavy', glyph: '龙', type: 'fist', cost: 42, cd: 14, mul: 1.85, color: gold, desc: '亢龙有悔，龙形掌劲横贯而出，沿途之敌尽被掀飞。', src: '支线「伏虎试掌」，知客弟子' },
   jinzhong: { name: '金钟罩', tier: 'mid', glyph: '钟', type: 'guard', cost: 40, cd: 28, mul: 1.2, color: gold, desc: '金钟护体六息，替你挡下一小截伤害。破碎或期满时向四周震荡。', src: '支线「前院三问」，知客弟子' },
   lianzhu:  { name: '连珠箭', tier: 'light', glyph: '珠', type: 'bow', need: 'bow', cost: 16, cd: 7, mul: .32, color: [1, .9, .66], desc: '借退步之势连发五箭，箭箭见血。贴身时力道减半。', src: '支线「猎户的弓」，老陈' },
-  chuanyun: { name: '穿云箭', tier: 'heavy', glyph: '云', type: 'bow', need: 'bow', cost: 30, cd: 12, mul: 1.75, color: [.95, .98, 1], desc: '拉满弓射出一箭，贯穿一线之敌。', src: '支线「百步之约」，沈镖头' },
+  chuanyun: { name: '穿云箭', tier: 'heavy', glyph: '云', type: 'bow', need: 'bow', cost: 30, cd: 12, mul: 1.75, color: [.95, .98, 1], desc: '拉满弓射出一箭，贯穿一线。贴身拉不满弓，威力减半。', src: '支线「百步之约」，沈镖头' },
   dugu:     { name: '独孤九剑', tier: 'light', glyph: '独', type: 'sword', need: 'sword', cost: 46, cd: 22, mul: .44, color: [.86, .92, 1], desc: '有进无退，身化剑光在众敌之间连闪数剑。', src: '击败谢孤鸿' },
 };
 export const SKILL_MAX = 5;
@@ -38,8 +38,8 @@ export const ULT_RULE = { main: 14, gain: .55, inv: .7 };
 /** el: 命中附带的劲力 */
 export const INNER = {
   chunyang: { name: '纯阳功', glyph: '纯', color: gold, desc: '根基扎实，内力回复 +25%。', el: null, regen: 1.25 },
-  zixia:    { name: '紫霞神功', glyph: '霞', color: COL.fire, desc: '三步半外点燃敌人。保持距离，接上收尾招引燃一片。', el: null },
-  jiuyin:   { name: '九阴真经', glyph: '阴', color: COL.ice, desc: '至阴至寒，命中积寒，八重冻结。用重手打碎冰，伤及周围。首领冻不住，改为寒缚，出手变慢。', el: 'chill' },
+  zixia:    { name: '紫霞神功', glyph: '霞', color: COL.fire, desc: '三步半外点燃敌人。退到六步，火种亮金，武学追击和收尾爆燃最强。', el: null },
+  jiuyin:   { name: '九阴真经', glyph: '阴', color: COL.ice, desc: '八重寒冻结，首领改为寒缚。另起重招碎冰，能提早积寒。一息内接上能回气、重挫架势。', el: 'chill' },
   yijin:    { name: '易筋经', glyph: '易', color: [1, .82, .4], desc: '脱胎换骨，气血上限 +12%。挨打、重手打中都攒劲，三重劲满，下一门武学化为开碑，威力翻倍，削韧加倍，震开一圈。闪避回得慢。', el: 'force', hp: 1.12 },
   taijixin: { name: '太极心法', glyph: '极', color: cyan, desc: '以柔克刚，格挡省力，弹反时机更宽。弹反或贴身闪过得一重势，下一门武学不耗内力、威力加八成，还能打断自己的动作抢先出手。', el: null, regen: 1.15, parry: 1.35 },
   beiming:  { name: '北冥神功', glyph: '冥', color: COL.purple, desc: '海纳百川，命中吸取少许内力与气血。', el: 'drain', regen: 1.05, bonus: { finger: .06, fist: .06 } },

@@ -1,4 +1,5 @@
 // 片区切换与区内中转：走近自动打通，非战斗时可在本图已通的中转点之间快速往来。
+import { guideStep } from './directions.js';
 import { T } from '../engine/fx.js';
 import { TRANSITS, TRANSIT_RULE, zoneAt } from '../data/zones.js';
 
@@ -23,6 +24,7 @@ export function transitBlocked(g) {
 export function stepZones(g, dt, test) {
   const p = g.player;
   const mapId = g.map.id;
+  guideStep(g);
   const cur = zoneAt(mapId, p.x, p.z);
   if (cur && g.mapZone?.id !== cur.id) {
     const had = !!g.mapZone;

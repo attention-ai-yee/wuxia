@@ -157,7 +157,9 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 .atlas-local{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:.6em;padding:.38em .75em;background:rgba(28,22,17,.84);border-top:1px solid rgba(201,168,98,.55);color:#f3e6c8;font-size:.76em;flex-wrap:wrap}
 .atlas-local .al-zones,.atlas-local .al-trans{display:flex;align-items:center;gap:.35em;flex-wrap:wrap}
 .atlas-local .al-lbl{color:#d2b87d;font-weight:600;margin-right:.15em}
-.atlas-local .al-tag{padding:.12em .45em;border:1px solid rgba(205,184,138,.4);background:rgba(255,250,235,.08);border-radius:2px}
+.atlas-local .al-tag{color:inherit;font:inherit;white-space:nowrap;padding:.12em .45em;border:1px solid rgba(205,184,138,.4);background:rgba(255,250,235,.08);border-radius:2px}
+.atlas-local .al-tag:hover,.atlas-local .al-tag:focus-visible{background:rgba(255,245,207,.22);border-color:#ffdf91}
+.atlas-local .al-tag[aria-pressed=true]{border-color:#ffdf91;color:#ffdf91}
 .atlas-local .al-tag.on{border-color:#84f0d4;color:#98f5df;background:rgba(63,143,124,.32);font-weight:600}
 .atlas-local .al-btn{padding:.14em .5em;font-size:.95em;background:rgba(63,143,124,.28);border:1px solid rgba(132,240,212,.55);color:#e9fff8;display:inline-flex;align-items:center;gap:.3em}
 .atlas-local .al-btn small{font-size:.82em;color:#bdeee0}

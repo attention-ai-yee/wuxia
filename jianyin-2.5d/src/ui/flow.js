@@ -1,13 +1,14 @@
 // 流派的界面：脚边的劲与势、敌人身上的寒、论剑台选流派和心诀
 import { HEART_LORE } from '../data/heart_lore.js';
 import { FORCE, INNER } from '../data/arts.js';
+import { heat } from '../game/embers.js';
 import { HEARTS, SCHOOLS, TRIAL } from '../data/schools.js';
 
 const at = {};
 /** 脚边几枚小点加一个字，攒满时亮起；九阴改在敌人脚边画积了几重寒 */
 export function drawFlow(hud, G, u) {
   const F = G.flow, S = F.school, g = hud.g, p = G.player, v = G.view; if (!S || p.hp <= 0) return;
-  const lamp = (x, y, on, r) => { g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); g.fillStyle = on ? S.c : 'rgba(28,22,17,.55)'; g.fill(); g.lineWidth = 1.5 * u; g.strokeStyle = 'rgba(28,22,17,.85)'; g.stroke(); };
+  const lamp = (x, y, on, r, color = S.c) => { g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); g.fillStyle = on ? color : 'rgba(28,22,17,.55)'; g.fill(); g.lineWidth = 1.5 * u; g.strokeStyle = 'rgba(28,22,17,.85)'; g.stroke(); };
   if (F.max && F.n) {
     v.project(p.x, p.gy, p.z, at); const y = at.y + 18 * u, x0 = at.x - (F.max - 1) * 8 * u, beat = F.full ? 1 + Math.sin(G.time * 9) * .14 : 1;
     for (let i = 0; i < F.max; i++) lamp(x0 + (i * 16 + 8) * u, y, i < F.n, 6 * u * (i < F.n ? beat : 1));
@@ -16,8 +17,9 @@ export function drawFlow(hud, G, u) {
   if (F.is('zixia')) for (const f of G.foes) {
     if (f.dead || f.hidden || !(f.burn > 0 && f.embers > 0)) continue;
     v.project(f.x, f.gy, f.z, at);
-    for (let i = 0; i < f.embers; i++) lamp(at.x + (i - (f.embers - 1) / 2) * 11 * u, at.y + 10 * u, true, 4.7 * u);
-    hud.text('火', at.x, at.y + 30 * u, 15 * u, S.c, { al: 'center' });
+    const color = heat(p, f) >= 1 ? '#ffe391' : S.c;
+    for (let i = 0; i < f.embers; i++) lamp(at.x + (i - (f.embers - 1) / 2) * 11 * u, at.y + 10 * u, true, 4.7 * u, color);
+    hud.text('火', at.x, at.y + 30 * u, 15 * u, color, { al: 'center' });
   }
   if (F.is('jiuyin')) for (const f of G.foes) {
     if (f.dead || f.hidden || !(f.chill > 0 || f.frozen > 0 || f.bind > 0)) continue;

@@ -6,6 +6,7 @@ import { T } from '../engine/fx.js';
 const S = SCHOOLS.zixia;
 const distance = (p, f) => Math.hypot(f.x - p.x, f.z - p.z);
 
+export const heat = (p, f) => Math.max(0, Math.min(1, (distance(p, f) - S.reach) / (S.fullRange - S.reach)));
 export const fireCount = f => f.burn > 0 ? f.embers || 0 : 0;
 export function kindle(g, f, stack = true) {
   if (f.dead || f.hidden || f.friendly) return;
@@ -18,7 +19,20 @@ export function kindle(g, f, stack = true) {
 
 export function fireHit(g, f, o) {
   if (o.detonated || o.echo || o.el === null) return;
-  if (g.flow.is('zixia') && distance(g.player, f) >= S.reach) kindle(g, f);
+  if (!g.flow.is('zixia')) return;
+  if (distance(g.player, f) < S.reach) {
+    // 贴身打乱蓄火，身上的灼烧不受影响。
+    if (f.embers) f.embers = 0;
+    return;
+  }
+  const src = g.src, flame = heat(g.player, f);
+  // 单次出招对每个已点燃的目标只追加一次。普攻能点火，不能反复打出追击。
+  if (flame > 0 && src?.id && fireCount(f) && !src.sparked?.has(f)) {
+    (src.sparked ??= new Set()).add(f);
+    g.fx.spawn({ type: T.STAR, x: f.x, y: f.gy + .84, z: f.z, color: COL.gold, w: 1.2 + flame, life: .18 });
+    g.after(.065, () => g.hitFoe(f, { type: 'dot', mul: S.sparks * flame, tc: S.c }));
+  }
+  kindle(g, f);
 }
 
 export function burnGround(g, x, z, q = HEARTS.yujin) {
@@ -48,7 +62,7 @@ export function detonate(g, f, o) {
   const layers = fireCount(f), src = g.src;
   if (!layers || !src || o.echo || src.fireHit?.has(f) || distance(g.player, f) < S.reach) return;
   (src.fireHit ??= new Set()).add(f);
-  const { x, z, gy } = f, p = g.player;
+  const { x, z, gy } = f, p = g.player, force = 1 + S.far * heat(p, f);
   f.burn = f.embers = f.burnD = 0;
   o.detonated = true;
   o.poise = (o.poise ?? o.mul * 16) + S.poise;
@@ -81,7 +95,7 @@ export function detonate(g, f, o) {
   }
   // 等本次击中结算完再扩散。连发招式不能把同一人连锁引爆。
   g.after(.055, () => {
-    g.hitFoe(f, { type: 'dot', pierce: true, mul: (f.boss ? S.boss : S.mul) + (layers - 1) * HEARTS.juyan.mul, tc: S.c });
+    g.hitFoe(f, { type: 'dot', pierce: true, mul: ((f.boss ? S.boss : S.mul) + (layers - 1) * HEARTS.juyan.mul) * force, tc: S.c });
     g.area(x, z, wind ? wind.length : r, e => {
       if (e === f || e.friendly) return;
       const u = e.x - x, v = e.z - z;

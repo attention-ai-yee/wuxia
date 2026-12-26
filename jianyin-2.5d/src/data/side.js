@@ -1,3 +1,4 @@
+import { ROAD_TALES } from './roadTales.js';
 // 一步只认一种凭据。步骤顺序也用于存档，已有步骤不能重排。
 export const TRACES = [
   ['wudang', -6, 6, '云台松下', '松根压着一枚铜钱。师父算卦，从来只肯算晴雨。'],
@@ -309,6 +310,6 @@ export const STORIES = {
 };
 import { TALES } from './tales.js';
 Object.assign(SIDE, STORIES);
-Object.assign(SIDE, TALES);
+Object.assign(SIDE, TALES, ROAD_TALES);
 
 export const SIDE_RULE = { reach: 2.3, forgeMax: 9, duelOffset: 4, granny: 4 };

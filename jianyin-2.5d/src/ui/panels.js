@@ -1,6 +1,7 @@
 import { cloudWin } from './cloud.js';
 import { at } from '../engine/files.js';
 import { posted, postBlock, ride as rideTo } from '../game/post.js';
+import { pinZone } from '../game/directions.js';
 import { ZONES, TRANSITS } from '../data/zones.js';
 import { transitOpen, transitBlocked, transitTo } from '../game/zones.js';
 import { chooseHeart, chooseSchool } from './flow.js';
@@ -41,7 +42,7 @@ export class UI {
   refreshHints() { refreshHints(this); if(this.G.guide.active) this.G.guide.render(true); }
   size() { this.root.style.fontSize='calc(clamp(13px, 1.75vh, 19px) * '+this.set.scale/100+')'; }
   applySet() { this.size(); const s = this.set; this.audio.vol = { music: s.music / 100, sfx: s.sfx / 100, amb: s.amb / 100 }; this.audio.setVol(); this.G.view.setQuality(s.q); store.set('jianyin25-set', JSON.stringify(s)); }
-  close() { if (this.onClose) { const fn = this.onClose; this.onClose = null; fn(); } if(this.G.controls) {this.G.controls.capture=null;this.G.controls.reset();} this.win?.remove(); this.win = null; this.kind = null; if (!this.dlg && !this.title) this.G.paused = false; }
+  close() { if (this.onClose) { const fn = this.onClose; this.onClose = null; fn(); } if(this.G.controls) {this.G.controls.capture=null;this.G.controls.reset(!!this.win || !!this.dlg || this.G.paused);} this.win?.remove(); this.win = null; this.kind = null; if (!this.dlg && !this.title) this.G.paused = false; }
   /** 同一扇窗口里做了操作：外壳不动，只换里面的内容，滚动位置照旧。整扇重开会闪一下 */
   refill(title, body, cls) {
     const w = this.win, tab = () => w.querySelector('.pref-tabs .on')?.textContent, roll = () => [...w.querySelectorAll('.body, .cols > div, .list')];
@@ -122,8 +123,16 @@ export class UI {
     const zones = ZONES[G.map.id] || [], trs = TRANSITS[G.map.id] || [];
     if (zones.length || trs.length) {
       const bar = el('<div class="atlas-local"></div>');
-      const zBox = el('<div class="al-zones"><span class="al-lbl">本图片区</span></div>');
-      for (const z of zones) zBox.append(el(`<span class="al-tag ${G.mapZone?.id === z.id ? 'on' : ''}">${z.name}</span>`));
+      const zBox = el('<div class="al-zones"><span class="al-lbl">本图片区 · 点选指路</span></div>');
+      for (const z of zones) {
+        const here = G.mapZone?.id === z.id, pinned = G.pin?.id === z.id;
+        const person = z.guide && G.npcs.find(n => n.talk === z.guide);
+        const title = person ? '引路人 · ' + person.name : (here ? '身在此处' : '在小地图标出路线');
+        const btn = el('<button class="al-tag' + (here ? ' on' : '') + '" data-zone="' + z.id +
+          '" aria-pressed="' + pinned + '" title="' + (pinned ? '再选一次收起路标' : title) + '">' + z.name + '</button>');
+        btn.onclick = () => { this.close(); pinZone(G, z); };
+        zBox.append(btn);
+      }
       const tBox = el('<div class="al-trans"><span class="al-lbl">区内中转</span></div>');
       const canJump = !transitBlocked(G) && (G.map.safe || trs.some(t => Math.hypot(G.player.x - t.x, G.player.z - t.z) <= 6));
       for (const t of trs) {
