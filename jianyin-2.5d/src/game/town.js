@@ -103,6 +103,13 @@ export function stepTown(g, dt) {
     }
   }
 
+  const r = g.town.reply;
+  if (r && (r.t -= dt) <= 0) {
+    r.b.face = r.a.x >= r.b.x ? 1 : -1;
+    r.b.chat = { s: r.s, t: 0 };
+    g.town.reply = null;
+  }
+
   g.town.chatCd -= dt;
   if (g.town.chatCd <= 0) {
     g.town.chatCd = 6.5 + Math.random() * 4;
@@ -128,11 +135,8 @@ export function triggerChat(g, folk, periodId) {
   a.face = b.x >= a.x ? 1 : -1;
   b.face = a.x >= b.x ? 1 : -1;
   a.chat = { s: first, t: 0 };
-  g.after(1.6, () => {
-    if (g.map?.id !== 'town' || !b) return;
-    b.face = a.x >= b.x ? 1 : -1;
-    b.chat = { s: reply, t: 0 };
-  });
+  // 回话记在镇子自己身上，不进招式的延时队列，免得清空招式时把话也吞了
+  g.town.reply = { t: 1.6, a, b, s: reply };
   return true;
 }
 

@@ -46,7 +46,7 @@ export async function guide({J,begin,full,steps,until}) {
   check(at('echo') && !g.paused,'未接上最后一拳');
   steps(70,point);g.press('Digit1');steps(150,point);
   check(g.save.guide==='done' && g.save.book.links['chunyang+luohan'],'未凭共鸣收招');
-  check(!g.foes.length && !g.guide.active && !g.queue.length && !g.paused,'练习结束后有残留');
+  check(!g.foes.length && !g.guide.active && !g.queue.length && !g.paused,`练习结束后有残留 敌人 ${g.foes.map(f=>f.kind)} 引导 ${g.guide.stage} 招式 ${g.queue.length} 停住 ${g.paused} ${ui.win?.className||''}${ui.dlg?'对话':''}`);
   check(g.save.main===0 && !g.save.book.foes.thug && g.npcs.filter(n=>n.talk==='escortmaster').length===1,'练习改动主线或见闻');
   begin(JSON.parse(localStorage.getItem('jianyin25-3')));
   check(!g.guide.active && g.save.guide==='done','完成后读档又开始');
