@@ -1,6 +1,6 @@
 # 剑隐千山 · 青溪江湖
 
-## 2.5D 即时战斗版 0.9.0
+## 2.5D 即时战斗版 0.9.1
 
 当前主力版本，在 [jianyin-2.5d](jianyin-2.5d/README.md)。进入该目录后运行 `npm install` 和 `npm start` 即可试玩，进度见 [开发日志](jianyin-2.5d/DEVLOG.md)。
 

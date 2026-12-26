@@ -8,7 +8,7 @@ const web = fileURLToPath(new URL('../dist/web/', import.meta.url));
 const types = {
   '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
   '.json': 'application/json', '.woff2': 'font/woff2', '.webp': 'image/webp',
-  '.png': 'image/png', '.ogg': 'audio/ogg',
+  '.png': 'image/png', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg',
 };
 
 export async function withGame(run, options = {}) {

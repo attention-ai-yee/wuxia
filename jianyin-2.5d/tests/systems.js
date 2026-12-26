@@ -7,7 +7,9 @@ function begin(save, slot = 3) { const { game, ui } = J(); ui.close(); ui.dlg?.r
 const nearest = () => { const g = J().game; let b, d = 1e9; for (const f of g.foes) { const e = Math.hypot(f.x - g.player.x, f.z - g.player.z); if (!f.dead && e < d) { d = e; b = f; } } return b; };
 const until = async (f, ms = 4000) => { const t = performance.now(); while (!f()) { if (performance.now() - t > ms) return false; await hold(30); } return true; };
 
+import { resonance } from './case-resonance.js';
 export const tests = {
+  共鸣() { return resonance({ J, begin, full, steps, until }); },
   // 从入口真实行走能否到达每个人物、出口、草药、木匣、首领
   地图可达() {
     const bad = [], g = J().game;

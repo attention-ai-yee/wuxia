@@ -30,6 +30,15 @@ export const INNER = {
 };
 /** 内功 × 武学 共鸣：装备了对应内功，招式会变 */
 export const RESO = {
+  'jiuyin+luohan':     ['九阴神爪', '每拳积寒。末拳击碎寒冰，伤害翻倍。'],
+  'chunyang+luohan':   ['童子功', '快拳命中回气，末拳回得更多。'],
+  'chunyang+jinzhong': ['纯阳护体', '钟声未散，气血渐复。'],
+  'beiming+xianglong': ['鲸吞龙吟', '沿途的敌人被吸向掌劲，命中吸取内力。'],
+  'taijixin+podao':    ['举重若轻', '落地收劲牵敌近身，再震一次。'],
+  'zixia+huayu':       ['流火飞花', '飞针引火，落处留下灼地。'],
+  'yijin+yiyang':      ['一指禅', '指力透过身前敌人，定住一线之敌。'],
+  'taijixin+xuefeng':  ['刀随势转', '旋斩化去飞矢，牵引身边敌人。'],
+  'jiuyin+lingbo':     ['踏雪无痕', '擦身积寒，足迹留下减速的寒气。'],
   'yijin+jingang':    ['金刚伏魔', '指劲沿途炸开金芒，落点再起一重震荡。'],
   'yijin+luohan':     ['十八罗汉', '快拳增至九记，末拳化为开碑重手。'],
   'yijin+jinzhong':   ['金身不坏', '金钟护盾厚度提升六成，震荡范围更大。'],
@@ -47,6 +56,17 @@ export const RESO = {
   'beiming+liumai':   ['六脉归元', '剑气增至十二道，命中返还内力。'],
   'beiming+xuefeng':  ['饮血狂刀', '旋斩时间延长，吸血翻倍。'],
   'beiming+lingbo':   ['逍遥游', '凌波期间每次擦身都吸取内力。'],
+};
+export const RESONANCE = {
+  iceCircle: 2,
+  fist: { qi: 1.5, lastQi: 5, shatter: 2 },
+  bell: { regen: .022, pulse: .8 },
+  dragon: { width: 3.6, ahead: 3.8, speed: 8, qi: 5 },
+  drop: { radius: 4.4, speed: 7.5, delay: .46, mul: .52 },
+  needles: { radius: 1.12, life: 2.05, mul: .21 },
+  ray: { width: .68, length: 11, shared: .78, stun: 2 },
+  spin: { radius: 3.6, speed: 1.85 },
+  trail: { radius: 1.28, life: 1.35, gap: .24, slow: .42, chill: 2 },
 };
 export const reso = (inner, skill) => RESO[`${inner}+${skill}`];
 

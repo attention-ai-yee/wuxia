@@ -1,7 +1,7 @@
 // 游戏主体：存档、地图切换、玩家操作、成长、每帧更新
 import { T } from '../engine/fx.js';
 import { makeMap, isBuilding, ATLAS, MAP_IDS } from '../data/maps.js';
-import { SKILLS, INNER, WEAPONS, JADES, RESO, COL, SKILL_MAX, xpNeed, reso } from '../data/arts.js';
+import { SKILLS, INNER, WEAPONS, JADES, RESO, RESONANCE, COL, SKILL_MAX, xpNeed, reso } from '../data/arts.js';
 import { FOES, foeScale } from '../data/foes.js';
 import { MAIN, NPC, UNLOCK, BOSS, END, talk } from '../data/story.js';
 import { Combat } from './combat.js';
@@ -161,6 +161,11 @@ export class Game {
     p.flash = Math.max(0, (p.flash || 0) - dt * 5); p.comboGap += dt; if (!(p.comboT > 0)) p.combo = 0; for (const h of p.ghosts) h.t += dt; p.ghosts = p.ghosts.filter(h => h.t < .35);
     if (p.hp <= 0) { p.pose = 'dead'; p.deadT += dt; return; }
     if (this.save.jade === 'jade_blood') { const low = p.hp < st.maxHp * .4; if (low !== this._low) { this._low = low; this.calc(); } }
+    if (p.shield > 0 && p.bellWarm) {
+      this.heal(st.maxHp * RESONANCE.bell.regen * dt, true);
+      if (Math.floor(p.shieldT / RESONANCE.bell.pulse) !== Math.floor((p.shieldT + dt) / RESONANCE.bell.pulse))
+        this.fx.spawn({ type: T.RING, x: p.x, y: p.gy + .12, z: p.z, w: 1, grow: 2, color: COL.gold, life: .5, a: .42 });
+    }
     p.qi = Math.min(st.maxQi, p.qi + st.regen * dt * (p.guard ? .2 : 1)); if (st.hpRegen) p.hp = Math.min(st.maxHp, p.hp + st.maxHp * st.hpRegen * dt); if (this.map.safe) p.hp = Math.min(st.maxHp, p.hp + st.maxHp * .03 * dt);
     if (p.dashN < 2) { p.dashCd += dt; if (p.dashCd > st.dash) { p.dashCd = 0; p.dashN++; } } p.dot = (p.dot || 0) + dt; if (p.dot > .5) { p.dot = 0; const d = (p.poison > 0 ? p.poisonD : 0) + (p.burn > 0 ? p.burnD : 0); if (d) { p.hp = Math.max(1, p.hp - d); this.text(p.x, p.gy + 2.4, p.z, Math.max(1, Math.round(d)), { c: p.poison > 0 ? '#a4dd62' : '#ff9b52' }); } }
     if (Math.abs(p.kx) + Math.abs(p.kz) > .05) { this.move(p, p.kx * dt, p.kz * dt); const k = Math.exp(-dt * 11); p.kx *= k; p.kz *= k; }

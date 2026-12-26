@@ -82,7 +82,7 @@ export const Combat = {
     return 'parry';
   },
   flashLight(x, z, c, k = 1.2, r = 5, life = .25) { this.glows.push({ x, z, c, k, r, t: 0, life }); },
-  bellBurst() { const p = this.player, big = p.inner === 'yijin'; p.shield = 0; const r = big ? 5.4 : 4; this.audio.play('bell', p); this.audio.play('burst', p, { v: -5 }); this.view.shake = .7; this.fx.spawn({ type: T.RING, x: p.x, y: p.gy + .15, z: p.z, w: 2, grow: r, life: .45, color: COL.gold }); this.fx.spawn({ type: T.CRACK, x: p.x, y: p.gy + .06, z: p.z, w: r * 1.8, life: 1.2, color: COL.gold }); this.flashLight(p.x, p.z, COL.gold, 2, 7); this.area(p.x, p.z, r, f => this.hitFoe(f, { mul: this.sk('jinzhong') * 1.6, type: 'fist', kb: 9, dir: Math.atan2(f.z - p.z, f.x - p.x), color: COL.gold, poise: 50 })); },
+  bellBurst() { const p = this.player, big = !!p.bellWide; p.shield = 0; const r = big ? 5.4 : 4; this.audio.play('bell', p); this.audio.play('burst', p, { v: -5 }); this.view.shake = .7; this.fx.spawn({ type: T.RING, x: p.x, y: p.gy + .15, z: p.z, w: 2, grow: r, life: .45, color: COL.gold }); this.fx.spawn({ type: T.CRACK, x: p.x, y: p.gy + .06, z: p.z, w: r * 1.8, life: 1.2, color: COL.gold }); this.flashLight(p.x, p.z, COL.gold, 2, 7); this.area(p.x, p.z, r, f => this.hitFoe(f, { mul: this.sk('jinzhong') * 1.6, type: 'fist', kb: 9, dir: Math.atan2(f.z - p.z, f.x - p.x), color: COL.gold, poise: 50 })); },
   area(x, z, r, fn) { let n = 0; for (const f of [...this.foes]) if (!f.dead && Math.hypot(f.x - x, f.z - z) < r + f.rad) { fn(f); n++; } return n; },
   cone(x, z, dir, r, half, fn) { let n = 0; for (const f of [...this.foes]) { if (f.dead || f.hidden) continue; const dx = f.x - x, dz = f.z - z, d = Math.hypot(dx, dz); if (d < r + f.rad && (d < .9 || Math.abs(angDiff(Math.atan2(dz, dx), dir)) < half)) { fn(f); n++; } } return n; },
   shoot(o) { this.shots.push({ t: 0, life: 1.4, r: .45, y: Y, hit: new Set(), ...o }); },
@@ -92,11 +92,13 @@ export const Combat = {
     const p = this.player, fx = this.fx;
     for (let i = 0; i < this.queue.length;) { const q = this.queue[i]; q.t -= dt; if (q.t <= 0) { this.queue.splice(i, 1); q.fn(); } else i++; }
     for (const s of this.shots) {
+      if (s.dead) continue;
       s.t += dt; if (s.t > s.life) { s.dead = true; s.onEnd?.(s); continue; }
       if (s.homing) { const tg = s.team === 'p' ? (s.target && !s.target.dead ? s.target : (s.target = toFoe(this, s.x, s.z, 13))) : p; if (tg) { const sp = Math.hypot(s.vx, s.vz), a = Math.atan2(s.vz, s.vx), w = angDiff(Math.atan2(tg.z - s.z, tg.x - s.x), a), k = clamp(w, -s.homing * dt, s.homing * dt); s.vx = Math.cos(a + k) * sp; s.vz = Math.sin(a + k) * sp; } }
       s.x += s.vx * dt; s.z += s.vz * dt; s.gy = this.view.ground(s.x, s.z); s.gy0 ??= s.gy; if (s.gy > s.gy0 + .9 || (!s.ghost && this.solidAt(s.x, s.z))) { s.dead = true; s.onEnd?.(s); fx.spawn({ type: T.STAR, x: s.x, y: s.gy0 + s.y, z: s.z, w: 1, life: .15, up: 1, color: s.color }); continue; }
       s.gy0 += clamp(s.gy - s.gy0, -4 * dt, 4 * dt); s.wy = s.gy0 + s.y;
-      if (s.team === 'p') { for (const f of [...this.foes]) if (!f.dead && !f.hidden && !s.hit.has(f) && Math.hypot(f.x - s.x, f.z - s.z) < s.r + f.rad) { s.hit.add(f); this.hitFoe(f, { ...s.o, dir: Math.atan2(s.vz, s.vx) }); s.onHit?.(f, s); if (!s.pierce) { s.dead = true; s.onEnd?.(s); break; } } }
+      s.wake?.(this, s, dt);
+      if (s.team === 'p') { for (const f of [...this.foes]) if (!f.dead && !f.hidden && !s.hit.has(f) && Math.hypot(f.x - s.x, f.z - s.z) < s.r + f.rad) { s.hit.add(f); const dealt = this.hitFoe(f, { ...s.o, dir: Math.atan2(s.vz, s.vx) }); s.onHit?.(f, s, dealt); if (!s.pierce) { s.dead = true; s.onEnd?.(s); break; } } }
       else if (Math.hypot(p.x - s.x, p.z - s.z) < s.r + .38 && (p.air || 0) < 1.2) { const h = this.hurtPlayer(s.dmg, s, { shot: true, el: s.el }); if (h === 'parry') { s.team = 'p'; s.vx *= -1.5; s.vz *= -1.5; s.t = 0; s.o = { mul: 1.4, type: 'finger', color: COL.gold }; s.hit = new Set(); s.color = COL.gold; } else if (h) s.dead = true; }
       s.draw?.(s, fx, dt); if (s.lamp) this.view.lamp(s.x, s.z, s.lamp, s.color, 1);
     }
