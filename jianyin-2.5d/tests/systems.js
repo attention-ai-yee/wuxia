@@ -9,6 +9,7 @@ const until = async (f, ms = 4000) => { const t = performance.now(); while (!f()
 
 import { resonance } from './case-resonance.js';
 import { bow } from './case-bow.js';
+import { escort } from './case-escort.js';
 import { side } from './case-side.js';
 import { arts, sets, panel } from './case-arts.js';
 import { hard } from './case-hard.js';
@@ -139,11 +140,7 @@ export const tests = {
     const bad = [], g = J().game; begin(full({ map: 'wudang', lv: 20 })); g.startArena(); const p = g.player; for (let i = 0; i < 60 * 90 && g.arena?.wave < 7; i++) { if(g.arena.choices.length) J().ui.win.querySelector('[data-lesson]').click(); p.hp = g.stats.maxHp; const f = nearest(); if (f && i % 40 === 0) g.killFoe(f, {}); g.update(1 / 60); if (g.arena?.wave === 5 && g.foes.some(q => q.boss)) bad.boss = 1; }
     if (!(g.arena?.wave >= 7)) bad.push('卡在第 ' + g.arena?.wave + ' 阵'); if (!bad.boss) bad.push('第五阵没有高手'); if (g.save.arenaBest < 6) bad.push('成绩没有记录'); if (g.cine) bad.push('剧情锁没有解除'); return [...bad];
   },
-  async 护镖() {
-    const bad = [], g = J().game; begin(full({ map: 'town' })); const sp = g.save.sp; g.startEscort(); if (!await until(() => g.escort)) return ['没有开始']; const p = g.player; let far = 0;
-    for (let i = 0; i < 60 * 150 && g.escort; i++) { const e = g.escort; p.hp = g.stats.maxHp; p.inv = 1; if (i % 20 === 0) { g.place(p, e.x - 1.5, e.z + 1.2); const f = nearest(); if (f && Math.hypot(f.x - p.x, f.z - p.z) < 14) g.killFoe(f, {}); } far = e.x; g.update(1 / 60); }
-    if (g.escort) bad.push('药车停在 ' + far.toFixed(1)); else if (g.save.sp <= sp) bad.push('没有到达，止于 ' + far.toFixed(1)); return bad;
-  },
+  async 护镖() { return escort({ J, begin, full, until, nearest }); },
   商店与锻造() {
     const bad = [], { game: g, ui } = J(); begin(full()); ui.shop('试', ['wild', 'glove', 'lake', 'frost', 'dragon', 'book:zixia', 'pill', 'pill5', 'wine']); const s = g.save, m = s.silver; const b = [...ui.win.querySelectorAll('button:not(.x):not([disabled])')]; b.find(q => q.textContent.startsWith('380')).click(); if (s.silver !== m - 380 || !('lake' in s.weapons)) bad.push('买剑不对'); ui.forge(); const w = s.weapons.iron; ui.win.querySelector('.list button:not([disabled])').click(); if (s.weapons.iron !== w + 1) bad.push('锻造不对');
     for (const k of ['bag', 'arts', 'map', 'menu']) { ui.close(); ui.open(k); if (!ui.win) bad.push(k + ' 打不开'); } ui.close(); return bad;

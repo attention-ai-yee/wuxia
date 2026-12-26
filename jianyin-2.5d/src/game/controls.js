@@ -61,6 +61,8 @@ export class Controls {
     this.g.mouse.l=this.g.mouse.r=false;
     this.padMove=this.padAim=null;
   }
+  /** 这个动作的键是不是正按着 */
+  holding(id) { return [...this.held.values()].includes(id); }
   releasePad() {
     for(const key of [...this.held.keys()]) if(key.startsWith('pad')) this.release(key);
   }
