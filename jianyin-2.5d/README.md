@@ -15,6 +15,7 @@ npm start          # 浏览器打开 http://127.0.0.1:5180
 npm run desktop    # 桌面窗口
 npm run package    # 生成 Windows 版，在 dist/desktop
 npm run package -- --versioned  # 另存到版本号子目录，保留上面的试玩目录
+npm run package -- --no-shortcut  # 只打包，保留原桌面入口
 node tests/windows.mjs --smoke  # 真机启动、声音、全屏与重开读档
 node tests/windows.mjs          # 上述检查加三处各一分钟实测
 node tests/windows.mjs --second-display  # 改在副屏做完整检查
@@ -24,6 +25,8 @@ npm run playthrough -- --again  # 通关后另存再入江湖，从头再次打�
 node tests/experience.mjs guide skip  # 键鼠完成一遍练习，另走跳过与读档
 node tests/experience.mjs arena # 以高阶角色实战十五阵，三次选取心得
 ```
+
+在 Windows 上打包成功后，桌面的「剑隐千山」快捷方式会自动指向这次生成的程序。普通打包和 `--versioned` 共用一个入口。双屏时优先在副屏启动，单屏时自动使用当前屏幕。声音沿用游戏设置。版本号可在快捷方式的说明中查看。
 
 Windows 版入口为 `dist/desktop/剑隐千山-win32-x64/剑隐千山.exe`，复制游戏时保留同目录的所有文件。加 `--second-display` 在副屏启动，单屏时仍能正常打开。加 `--mute-audio` 只静音本次运行。两项可同时使用。
 
