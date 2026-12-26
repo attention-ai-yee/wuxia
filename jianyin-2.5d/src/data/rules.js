@@ -15,6 +15,8 @@ export const FOE_RULE = { wind: .36, flash: .17, recover: .18 };
 /** 打斗节奏。hp 气血倍率；stagger 破绽秒数；steady 破绽之后站稳几秒，期间削韧只剩 firm 成；[下限, 上限] 供自动对战检查：
  *  模拟玩家（三成秒反应、一半闪得开）打一场的用时，以及敌人受制不能动的时间占比上限 */
 export const PACE = {
+  /** 越往后的地图，默认主角护具越好，敌人每一重多加几成气血和伤害 */
+  gear: { hp: .024, atk: .022 },
   foe: { hp: 2.3, stagger: 1.6, steady: 3, firm: .5 },
   boss: { hp: 4.2, stagger: 2, steady: 7, firm: .3 },
   duel: { mid: [14, 60], last: [38, 75], held: .3, lose: .4 },

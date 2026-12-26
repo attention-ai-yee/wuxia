@@ -1,0 +1,103 @@
+// 护具：掉落、穿戴、锻造、折价。存档放在 save.gear = { n, bag: [件], on: { 部位: 件 } }
+import { GEAR, SLOTS, TIERS, QUALITY, LINES, LOOT, MAP_TIER, GEAR_RULE as R } from '../data/gear.js';
+
+const pick = list => list[Math.floor(Math.random() * list.length)];
+export const base = it => GEAR[it.slot][it.tier];
+export const emptyGear = () => ({ n: 0, bag: [], on: {} });
+
+export function makeGear(s, tier, q, slot = pick(Object.keys(SLOTS))) {
+  const it = { id: ++s.gear.n, slot, tier, q, plus: 0, lines: [] }, left = Object.keys(LINES);
+  for (let i = 0; i < QUALITY[q].lines; i++) {
+    const k = left.splice(Math.floor(Math.random() * left.length), 1)[0], [, pct, [lo, hi], grow] = LINES[k], v = (lo + Math.random() * (hi - lo)) * (1 + grow * tier);
+    it.lines.push([k, pct ? Math.round(v * 1000) / 1000 : Math.round(v * 10) / 10]);
+  }
+  return it;
+}
+
+/** 一件护具加起来给多少 */
+export function gearStats(it) {
+  const out = {}, k = QUALITY[it.q].mul * (1 + it.plus * R.forge), b = base(it);
+  for (const f in b) if (typeof b[f] === 'number') out[f] = b[f] * k;
+  for (const [f, v] of it.lines) out[f] = (out[f] || 0) + v;
+  return out;
+}
+
+/** 全身护具与套装的总和 */
+export function worn(s) {
+  const sum = { hp: 0, qi: 0, atk: 0, crit: 0, def: 0, regenMul: 0, cdr: 0, leech: 0, speed: 0, dash: 0, hpMul: 0, atkMul: 0, dmg: 0 };
+  const add = o => { for (const k in o) sum[k] += o[k]; };
+  for (const it of Object.values(s.gear.on)) add(gearStats(it));
+  for (const b of setBonus(s)) if (b.on) add(b.give);
+  return sum;
+}
+
+/** 身上有件数的套装，以及每条效果是否生效 */
+export function setBonus(s) {
+  const count = TIERS.map(() => 0), out = [];
+  for (const it of Object.values(s.gear.on)) count[it.tier]++;
+  TIERS.forEach((t, i) => { if (!count[i] || !t.two) return; for (const [need, [text, give]] of [[2, t.two], [4, t.four]]) out.push({ set: t.name, have: count[i], need, text, give, on: count[i] >= need }); });
+  return out;
+}
+
+const WORTH = { hp: .35, qi: .4, atk: 6, crit: 450, def: 900, regenMul: 60, cdr: 260, leech: 700, speed: 350, dash: 60 };
+export const score = it => { const v = gearStats(it); let n = 0; for (const k in v) n += v[k] * (WORTH[k] || 0); return n; };
+export const price = it => Math.round((8 + it.tier * 14) * (1 + it.q * .7) * (1 + it.plus * .25));
+export const forgeCost = it => Math.round((30 + it.tier * 45) * (1 + it.plus * .6) * (1 + it.q * .15));
+
+export function wear(g, it) {
+  const G = g.save.gear, old = G.on[it.slot];
+  G.bag = G.bag.filter(q => q !== it);
+  if (old) G.bag.push(old);
+  G.on[it.slot] = it;
+  g.calc();
+}
+export function takeOff(g, slot) {
+  const G = g.save.gear, it = G.on[slot];
+  if (!it) return;
+  delete G.on[slot]; G.bag.push(it); g.calc();
+}
+/** 每个部位换上数值最高的一件，返回换了几件 */
+export function wearBest(g) {
+  let n = 0;
+  for (const slot in SLOTS) {
+    const best = g.save.gear.bag.filter(q => q.slot === slot).sort((a, b) => score(b) - score(a))[0], now = g.save.gear.on[slot];
+    if (best && (!now || score(best) > score(now) + .01)) { wear(g, best); n++; }
+  }
+  return n;
+}
+export function sellGear(g, list) {
+  const G = g.save.gear; let sum = 0;
+  for (const it of list) if (G.bag.includes(it)) { sum += price(it); G.bag = G.bag.filter(q => q !== it); }
+  if (sum) g.give({ silver: sum });
+  return sum;
+}
+export function forgeGear(g, it) {
+  const c = forgeCost(it);
+  if (it.plus >= R.max || g.save.silver < c) return false;
+  g.save.silver -= c; it.plus++; g.calc(); return true;
+}
+
+/** 收进行囊。装不下就把最不值钱的一件折成银两 */
+export function gain(g, it) {
+  const G = g.save.gear, now = G.on[it.slot]; G.bag.push(it);
+  g.toast(`得${QUALITY[it.q].name}「${base(it).name}」${!now || score(it) > score(now) ? '，比身上的好' : ''}`, it.q > 1 ? 'gold' : '');
+  if (G.bag.length > R.bag) { const low = [...G.bag].sort((a, b) => score(a) - score(b))[0]; sellGear(g, [low]); }
+}
+
+/** 按来源掉一件。首领优先补上还空着的部位 */
+export function drop(g, from) {
+  const L = LOOT[from], s = g.save;
+  if (Math.random() >= L.chance) return;
+  let r = Math.random(), q = 0; while (q < L.odds.length - 1 && (r -= L.odds[q]) >= 0) q++;
+  const top = TIERS.length - 1, tier = Math.min(top, MAP_TIER[g.map.id] + (Math.random() < R.up ? 1 : 0)), bare = Object.keys(SLOTS).filter(k => !s.gear.on[k]);
+  gain(g, makeGear(s, tier, q, from === 'boss' && bare.length ? pick(bare) : undefined));
+}
+
+/** 旧行迹没有护具：按境界补一身，免得突然落后 */
+export function prepareGear(s) {
+  if (s.gear) return false;
+  s.gear = emptyGear();
+  let tier = 0; TIERS.forEach((t, i) => { if (s.lv >= t.lv) tier = i; });
+  for (const slot in SLOTS) s.gear.on[slot] = makeGear(s, tier, s.lv > 1 ? 1 : 0, slot);
+  return s.lv > 1;
+}

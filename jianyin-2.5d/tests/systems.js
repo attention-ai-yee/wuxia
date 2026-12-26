@@ -2,7 +2,7 @@
 const J = () => window.__jy;
 const hold = ms => new Promise(r => setTimeout(r, ms));
 const steps = (n, cb) => { for (let i = 0; i < n; i++) { cb?.(i); J().game.update(1 / 60); } };
-const full = (over = {}) => ({ v: 1, name: '沈行舟', lv: 12, xp: 0, sp: 9, silver: 5000, pill: 9, herbs: 6, skills: Object.fromEntries(['luohan', 'jingang', 'taiji', 'liumai', 'xianglong', 'dugu', 'podao', 'xuefeng', 'huayu', 'yiyang', 'lingbo', 'jinzhong'].map(k => [k, 2])), inners: { chunyang: 1, yijin: 1, zixia: 1, jiuyin: 1, taijixin: 1, beiming: 1 }, inner: 'yijin', slots: ['luohan', 'jingang', 'taiji', 'liumai', 'xianglong'], weapons: { fist: 0, iron: 2, wild: 1 }, weapon: 'iron', armed: true, jades: ['jade_wind'], jade: null, main: 17, mainN: 0, flags: {}, side: {}, meds: {}, secondary: null, tracked: null, escorts: 0, bounty: null, map: 'town', at: null, seen: ['town'], arenaBest: 0, best: {}, cycle: 0, book: {}, guide: null, time: 0, ...over });
+const full = (over = {}) => ({ v: 1, name: '沈行舟', lv: 12, xp: 0, sp: 9, silver: 5000, pill: 9, herbs: 6, skills: Object.fromEntries(['luohan', 'jingang', 'taiji', 'liumai', 'xianglong', 'dugu', 'podao', 'xuefeng', 'huayu', 'yiyang', 'lingbo', 'jinzhong'].map(k => [k, 2])), inners: { chunyang: 1, yijin: 1, zixia: 1, jiuyin: 1, taijixin: 1, beiming: 1 }, inner: 'yijin', slots: ['luohan', 'jingang', 'taiji', 'liumai', 'xianglong'], weapons: { fist: 0, iron: 2, wild: 1 }, weapon: 'iron', armed: true, jades: ['jade_wind'], jade: null, main: 17, mainN: 0, flags: {}, side: {}, meds: {}, gear: { n: 0, bag: [], on: {} }, secondary: null, tracked: null, escorts: 0, bounty: null, map: 'town', at: null, seen: ['town'], arenaBest: 0, best: {}, cycle: 0, book: {}, guide: null, time: 0, ...over });
 function begin(save, slot = 3) { const { game, ui } = J(); ui.close(); ui.dlg?.remove(); ui.dlg = null; ui.tEl?.remove(); ui.tEl = null; ui.title = false; game.start(save, slot); game.cine = false; }
 const nearest = () => { const g = J().game; let b, d = 1e9; for (const f of g.foes) { const e = Math.hypot(f.x - g.player.x, f.z - g.player.z); if (!f.dead && e < d) { d = e; b = f; } } return b; };
 const until = async (f, ms = 4000) => { const t = performance.now(); while (!f()) { if (performance.now() - t > ms) return false; await hold(30); } return true; };
@@ -17,7 +17,12 @@ import { bindings } from './case-bindings.js';
 import { lessons, rebirth } from './case-lessons.js';
 import { notebook } from './case-notebook.js';
 import { guide } from './case-guide.js';
+import { gear, heals, roam, strides } from './case-gear.js';
 export const tests = {
+  护具() { return gear({ J, begin, full }); },
+  疗伤药() { return heals({ J, begin, full, steps }); },
+  自由行走() { return roam({ J, begin, full, steps }); },
+  上下走步态() { return strides({ J }); },
   引导() { return guide({ J, begin, full, steps, until }); },
   见闻录() { return notebook({ J, begin, full, steps, until }); },
   心得() { return lessons({J, begin, full, steps}); },
@@ -170,14 +175,14 @@ export const tests = {
     return bad;
   },
   打斗节奏() {
-    // 固定随机数，让每次检查打的是同一批对局
+    // 固定随机数，让每次检查打的是同一批对局。人物带同境界的良品护具和同档的药
     const bad = [], { game: g, ui, view, makeFoe, RULES: { PACE: { duel: R } } } = J(), rnd = Math.random; let sd = 7; Math.random = () => { sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     const N = 8, B = [['grove', 'ghost', 4, 3, ['luohan', 'jingang', 'taiji']], ['valley', 'duniang', 7, 6, ['luohan', 'jingang', 'taiji', 'liumai']], ['fort', 'chief', 10, 9, ['luohan', 'jingang', 'taiji', 'liumai', 'huayu']], ['temple', 'luohan', 12, 12, ['liumai', 'jingang', 'taiji', 'xianglong', 'jinzhong']], ['wudang', 'xie', 15, 14, ['liumai', 'jingang', 'taiji', 'xianglong', 'jinzhong']], ['snow', 'master', 16, 15, ['liumai', 'jingang', 'taiji', 'xianglong', 'jinzhong']]];
     try {
       B.forEach(([map, kind, main, lv, slots], bi) => {
         let T = 0, held = 0, lose = 0; const k = Math.min(4, 1 + Math.floor(lv / 5)), last = bi === B.length - 1;
         for (let n = 0; n < N; n++) {
-          begin(full({ map, main, lv, pill: 3, slots, skills: Object.fromEntries(slots.map(s => [s, k])), inners: lv > 11 ? { yijin: 1 } : { chunyang: 1 }, inner: lv > 11 ? 'yijin' : 'chunyang', weapons: { fist: 0, iron: k }, jades: [] })); const p = g.player, b = g.map.boss, f = makeFoe(kind, b.x, b.z, g.map.lv, { aggro: true, seen: 99, leashless: true }); g.foes = [f]; g.place(f, b.x, b.z); g.place(p, b.x, b.z + 5); g.boss = f; p.hp = g.stats.maxHp; let t = 0, react = 0, seen = null;
+          begin(full({ map, main, lv, gear: null, pill: 3, meds: lv < 6 ? {} : { [lv < 12 ? 'pill2' : 'pill3']: 3 }, slots, skills: Object.fromEntries(slots.map(s => [s, k])), inners: lv > 11 ? { yijin: 1 } : { chunyang: 1 }, inner: lv > 11 ? 'yijin' : 'chunyang', weapons: { fist: 0, iron: k }, jades: [] })); const p = g.player, b = g.map.boss, f = makeFoe(kind, b.x, b.z, g.map.lv, { aggro: true, seen: 99, leashless: true }); g.foes = [f]; g.place(f, b.x, b.z); g.place(p, b.x, b.z + 5); g.boss = f; p.hp = g.stats.maxHp; let t = 0, react = 0, seen = null;
           while (t < 150 && !f.dead && p.hp > 0) {
             t += 1 / 60; ui.close(); ui.dlg?.remove(); ui.dlg = null; g.cine = g.paused = false; const d = Math.hypot(f.x - p.x, f.z - p.z), q = view.project(f.x, (f.gy || 0) + .6, f.z); g.mouse.x = q.x; g.mouse.y = q.y; g.keys.clear(); g.mouse.l = false; if (f.stagger > 0 || f.stun > 0 || f.hurt > 0 || f.frozen > 0) held += 1 / 60;
             if (f.act && f.act !== seen && d < 4.5) { seen = f.act; react = Math.random() < .5 ? Math.max(.3, f.act.wind - .1) : 0; } if (react > 0 && (react -= 1 / 60) <= 0) { g.keys.add(p.x > f.x ? 'KeyD' : 'KeyA'); g.dash(); }

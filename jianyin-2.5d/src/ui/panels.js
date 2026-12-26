@@ -5,9 +5,10 @@ import { readSettings } from '../data/controls.js';
 import { settings, help, refreshHints } from './settings.js';
 // 窗口界面：标题、对话、行囊、武学、舆图、商店、设置
 import { pharmacy, medicineBag } from './apothecary.js';
+import { gearPanel, gearShop, forgeRows, tabs } from './gear.js';
 import { journal } from './journal.js';
 import { SKILLS, INNER, WEAPONS, JADES, RESO, SKILL_MAX, reso } from '../data/arts.js';
-import { NPC, HERO, UNLOCK, good, bountyText, MAIN, END } from '../data/story.js';
+import { NPC, HERO, UNLOCK, DANGER, good, bountyText, MAIN, END } from '../data/story.js';
 import { FOES } from '../data/foes.js';
 import { ATLAS } from '../data/maps.js';
 import { NEW } from '../game/game.js';
@@ -29,7 +30,7 @@ export class UI {
   applySet() { this.size(); const s = this.set; this.audio.vol = { music: s.music / 100, sfx: s.sfx / 100, amb: s.amb / 100 }; this.audio.setVol(); this.G.view.setQuality(s.q); store.set('jianyin25-set', JSON.stringify(s)); }
   close() { if(this.G.controls) {this.G.controls.capture=null;this.G.controls.reset();} this.win?.remove(); this.win = null; this.kind = null; if (!this.dlg && !this.title) this.G.paused = false; }
   frame(title, body, cls = '') { this.close(); this.G.paused = true; const w = this.win = el(`<div class="shade"><section class="win ${cls}"><header><h2>${title}</h2><button class="x" aria-label="关闭">✕</button></header><div class="body"></div></section></div>`); w.querySelector('.body').append(...[].concat(body)); w.querySelector('.x').onclick = () => this.close(); w.onpointerdown = e => { if (e.target === w) this.close(); }; this.root.append(w); return w; }
-  open(k) { if (this.G.arena?.choices.length || this.dlg || this.title || this.G.player.hp <= 0) return; if (this.kind === k) return this.close(); this.audio.play('page'); ({ notebook: () => notebook(this), journal: () => journal(this), bag: () => this.bag(), arts: () => this.arts(), map: () => this.atlas(), menu: () => this.menu() })[k](); this.kind = k; }
+  open(k) { if (this.G.arena?.choices.length || this.dlg || this.title || this.G.player.hp <= 0) return; if (this.kind === k || k === 'bag' && this.kind === 'gear') return this.close(); this.audio.play('page'); ({ notebook: () => notebook(this), journal: () => journal(this), bag: () => this.gear(), arts: () => this.arts(), map: () => this.atlas(), menu: () => this.menu() })[k](); this.kind = k; }
 
   // ---------- 标题 ----------
   showTitle() {
@@ -59,13 +60,14 @@ export class UI {
   // ---------- 行囊 ----------
   pharmacy() { pharmacy(this); }
   lessons(ids) { chooseLesson(this,ids); }
+  gear() { gearPanel(this); }
+  gearShop() { gearShop(this); }
   bag() {
-    const G = this.G, s = G.save, st = G.stats, b = el('<div class="cols"><div class="l"></div><div class="r"></div></div>'), l = b.firstChild, r = b.lastChild; const W = Object.keys(s.weapons).filter(k => k !== 'fist' || Object.keys(s.weapons).length === 1);
-    l.append(el(`<div class="stat"><h3>沈行舟</h3><dl><dt>境界</dt><dd>第 ${s.lv} 重</dd><dt>气血</dt><dd>${Math.ceil(G.player.hp)} / ${st.maxHp}</dd><dt>内力</dt><dd>${Math.floor(G.player.qi)} / ${st.maxQi}</dd><dt>攻击</dt><dd>${st.atk.toFixed(0)}</dd><dt>会心</dt><dd>${(st.crit * 100).toFixed(0)}%</dd><dt>减伤</dt><dd>${(st.def * 100).toFixed(0)}%</dd><dt>银两</dt><dd>${s.silver}</dd><dt>金创药</dt><dd>${s.pill}</dd><dt>草药</dt><dd>${s.herbs}</dd></dl></div>`));
-    medicineBag(this,l);
-    ledger(this,r);
-    r.append(el('<h3>兵器</h3>')); for (const k of W) { const w = WEAPONS[k], on = s.weapon === k, c = this.card(w.kind, [.8, .72, .55], w.name + (s.weapons[k] ? ` +${s.weapons[k]}` : ''), `攻击 +${Math.round(w.atk * (1 + s.weapons[k] * .12))}　${w.desc}`, on); if (w.kind === 'fist') c.append(el('<em>空手时自动生效</em>')); else { const q = el(`<button ${on ? 'disabled' : ''}>${on ? '已佩' : '佩带'}</button>`); q.onclick = () => { s.weapon = k; s.armed = true; G.calc(); this.audio.play('draw'); this.redo('bag'); }; c.append(q); } r.append(c); }
-    r.append(el('<h3>玉佩</h3>')); if (!s.jades.length) r.append(el('<p class="dim">尚无玉佩。木匣、首领与镇上老人那里或有收获。</p>')); for (const k of s.jades) { const j = JADES[k], on = s.jade === k, c = this.card('jade', [.5, .8, .66], j.name, j.desc, on), q = el(`<button>${on ? '取下' : '佩戴'}</button>`); q.onclick = () => { s.jade = on ? null : k; G.calc(); this.redo('bag'); }; c.append(q); r.append(c); } this.frame('行囊', b, 'wide');
+    const G = this.G, s = G.save, st = G.stats, b = el('<div class="cols"><div class="l"></div><div class="r"></div></div>'), l = b.firstChild, r = b.lastChild;
+    l.append(el(`<div class="stat"><h3>沈行舟</h3><dl><dt>境界</dt><dd>第 ${s.lv} 重</dd><dt>气血</dt><dd>${Math.ceil(G.player.hp)} / ${st.maxHp}</dd><dt>内力</dt><dd>${Math.floor(G.player.qi)} / ${st.maxQi}</dd><dt>攻击</dt><dd>${st.atk.toFixed(0)}</dd><dt>会心</dt><dd>${(st.crit * 100).toFixed(0)}%</dd><dt>减伤</dt><dd>${(st.def * 100).toFixed(0)}%</dd><dt>银两</dt><dd>${s.silver}</dd><dt>草药</dt><dd>${s.herbs}</dd></dl></div>`));
+    ledger(this,l);
+    medicineBag(this,r);
+    const box = el('<div></div>'); box.append(tabs(this, 'bag'), b); this.frame('行囊', box, 'wide');
   }
   redo(k) { const y = this.win?.querySelector('.r')?.scrollTop, y2 = this.win?.querySelector('.l')?.scrollTop; this[k](); this.kind = k; if (this.win.querySelector('.r')) { this.win.querySelector('.r').scrollTop = y; this.win.querySelector('.l').scrollTop = y2; } }
   card(glyph, col, name, desc, on) { return el(`<div class="card ${on ? 'on' : ''}">${hasIcon(glyph) ? iconHtml(glyph) : `<span class="gl" style="--c:${css(col)}">${glyph}</span>`}<div><b>${name}</b><p>${desc}</p></div></div>`); }
@@ -79,10 +81,10 @@ export class UI {
   }
   up(kind, k, lv) { const G = this.G, max = lv >= SKILL_MAX, q = el(`<button class="ghost" ${max || G.save.sp < lv ? 'disabled' : ''}>${max ? '圆满' : `提升（${lv} 修为）`}</button>`); q.onclick = () => { if (G.upgrade(kind, k)) this.redo('arts'); }; return q; }
   // ---------- 舆图 ----------
-  atlas() { const G = this.G, s = G.save, b = el('<div class="atlas"><img src="assets/ui/map.webp" alt=""></div>'), m = MAIN[s.main], safe = !G.guide.active && !G.foes.some(f => f.aggro && !f.dead) && !G.arena && !G.escort; for (const k in ATLAS) { const [x, y, n] = ATLAS[k], open = s.main >= UNLOCK[k], seen = s.seen.includes(k), here = G.map.id === k, q = el(`<button class="pin ${here ? 'here' : ''} ${m?.map === k ? 'goal' : ''}" style="left:${x}%;top:${y}%" ${open && seen && safe && !here ? '' : 'disabled'}>${n}<small>${here ? '身在此处' : !open ? '尚未开放' : !seen ? '需步行前往' : safe ? '前往' : '战中不可行'}</small></button>`); q.onclick = () => { this.close(); const mp = { town: [-11, 2.5], grove: [-46, 2], valley: [-34, 22.5], fort: [-39, 6.5], temple: [0, 30], wudang: [-33, 19], snow: [-36, 22] }; G.travel(k, mp[k]); }; b.append(q); } this.frame('舆图', b, 'map'); }
+  atlas() { const G = this.G, s = G.save, b = el('<div class="atlas"><img src="assets/ui/map.webp" alt=""></div>'), m = MAIN[s.main], safe = !G.guide.active && !G.foes.some(f => f.aggro && !f.dead) && !G.arena && !G.escort; for (const k in ATLAS) { const [x, y, n] = ATLAS[k], open = s.main >= UNLOCK[k], here = G.map.id === k, q = el(`<button class="pin ${here ? 'here' : ''} ${m?.map === k ? 'goal' : ''}" style="left:${x}%;top:${y}%" ${open && safe && !here ? '' : 'disabled'}>${n}<small>${here ? '身在此处' : !open ? '谢孤鸿把守' : safe ? (DANGER[k] ? `前往　敌人约 ${DANGER[k]} 重` : '前往') : '战中不可行'}</small></button>`); q.onclick = () => { this.close(); const mp = { town: [-11, 2.5], grove: [-46, 2], valley: [-34, 22.5], fort: [-39, 6.5], temple: [0, 30], wudang: [-33, 19], snow: [-36, 22] }; G.travel(k, mp[k]); }; b.append(q); } this.frame('舆图', b, 'map'); }
   // ---------- 商店与锻造 ----------
   shop(title, list) { const G = this.G, s = G.save, b = el('<div class="list"></div>'); b.append(el(`<p class="dim">银两 ${s.silver}</p>`)); for (const id of list) { const d = good(id), own = d.own?.(G), c = this.card(d.kind || d.book || d.inner || (id === 'wine' ? 'wine' : 'med_pill'), [.8, .7, .5], d.name, `${d.sub ? d.sub + '　' : ''}${d.desc}`), q = el(`<button ${own || s.silver < d.price ? 'disabled' : ''}>${own ? '已有' : d.price + ' 两'}</button>`); q.onclick = () => { s.silver -= d.price; this.audio.play('coins'); if (!d.own) G.toast('买下 ' + d.name); d.buy(G); this.shop(title, list); }; c.append(q); b.append(c); } this.frame(title, b, 'narrow'); }
-  forge() { const G = this.G, s = G.save, b = el('<div class="list"></div>'); b.append(el(`<p class="dim">银两 ${s.silver}　每锻一次，兵器攻击提升一成二，最高 +9。</p>`)); for (const k in s.weapons) { if (k === 'fist') continue; const w = WEAPONS[k], n = s.weapons[k], cost = Math.round((40 + w.atk * 6) * (1 + n * .7)), c = this.card(w.kind, [.9, .6, .4], `${w.name} +${n}`, `攻击 +${Math.round(w.atk * (1 + n * .12))} → +${Math.round(w.atk * (1 + (n + 1) * .12))}`), q = el(`<button ${n >= 9 || s.silver < cost ? 'disabled' : ''}>${n >= 9 ? '已至极' : cost + ' 两'}</button>`); q.onclick = () => { s.silver -= cost; s.weapons[k]++; G.calc(); this.audio.play('forge'); this.forge(); }; c.append(q); b.append(c); } if (b.children.length < 2) b.append(el('<p>身上没有可锻的兵器。</p>')); this.frame('锻造', b, 'narrow'); }
+  forge() { const G = this.G, s = G.save, b = el('<div class="list"></div>'); b.append(el(`<p class="dim">银两 ${s.silver}　兵器每锻一次攻击提升一成二，护具提升八分，最高 +9。</p>`)); for (const k in s.weapons) { if (k === 'fist') continue; const w = WEAPONS[k], n = s.weapons[k], cost = Math.round((40 + w.atk * 6) * (1 + n * .7)), c = this.card(w.kind, [.9, .6, .4], `${w.name} +${n}`, `攻击 +${Math.round(w.atk * (1 + n * .12))} → +${Math.round(w.atk * (1 + (n + 1) * .12))}`), q = el(`<button ${n >= 9 || s.silver < cost ? 'disabled' : ''}>${n >= 9 ? '已至极' : cost + ' 两'}</button>`); q.onclick = () => { s.silver -= cost; s.weapons[k]++; G.calc(); this.audio.play('forge'); this.forge(); }; c.append(q); b.append(c); } forgeRows(this, b); if (b.children.length < 2) b.append(el('<p>身上没有可锻的东西。</p>')); this.frame('锻造', b, 'narrow'); }
   // ---------- 菜单 ----------
   menu() { const b = el('<div class="menu"></div>'), add = (t, f) => { const q = el(`<button>${t}</button>`); q.onclick = f; b.append(q); }; add('继续', () => this.close()); if(this.G.guide.active) add('跳过练习',()=>{this.close();this.G.guide.finish(false);}); if(this.G.arena) add('收剑离台',()=>{this.close();this.G.school.leave();}); else if(!this.G.escort && !this.G.quests.duel) add('存档', () => { this.G.persist(); this.close(); }); add('任务簿', () => this.open('journal')); add('见闻录', () => this.open('notebook')); add('操作说明', () => this.help()); add('设置', () => this.settings()); add('回到标题', () => { if(this.G.arena)this.G.school.leave(); this.G.persist(true); this.audio.music(null); this.audio.ambient(null); this.showTitle(); }); this.frame('歇脚', b, 'narrow'); }
   settings() { settings(this); }

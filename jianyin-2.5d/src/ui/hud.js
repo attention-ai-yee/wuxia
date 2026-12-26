@@ -1,4 +1,4 @@
-import { MEDICINE_RULE, REMEDIES, stock } from '../data/medicine.js';
+import { MEDICINE_RULE, REMEDIES, stock, pickHeal } from '../data/medicine.js';
 import { IconBar } from './icons.js';
 // 平视界面：气血、武学栏、首领血条、飘字、小地图，全部画在一张画布上
 import { SKILLS, INNER, WEAPONS, xpNeed } from '../data/arts.js';
@@ -11,7 +11,7 @@ const BR = '"Brush","KaiTi",serif', NO = '"Noto","Microsoft YaHei",sans-serif';
 export class Hud {
   constructor(cv) { this.cv = cv; this.g = cv.getContext('2d'); this.o = { x: 0, y: 0 }; this.show = { hp: 1, qi: 1, boss: 1 }; }
   resize() { const d = Math.min(devicePixelRatio || 1, 2); this.cv.width = innerWidth * d; this.cv.height = innerHeight * d; this.d = d; }
-  portrait() { if (this.pt) return this.pt; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), im = A.tex.hero.image; g.fillStyle = '#e9dcc0'; g.fillRect(0, 0, 128, 128); g.translate(0, 128); g.scale(1, -1); const cw = im.width / 6, ch = im.height / 4; /* 图已上下翻转 */ g.drawImage(im, 3 * cw + cw * .40, ch * 1 + ch * .755, cw * .19, cw * .19, 0, 0, 128, 128); return this.pt = c; }
+  portrait() { if (this.pt) return this.pt; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), im = A.tex.hero.image; g.fillStyle = '#e9dcc0'; g.fillRect(0, 0, 128, 128); g.translate(0, 128); g.scale(1, -1); const m = A.meta.char.hero, cw = im.width / m.cols, ch = im.height / m.rows, f = 15; /* 图已上下翻转 */ g.drawImage(im, f % m.cols * cw + cw * .40, im.height - (Math.floor(f / m.cols) + 1) * ch + ch * .755, cw * .19, cw * .19, 0, 0, 128, 128); return this.pt = c; }
   text(s, x, y, size, col, o = {}) { const g = this.g; g.font = `${o.w || ''} ${size}px ${o.f || NO}`; g.textAlign = o.al || 'left'; g.textBaseline = o.bl || 'alphabetic'; if (o.st !== 0) { g.lineWidth = o.st || 3; g.strokeStyle = o.sc || 'rgba(26,20,15,.8)'; g.lineJoin = 'round'; g.strokeText(s, x, y); } g.fillStyle = col; g.fillText(s, x, y); }
   bar(x, y, w, h, k, k2, c0, c1) { const g = this.g; g.save(); g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y); g.lineTo(x + w - h * .8, y + h); g.lineTo(x, y + h); g.closePath(); g.fillStyle = 'rgba(28,22,17,.72)'; g.fill(); g.strokeStyle = 'rgba(226,206,160,.55)'; g.lineWidth = 1.2; g.stroke(); g.clip(); g.fillStyle = 'rgba(255,240,205,.55)'; g.fillRect(x, y, w * clamp(k2, 0, 1), h); const l = g.createLinearGradient(x, y, x, y + h); l.addColorStop(0, c0); l.addColorStop(1, c1); g.fillStyle = l; g.fillRect(x, y, w * clamp(k, 0, 1), h); g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(x, y + 1, w * clamp(k, 0, 1), h * .28); g.restore(); }
   draw(G, dt) {
@@ -79,8 +79,9 @@ export class Hud {
     over(G.controls.name('ult'), rx); under('绝技', rx);
 
     const wait = Math.max(0, p.pillCd || 0), rest = clamp(wait / MEDICINE_RULE.cooldown, 0, 1), px = rx + 66 * u, tx = rx + 132 * u, med = REMEDIES[s.secondary];
-    this.icons.draw('pill', 'med_pill', px, cy, side, { ready: s.pill > 0 && !wait, left: rest }, now);
-    over(G.controls.name('pill'), px); under(wait ? `${Math.ceil(wait)} 息` : `×${s.pill}`, px);
+    const heal = pickHeal(s, G.stats.maxHp - p.hp), pills = stock(s, heal);
+    this.icons.draw('pill', 'med_' + heal, px, cy, side, { ready: pills > 0 && !wait, left: rest }, now);
+    over(G.controls.name('pill'), px); under(wait ? `${Math.ceil(wait)} 息` : `${REMEDIES[heal].name} ×${pills}`, px);
     if (med) this.icons.draw('second', 'med_' + s.secondary, tx, cy, side, { ready: stock(s, s.secondary) > 0 && !wait, left: rest }, now); else blank(tx, side);
     over(G.controls.name('second'), tx); under(wait ? `${Math.ceil(wait)} 息` : med ? `${med.name} ×${stock(s, s.secondary)}` : '副药', tx);
     this.text(`银两 ${s.silver}`, W - 24 * u, H - 22 * u, 14 * u, '#ecd28a', { al: 'right' }); const menu=[['bag','行囊'],['arts','武学'],['journal','任务簿'],['map','舆图'],['menu','菜单']];
