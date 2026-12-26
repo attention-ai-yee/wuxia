@@ -1,4 +1,6 @@
 import { seasoned } from './legacy.js';
+import { xpNeed } from '../data/arts.js';
+import { LEVEL } from '../data/rules.js';
 import { ATLAS } from '../data/maps.js';
 import { SIDE, SIDE_RULE } from '../data/side.js';
 import { WEAPONS } from '../data/arts.js';
@@ -51,6 +53,7 @@ export class Quests {
       state.done = true;
       if (this.s.tracked === id) this.s.tracked = null;
       const r = q.reward;
+      this.g.gainXp(xpNeed(this.s.lv) * LEVEL.tale.side);
       if (r.silver) this.g.give({ silver:r.silver });
       if (r.weapon) this.g.giveWeapon(r.weapon);
       if (r.learn) this.g.learn(r.learn);

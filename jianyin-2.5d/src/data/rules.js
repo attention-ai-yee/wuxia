@@ -19,7 +19,7 @@ export const PACE = {
   gear: { hp: .024, atk: .022 },
   /** hp、atk 倍率；rest 收招后歇多久；flinch 连着能被轻招打断几次；grow 首领每高出本图一重再加几成气血、伤害，免得练高了首领就成了靶子 */
   foe: { hp: 2.5, atk: 2, rest: .6, flinch: 1, stagger: 1.6, steady: 3, firm: .5 },
-  boss: { hp: 4.4, atk: 2, grow: { hp: .03, atk: .02 }, stagger: 2, steady: 9, firm: .2, parry: 48 },
+  boss: { hp: 4.4, atk: 2, grow: { hp: .022, atk: .012 }, stagger: 2, steady: 9, firm: .2, parry: 48 },
   /** 首领的下盘：take 吃进几成削韧，hold 破绽留几成时间，yield 弹反能不能打断他正在出的招 */
   grit: {
     loose: { take: 1, hold: 1, yield: true, note: '下盘虚浮，弹反能断他的招，容易打出破绽。' },
@@ -61,8 +61,9 @@ export const PROP_RULE = {
 export const BOW = { shots: [[.62, .44, .17, 1.4], [.62, .44, .17, 1.4], [1.15, .62, .3, 5]], reset: 1, range: 12.5, speed: 26, near: 2.3, tight: .5, walk: .6 };
 
 /** 敌人等级。follow 主角每比本图高一重，敌人长几成；boss 首领只比主角低几重；camp 营地和守关的比同图高几重
+ *  tale 主线一步、败一位首领、了结一件支线，各给升一重所需的几成；stage 是主线每一步大致该有的境界
  *  fade 敌人低过主角 slack 重之后，每再低一重历练少几成，最少留 least */
-export const LEVEL = { follow: .75, boss: 1, camp: 2, slack: 3, fade: .15, least: .2 };
+export const LEVEL = { follow: .75, boss: 1, camp: 2, slack: 3, fade: .15, least: .2, tale: { talk: .35, boss: 1.1, side: .35 }, stage: [1, 1, 1, 2, 4, 5, 5, 7, 8, 11, 13, 15, 15, 19, 19, 24, 26] };
 export const foeLevel = (base, lv) => Math.max(base, Math.round(base + (lv - base) * LEVEL.follow));
 export const bossLevel = (base, lv) => Math.max(base, lv - LEVEL.boss);
 export const xpFade = (foe, lv) => Math.max(LEVEL.least, Math.min(1, 1 - (lv - foe - LEVEL.slack) * LEVEL.fade));

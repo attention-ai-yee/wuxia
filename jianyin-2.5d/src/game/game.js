@@ -33,15 +33,17 @@ import { drawActor } from './actor.js';
 import { prepareGear, worn, drop, weaponAtk } from './gear.js';
 import { TIERS, GEAR_RULE } from '../data/gear.js';
 import { dropMedicine } from './medicine.js';
-import { prepareSets, stashSet, switchSet } from './sets.js';
+import { prepareSets, stashSet, switchSet, fitSlots } from './sets.js';
 import { Paths } from './paths.js';
-import { TIER, PACE, MODE, PARRY, DODGE, foeLevel, bossLevel, xpFade } from '../data/rules.js';
+import { TIER, PACE, MODE, PARRY, DODGE, LEVEL, foeLevel, bossLevel, xpFade } from '../data/rules.js';
+import { ACTIONS } from '../data/controls.js';
 import { enterSites, stepSites, restAt } from './sites.js';
 import { clamp, lerp, angDiff, STRETCH } from '../engine/common.js';
 
 const DASH = .22; // 闪避时长，速度先快后慢
 /** 存档格式。改了格式就加一，旧行迹直接作废，不写兼容代码 */
-export const SAVE = 3;
+export const SAVE = 4;
+const ART_KEYS = [1, 2, 3, 4, 5, 6, 7, 8].map(n => ACTIONS['art' + n][1]);
 export const NEW = () => ({ v: SAVE, name: '沈行舟', lv: 1, xp: 0, sp: 1, silver: 20, pill: 2, herbs: 0, herb: {}, ore: { shutie: 2, niupi: 1 }, skills: { luohan: 1, saotang: 1 }, inners: { chunyang: 1 }, inner: 'chunyang', slots: ['luohan', 'saotang', null, null, null, null], sets: null, weapons: { fist: 0 }, weapon: 'fist', armed: false, jades: [], jade: null, main: 0, mainN: 0, flags: {}, side: {}, meds: {}, gear: null, secondary: null, tracked: null, escorts: 0, bounty: null, map: 'town', at: null, seen: ['town'], arenaBest: 0, best: {}, cycle: 0, book: {}, guide: null, time: 0 });
 const COLLIDE = { pine: .5, ginkgo: .45, bamboo: .75, bamboo2: .75, peach: .42, willow: .5, maple: .55, camphor: .6, lion: .6, well: .95, signpost: .25, table: .8, jars: .7, baskets: .6, millstone: .85, shrine: .5 };
 // 正上正下时左右不翻面；正面与侧面之间留一点余量，沿着分界走不会来回跳
@@ -102,7 +104,7 @@ export class Game {
   place(a, x, z) { for (let r = 0; r < 9; r += .5) for (let i = 0; i < (r ? 12 : 1); i++) { const px = x + Math.cos(i / 12 * 6.283) * r, pz = z + Math.sin(i / 12 * 6.283) * r, [qx, qz] = this.tryPos(a, px, pz); if (Math.hypot(qx - px, qz - pz) < .02 && this.walkable(px, pz)) { a.x = px; a.z = pz; a.gy = this.view.ground(px, pz); return true; } } a.x = x; a.z = z; a.gy = this.view.ground(x, z); return false; }
   dashTo(x, z) { const p = this.player, ox = p.x, oz = p.z; for (let t = 1; t > 0; t -= .1) { const px = lerp(ox, x, t), pz = lerp(oz, z, t); if (this.walkable(px, pz) && !this.solidAt(px, pz) && Math.abs(this.view.ground(px, pz) - p.gy) < 2) { p.x = px; p.z = pz; p.gy = this.view.ground(px, pz); return; } } }
   // ---------- 成长 ----------
-  gainXp(n) { const s = this.save; s.xp += Math.round(n); while (s.xp >= xpNeed(s.lv)) { s.xp -= xpNeed(s.lv); s.lv++; s.sp += 2; this.calc(); const p = this.player; p.hp = this.stats.maxHp; p.qi = this.stats.maxQi; this.audio.play('good'); this.fx.spawn({ type: T.LOTUS, x: p.x, y: p.gy + .08, z: p.z, w: 5, grow: 1.4, life: 1.2, color: COL.gold }); this.fx.spawn({ type: T.RING, x: p.x, y: p.gy + .1, z: p.z, w: 1, grow: 7, life: .8, color: COL.gold }); this.toast(`境界提升至第 ${s.lv} 重，修为 +2`, 'gold'); this.tip('level'); } }
+  gainXp(n) { const s = this.save; s.xp += Math.round(n); while (s.xp >= xpNeed(s.lv)) { s.xp -= xpNeed(s.lv); s.lv++; s.sp += 2; if (fitSlots(s)) this.toast(`武学栏多出一格，按 ${this.controls.name('art' + s.slots.length)} 施放`, 'gold'); this.calc(); const p = this.player; p.hp = this.stats.maxHp; p.qi = this.stats.maxQi; this.audio.play('good'); this.fx.spawn({ type: T.LOTUS, x: p.x, y: p.gy + .08, z: p.z, w: 5, grow: 1.4, life: 1.2, color: COL.gold }); this.fx.spawn({ type: T.RING, x: p.x, y: p.gy + .1, z: p.z, w: 1, grow: 7, life: .8, color: COL.gold }); this.toast(`境界提升至第 ${s.lv} 重，修为 +2`, 'gold'); this.tip('level'); } }
   give(o) { const s = this.save; if (o.silver) { s.silver += o.silver; this.toast(`银两 +${o.silver}`); this.audio.play('coins'); } if (o.pill) { s.pill += o.pill; this.toast(`金创药 +${o.pill}`); } if (o.herbs) { s.herbs += o.herbs; this.toast(`草药 +${o.herbs}`); } if (o.item) { if (!s.jades.includes(o.item)) { s.jades.push(o.item); if (!s.jade) s.jade = o.item; this.toast(`得玉佩「${JADES[o.item].name}」`, 'gold'); this.calc(); } else this.give({ silver: 120 }); } if (o.book) this.learn(o.book); if (o.inner) this.learnInner(o.inner); }
   learn(id) { const s = this.save; if (s.skills[id]) { s.sp++; this.toast(`重温《${SKILLS[id].name}》，修为 +1`); return; } s.skills[id] = 1; const i = s.slots.indexOf(null); if (i >= 0) s.slots[i] = id; this.audio.play('learn'); this.ui.scroll('习得武学', SKILLS[id].name, id, SKILLS[id].desc, i >= 0 ? `已放入 ${i + 1} 号位` : '按 '+this.controls.name('arts')+' 打开武学，调整招式栏'); }
   learnInner(id) {
@@ -121,7 +123,7 @@ export class Game {
   rest(here) { this.ui.fade(true); setTimeout(() => { const p = this.player; p.hp = this.stats.maxHp; p.qi = this.stats.maxQi; p.poison = p.burn = 0; this.audio.play('heal'); this.ui.fade(false); this.toast(here ? '伤势痊愈' : '一夜好眠'); this.persist(true); }, 500); }
   buff(id, t, name) { this.buffs[id] = { t, max: t, name }; }
   // ---------- 主线 ----------
-  advance() { const s = this.save; s.main++; s.mainN = 0; const step = DODGE.learn.find(q => q.main === s.main); if (step) { this.calc(); this.player.dashN = this.stats.dashes; this.ui.scroll('领悟身法', step.name, 'lingbo', `${step.from}，能连着闪避${'一两'[this.stats.dashes - 1]}次。`, '按 ' + this.controls.name('dash') + ' 闪避'); } this.gainXp(40 + s.main * 32); const m = MAIN[s.main]; if (m) { this.toast(`新的目标：${m.title}`, 'gold'); this.audio.play('page'); } this.spawnBoss(); this.persist(true); }
+  advance() { const s = this.save, was = s.main; s.main++; s.mainN = 0; const step = DODGE.learn.find(q => q.main === s.main); if (step) { this.calc(); this.player.dashN = this.stats.dashes; this.ui.scroll('领悟身法', step.name, 'lingbo', `${step.from}，能连着闪避${'一两'[this.stats.dashes - 1]}次。`, '按 ' + this.controls.name('dash') + ' 闪避'); } this.gainXp(xpNeed(LEVEL.stage[was] || s.lv) * LEVEL.tale[MAIN[was]?.type === 'boss' ? 'boss' : 'talk']); const m = MAIN[s.main]; if (m) { this.toast(`新的目标：${m.title}`, 'gold'); this.audio.play('page'); } this.spawnBoss(); this.persist(true); }
   progress(type, kind) {
     if (this.escort || this.arena || this.quests.duel) return;
     const s=this.save, m=MAIN[s.main];
@@ -211,7 +213,7 @@ export class Game {
     this.toast('按 '+this.controls.name('bag')+' 在行囊选一种副药');
   }
   input() { const analog=this.controls?.stick(); if (analog) return analog; const k = this.keys; let x = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0), z = (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) - (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0); const l = Math.hypot(x, z); return { x: l ? x / l : 0, z: l ? z / l : 0, l, a: Math.atan2(z, x) }; }
-  press(c) { if (this.paused || !this.player) return; const n = /^Digit([1-6])$/.exec(c); if (n) return this.cast(+n[1] - 1); switch (c) { case 'Space': return this.dash(); case 'KeyR': return this.ult(); case 'KeyQ': return this.drink(); case 'KeyT': return this.second(); case 'KeyX': return this.toggleArm(); case 'KeyC': return switchSet(this); case 'KeyE': return pressCloser(this); case 'KeyF': return this.interact(); } }
+  press(c) { if (this.paused || !this.player) return; const n = ART_KEYS.indexOf(c); if (n >= 0) return this.cast(n); switch (c) { case 'Space': return this.dash(); case 'KeyR': return this.ult(); case 'KeyQ': return this.drink(); case 'KeyT': return this.second(); case 'KeyX': return this.toggleArm(); case 'KeyC': return switchSet(this); case 'KeyE': return pressCloser(this); case 'KeyF': return this.interact(); } }
   interact() { if (this.guide.active || this.escort || this.arena || this.quests.duel) return; const n = this.near; if (!n || this.cine || this.player.hp <= 0) return; if (n.t === 'npc') { const q = n.o, p = this.player; if (this.foes.some(f => f.aggro && !f.dead && Math.hypot(f.x - p.x, f.z - p.z) < 10)) { this.toast('强敌在侧，无暇闲谈'); return; } q.face = p.x > q.x ? 1 : -1; p.face = -q.face; this.save.book.people[q.talk] ??= this.map.id; const d = talk(this, q.talk); this.audio.play('click'); this.ui.dialogue(d.pages.map(x => ({ who: x.who || q.talk, say: x.say })), d.choices, d.done); } else if (n.t === 'stall') { useTownStall(this, n.o); } else if (n.t === 'herb') { if (!n.o.on) return; n.o.on = false; n.o.wait = MEDICINE_RULE.regrow; addHerb(this.save, n.o.kind); this.audio.play('pluck', n.o); this.toast(`采得${HERBS[n.o.kind].name}（${this.save.herb[n.o.kind]}）`); this.progress('herb'); } else if (n.t === 'rest') { restAt(this, n.o); } else if (n.t === 'chest') { const c = n.o; c.open = true; this.save.flags['chest_' + c.id] = 1; this.audio.play('chest', c); this.audio.play('good', null, { v: -3 }); this.fx.spawn({ type: T.STAR, x: c.x, y: c.gy + 1, z: c.z, w: 3, life: .5, up: 1, color: COL.gold }); this.give(c.loot); drop(this, 'chest'); this.persist(true); } else if (n.t === 'exit') { this.travel(n.o.to, n.o.at); } }
 
   // ---------- 每帧 ----------

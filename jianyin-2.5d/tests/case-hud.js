@@ -16,7 +16,7 @@ export async function hudCheck({ J, begin, full }) {
   g.save.tracked = null;
   // 逐门武学量图标亮度
   const lum = i => {
-    const u = hud.u, S = 58 * u, x = innerWidth / 2 - (5 * S + 48 * u) / 2 + i * (S + 12 * u), y = innerHeight - S - 34 * u, k = hud.d;
+    const n = g.save.slots.length, u = hud.u, S = 58 * u, x = innerWidth / 2 - (n * S + (n - 1) * 12 * u) / 2 + i * (S + 12 * u), y = innerHeight - S - 34 * u, k = hud.d;
     const d = hud.g.getImageData((x + S * .1) * k, (y + S * .1) * k, S * .5 * k, S * .25 * k).data; let v = 0; for (let q = 0; q < d.length; q += 4) v += d[q] + d[q + 1] + d[q + 2]; return v / d.length / 3 * 4;
   };
   const p = g.player;
@@ -54,7 +54,7 @@ export async function hudCheck({ J, begin, full }) {
     const townPin = ui.win.querySelector('.pin[data-map="town"] .pin-meta')?.textContent || '';
     const grovePin = ui.win.querySelector('.pin[data-map="grove"] .pin-meta')?.textContent || '';
     if (!townPin.includes('支线') || !townPin.includes('木匣 1')) bad.push(`舆图青溪镇未标出支线与木匣：${townPin}`);
-    if (!grovePin.includes('木匣 3')) bad.push(`舆图听竹林未标出木匣数：${grovePin}`);
+    if (!grovePin.includes('木匣 5')) bad.push(`舆图听竹林未标出木匣数：${grovePin}`);
     ui.close();
   }
 

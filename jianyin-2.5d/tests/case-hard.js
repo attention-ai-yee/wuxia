@@ -3,12 +3,12 @@
 const seeded = sd => () => { sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const N = 6;
 const PLACE = {
-  valley: { lv: 6, main: 7, boss: 'duniang', mob: ['poison', 'thug', 'archer', 'thug'], slots: ['luohan', 'saotang', 'dianxue', 'chaoshui', 'tieshan'] },
-  fort: { lv: 9, main: 10, boss: 'chief', mob: ['blade', 'blade', 'archer', 'brute'], slots: ['luohan', 'dianxue', 'chaoshui', 'tieshan', 'qinna'] },
+  valley: { lv: 8, main: 7, boss: 'duniang', mob: ['poison', 'thug', 'archer', 'thug'], slots: ['luohan', 'saotang', 'dianxue', 'chaoshui', 'tieshan'] },
+  fort: { lv: 12, main: 10, boss: 'chief', mob: ['blade', 'blade', 'archer', 'brute'], slots: ['luohan', 'dianxue', 'chaoshui', 'tieshan', 'qinna'] },
 };
 
 export function hard({ J, begin, full }) {
-  const { game: g, ui, view, makeFoe } = J(), bad = [], rnd = Math.random, diff = ui.set.diff;
+  const { game: g, ui, view, makeFoe, RULES: { bossLevel, foeLevel } } = J(), bad = [], rnd = Math.random, diff = ui.set.diff;
   /** 打 N 场，返回每场平均掉几管血、赢几场 */
   const run = (map, who, { strong = false, mode = 1 } = {}) => {
     const { lv, main, slots, [who]: foe } = PLACE[map], kinds = [foe].flat(), k = Math.min(4, 1 + Math.floor(lv / 5)); let lost = 0, won = 0;
@@ -17,7 +17,7 @@ export function hard({ J, begin, full }) {
       begin(full({ map, main, lv, gear: null, pill: 3, meds: { pill2: 3 }, slots: [...slots], skills: Object.fromEntries(slots.map(s => [s, k])), inners: { chunyang: 1 }, inner: 'chunyang', weapons: { fist: 0, iron: strong ? k + 3 : k }, jades: [] }));
       if (strong) for (const it of Object.values(g.save.gear.on)) Object.assign(it, { q: 3, plus: 5 });
       g.calc(); const p = g.player, b = g.map.boss; g.place(p, b.x, b.z + 5); g.taken = 0; p.hp = g.stats.maxHp;
-      const all = g.foes = kinds.map((q, i) => { const f = makeFoe(q, b.x + (i - (kinds.length - 1) / 2) * 1.6, b.z, g.map.lv, { aggro: true, seen: 99, leashless: true }); g.place(f, f.x, f.z); return f; });
+      const all = g.foes = kinds.map((q, i) => { const f = makeFoe(q, b.x + (i - (kinds.length - 1) / 2) * 1.6, b.z, (who === 'boss' ? bossLevel : foeLevel)(g.map.lv, lv), { base: g.map.lv, aggro: true, seen: 99, leashless: true }); g.place(f, f.x, f.z); return f; });
       if (all[0].boss) g.boss = all[0];
       let react = 0, seen = null;
       for (let t = 0; t < 120 && p.hp > 0 && all.some(f => !f.dead); t += 1 / 60) {

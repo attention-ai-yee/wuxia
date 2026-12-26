@@ -16,7 +16,7 @@ export function contracts({J,begin,full,steps}) {
   const hunt=g.save.bounty;
   g.enter(hunt.map);
   const elite=g.foes.find(f=>f.wanted);
-  expect(!!elite && g.foes.filter(f=>f.elite).length===1,'没找到通缉目标');
+  expect(!!elite && g.foes.filter(f=>f.elite && !f.site).length===1,'没找到通缉目标');
   const ordinary=g.foes.find(f=>!f.wanted);
   g.killFoe(ordinary,{type:'sword'});expect(hunt.k===0,'路人冒领缉拿赏金');
   g.killFoe(elite,{type:'sword'});expect(hunt.k===1,'精英未计入');

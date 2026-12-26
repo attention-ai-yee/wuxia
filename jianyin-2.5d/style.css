@@ -162,3 +162,6 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 .hg-chip{font-size:.82em;padding:.08em .45em;border-radius:3px;border:1px solid #c5b085;background:#f7edd4}
 .hg-chip.ok{border-color:#598d6c;color:#275a3d;background:#eaf4e8}
 .hg-chip.miss{border-color:#b85848;color:#992e22;background:#fbe9e4;font-weight:600}
+/* 还没打开的武学格 */
+.arts .bar .sl.lock{opacity:.45;cursor:default;border-style:dashed}
+.arts .bar .sl{min-width:5.2em;padding:.4em .3em}
