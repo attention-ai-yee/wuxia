@@ -29,7 +29,7 @@ import { A } from '../engine/assets.js';
 import { makeMap, isBuilding, ATLAS, MAP_IDS } from '../data/maps.js';
 import { SKILLS, INNER, WEAPONS, JADES, RESO, RESONANCE, COL, SKILL_MAX, SKILL_GROW, ART_RULE, xpNeed, reso, fits as suits } from '../data/arts.js';
 import { FOES, foeScale } from '../data/foes.js';
-import { MAIN, NPC, UNLOCK, DANGER, BOSS, END, talk } from '../data/story.js';
+import { MAIN, NPC, UNLOCK, BOSS, END, talk } from '../data/story.js';
 import { Combat } from './combat.js';
 import { drawNock } from './archery.js';
 import { CAST, ULT, normalAttack, dust } from './skills.js';
@@ -41,7 +41,7 @@ import { TIERS, GEAR_RULE } from '../data/gear.js';
 import { dropMedicine } from './medicine.js';
 import { prepareSets, stashSet, switchSet, fitSlots } from './sets.js';
 import { Paths } from './paths.js';
-import { TIER, PACE, MODE, PARRY, DODGE, LEVEL, foeLevel, bossLevel, levelSpan, xpFade } from '../data/rules.js';
+import { TIER, PACE, MODE, PARRY, DODGE, LEVEL, foeLevel, bossLevel, xpFade } from '../data/rules.js';
 import { ACTIONS } from '../data/controls.js';
 import { startEscort, stepEscort, endEscort, drawEscort } from './escort.js';
 import { enterSites, stepSites, restAt, depth } from './sites.js';
@@ -95,7 +95,7 @@ export class Game {
     enterFishing(this);
     this.herbs = m.herbs.map((h, i) => ({ ...h, idx: i, kind: herbAt(id, i), on: true })); for (const h of this.herbs) this.place(h, h.x, h.z); this.chests = m.chests.map(c => ({ ...c, open: !!s.flags['chest_' + c.id] })); for (const c of this.chests) this.place(c, c.x, c.z);
     syncDeeds(this);
-    this.view.look(p.x, p.gy, p.z - 1.6, 0, true); this.view.occlude([p], 0, true); this.banner = { name: m.name, sub: m.sub, t: 0 }; if (!m.safe && DANGER[id] > s.lv + 2) this.toast(`这里的敌人 ${levelSpan(DANGER[id], s.cycle)} 重，打不过就先退`, 'tip'); this.audio.music(m.music); this.audio.ambient(m.id); this.calc(); this.near = null;
+    this.view.look(p.x, p.gy, p.z - 1.6, 0, true); this.view.occlude([p], 0, true); this.banner = { name: m.name, sub: m.sub, t: 0 }; this.audio.music(m.music); this.audio.ambient(m.id); this.calc(); this.near = null;
   }
   foeLv() { return foeLevel(this.map.lv || 1, this.save.cycle); }
   spawnBoss() { const m = MAIN[this.save.main]; if (m?.type === 'boss' && m.map === this.map.id && this.map.boss) { const b = this.map.boss, f = makeFoe(b.kind, b.x, b.z, bossLevel(this.map.lv || 1, this.save.cycle), { base: this.map.lv || 1 }); seasoned(this.save, f); this.place(f, f.x, f.z); f.hx0 = f.x; f.hz0 = f.z; f.face = -1; this.foes.push(f); } }
@@ -291,7 +291,7 @@ export class Game {
     stepEncounters(this, dt, test);
     stepFishing(this, dt, test);
     stepDeeds(this);
-    for (const h of this.herbs) if (h.on) test('herb', h, 0, '采' + HERBS[h.kind].name); for (const c of this.chests) if (!c.open) test('chest', c, 0, '打开木匣'); for (const c of this.map.rests) test('rest', c, .3, `在${c.name}歇脚`); for (const e of this.map.exits) { test('exit', e, .8, this.save.main < UNLOCK[e.to] ? `${e.label}（有人把守）` : `前往${e.label}${DANGER[e.to] ? `（敌人 ${levelSpan(DANGER[e.to], this.save.cycle)} 重）` : ''}`); } this.near = this.escort ? this.near : this.guide.active || this.arena || this.quests.duel ? null : best;
+    for (const h of this.herbs) if (h.on) test('herb', h, 0, '采' + HERBS[h.kind].name); for (const c of this.chests) if (!c.open) test('chest', c, 0, '打开木匣'); for (const c of this.map.rests) test('rest', c, .3, `在${c.name}歇脚`); for (const e of this.map.exits) { test('exit', e, .8, this.save.main < UNLOCK[e.to] ? `${e.label}（有人把守）` : `前往${e.label}`); } this.near = this.escort ? this.near : this.guide.active || this.arena || this.quests.duel ? null : best;
     observe(this);
     if (this.map.safe || this.boss) return; const fight = this.foes.some(f => f.aggro && !f.dead); this.calm = fight ? 0 : (this.calm || 0) + dt; if (this.arena) return; if (fight) this.audio.music('encounter'); else if (this.calm > 4) this.audio.music(this.map.music);
   }

@@ -72,6 +72,11 @@ export function panel({ J, begin, full }) {
   const over = n => n.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
   const button = t => [...ui.win.querySelectorAll('.info button')].find(b => b.textContent === t);
   ui.art = ui.artFilter = undefined; ui.open('arts');
+  // 放入、卸下、运转、提升、换套路都在原来那扇窗里生效，不能整扇重开
+  { g.save.sp = 99; const shell = ui.win; let pops = 0; const eye = new MutationObserver(l => { for (const r of l) pops += r.addedNodes.length; }); eye.observe(ui.root, { childList: true });
+    const tap = (k, t) => { tile(k).click(); button(t)?.click(); }; tap('luohan', '卸下'); check(!s().slots.includes('luohan'), '卸下没有当场生效'); tap('luohan', '放入'); check(s().slots.includes('luohan'), '放入没有当场生效'); tap('chunyang', '运转'); check(s().inner === 'chunyang', '运转没有当场生效'); tap('yijin', '运转');
+    tile('luohan').click(); [...ui.win.querySelectorAll('.info button')].find(q => q.textContent.startsWith('提升')).click(); check(s().skills.luohan === 2 && $('.info').textContent.includes('2 层'), '提升没有当场显示'); s().skills.luohan = 1;
+    pops += eye.takeRecords().reduce((n, r) => n + r.addedNodes.length, 0); eye.disconnect(); check(ui.win === shell && shell.isConnected && !pops, `武学窗口操作一次就重开了一次（${pops} 次）`); ui.close(); ui.art = undefined; ui.open('arts'); }
   // 检查用的画面很小，按 1024×600 窗口的大小撑开再量
   Object.assign($('.win').style, { width: '858px', maxHeight: '528px' });
   for (const k of [...Object.keys(SKILLS), ...Object.keys(INNER)]) {
