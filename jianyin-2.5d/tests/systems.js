@@ -10,6 +10,7 @@ const until = async (f, ms = 4000) => { const t = performance.now(); while (!f()
 import { resonance } from './case-resonance.js';
 import { side } from './case-side.js';
 import { arts, sets } from './case-arts.js';
+import { hard } from './case-hard.js';
 import { combos, styles } from './case-combos.js';
 import { detour, terrain } from './case-maps.js';
 import { hudCheck } from './case-hud.js';
@@ -59,6 +60,7 @@ export const tests = {
   套路() { return sets({ J, begin, full, steps }); },
   地势() { return terrain({ J }); },
   破绽搭配() { return combos({ J, begin, full, steps }); },
+  难度() { return hard({ J, begin, full }); },
   两种打法() { return styles({ J, begin, full }); },
   绕路() { return detour({ J, begin, full, steps }); },
   共鸣() { return resonance({ J, begin, full, steps, until }); },
@@ -142,7 +144,7 @@ export const tests = {
   武学规范() {
     const bad = [], { game: g, SKILLS, RULES: { TIER } } = J(); begin(full({ map: 'grove', main: 4 })); const s = g.save, f = g.foes[0], p = g.player; g.foes = [f];
     for (const [id, d] of Object.entries(SKILLS)) {
-      const t = TIER[d.tier]; if (!t) { bad.push(`${d.name} 没有定分量`); continue; } steps(260, () => { p.inv = 1; }); g.zones = []; g.shots = []; g.queue = []; s.slots[0] = id; p.act = null; p.hurt = 0; p.shield = 0; p.kx = p.kz = 0; g.place(p, f.x - 2, f.z); f.hp = f.maxHp = 1e6; f.invul = f.poison = f.burn = 0; f.stagger = f.kx = f.kz = 0; f.stun = 5; f.aggro = false; f.act = null; p.qi = 999; p.cds = {}; const aim = () => { const q = J().view.project(f.x, (f.gy || 0) + .6, f.z); g.mouse.x = q.x; g.mouse.y = q.y; }; aim(); g.freeze = g.slow = 0; steps(1, () => { p.inv = 1; });
+      const t = TIER[d.tier]; if (!t) { bad.push(`${d.name} 没有定分量`); continue; } steps(260, () => { p.inv = 1; }); g.zones = []; g.shots = []; g.queue = []; s.slots[0] = id; p.act = null; p.hurt = 0; p.shield = 0; p.kx = p.kz = 0; g.place(p, f.x - 2, f.z); f.hp = f.maxHp = 1e6; f.invul = f.poison = f.burn = 0; f.stagger = f.kx = f.kz = 0; f.stun = 5; f.mark = null; f.aggro = false; f.act = null; p.qi = 999; p.cds = {}; const aim = () => { const q = J().view.project(f.x, (f.gy || 0) + .6, f.z); g.mouse.x = q.x; g.mouse.y = q.y; }; aim(); g.freeze = g.slow = 0; steps(1, () => { p.inv = 1; });
       const h = f.hp, n = g.fx.list.length; g.cast(0); const w = p.act?.wind ?? 0; if (w < t.wind[0] || w > t.wind[1]) bad.push(`${d.name} 起手 ${w} 秒，不在 ${d.tier} 的 ${t.wind}`); if (t.cue && !g.fx.list.slice(n).some(e => e.follow === p && e.fade === 'in')) bad.push(`${d.name} 没有聚气提示`);
       let hit = 0; for (let i = 1; i < 90 && !hit; i++) { p.inv = 1; g.freeze = 0; aim(); g.update(1 / 60); if (f.hp < h) hit = i / 60; } if (hit && hit < w - .02) bad.push(`${d.name} 还在起手就已命中（${hit.toFixed(2)} 秒）`); if (!hit && !['move', 'guard'].includes(d.type)) bad.push(`${d.name} 一秒半内没有命中`);
     }

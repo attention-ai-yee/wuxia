@@ -17,10 +17,19 @@ export const FOE_RULE = { wind: .36, flash: .17, recover: .18 };
 export const PACE = {
   /** 越往后的地图，默认主角护具越好，敌人每一重多加几成气血和伤害 */
   gear: { hp: .024, atk: .022 },
-  foe: { hp: 2.1, stagger: 1.6, steady: 3, firm: .5 },
-  boss: { hp: 3.7, stagger: 2, steady: 7, firm: .3 },
+  /** hp、atk 倍率；rest 收招后歇多久；flinch 连着能被轻招打断几次；grow 首领每高出本图一重再加几成气血、伤害，免得练高了首领就成了靶子 */
+  foe: { hp: 2.5, atk: 2, rest: .6, flinch: 1, stagger: 1.6, steady: 3, firm: .5 },
+  boss: { hp: 4.4, atk: 2.1, grow: { hp: .03, atk: .02 }, stagger: 2, steady: 7, firm: .3 },
+  /** 主角到这几重时，同时出手的敌人各多一个 */
+  crowd: [2, 5, 9],
   duel: { mid: [14, 60], last: [38, 75], held: .3, lose: .4 },
 };
+/** 三档难度：hurt 主角受伤，dealt 主角造成的伤害，pace 敌人出手的快慢。改了立刻生效 */
+export const MODE = [
+  { name: '闲游', hurt: .55, dealt: 1.25, pace: .75, note: '敌人出手慢，伤害减半，适合看剧情' },
+  { name: '侠客', hurt: 1, dealt: 1, pace: 1, note: '要会闪避，记得备药' },
+  { name: '宗师', hurt: 1.45, dealt: .85, pace: 1.35, note: '敌人更耐打、更凶，出手更密' },
+];
 /** 人物与身边地面的明度差下限（0 到 1），低于它就看不清人 */
 export const SCENE_RULE = { contrast: .06 };
 /** 建筑道具与人的比例。man 是主角在画面上的身高；part 是图里可量的部位占整图高度的比例；range 是该部位该有几个人高 */

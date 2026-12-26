@@ -19,7 +19,7 @@ export const LESSONS = {
 export const ARENA = {
   cycle:5, choices:3, affinity:.6, critHealth:.30, cooldownBonus:1, openingQi:35, breakRage:22, lastInv:1.8,
   healQi:25, killQi:18, trim:4, sunder:4, chill:2, range:3.8, ice:.62,
-  minWave:12, growth:1.2, wavePause:2.2, firstPause:1.5, maxFoes:9,
+  minWave:12, growth:1.2, bossGrow:{ hp:.1, atk:.02 }, wavePause:2.2, firstPause:1.5, maxFoes:9,
   waveSilver:20, silverGain:12, waveXp:30, xpGain:22, milestones:2, heal:.30,
   bossOrder:['ghost','duniang','chief','luohan','xie','master'],
   kinds:['disciple','blood','monk','assassin','poison','brute','archer'],

@@ -17,7 +17,7 @@ export function elites({J,full,begin,steps}) {
       const f=makeFoe('brute',14,0,9,{aggro:true,seen:99,leashless:true});
       const h=f.maxHp;
       g.promote(f,id);
-      check(f.maxHp===3*h && f.elite===id && f.name.includes('·') && f.silver>16,id+' 身份');
+      check(f.maxHp===Math.round(2.6*h) && f.elite===id && f.name.includes('·') && f.silver>16,id+' 身份');
       g.foes=[f];
       g.place(f,14,0);g.place(p,14,5);
       let t=0, react=0, seen=null, held=0;

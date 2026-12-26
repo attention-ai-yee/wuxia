@@ -15,12 +15,12 @@ const M = {
   heal: (cd = 16) => ({ t: 'heal', wind: 1.4, cd, range: 20 }),
 };
 export const FOES = {
-  thug:     { name: '劫道刀客', sheet: 'thug', wpn: 'saber', hp: 46, atk: 9, spd: 3.3, xp: 9, silver: 6, moves: [M.slash(1, 2.3, .6)] },
-  archer:   { name: '林中弓手', sheet: 'scout', wpn: 'bow', hp: 34, atk: 9, spd: 3, xp: 11, silver: 7, keep: 7.5, moves: [M.shoot(), M.slash(.7, 1.9, .5, 3)] },
-  blade:    { name: '赤沙刀手', sheet: 'blade', wpn: 'saber', hp: 64, atk: 12, spd: 4, poise: 44, xp: 14, silver: 9, moves: [M.combo(.65, 2), M.charge(1.1, 6, 6)] },
+  thug:     { name: '劫道刀客', sheet: 'thug', wpn: 'saber', hp: 64, atk: 11, spd: 3.3, xp: 9, silver: 6, moves: [M.slash(1, 2.3, .6)] },
+  archer:   { name: '林中弓手', sheet: 'scout', wpn: 'bow', hp: 46, atk: 11, spd: 3, xp: 11, silver: 7, keep: 7.5, moves: [M.shoot(), M.slash(.7, 1.9, .5, 3)] },
+  blade:    { name: '赤沙刀手', sheet: 'blade', wpn: 'saber', hp: 74, atk: 13, spd: 4, poise: 58, xp: 14, silver: 9, moves: [M.combo(.65, 2), M.charge(1.1, 6, 6)] },
   brute:    { name: '赤沙悍匪', sheet: 'raider', wpn: 'staff', scale: 1.12, hp: 130, atk: 16, spd: 2.7, xp: 24, silver: 16, armor: 1, poise: 70, moves: [M.slam(1.4, 3, 4), M.slash(1.1, 2.7, .75)] },
   assassin: { name: '血衣刺客', sheet: 'blade', dye: [.55, .5, .72, 0], wpn: 'dagger', hp: 58, atk: 16, spd: 4.8, poise: 50, xp: 20, silver: 12, moves: [M.blink(1, 4.5), M.slash(.9, 2.1, .4)] },
-  poison:   { name: '五毒门人', sheet: 'youth', dye: [.72, .98, .7, 0], wpn: 'dagger', hp: 50, atk: 11, spd: 3.6, xp: 17, silver: 11, keep: 5, moves: [M.fan(3, .6, 3.2, 'poison'), M.slash(.9, 2)] },
+  poison:   { name: '五毒门人', sheet: 'youth', dye: [.72, .98, .7, 0], wpn: 'dagger', hp: 68, atk: 13, spd: 3.6, xp: 17, silver: 11, keep: 5, moves: [M.fan(3, .6, 3.2, 'poison'), M.slash(.9, 2)] },
   monk:     { name: '少林俗家弟子', sheet: 'hero', dye: [.95, .7, .3, 1], wpn: 'staff', hp: 104, atk: 17, spd: 3.6, poise: 70, xp: 26, silver: 0, moves: [M.combo(.6, 3, 2.7), M.slam(1.2, 3, 7)], spare: 1 },
   disciple: { name: '武当弟子', sheet: 'hero', dye: [.5, .72, .85, 1], wpn: 'sword', hp: 116, atk: 20, spd: 4.2, poise: 80, xp: 30, silver: 0, block: .3, moves: [M.combo(.55, 3, 2.7), M.charge(1.1, 7, 6)], spare: 1 },
   blood:    { name: '血衣卫', sheet: 'hero', dye: [.72, .16, .16, 1], wpn: 'saber', hp: 130, atk: 22, spd: 4.3, poise: 90, xp: 34, silver: 20, moves: [M.combo(.6, 3), M.charge(1.2, 7, 5), M.fan(5, .5, 8)] },
@@ -29,8 +29,8 @@ export const FOES = {
   duniang:  { name: '毒娘子 · 花想容', title: '五毒门', boss: 1, sheet: 'lady', dye: [.86, .62, .95, 0], wpn: null, scale: 1.05, hp: 720, atk: 17, spd: 4, xp: 160, silver: 130, poise: 140, keep: 6, moves: [M.fan(7, .6, 2.6, 'poison'), M.rain(6, .9, 6, 'poison'), M.palm(1.3, 6)], rage: [M.nova(20, .7, 6, 'poison'), M.summon('poison', 2, 20), M.blink(1, 6)] },
   chief:    { name: '赤沙寨主 · 雷震天', title: '断岳刀', boss: 1, sheet: 'chief', wpn: 'saber', scale: 1.2, hp: 1180, atk: 24, spd: 3.9, xp: 260, silver: 260, poise: 200, armor: 1, moves: [M.combo(.75, 3, 3, 2.4), M.slam(1.5, 4.2, 5), M.charge(1.3, 10, 5)], rage: [M.spin(.55, 7), M.rain(7, 1, 8, 'burn'), M.summon('blade', 2, 24)] },
   luohan:   { name: '罗汉堂首座 · 圆觉', title: '少室山', boss: 1, sheet: 'hero', dye: [.98, .62, .2, 1], wpn: null, scale: 1.16, hp: 1620, atk: 27, spd: 3.9, xp: 340, silver: 0, poise: 240, armor: 1, spare: 1, moves: [M.combo(.6, 4, 2.6, 2.2), M.palm(1.5, 4.5), M.slam(1.4, 4.4, 6)], rage: [M.nova(18, .7, 7), M.rain(8, 1, 8), M.charge(1.4, 9, 5)] },
-  xie:      { name: '白衣剑 · 谢孤鸿', title: '问剑武当', boss: 1, sheet: 'xie', wpn: 'sword', scale: 1.05, hp: 2250, atk: 32, spd: 5, xp: 460, silver: 0, poise: 220, spare: 1, block: .25, moves: [M.combo(.6, 4, 3, 2), M.charge(1.2, 9, 3.6), M.fan(7, .6, 5)], rage: [M.blink(1.1, 3.4), M.rain(9, .9, 7), M.nova(20, .7, 8)] },
-  master:   { name: '血衣楼主 · 陆长风', title: '寒山雪岭', boss: 1, sheet: 'xie', dye: [.78, .14, .16, 1], wpn: 'sword', scale: 1.12, hp: 2400, atk: 29, spd: 5, xp: 900, silver: 600, poise: 300, armor: 1, moves: [M.combo(.6, 4, 3.1, 1.9), M.charge(1.2, 10, 3.6), M.palm(1.4, 5), M.fan(9, .6, 5, 'chill')], rage: [M.blink(1.1, 3.2), M.rain(10, 1, 6.5, 'burn'), M.nova(24, .7, 6), M.spin(.5, 8), M.heal(26)] },
+  xie:      { name: '白衣剑 · 谢孤鸿', title: '问剑武当', boss: 1, sheet: 'xie', wpn: 'sword', scale: 1.05, hp: 1950, atk: 25, spd: 5, xp: 460, silver: 0, poise: 220, spare: 1, block: .25, moves: [M.combo(.6, 4, 3, 2), M.charge(1.2, 9, 3.6), M.fan(7, .6, 5)], rage: [M.blink(1.1, 3.4), M.rain(9, .9, 7), M.nova(20, .7, 8)] },
+  master:   { name: '血衣楼主 · 陆长风', title: '寒山雪岭', boss: 1, sheet: 'xie', dye: [.78, .14, .16, 1], wpn: 'sword', scale: 1.12, hp: 2250, atk: 27, spd: 5, xp: 900, silver: 600, poise: 300, armor: 1, moves: [M.combo(.6, 4, 3.1, 1.9), M.charge(1.2, 10, 3.6), M.palm(1.4, 5), M.fan(9, .6, 5, 'chill')], rage: [M.blink(1.1, 3.2), M.rain(10, 1, 6.5, 'burn'), M.nova(24, .7, 6), M.spin(.5, 8), M.heal(26)] },
 };
 /** 等级成长：气血、攻击倍率 */
 export const foeScale = lv => ({ hp: 1 + lv * .2, atk: 1 + lv * .085, xp: 1 + lv * .13 });

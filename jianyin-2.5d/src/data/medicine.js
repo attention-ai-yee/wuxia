@@ -7,7 +7,7 @@ export const REMEDIES = {
   iron: { name:'铁骨膏', glyph:'骨', need:{ xuduan:1, gusuibu:1, zirantong:1 }, price:18, life:14, reduce:.32, advanced:true, color:[.91,.76,.42], desc:'十四息内少受三成二伤害，轻重招命中都不打断动作。' },
   oil: { name:'火油', glyph:'火', need:{ shizhi:2 }, price:16, life:18, advanced:true, color:[1,.48,.22], desc:'十八息内，用普通连招击中敌人可引燃。' },
 };
-export const MEDICINE_RULE={ cooldown:8, action:.36, wind:.19, walk:.28, regrow:150 };
+export const MEDICINE_RULE={ cooldown:8, action:.36, wind:.19, walk:.28, regrow:150, drop:.05 };
 /** 疗伤药从小到大。回复的是固定数值，气血厚了要换更好的药 */
 export const HEALS=Object.keys(REMEDIES).filter(id=>REMEDIES[id].heal);
 export const readyRecipe=(s,id)=>!!REMEDIES[id] && s.lv>=(REMEDIES[id].lv || 0) && (!REMEDIES[id].advanced || !!s.side?.dregs?.done);

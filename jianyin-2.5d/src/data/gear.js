@@ -5,9 +5,9 @@ export const SLOTS = { head: '头巾', body: '衣甲', wrist: '护腕', boots: '
 export const QUALITY = [
   { name: '凡品', mul: 1, lines: 0 },
   { name: '良品', mul: 1.1, lines: 1 },
-  { name: '精品', mul: 1.22, lines: 2 },
-  { name: '珍品', mul: 1.36, lines: 3 },
-  { name: '绝品', mul: 1.55, lines: 3 },
+  { name: '精品', mul: 1.18, lines: 2 },
+  { name: '珍品', mul: 1.27, lines: 3 },
+  { name: '绝品', mul: 1.38, lines: 3 },
 ];
 
 /** 五档，后四档各成一套。two、four 是穿齐两件、四件的效果；dye 是衣甲穿上后的衣色 */
@@ -54,5 +54,5 @@ export const LOOT = {
 };
 /** 每张图出第几档（从 0 数） */
 export const MAP_TIER = { town: 0, grove: 0, valley: 1, fort: 2, temple: 3, wudang: 3, snow: 4 };
-/** bag 最多带几件；forge 每锻一次加几成；cap 减伤与冷却的上限；up 出高一档的机会 */
-export const GEAR_RULE = { bag: 40, forge: .08, max: 9, up: .15, cap: { def: .5, cdr: .35 } };
+/** bag 最多带几件；forge 护具每锻一次加几成；weapon 兵器每锻一次加几成、再加几点；cap 减伤与冷却的上限；up 出高一档的机会 */
+export const GEAR_RULE = { bag: 40, forge: .05, weapon: [.08, 1], max: 9, up: .15, cap: { def: .5, cdr: .35 } };
