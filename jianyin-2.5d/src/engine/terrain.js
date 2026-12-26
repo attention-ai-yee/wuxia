@@ -9,7 +9,7 @@ const GROUND = LIGHT_GLSL + /* glsl */`
 varying vec3 vW; varying vec3 vN; uniform sampler2D tSlab, tDirt, tGrass, tMoss, tWall, tSplat; uniform vec4 uExt; uniform vec3 cSlab, cDirt, cGrass, cMoss, cWall; uniform float uWater, uSnow, uRock;
 float lum(vec3 c){ return dot(c,vec3(.33)); }
 void main(){
-  if(vW.y<uWater-.12 && vN.y>.8) discard;
+  if(vW.y<uWater-.12) discard;
   vec2 p=vW.xz, u=p*vec2(.145,.105);
   vec2 wp=p+(vec2(fbm(p*.42+31.),fbm(p*.42+57.))-.5)*3.2; vec4 s=texture2D(tSplat,vec2((wp.x-uExt.x)/uExt.z, 1.-(wp.y-uExt.y)/uExt.w)); s.r=mix(s.r,texture2D(tSplat,vec2((p.x-uExt.x)/uExt.z, 1.-(p.y-uExt.y)/uExt.w)).r,.75);
   float big=fbm(p*.13), mid=fbm(p*.55+9.);
@@ -147,24 +147,39 @@ export function buildWater(map, ter) {
 }
 
 // 桥与石阶等可走的立体构件。deck: {axis:'x'|'z', c:[x,z], len, wid, rise, base, wood}
+/** 两头的高度取自各自岸上的地面（maps.js 的 finish 填进 ends），桥面才和两岸齐平 */
+export const deckTop = (k, t) => k.ends[0] + (k.ends[1] - k.ends[0]) * (t + 1) / 2 + k.rise * (1 - t * t);
 export const deckHeight = (k, x, z) => {
   const a = k.axis === 'x' ? x - k.c[0] : z - k.c[1], b = k.axis === 'x' ? z - k.c[1] : x - k.c[0];
   if (Math.abs(a) > k.len / 2 || Math.abs(b) > k.wid / 2) return null;
-  const t = a / (k.len / 2); return k.base + k.rise * (1 - t * t);
+  const t = a / (k.len / 2); return deckTop(k, t);
 };
-export function buildDeck(k, waterY) {
+export function buildDeck(k, waterY, ground) {
   const P = [], N = [], U = [], K = [], I = [], seg = 28, L = k.len / 2, B = k.wid / 2;
-  const top = t => k.base + k.rise * (1 - t * t) + .03;
+  const top = t => deckTop(k, t) + .03, land = (t, o) => k.axis === 'x' ? ground(k.c[0] + t * L, k.c[1] + o) : ground(k.c[0] + o, k.c[1] + t * L);
+  const deep = Math.max(waterY - 1, -4);
   const put = (a, y, b, n, uv, kind) => { P.push(...(k.axis === 'x' ? [k.c[0] + a, y, k.c[1] + b] : [k.c[0] + b, y, k.c[1] + a])); N.push(...n); U.push(...uv); K.push(kind); return P.length / 3 - 1; };
   const strip = (f, n, kind) => { let pa, pb; for (let i = 0; i <= seg; i++) { const t = i / seg * 2 - 1, [A0, B0, ua, ub] = f(t); const a = put(...A0, n, ua, kind), b = put(...B0, n, ub, kind); if (i) I.push(pa, a, pb, pb, a, b); pa = a; pb = b; } };
   strip(t => [[t * L, top(t), -B], [t * L, top(t), B], [t * L * .22, 0], [t * L * .22, k.wid * .22]], [0, 1, 0], 0);
+  const box = (a0, a1, b0, b1, y0, y1) => { // 立在水里的桥桩、桥台
+    const v = [[a0, b0], [a1, b0], [a1, b1], [a0, b1]];
+    for (let e = 0; e < 4; e++) { const [p, q] = [v[e], v[(e + 1) % 4]], w = Math.hypot(p[0] - q[0], p[1] - q[1]) * .25, r = [put(p[0], y1, p[1], [0, 0, 1], [0, y1 * .25], 3), put(q[0], y1, q[1], [0, 0, 1], [w, y1 * .25], 3), put(p[0], y0, p[1], [0, 0, 1], [0, y0 * .25], 3), put(q[0], y0, q[1], [0, 0, 1], [w, y0 * .25], 3)]; I.push(r[0], r[1], r[2], r[1], r[3], r[2]); }
+  };
+  const edge = d => { let t = d; while (t * d > 0 && [-B, 0, B].every(o => land(t, o) > top(t) - .9)) t -= d * .02; return t; };
+  for (const d of [-1, 1]) { const t = edge(d) * L; box(Math.min(t, t - d * .7), Math.max(t, t - d * .7), -B - .12, B + .12, deep, top(t / L - d * .35 / L) - .3); }
   const hp = k.wood ? .72 : .78, th = .24;
   for (const s of [-1, 1]) {
     const o = s * B, inn = s * (B - th);
     strip(t => [[t * L, top(t) + hp, o], [t * L, top(t) + hp, inn], [t * L * .25, 0], [t * L * .25, .1]], [0, 1, 0], 1);     // 栏顶
     strip(t => [[t * L, top(t) + hp, s > 0 ? o : inn], [t * L, top(t), s > 0 ? o : inn], [t * L * .25, .35], [t * L * .25, 0]], [0, 0, 1], 2);
-    // 桥身侧墙，中间留拱洞
-    strip(t => { const ar = k.wood ? 1 : Math.max(0, 1 - (t / .52) ** 2), y = top(t), lo = Math.max(waterY - 1, -4), hole = lerp_(lo, y - .55, Math.sqrt(ar)); return [[t * L, y, o], [t * L, k.wood ? y - .35 : hole, o], [t * L * .25, y * .25], [t * L * .25, (k.wood ? y - .35 : hole) * .25]]; }, [0, 0, 1], 3);
+    // 两岸在这一侧的边线。岸上的侧墙一直落进土里，水上的石桥起拱、木桥只有一道梁
+    let ta = -1, tb = 1; while (ta < 0 && land(ta, o) > top(ta) - .9) ta += .02; while (tb > 0 && land(tb, o) > top(tb) - .9) tb -= .02;
+    strip(t => {
+      const y = top(t), u = (t - ta) / (tb - ta) * 2 - 1, over = Math.abs(u) < 1;
+      const lo = !over ? Math.min(land(t, o), y) - .4 : k.wood ? y - .35 : lerp_(deep, y - .55, Math.sqrt(1 - u * u));
+      return [[t * L, y, o], [t * L, lo, o], [t * L * .25, y * .25], [t * L * .25, lo * .25]];
+    }, [0, 0, 1], 3);
+    if (k.wood) for (const f of [.33, .67]) { const t = lerp_(ta, tb, f), m = s * (B - .2); box(t * L - .16, t * L + .16, m - .16, m + .16, deep, top(t) - .3); }
     const posts = Math.max(3, Math.round(k.len / 2.1));
     for (let i = 0; i <= posts; i++) {
       const t = i / posts * 2 - 1, y0 = top(t) - .1, y1 = top(t) + hp + .3, c = t * L * .985, r = .17, m = s * (B - th / 2);

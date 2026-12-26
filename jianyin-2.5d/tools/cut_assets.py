@@ -117,7 +117,7 @@ for n, p in singles.items():                                      # 0立 1-8走�
 # ---------- 场景 ----------
 W = {}
 W.update(zip(['b_tavern', 'b_apothecary', 'b_escort', 'b_cottage'], pieces('houses')))
-W.update(zip(['b_gate_fort', 'p_bridge', 'p_boat', 'p_dock'], pieces('landmarks')))
+W.update(zip(['b_gate_fort', 'p_bridge', 'p_dock', 'p_boat'], pieces('landmarks')))
 W.update(zip(['p_stall', 'p_well', 'p_signpost', 'p_fence', 'p_baskets', 'p_table'], pieces('market')))
 q = rows('quayside', 3); W.update(zip(['p_quay', 'p_rail'], [x for x in q if x.shape[1] > 1400]))
 W.update(zip(['p_boat2', 'p_lion', 'p_jars'], [x for x in q if x.shape[1] < 1400]))

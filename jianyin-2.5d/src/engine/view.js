@@ -97,7 +97,7 @@ export class View {
     this.r.setClearColor(new THREE.Color(...(L.fog || [.86, .84, .76])), 1);
     this.ter = buildTerrain(map); this.scene.add(this.ter.mesh);
     if (map.water) { this.water = buildWater(map, this.ter); this.scene.add(this.water.mesh); }
-    this.decks = (map.decks || []).map(k => { const d = buildDeck(k, G.uWater.value); this.scene.add(d.mesh); return d; });
+    this.decks = (map.decks || []).map(k => { const d = buildDeck(k, G.uWater.value, map.height); this.scene.add(d.mesh); return d; });
     for (const k of map.stairs || []) { const d = buildStairs(k); this.scene.add(d.mesh); this.decks.push(d); }
     const gd = map.ground || {}, tone = map.snow ? [.93, .97, 1.08] : (gd.cSlab || [1, 1, 1]).map((v, i) => v * [.98, .9, .76][i]), mx = Math.max(...tone); BOUNCE.value.set(...tone.map(v => v / mx * .96));
     const by = {}; this.feet = []; this.lamps = []; this.occl = [];
