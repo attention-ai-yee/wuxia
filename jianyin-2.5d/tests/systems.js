@@ -9,7 +9,7 @@ const until = async (f, ms = 4000) => { const t = performance.now(); while (!f()
 
 import { resonance } from './case-resonance.js';
 import { side } from './case-side.js';
-import { arts, sets } from './case-arts.js';
+import { arts, sets, panel } from './case-arts.js';
 import { hard } from './case-hard.js';
 import { barMouse } from './case-hotbar.js';
 import { combos, styles, closing } from './case-combos.js';
@@ -58,6 +58,7 @@ export const tests = {
   界面显示() { return hudCheck({ J, begin, full }); },
   支线() { return side({ J, begin, full, steps, until }); },
   武学获取() { return arts({ J, begin, full, steps }); },
+  武学窗口() { return panel({ J, begin, full }); },
   套路() { return sets({ J, begin, full, steps }); },
   地势() { return terrain({ J }); },
   破绽搭配() { return combos({ J, begin, full, steps }); },
