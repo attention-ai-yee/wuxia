@@ -13,6 +13,12 @@ export function drawFlow(hud, G, u) {
     for (let i = 0; i < F.max; i++) lamp(x0 + (i * 16 + 8) * u, y, i < F.n, 6 * u * (i < F.n ? beat : 1));
     hud.text(S.short, x0 - 10 * u, y + 6 * u, 17 * u, F.full ? '#fff3c8' : S.c, { al: 'center' });
   }
+  if (F.is('zixia')) for (const f of G.foes) {
+    if (f.dead || f.hidden || !(f.burn > 0 && f.embers > 0)) continue;
+    v.project(f.x, f.gy, f.z, at);
+    for (let i = 0; i < f.embers; i++) lamp(at.x + (i - (f.embers - 1) / 2) * 11 * u, at.y + 10 * u, true, 4.7 * u);
+    hud.text('火', at.x, at.y + 30 * u, 15 * u, S.c, { al: 'center' });
+  }
   if (F.is('jiuyin')) for (const f of G.foes) {
     if (f.dead || f.hidden || !(f.chill > 0 || f.frozen > 0 || f.bind > 0)) continue;
     v.project(f.x, f.gy, f.z, at); const w = 44 * u, x = at.x - w / 2, y = at.y + 9 * u, k = f.frozen > 0 || f.bind > 0 ? 1 : Math.min(1, f.chill / FORCE.freeze);

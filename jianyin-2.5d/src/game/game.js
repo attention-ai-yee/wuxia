@@ -270,7 +270,7 @@ export class Game {
     p.parryCd = Math.max(0, (p.parryCd || 0) - dt); stepPlayerSnare(this, dt); if (p.dashN < st.dashes) { p.dashCd += dt; if (p.dashCd > st.dash) { p.dashCd = 0; p.dashN++; } } p.dot = (p.dot || 0) + dt; if (p.dot > .5) { p.dot = 0; const d = (p.poison > 0 ? p.poisonD : 0) + (p.burn > 0 ? p.burnD : 0); if (d) { if (this.boss) this.boss.wounded=true; p.hp = Math.max(1, p.hp - d); this.text(p.x, p.gy + 2.4, p.z, Math.max(1, Math.round(d)), { c: p.poison > 0 ? '#a4dd62' : '#ff9b52' }); } }
     if (Math.abs(p.kx) + Math.abs(p.kz) > .05) { this.move(p, p.kx * dt, p.kz * dt); const k = Math.exp(-dt * 11); p.kx *= k; p.kz *= k; }
     if (p.leap) { const L = p.leap; L.t += dt; const k = clamp(L.t / L.T, 0, 1); p.x = lerp(L.x0, L.x, k); p.z = lerp(L.z0, L.z, k); p.air = Math.sin(k * Math.PI) * L.h * (k < .5 ? 1 : 1); if (k >= 1) { p.leap = null; p.air = 0; if (!this.walkable(p.x, p.z)) this.place(p, p.x, p.z); } }
-    if (p.dashT > 0) { p.dashT -= dt; const dv = 27 - 19 * (1 - Math.max(0, p.dashT) / DASH); this.move(p, Math.cos(p.dashA) * dv * dt, Math.sin(p.dashA) * dv * dt); p.vel = st.speed * 1.15; p.ma = p.dashA; p.pose = 'run'; p.dist += 9 * dt; p.gt = (p.gt || 0) + dt; if (p.gt > .03) { p.gt = 0; p.ghosts.push({ x: p.x, z: p.z, face: p.face, pose: 'run', dir: 'side', dist: p.dist, gait: p.gait, t: 0, tint: [.6, .85, .95, 0] }); } return; }
+    if (p.dashT > 0) { p.dashT -= dt; const dv = 27 - 19 * (1 - Math.max(0, p.dashT) / DASH); this.move(p, Math.cos(p.dashA) * dv * dt, Math.sin(p.dashA) * dv * dt); if (p.dashT <= 0) this.flow.land(); p.vel = st.speed * 1.15; p.ma = p.dashA; p.pose = 'run'; p.dist += 9 * dt; p.gt = (p.gt || 0) + dt; if (p.gt > .03) { p.gt = 0; p.ghosts.push({ x: p.x, z: p.z, face: p.face, pose: 'run', dir: 'side', dist: p.dist, gait: p.gait, t: 0, tint: [.6, .85, .95, 0] }); } return; }
     this.buffered(dt); if (p.dashT > 0) return;
     const mouseA = Math.atan2(this.aimAt.z - p.z, this.aimAt.x - p.x); p.mouseAim = mouseA;
     const a = p.act; p.wa = undefined; p.hide = false;
@@ -346,6 +346,8 @@ export class Game {
   }
   drawWorld(dt) {
     const v = this.view, p = this.player, fx = this.fx, inner = this.innerColor();
+    const shade = this.flow.shade;
+    if (shade) drawActor(v, { ...shade, shade: 1, sheet: 'hero', alpha: .65, dye: [.56, .85, 1.23, 0], glow: .34 }, dt);
     for (const h of p.ghosts) { drawActor(v, { ...h, shade: 1, sheet: 'hero', alpha: (1 - h.t / .35) * .4, dye: h.tint, glow: .25 }, dt); }
     if (p.combatT > 0) fx.put(T.RING, p.x, p.gy + .06, p.z, 1.9, 1.9, { color: inner, a: .4, t: .4 });
     p.wpn = this.save.armed && (p.combatT > 0 || p.guard || p.act) ? ({ sword: 'sword', saber: 'saber', bow: 'bow' })[this.kind()] || null : null; if (!p.hide) { drawActor(v, p, dt); drawNock(this, p); }

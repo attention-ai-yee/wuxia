@@ -1,3 +1,4 @@
+import { passFire } from './embers.js';
 import { clash, hitEnemy, hitPlayer } from './impact.js';
 import { blocked } from './guard.js';
 import { notice } from './notebook.js';
@@ -43,7 +44,7 @@ export const Combat = {
       this.hitFx(f, o, crit); this.applyEl(f, o.el === null ? null : o.el || inn.el, o); afterHit(this, f, o); this.flow.hit(f, o);
       const pace = PACE[f.boss ? 'boss' : 'foe']; if (!(f.stagger > 0)) f.poiseV -= (o.poise ?? o.mul * 16) * flow.poise * (crit ? 1.4 : 1) * (f.steady > 0 && !flow.through ? pace.firm : 1) * grit(f).take;
       const heavy = f.armor || f.boss;
-      if (f.poiseV <= 0) { if (!f.dummy) this.school.broken(); openUp(this, f); this.freeze = Math.max(this.freeze, .09); }
+      if (f.poiseV <= 0) { if (!f.dummy) this.school.broken(); this.flow.broken(f); openUp(this, f); this.freeze = Math.max(this.freeze, .09); }
       else if (!heavy || (!f.act && !f.boss)) {
         // 蓄势过半（好手只要起了手）的敌人不会被轻招打断；连续受击后会短暂稳住身形，不能一直压着打
         const late = f.act && f.act.t > f.act.wind * (f.poise >= 70 ? .2 : .5) && o.mul < 1.4; if (this.time - (f.hurtAt ?? -9) > 1.6) f.hurtN = 0;
@@ -79,7 +80,7 @@ export const Combat = {
   hurtPlayer(dmg, from, o = {}) {
     const p = this.player, st = this.stats; if (p.hp <= 0 || p.inv > 0 || this.cine) { if (p.dashT > 0 && !p.dodged && from) { this.school.dodge(); this.flow.slip(from); p.dodged = true; p.qi = Math.min(st.maxQi, p.qi + 6); this.text(p.x, p.gy + 2.8, p.z, '闪', { c: '#bfeee6' }); } return false; }
     const dir = from ? Math.atan2(p.z - from.z, p.x - from.x) : 0, front = !from || Math.abs(angDiff(dir + Math.PI, p.aim)) < 1.9;
-    if (p.parry > 0 && front && !o.unblock) return this.parried(from, o, dir);
+    if (p.parry > 0 && front && !o.unblock) return this.parried(from, o, dir, dmg);
     let guarded = false, broken = false;
     if (p.guard && front && !o.unblock) { dmg *= .28; const c = 7 * (p.inner === 'taijixin' ? .5 : 1); if (p.qi >= c) { p.qi -= c; guarded = true; blocked(this, p, dir); clash(this, p, dir, 'block'); this.flow.block(); } else { p.guard = false; broken = true; dmg *= 2.4; clash(this, p, dir, 'break'); } }
     if(from?.practice) {
@@ -99,8 +100,8 @@ export const Combat = {
     }
     this.view.kick(dir, 1.4); this.freeze = Math.max(this.freeze, .05); if (p.hp <= 0) this.playerDown(); return true;
   },
-  parried(from, o, dir) {
-    this.school.parry(); this.flow.parry(); clash(this, this.player, dir, 'parry');
+  parried(from, o, dir, dmg) {
+    this.school.parry(); this.flow.parry(from, dmg, o.shot); clash(this, this.player, dir, 'parry');
     if(from?.practice) this.guide.defend(true);
     const p = this.player; p.inv = .3; p.parryCd = PARRY.hit; p.qi = Math.min(this.stats.maxQi, p.qi + (p.jade === 'jade_cloud' ? 26 : 14)); this.gainRage(12); this.freeze = .11; this.view.shake = .45; this.audio.play('parry', p);
     const x = p.x + Math.cos(p.aim) * .7, z = p.z + Math.sin(p.aim) * .7; this.fx.spawn({ type: T.IMPACT, x, y: p.gy + 1.5, z, w: 3.2, life: .21, up: 1, rot: -dir - .87, color: COL.gold, zb: 5 }); this.fx.spawn({ type: T.RING, x, y: p.gy + 1.4, z, w: 1, grow: 3.2, life: .3, up: 1, color: COL.gold }); this.text(p.x, p.gy + 2.9, p.z, '弹反', { c: '#ffd76a', big: true });
@@ -130,8 +131,13 @@ export const Combat = {
       s.x += s.vx * dt; s.z += s.vz * dt; s.gy = this.view.ground(s.x, s.z); s.gy0 ??= s.gy; if (s.gy > s.gy0 + .9 || (!s.ghost && this.solidAt(s.x, s.z))) { s.dead = true; s.onEnd?.(s); fx.spawn({ type: T.STAR, x: s.x, y: s.gy0 + s.y, z: s.z, w: 1, life: .15, up: 1, color: s.color }); continue; }
       s.gy0 += clamp(s.gy - s.gy0, -4 * dt, 4 * dt); s.wy = s.gy0 + s.y;
       s.wake?.(this, s, dt);
-      if (s.team === 'p') { for (const f of [...this.foes]) if (!f.dead && !f.hidden && !s.hit.has(f) && Math.hypot(f.x - s.x, f.z - s.z) < s.r + f.rad) { s.hit.add(f); const dealt = this.hitFoe(f, { ...s.o, dir: Math.atan2(s.vz, s.vx) }); s.onHit?.(f, s, dealt); if (!s.pierce) { s.dead = true; s.onEnd?.(s); break; } } }
-      else if (Math.hypot(p.x - s.x, p.z - s.z) < s.r + .38 && (p.air || 0) < 1.2) { const h = this.hurtPlayer(s.dmg, s, { shot: true, el: s.el }); if (h === 'parry') { s.team = 'p'; s.vx *= -1.5; s.vz *= -1.5; s.t = 0; s.o = { mul: 1.4, type: 'finger', color: COL.gold }; s.hit = new Set(); s.color = COL.gold; } else if (h) s.dead = true; }
+      if (s.team === 'p') { for (const f of [...this.foes]) if (!f.dead && !f.hidden && !s.hit.has(f) && Math.hypot(f.x - s.x, f.z - s.z) < s.r + f.rad) { s.hit.add(f);
+        const lit = f.burn > 0;
+        const dealt = this.hitFoe(f, { ...s.o, dir: Math.atan2(s.vz, s.vx) });
+        const pass = dealt && passFire(this, s, f, lit);
+        s.onHit?.(f, s, dealt);
+        if (!s.pierce && !pass) { s.dead = true; s.onEnd?.(s); break; } } }
+      else if (Math.hypot(p.x - s.x, p.z - s.z) < s.r + .38 && (p.air || 0) < 1.2) { const h = this.hurtPlayer(s.dmg, s, { shot: true, el: s.el }); if (h === 'parry') { s.team = 'p'; s.vx *= -1.5; s.vz *= -1.5; s.t = 0; s.o = { mul: 1.4, type: 'finger', color: COL.gold }; s.hit = new Set(); s.color = COL.gold; this.flow.reflect(s); } else if (h) s.dead = true; }
       s.draw?.(s, fx, dt); if (s.lamp) this.view.lamp(s.x, s.z, s.lamp, s.color, 1);
     }
     this.src = null; this.shots = this.shots.filter(s => !s.dead);

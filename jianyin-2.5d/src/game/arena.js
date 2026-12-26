@@ -50,11 +50,24 @@ export class Arena {
     a.ask=a.school?'heart':null;
   }
   /** 可以再装的心诀 */
-  hearts() { const a=this.g.arena; return a.school?heartsOf(a.school).filter(k=>!a.hearts.includes(k)):[]; }
+  hearts() {
+    const a = this.g.arena;
+    if (!a?.school) return [];
+    if (a.hand) return a.hand;
+    // 在本次选择结束前保持三张牌不变，避免刷新窗口或验证点击时重抽。
+    const pool = heartsOf(a.school).filter(k => !a.hearts.includes(k));
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    a.hand = pool.slice(0, TRIAL.choices);
+    return a.hand;
+  }
   take(id) {
     const g=this.g,a=g.arena;
     if(a?.ask!=='heart' || !this.hearts().includes(id)) return;
     a.hearts.push(id);
+    a.hand = null;
     a.ask=null;
     g.ui.close();
     g.toast('心诀「'+HEARTS[id].name+'」','gold');

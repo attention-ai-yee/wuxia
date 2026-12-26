@@ -26,6 +26,13 @@ export const SCHOOLS = {
     /** boss 打碎首领身上的寒缚，比冻住的杂兵伤得更重 */
     shatter: { self: 1.2, boss: 8, range: 3.4, mul: .85 },
   },
+  zixia: {
+    name: '紫霞', how: '隔开三步半打中，点燃对手。远处收尾引爆火种，借火回气，火势蔓延到旁人。',
+    cost: '贴身时不能点火或引爆。',
+    short: '火', max: 0, color: [1, .46, .16], c: '#ffaf65',
+    reach: 3.5, range: 3.15, mul: 3.4, boss: 8, qi: 13, splash: 1.15, poise: 18,
+    volley: { step: 1.25, spark: 1.1 }, arrow: { range: 1.14, life: 1.95, every: .5, mul: .13, gap: 1.95 },
+  },
 };
 
 /** 心诀。school 属于哪派，数值跟着自己 */
@@ -39,7 +46,22 @@ export const HEARTS = {
   lianhuan: { school: 'jiuyin', name: '连环碎', desc: '碎冰时，周围的敌人各积四重寒。', chill: 4 },
   shuangbu: { school: 'jiuyin', name: '霜步', desc: '闪避走过的地方结霜，踩上去积寒。', life: 2.4, range: 1, every: .4 },
   hanmang:  { school: 'jiuyin', name: '寒芒', desc: '碎冰时飞出三枚冰针，去找旁边的敌人。', n: 3, mul: .55, chill: 2 },
+  kaishan:  { school: 'yijin', name: '开山', desc: '开碑命中，地裂沿拳路向前，震伤后排。', length: 5.4, width: 1.18, mul: .83, poise: 26 },
+  cuicheng: { school: 'yijin', name: '摧城', desc: '开碑打破架势，立刻攒满三重劲。', refund: 3 },
+  qianjin:  { school: 'yijin', name: '千斤坠', desc: '闪避落地时震开脚边的敌人。', range: 2.25, kb: 6.5, mul: .35, poise: 17 },
+  boqian:   { school: 'taijixin', name: '拨千斤', desc: '弹开近身攻击时，借来招的力道还给对手。', power: .56, cap: 1.3 },
+  mianzhang:{ school: 'taijixin', name: '绵掌', desc: '有势在身时，三步以内的对手出手变慢。', range: 3, pace: .76 },
+  yuanrong: { school: 'taijixin', name: '圆融', desc: '弹开的飞矢转向，追击最近的对手。', turn: 10, reach: 13, life: 1.4 },
+  bingying: { school: 'jiuyin', name: '冰影', desc: '闪避时留下冰影，诱敌追击。冰影碎裂时积寒。', life: 1.05, range: 4.6, burst: 2.45, chill: 2, wait: 3 },
+  chegu:    { school: 'jiuyin', name: '彻骨', desc: '碎冰后寒气稍留，再补一记重手可多碎一次。', life: 1.35, mul: .43 },
+  xuanbing: { school: 'jiuyin', name: '玄冰', desc: '被近身击中时，对手也会积寒。', chill: 2, wait: 1.6 },
+  huoyu:    { school: 'zixia', name: '火羽', desc: '箭矢和暗器射中带火的敌人，携火穿过一人。', lamp: 2.5 },
+  yujin:    { school: 'zixia', name: '余烬', desc: '爆燃之处留下炭火，踏进来的人也会着火。', life: 2.45, range: 2.15, every: .58, mul: .16 },
+  tuihuo:   { school: 'zixia', name: '退火', desc: '背向对手闪避时，回身射出一枚火星。', reach: 10, angle: .5, speed: 15, mul: .44, life: .85 },
+  juyan:    { school: 'zixia', name: '聚焰', desc: '火种可叠三重，层数越高，爆燃范围越大。', max: 3, range: .58, mul: .65 },
+  shunfeng: { school: 'zixia', name: '顺风', desc: '爆燃时，火沿出手的方向再烧出一路。', length: 6.2, width: 1.24 },
+  xiazhao:  { school: 'zixia', name: '霞照', desc: '隔得越远，爆燃后收尾招回转越快。', reach: 8, trim: 4.2 },
 };
 export const heartsOf = school => Object.keys(HEARTS).filter(k => HEARTS[k].school === school);
 /** 论剑台：开场选一派和一条心诀，过了这几阵各再选一条 */
-export const TRIAL = { schools: ['yijin', 'taijixin', 'jiuyin'], more: [2, 4] };
+export const TRIAL = { schools: ['yijin', 'taijixin', 'jiuyin', 'zixia'], choices: 3, more: [2, 4] };

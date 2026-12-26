@@ -38,7 +38,7 @@ export const ULT_RULE = { main: 14, gain: .55, inv: .7 };
 /** el: 命中附带的劲力 */
 export const INNER = {
   chunyang: { name: '纯阳功', glyph: '纯', color: gold, desc: '根基扎实，内力回复 +25%。', el: null, regen: 1.25 },
-  zixia:    { name: '紫霞神功', glyph: '霞', color: COL.fire, desc: '真气炽烈，命中灼烧敌人。剑法、箭术威力 +8%。', el: 'burn', bonus: { sword: .08, bow: .08 } },
+  zixia:    { name: '紫霞神功', glyph: '霞', color: COL.fire, desc: '三步半外点燃敌人。保持距离，接上收尾招引燃一片。', el: null },
   jiuyin:   { name: '九阴真经', glyph: '阴', color: COL.ice, desc: '至阴至寒，命中积寒，八重冻结。用重手打碎冰，伤及周围。首领冻不住，改为寒缚，出手变慢。', el: 'chill' },
   yijin:    { name: '易筋经', glyph: '易', color: [1, .82, .4], desc: '脱胎换骨，气血上限 +12%。挨打、重手打中都攒劲，三重劲满，下一门武学化为开碑，威力翻倍，削韧加倍，震开一圈。闪避回得慢。', el: 'force', hp: 1.12 },
   taijixin: { name: '太极心法', glyph: '极', color: cyan, desc: '以柔克刚，格挡省力，弹反时机更宽。弹反或贴身闪过得一重势，下一门武学不耗内力、威力加八成，还能打断自己的动作抢先出手。', el: null, regen: 1.15, parry: 1.35 },
@@ -51,6 +51,10 @@ export const RESO = {
   'chunyang+jinzhong': ['纯阳护体', '钟声未散，气血渐复。'],
   'beiming+xianglong': ['鲸吞龙吟', '沿途的敌人被吸向掌劲，命中吸取内力。'],
   'taijixin+podao':    ['举重若轻', '落地收劲牵敌近身，再震一次。'],
+  'jiuyin+lianzhu':    ['五霜齐发', '前三箭额外积寒，五箭皆中可冻住对手。'],
+  'yijin+chuanyun':    ['重弦破甲', '箭劲透甲，沿途削弱敌人的护体。'],
+  'zixia+lianzhu':     ['飞火连星', '退步更远，末箭带火，引燃近旁的敌人。'],
+  'zixia+chuanyun':    ['长虹贯日', '箭路留下余火，追来的敌人踏火受灼。'],
   'zixia+huayu':       ['流火飞花', '飞针引火，落处留下灼地。'],
   'yijin+yiyang':      ['一指禅', '指力透过身前敌人，定住一线之敌。'],
   'taijixin+xuefeng':  ['刀随势转', '旋斩化去飞矢，牵引身边敌人。'],
@@ -75,6 +79,8 @@ export const RESO = {
 };
 export const RESONANCE = {
   iceCircle: 2,
+  frostArrow: { count: 3, chill: 2 },
+  ironArrow: { sunder: 3.5 },
   fist: { qi: 1.5, lastQi: 5, shatter: 2 },
   bell: { regen: .01, pulse: .8 },
   dragon: { width: 3.6, ahead: 3.8, speed: 8, qi: 5 },
