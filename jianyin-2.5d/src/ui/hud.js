@@ -1,3 +1,4 @@
+import { REMEDIES, stock } from '../data/medicine.js';
 // 平视界面：气血、武学栏、首领血条、飘字、小地图，全部画在一张画布上
 import { SKILLS, INNER, WEAPONS, xpNeed } from '../data/arts.js';
 import { MAIN } from '../data/story.js';
@@ -53,6 +54,10 @@ export class Hud {
     const w = WEAPONS[s.armed ? s.weapon : G.fistWeapon()], lx = x0 - 52 * u, rx = x0 + tot + 52 * u, cy = y + S / 2; circ(lx, cy, 24 * u, w.kind === 'sword' ? '剑' : w.kind === 'saber' ? '刀' : '拳', [.86, .8, .64]); this.text('左键', lx, cy - 29 * u, 12 * u, '#ffe2a0', { al: 'center' }); this.text(`${w.name}${s.weapons[s.weapon] && s.armed ? '+' + s.weapons[s.weapon] : ''}`, lx, y + S + 17 * u, 12 * u, '#f1e4c6', { al: 'center' });
     circ(lx - 66 * u, cy, 24 * u, inn.glyph, inn.color); this.text('内功', lx - 66 * u, cy - 29 * u, 12 * u, '#ffe2a0', { al: 'center' }); this.text(inn.name, lx - 66 * u, y + S + 17 * u, 12 * u, '#f1e4c6', { al: 'center' });
     const full = p.rage >= 100; circ(rx, cy, (full ? 27 + Math.sin(G.time * 8) * 1.5 : 24) * u, '绝', full ? [1, .66, .2] : [.5, .42, .34], full ? 1 : .6); this.text('R', rx, cy - 31 * u, 13 * u, '#ffe2a0', { al: 'center', w: 700 }); this.text('绝技', rx, y + S + 17 * u, 12 * u, '#f1e4c6', { al: 'center' }); circ(rx + 66 * u, cy, 24 * u, '药', [.55, .85, .5], s.pill && !(p.pillCd > 0) ? 1 : .5); this.text('Q', rx + 66 * u, cy - 31 * u, 13 * u, '#ffe2a0', { al: 'center', w: 700 }); this.text(p.pillCd > 0 ? p.pillCd.toFixed(0) + ' 息' : `×${s.pill}`, rx + 66 * u, y + S + 17 * u, 12 * u, '#f1e4c6', { al: 'center' });
+    const med=REMEDIES[s.secondary], tx=rx+132*u;
+    circ(tx,cy,24*u,med?.glyph || '副',med?.color || [.65,.62,.55],med && stock(s,s.secondary) && !(p.pillCd>0)?1:.5);
+    this.text('T',tx,cy-31*u,13*u,'#ffe2a0',{al:'center',w:700});
+    this.text(p.pillCd>0 ? Math.ceil(p.pillCd)+' 息' : med ? med.name+' ×'+stock(s,s.secondary):'副药',tx,y+S+17*u,12*u,'#f1e4c6',{al:'center'});
     this.text(`银两 ${s.silver}`, W - 24 * u, H - 22 * u, 14 * u, '#ecd28a', { al: 'right' }); this.text('Tab 行囊　K 武学　M 舆图　Esc 菜单', 24 * u, H - 22 * u, 13 * u, 'rgba(245,233,205,.8)');
   }
   mini(G, u, W, dt) {

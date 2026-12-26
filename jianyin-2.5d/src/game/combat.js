@@ -1,6 +1,7 @@
 // 交手规则：命中结算、劲力状态、飞行物、场地与定时招式
 import { T } from '../engine/fx.js';
 import { COL, INNER } from '../data/arts.js';
+import { REMEDIES } from '../data/medicine.js';
 import { PACE } from '../data/rules.js';
 import { clamp, dist, angDiff, STRETCH, PITCH } from '../engine/common.js';
 
@@ -67,11 +68,13 @@ export const Combat = {
     const dir = from ? Math.atan2(p.z - from.z, p.x - from.x) : 0, front = !from || Math.abs(angDiff(dir + Math.PI, p.aim)) < 1.9;
     if (p.parry > 0 && front && !o.unblock) return this.parried(from, o, dir);
     if (p.guard && front && !o.unblock) { dmg *= .28; const c = 7 * (p.inner === 'taijixin' ? .5 : 1); if (p.qi >= c) { p.qi -= c; this.audio.play('block', p); this.fx.spawn({ type: T.STAR, x: p.x + Math.cos(p.aim) * .5, y: p.gy + 1.4, z: p.z + Math.sin(p.aim) * .5, w: 1.4, life: .18, up: 1, color: COL.white, zb: 3 }); p.kx = Math.cos(dir) * 4; p.kz = Math.sin(dir) * 4; } else { p.guard = false; dmg *= 2.4; } }
-    dmg = Math.max(1, Math.round(dmg * (1 - st.def) * [.6, 1, 1.5][this.ui.set.diff ?? 1]));
+    dmg = Math.max(1, Math.round(dmg * (this.buffs.iron ? 1 - REMEDIES.iron.reduce : 1) * (1 - st.def) * [.6, 1, 1.5][this.ui.set.diff ?? 1]));
     if (p.shield > 0) { const a = Math.min(p.shield, dmg); p.shield -= a; dmg -= a; this.audio.play('bell', p, { v: -7, rate: 1.7 }); this.fx.spawn({ type: T.RING, x: p.x, y: p.gy + 1.2, z: p.z, w: 2.2, up: 1, grow: 1.4, life: .25, color: COL.gold }); if (p.shield <= 0) this.bellBurst(); if (dmg <= 0) return true; }
     p.hp -= dmg; this.taken = (this.taken || 0) + dmg; p.flash = 1; p.inv = .35; p.combo = 0; this.hurtV = Math.min(1, .35 + dmg / st.maxHp * 2.4); this.view.shake = Math.max(this.view.shake, .5); this.audio.play('hurt', p, { v: dmg > st.maxHp * .15 ? 2 : 0 }); this.text(p.x, p.gy + 2.5, p.z, dmg, { c: '#ff6a55', big: dmg > st.maxHp * .15 });
-    p.rage = Math.min(100, p.rage + 5); if (!p.act?.super && !p.guard) { p.hurt = .22; p.act = null; p.kx = Math.cos(dir) * 5; p.kz = Math.sin(dir) * 5; }
-    if (o.el === 'poison') { p.poison = 4; p.poisonD = st.maxHp * .012; } if (o.el === 'chill') p.chill = 2.2; if (o.el === 'burn') { p.burn = 2.5; p.burnD = st.maxHp * .015; }
+    p.rage = Math.min(100, p.rage + 5); if (!this.buffs.iron && !p.act?.super && !p.guard) { p.hurt = .22; p.act = null; p.kx = Math.cos(dir) * 5; p.kz = Math.sin(dir) * 5; }
+    if (!this.buffs.clear) {
+      if (o.el === 'poison') { p.poison = 4; p.poisonD = st.maxHp * .012; } if (o.el === 'chill') p.chill = 2.2; if (o.el === 'burn') { p.burn = 2.5; p.burnD = st.maxHp * .015; }
+    }
     this.view.kick(dir, 1.4); this.freeze = Math.max(this.freeze, .05); if (p.hp <= 0) this.playerDown(); return true;
   },
   parried(from, o, dir) {

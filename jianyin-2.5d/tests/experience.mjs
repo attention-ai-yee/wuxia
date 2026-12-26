@@ -9,6 +9,7 @@ await mkdir(dir,{recursive:true});
 
 async function photo(page, name) {
   await page.evaluate(async () => {
+    window.__jy.tick(1/60);
     await document.fonts.ready;
     await Promise.all(document.getAnimations().filter(a=>a.effect.getTiming().iterations===1)
       .map(a=>a.finished.catch(()=>{})));
@@ -55,6 +56,18 @@ cases.journal=async page=>{
   await photo(page,'journal');
   await press(page,'j');
   await page.evaluate(()=>window.__jy.tick(1/60));
+};
+
+cases.medicine=async page=>{
+  await page.evaluate(()=>{const s=window.__jy.game.save;s.main=12;s.herbs=15;s.silver=200;s.side.dregs={done:true};});
+  await toNPC(page,'elder');await speak(page,'炼药');
+  const row=page.locator('.card').filter({hasText:'解毒丹'});
+  await row.getByRole('button').click();
+  await photo(page,'medicine');
+  await press(page,'Escape'); await press(page,'Tab');
+  await photo(page,'supplies');
+  await press(page,'Escape'); await press(page,'t');
+  assert.equal(await page.evaluate(()=>window.__jy.game.save.meds.clear),0);
 };
 
 for (const name of process.argv.slice(2)) {

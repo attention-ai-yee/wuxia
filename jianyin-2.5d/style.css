@@ -29,3 +29,8 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 .quest-row.chosen{box-shadow:inset .23em 0 #397463;background:#faf1d995}
 .quest-row.chosen button{background:#34594d}
 .journal>.dim{margin:1.6em 0 .15em;font-size:.9em}
+.supplies .stat dl{grid-template-columns:3.8em 1fr 3.4em 1fr;gap:.3em .45em;margin-bottom:.9em}
+.supplies .stat dd{white-space:nowrap}
+.supplies .card{padding:.4em .55em;gap:.5em}
+.supplies .card .gl{font-size:1.02em}
+@media(max-aspect-ratio:5/4){.supplies .stat dl{grid-template-columns:4em 1fr}}
