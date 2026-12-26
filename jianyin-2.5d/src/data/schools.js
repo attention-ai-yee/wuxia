@@ -22,9 +22,9 @@ export const SCHOOLS = {
     name: '九阴', how: '先冻后碎：命中积寒，八重冻住，再用重手打碎，冰片伤及周围。首领冻不住，改为寒缚，出手变慢。',
     cost: '单打一个硬对手时来得慢。',
     short: '寒', max: 0, color: [.62, .86, 1], c: '#a8e4ff',
-    heavy: 22, mul: 1.4, bind: 5, thaw: 7.5, slow: .62,
+    heavy: 30, mul: 1.5, bind: 5, thaw: 7.5, slow: .62,
     /** boss 打碎首领身上的寒缚，比冻住的杂兵伤得更重 */
-    shatter: { self: 1.2, boss: 6, range: 3.4, mul: .85 },
+    shatter: { self: 1.2, boss: 8, range: 3.4, mul: .85 },
   },
 };
 

@@ -165,3 +165,38 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 /* 还没打开的武学格 */
 .arts .bar .sl.lock{opacity:.45;cursor:default;border-style:dashed}
 .arts .bar .sl{min-width:5.2em;padding:.4em .3em}
+
+/* 钓鱼窗口 */
+.fish-ui{display:grid;gap:.8em}
+.fish-pond{position:relative;height:6.5em;border:1px solid #9db0a8;background:linear-gradient(#cfe0d9,#96b5ae);border-radius:4px;display:grid;place-items:center;overflow:hidden}
+.fish-bob{width:1.1em;height:1.1em;border-radius:50%;background:#c93d2b;border:2px solid #fff6e0;transition:transform .15s}
+.fish-bob.bite{transform:translateY(.8em) scale(1.25);box-shadow:0 0 0 8px rgba(255,245,215,.55)}
+.fish-bob.reel.surge{transform:translateX(.7em) scale(1.1);background:#ff6b35}
+.fish-msg{font-size:.95em;font-weight:600;color:#23322e;background:rgba(247,241,223,.85);padding:.2em .7em;border-radius:3px}
+.fish-meters{display:grid;gap:.45em}
+.fish-meters label{display:grid;grid-template-columns:5.2em 1fr;align-items:center;gap:.6em;font-size:.92em}
+.fbar{height:.85em;background:rgba(36,28,20,.22);border:1px solid #8b7454;border-radius:3px;overflow:hidden}
+.fbar i{display:block;height:100%;width:0;transition:width .06s linear}
+.fbar .fprog{background:linear-gradient(90deg,#4c967a,#2d6d58)}
+.fbar .ftens{background:linear-gradient(90deg,#d8a846,#c6512f)}
+.fbar .ftens.hot{background:#c22d20}
+.fish-acts{display:flex;flex-wrap:wrap;gap:.55em;align-items:center}
+.fish-kitchen h3{margin-top:.7em}
+.sell-all-fish{margin-bottom:.5em}
+
+/* 江湖阅历 */
+.deed-list{display:grid;gap:.35em;margin-top:.55em}
+.deed-row{display:flex;justify-content:space-between;gap:.8em;padding:.32em .55em;background:rgba(255,250,235,.55);border:1px solid #cdb88a;font-size:.9em}
+.deed-row.done{border-color:#4c8a68;background:#eef6ec}
+.deed-row span{color:var(--dim);text-align:right}
+.deed-picks{display:flex;flex-wrap:wrap;align-items:center;gap:.35em;margin-top:.6em;font-size:.88em}
+.deed-picks button{padding:.18em .6em;font-size:.88em}
+.deed-picks button.on{background:var(--red);color:#fff8e6;border-color:var(--red)}
+
+/* 江湖名录 */
+.roster-list{display:grid;gap:.32em;margin-top:.55em}
+.roster-row{display:grid;grid-template-columns:1.1fr 1fr auto;align-items:center;gap:.6em;padding:.3em .55em;background:rgba(255,250,235,.55);border:1px solid #cdb88a;font-size:.9em}
+.roster-row.done{border-color:#4c8a68;background:#eef6ec}
+.roster-row span{color:var(--dim);font-size:.92em}
+.roster-row em{font-style:normal;font-size:.86em;color:#7d6a52}
+.roster-row.done em{color:#2f6f4a;font-weight:600}

@@ -13,8 +13,9 @@ import { herbShop, grocerShop, materialBag, oreRows } from './materials.js';
 import { canForge, payForge } from '../game/materials.js';
 import { artsPanel } from './arts.js';
 import { journal } from './journal.js';
+import { openFishing, openFishKitchen } from './fishing.js';
 import { WEAPONS, JADES, SKILL_MAX, reso } from '../data/arts.js';
-import { foeLevel } from '../data/rules.js';
+import { levelSpan } from '../data/rules.js';
 import { NPC, HERO, UNLOCK, DANGER, good, bountyText, MAIN, END } from '../data/story.js';
 import { FOES } from '../data/foes.js';
 import { ATLAS } from '../data/maps.js';
@@ -67,6 +68,8 @@ export class UI {
 
   // ---------- 行囊 ----------
   pharmacy() { pharmacy(this); }
+  openFishing(spot, ov) { return openFishing(this, spot, ov); }
+  openFishKitchen() { openFishKitchen(this); }
   lessons(ids) { chooseLesson(this,ids); }
   school(ask) { (ask === 'school' ? chooseSchool : chooseHeart)(this); }
   gear() { gearPanel(this); }
@@ -96,7 +99,7 @@ export class UI {
       if (pend.guard) tags.push(`强敌 ${pend.guard}`);
       if (pend.chest) tags.push(`木匣 ${pend.chest}`);
       const meta = tags.length ? tags.join(' · ') : '已清';
-      const q = el(`<button class="pin ${here ? 'here' : ''} ${m?.map === k ? 'goal' : ''}" data-map="${k}" style="left:${x}%;top:${y}%" ${ride && open && safe && !postBlock(G, k) ? '' : 'disabled'}>${n}<small>${here ? '身在此处' : !open ? '谢孤鸿把守' : (DANGER[k] ? `敌人约 ${foeLevel(DANGER[k], s.lv)} 重　` : '') + (posted(s, k) ? '驿站已通' : '驿站未到')}</small><span class="pin-meta">${meta}</span></button>`);
+      const q = el(`<button class="pin ${here ? 'here' : ''} ${m?.map === k ? 'goal' : ''}" data-map="${k}" style="left:${x}%;top:${y}%" ${ride && open && safe && !postBlock(G, k) ? '' : 'disabled'}>${n}<small>${here ? '身在此处' : !open ? '谢孤鸿把守' : (DANGER[k] ? `敌人 ${levelSpan(DANGER[k], s.cycle)} 重　` : '') + (posted(s, k) ? '驿站已通' : '驿站未到')}</small><span class="pin-meta">${meta}</span></button>`);
       q.onclick = () => { this.close(); ride && rideTo(G, k); };
       b.append(q);
     }

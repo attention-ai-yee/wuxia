@@ -1,4 +1,6 @@
 // 七处江湖地界。单位为米，x 向东、z 向南；视线始终由南向北，所以屋舍坐北朝南，河道在南侧最好看
+import { FISH_SPOTS } from './fishing.js';
+import { ALL_ENCOUNTERS } from './encounters.js';
 import { POST } from './post.js';
 import { rng, pathDist, smooth, lerp } from '../engine/common.js';
 import { WILDS } from './wilds.js';
@@ -272,8 +274,9 @@ export function cover(m, p) {
   let root = true; for (let a = 0; a < 6.28; a += .52) if (m.height(p.x + Math.cos(a) * Math.max(1.1, w * .24), p.z + Math.sin(a) * 1.1) < dry) root = false;
   return { deck, wet: wet / n, root };
 }
-// 人、药丛、箱子和出口南边几步之内不栽树，否则正好挡住
-const blocks = (m, p) => { const h = (p.h || TALL[p.k][0]) * (p.s || 1); return p.z < m.oz + m.d / 2 && [...m.npcs, ...m.herbs, ...m.chests, ...m.exits].some(q => Math.abs(q.x - p.x) < h * (q.to ? .4 : .3) && p.z - q.z > .2 && p.z - q.z < (q.to ? h * 1.6 : 5)); };
+// 人、药丛、箱子、钓点、奇遇和出口南边几步之内不栽树，否则正好挡住
+const MEET = [...FISH_SPOTS, ...ALL_ENCOUNTERS];
+const blocks = (m, p) => { const h = (p.h || TALL[p.k][0]) * (p.s || 1); return p.z < m.oz + m.d / 2 && [...m.npcs, ...m.herbs, ...m.chests, ...m.exits, ...MEET.filter(q => q.map === m.id)].some(q => Math.abs(q.x - p.x) < h * (q.to || q.map ? .4 : .3) && p.z - q.z > .2 && p.z - q.z < (q.to || q.map ? h * 1.6 : 5)); };
 const fits = (m, p) => { const c = cover(m, p); return !c.deck && c.wet <= .25 && c.root && !blocks(m, p); };
 /** 收尾：桥两头落到岸上；树冠压着桥、大半映在水面上、树根悬出岸边的，先就近挪，挪不开就不栽 */
 function finish(m) {

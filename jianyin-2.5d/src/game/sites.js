@@ -1,10 +1,18 @@
 // 野地里的营地、守关强敌和歇脚处。布置在 data/wilds.js，数值在 data/rules.js 的 SITE
 import { LEVEL, SITE, foeLevel } from '../data/rules.js';
+import { DANGER } from '../data/story.js';
 import { FOES } from '../data/foes.js';
 import { makeFoe } from './foe.js';
 import { promote } from './elites.js';
 import { seasoned } from './legacy.js';
 import { drop } from './gear.js';
+
+/** 某处离入口多深，0 到 1。入口是通往敌人更弱那张图的路口 */
+export function depth(m) {
+  const door = [...m.exits].sort((a, b) => DANGER[a.to] - DANGER[b.to])[0]; if (!door) return () => 0;
+  const far = (x, z) => Math.hypot(x - door.x, z - door.z), max = Math.max(1, ...m.spawns.map(q => far(q[1], q[2])));
+  return (x, z) => Math.min(1, far(x, z) / max);
+}
 
 const book = s => (s.sites ??= { trips: 0, camp: {}, guard: {} });
 /** 营地清过之后，要再出几趟远门才会被占回去 */
@@ -12,17 +20,17 @@ export const campBack = (s, id) => { const at = book(s).camp[id]; return at === 
 
 export function enterSites(g) {
   const s = g.save, m = g.map; g.sites = []; if (m.safe || g.escort) return;
-  book(s).trips++; const lv = foeLevel(m.lv || 1, s.lv) + LEVEL.camp;
-  const put = (kind, x, z, over = {}) => { const f = makeFoe(kind, x, z, lv, over); seasoned(s, f); g.place(f, x, z); f.hx0 = f.x; f.hz0 = f.z; g.foes.push(f); return f; };
+  book(s).trips++; const base = foeLevel(m.lv || 1, s.cycle);
+  const put = (kind, x, z, lv, over = {}) => { const f = makeFoe(kind, x, z, lv, over); seasoned(s, f); g.place(f, x, z); f.hx0 = f.x; f.hz0 = f.z; g.foes.push(f); return f; };
   for (const c of m.camps) {
     if (!campBack(s, c.id)) continue;
     const site = { ...c, type: 'camp', first: book(s).camp[c.id] === undefined }, tag = { site: c.id };
-    for (const [kind, dx, dz, n] of c.foes) for (let i = 0; i < n; i++) put(kind, c.x + dx + (i - (n - 1) / 2) * 1.7, c.z + dz + (i % 2) * 1.1, tag);
-    const boss = put(c.chief[0], c.x, c.z - 2.2, tag); promote(boss, c.chief[1], c.chief[2]); site.n = g.foes.filter(f => f.site === c.id).length; g.sites.push(site);
+    for (const [kind, dx, dz, n] of c.foes) for (let i = 0; i < n; i++) put(kind, c.x + dx + (i - (n - 1) / 2) * 1.7, c.z + dz + (i % 2) * 1.1, base + LEVEL.camp, tag);
+    const boss = put(c.chief[0], c.x, c.z - 2.2, base + LEVEL.camp, tag); promote(boss, c.chief[1], c.chief[2]); site.n = g.foes.filter(f => f.site === c.id).length; g.sites.push(site);
   }
   for (const c of m.guards) {
     if (book(s).guard[c.id]) continue;
-    const f = put(c.kind, c.x, c.z, { site: c.id }); promote(f, c.trait, c.name); f.name = c.name;
+    const f = put(c.kind, c.x, c.z, base + LEVEL.top, { site: c.id }); promote(f, c.trait, c.name); f.name = c.name;
     f.maxHp = f.hp = Math.round(f.maxHp * SITE.guard.hp); f.atkV *= SITE.guard.atk; f.scale = (f.scale || 1) * 1.08; f.poise = f.poiseV = f.poise * SITE.guard.poise; f.xp *= SITE.guard.xp;
     const [from, i] = SITE.guard.borrow[c.kind]; f.moves = [...f.moves, FOES[from].moves[i]]; g.sites.push({ ...c, type: 'guard', n: 1 });
   }
@@ -38,7 +46,7 @@ export function stepSites(g) {
     if (left.length || g.moving) continue;
     c.done = true; const k = c.type === 'camp' && !c.first ? SITE.again : 1, loot = { silver: Math.round(c.loot.silver * k) }; if (k === 1 && c.loot.pill) loot.pill = c.loot.pill;
     if (c.type === 'camp') book(s).camp[c.id] = book(s).trips; else book(s).guard[c.id] = 1;
-    g.banner = { name: c.type === 'camp' ? '营地拔除' : '守关已破', sub: c.name, t: 0 }; g.audio.play('good'); g.give(loot); g.gainXp((SITE.xp.base + s.lv * SITE.xp.lv) * k);
+    g.banner = { name: c.type === 'camp' ? '营地拔除' : '守关已破', sub: c.name, t: 0 }; g.audio.play('good'); g.give(loot); g.gainXp((SITE.xp.base + g.foeLv() * SITE.xp.lv) * k);
     if (k === 1) { s.sp += c.type === 'camp' ? SITE.sp.camp : SITE.sp.guard; g.toast(`修为 +${c.type === 'camp' ? SITE.sp.camp : SITE.sp.guard}`, 'gold'); drop(g, SITE.gear[c.type]); }
     g.persist(true);
   }

@@ -5,17 +5,14 @@ import { board, describe as bountyText } from '../game/orders.js';
 import { MAP_IDS } from './maps.js';
 import { cargoList } from './escort.js';
 import { newsFor } from './scenes.js';
+import { chatFor, scholarRumour } from './chatter.js';
 import { takeAny } from '../game/materials.js';
 import { addMedicine } from '../game/medicine.js';
 
 const drugs = s => ['pill', 'pill5', ...(s.lv >= 5 ? ['pill2'] : []), ...(s.lv >= 10 ? ['pill3'] : [])];
 
-/** 陆书生听来的传闻：还没学会的武学，一次说一条 */
-function rumour(g) {
-  const s = g.save, left = [...Object.keys(SKILLS).filter(k => !s.skills[k]).map(k => [SKILLS[k].name, SKILLS[k].src]), ...Object.keys(INNER).filter(k => !s.inners[k]).map(k => [INNER[k].name, INNER_SRC[k]])];
-  const pick = left[(s.flags.rumour = (s.flags.rumour || 0) + 1) % left.length];
-  g.ui.dialogue([{ who: 'scholar', say: pick ? `「${pick[0]}」么？书上记着：${pick[1]}。` : '天下武学你都见过了，我这儿已经没有新鲜事。' }]);
-}
+/** 陆书生听来的传闻：武学下落、野外奇遇与四处钓鱼 */
+function rumour(g) { return scholarRumour(g); }
 
 export const NPC = {
   escortguard: { name: '受伤的镖师', sheet: 'escort', role: '威远镖局' }, keeper: { name: '顾掌柜', sheet: 'keeper', role: '青溪酒肆' }, escortmaster: { name: '沈镖头', sheet: 'escort', role: '威远镖局' }, smith: { name: '老陈', sheet: 'guard', role: '南岸铁匠铺' }, elder: { name: '白老郎中', sheet: 'elder', role: '上街药铺' },
@@ -47,7 +44,7 @@ export const MAIN = [
 export const END = MAIN.length;
 /** 地图一开始就能随意走，只有寒山雪岭要先胜过守山的谢孤鸿（主线第 14 步） */
 export const UNLOCK = { town: 0, grove: 0, valley: 0, fort: 0, temple: 0, wudang: 0, snow: 14 };
-/** 各地敌人起码多少重。主角练高了他们也跟着长，见 rules.js 的 LEVEL */
+/** 各地敌人最低多少重，和 maps.js 的 lv 一致；最高见 rules.js 的 LEVEL.top */
 export const DANGER = { town: 0, grove: 1, valley: 5, fort: 9, temple: 13, wudang: 17, snow: 21 };
 
 const S = (...t) => t.map(x => Array.isArray(x) ? { who: x[0], say: x[1] } : { say: x });
@@ -69,7 +66,7 @@ export function talk(g, id) {
     case 16: if (s.flags.homeEnd) return { pages: S('回来了？……门外那个，怎么不进来？', me('他说没有脸见你。'), ['master', '……掌柜的，还有酒么？'], '有。先把三十年前的账结了。', ['master', '身上没带钱。只有这半块玉。'], '玉我收着。钱慢慢还，后院正好缺个洗碗的。', '行舟，你也坐。三十年前他说要带我去看寒山的雪。看这样子，雪是他一个人看够了。', '往后有什么打算？镖局缺人，悬赏榜天天换，武当的论剑台也开了。江湖这么大，慢慢走，记得回来吃饭。'), done: () => { g.give({ silver: 800 }); go(); g.ending(); } };
       return { pages: S('回来了？……你师父呢？', me('他让我把这半块玉还给你。他说，欠你的酒钱，下辈子再算。'), '……这个老混账。', '三十年前他说要带我去看寒山的雪。罢了，雪你替我看过了，也一样。', '往后有什么打算？镖局缺人，悬赏榜天天换，武当的论剑台也开了。江湖这么大，慢慢走。'), done: () => { g.give({ silver: 800 }); go(); g.ending(); } };
   }
-  const day = everyday(g, id, leave), news = newsFor(id, s); if (news) day.pages = S(news);
+  const day = everyday(g, id, leave), line = chatFor(id, s) || newsFor(id, s); if (line) day.pages = S(line);
   return g.quests.decorate(id, day);
 }
 
@@ -77,13 +74,13 @@ function everyday(g, id, leave) {
   const s = g.save;
   const shop = (t, list) => [t, () => g.ui.shop(t, list)];
   switch (id) {
-    case 'keeper': return { pages: S(s.main >= END ? '老位子给你留着呢。' : '江湖路远，累了就回来坐坐。'), choices: [['歇一晚（回满气血内力，存档）', () => g.rest()], shop('买酒菜', ['pill', 'wine']), leave] };
+    case 'keeper': return { pages: S(s.main >= END ? '老位子给你留着呢。' : '江湖路远，累了就回来坐坐。'), choices: [['歇一晚（回满气血内力，存档）', () => g.rest()], shop('买酒菜', ['pill', 'wine']), ['烹鱼与卖鱼', () => g.ui.openFishKitchen()], leave] };
     case 'elder': return { pages: S('药材都是苏丫头从谷里送来的，放心用。'), choices: [['炼药', () => g.ui.pharmacy()], shop('买药', drugs(s)), ['买药材', () => g.ui.herbShop()], ['卖掉身上的药材', () => g.sellHerbs()], leave] };
     case 'escortmaster': return { pages: S(s.main > 4 ? '竹林太平多了。只是镖车照旧要有人押，少侠可愿走一趟？' : '竹林不清，镖车不敢动啊。'), choices: s.main > 4 ? [...cargoList(s).map(([id, c]) => [`${c.tag}：${c.name}${c.time ? '（限时）' : ''}`, () => g.startEscort(id)]), leave] : [leave] };
     case 'smith': return { pages: S('兵器这东西，三分看料，七分看火候。'), choices: [shop('看看兵器', ['hunt', 'wild', 'glove', 'lake', 'horn', ...(s.main >= 10 ? ['frost', 'iron_bow'] : []), ...(s.main >= END ? ['dragon', 'sunset'] : [])]), ['看看护具', () => g.ui.gearShop()], ['锻造', () => g.ui.forge()], leave] };
     case 'scholar': return { pages: S('真本从来不摆在街边卖。我这儿只有前人练功的批注，和一肚子道听途说。'), choices: [['打听武学下落', () => rumour(g)], shop('翻翻批注', ['note1', 'note2', 'note3']), leave] };
     case 'granny': return !s.flags.granny ? { pages: S('年轻人，眼神好不好使？我这老腰弯不下去啦。', '替我采四株草药来，我把老头子留下的玉佩给你，再教你一手扔石子的功夫。'), choices: [[s.herbs >= 4 ? '给她四株草药' : `还差几株（${s.herbs}/4）`, () => { if (s.herbs >= 4) { takeAny(s, 4); s.flags.granny = 1; if (s.tracked === 'granny') s.tracked = null; g.give({ item: 'jade_wind', silver: 40 }); g.learn('feihuang'); g.persist(true); } }], leave] } : { pages: S('那玉佩可还合用？老头子年轻时，走路带风哩。') };
-    case 'ferryman': return { pages: S('去哪儿？有水的地方，我都能送。'), choices: [['打开舆图', () => g.ui.open('map')], leave] };
+    case 'ferryman': return { pages: S('我这条船只在镇前这段水上摆渡。', '要出远门，去镇东找驿夫，他那里有马。') };
     case 'board': return board(g);
     case 'doctor': return { pages: S(s.main > 6 ? '毒已经拔干净了。别逞强，伤了就来。' : s.main > 5 ? '先去采药，三株就够。' : '谷里近来不太平，东边别走太深。伤了就来找我。'), choices: [['请她疗伤', () => g.rest(true)], ['炼药', () => g.ui.pharmacy()], ['买药材', () => g.ui.herbShop()], shop('买药', drugs(s)), leave] };
     case 'duan': return { pages: S(s.main >= END ? '听说你把天捅了个窟窿？来，喝酒。' : s.main > 8 ? '剑气练得如何？配上寒性或者吸力的内功，另有一番味道。' : '花好，酒好，人嘛……还没到时候。') };

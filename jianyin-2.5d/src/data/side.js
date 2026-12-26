@@ -281,6 +281,8 @@ export const STORIES = {
     ],
   },
 };
+import { TALES } from './tales.js';
 Object.assign(SIDE, STORIES);
+Object.assign(SIDE, TALES);
 
 export const SIDE_RULE = { reach: 2.3, forgeMax: 9, duelOffset: 4, granny: 4 };

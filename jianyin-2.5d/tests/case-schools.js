@@ -53,7 +53,7 @@ export function power({ J, begin, full }) {
     Math.random = seeded(500 + n);
     begin(full({ map, main: 14, lv, gear: null, pill: 3, meds: { pill3: 3 }, slots: [...slots], skills: Object.fromEntries(slots.map(s => [s, 3])), inners: { [school]: 3 }, inner: school, weapons: { fist: 0, iron: 3 }, armed: false, jades: [] }));
     const p = g.player, b = g.map.boss, boss = kinds.length === 1; g.arena = { hearts: SCHOOL.heartsOf(school), learned: [], choices: [], wave: 1, rest: 1e9, ask: null, back: {} };
-    g.foes = kinds.map((k, i) => { const f = makeFoe(k, b.x + (i - kinds.length / 2) * 1.6, b.z, boss ? RULES.bossLevel(g.map.lv, lv) : lv + 1, { base: g.map.lv, aggro: true, seen: 99, leashless: true }); g.place(f, f.x, f.z); return f; });
+    g.foes = kinds.map((k, i) => { const f = makeFoe(k, b.x + (i - kinds.length / 2) * 1.6, b.z, boss ? RULES.bossLevel(g.map.lv) : lv + 1, { base: g.map.lv, aggro: true, seen: 99, leashless: true }); g.place(f, f.x, f.z); return f; });
     const cnt = tally[school + (smart ? '+' : '')] ??= {}, wrap = (o, k) => { const own = Object.getPrototypeOf(o)[k]; o[k] = function (...a) { cnt[k] = (cnt[k] || 0) + 1; return own.apply(this, a); }; }; for (const k of ['gain', 'shock', 'shatter', 'parry', 'slip', 'hurt']) wrap(g.flow, k);
     g.place(p, b.x, b.z + 5); g.boss = boss ? g.foes[0] : null; p.hp = g.stats.maxHp;
     let t = 0, react = 0, seen = null, think = 0, hold = 0;

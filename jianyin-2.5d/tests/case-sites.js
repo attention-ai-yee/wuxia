@@ -1,6 +1,6 @@
-/** 野地：每处营地、强敌、歇脚处都在能走到的地方，清光有赏，过几趟才被占回，敌人等级跟着主角 */
+/** 野地：每处营地、强敌、歇脚处都在能走到的地方，清光有赏，过几趟才被占回，敌人等级每张图固定 */
 export function sites({ J, begin, full, steps }) {
-  const { game: g, makeMap, RULES: { SITE, foeLevel, bossLevel, xpFade, LEVEL } } = J(), bad = [], check = (ok, m) => { if (!ok) bad.push(m); }, kill = id => { for (const f of g.foes) if (f.site === id && !f.dead) g.killFoe(f, {}); };
+  const { game: g, makeMap, DANGER, RULES: { SITE, foeLevel, bossLevel, xpFade, LEVEL } } = J(), bad = [], check = (ok, m) => { if (!ok) bad.push(m); }, kill = id => { for (const f of g.foes) if (f.site === id && !f.dead) g.killFoe(f, {}); };
   for (const id of ['grove', 'valley', 'fort', 'temple', 'wudang', 'snow']) {
     begin(full({ map: id, main: 17, lv: 20 })); const m = g.map; check(m.camps.length && m.guards.length && m.rests.length, id + ' 少了营地、强敌或歇脚处');
     for (const c of [...m.camps, ...m.guards]) {
@@ -11,8 +11,14 @@ export function sites({ J, begin, full, steps }) {
     for (let i = 0; i < SITE.back; i++) g.enter(id); check(m.camps.every(c => g.foes.some(f => f.site === c.id)), id + ' 营地过了几趟没有被占回'); check(!m.guards.some(c => g.foes.some(f => f.site === c.id)), id + ' 守关强敌胜过后又回来了');
     const r = m.rests[0]; g.foes = []; g.sites = []; g.place(g.player, r.x, r.z + 1); g.player.hp = 1; steps(3); check(g.near?.t === 'rest', `${id} ${r.name} 走近没有歇脚提示`); let rested = 0; g.rest = () => rested++; g.press('KeyF'); delete g.rest; check(rested, `${id} ${r.name} 按了没有歇脚`);
   }
-  // 等级：不低于本图，跟着主角走，但追不平；太低的敌人历练少
-  for (const id of ['grove', 'fort', 'snow']) { const b = makeMap(id).lv; for (const lv of [1, 10, 20, 30]) { const f = foeLevel(b, lv); check(f >= b && f <= Math.max(b, lv), `${id} 主角 ${lv} 重时敌人 ${f} 重`); check(bossLevel(b, lv) >= Math.max(b, lv - LEVEL.boss), `${id} 首领等级跟不上`); } }
+  // 等级：每张图固定，不随境界和主线变；越往后越高；再入江湖整体更高
+  const seen = [];
+  for (const id of ['grove', 'valley', 'fort', 'temple', 'wudang', 'snow']) {
+    const lvs = [[1, 0], [15, 12], [40, 17]].map(([lv, main]) => { begin(full({ map: id, lv, main })); return g.foes.map(f => f.lv).sort().join(); });
+    check(new Set(lvs).size === 1, `${id} 的敌人等级跟着主角变了 ${lvs}`); check(g.foes.every(f => f.lv >= g.map.lv && f.lv <= g.map.lv + LEVEL.top), id + ' 有敌人等级越界'); check(DANGER[id] === g.map.lv, id + ' 舆图写的等级和实际不符'); seen.push(g.map.lv);
+  }
+  for (const id of ['grove', 'snow']) { begin(full({ map: id, main: 17 })); const mob = g.foes.filter(f => !f.site && !f.boss).map(f => f.lv); check(Math.min(...mob) < Math.max(...mob), id + ' 小兵没有高低'); }
+  check(seen.every((v, i) => !i || v > seen[i - 1]), '后面的图等级没有更高 ' + seen); check(foeLevel(2, 1) > bossLevel(21) && foeLevel(2, 2) > foeLevel(2, 1), '再入江湖的敌人没有更强');
   check(xpFade(1, 20) < .5 && xpFade(18, 20) === 1, '打低手的历练没有减少');
   return bad;
 }

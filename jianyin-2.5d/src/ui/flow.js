@@ -1,4 +1,5 @@
 // 流派的界面：脚边的劲与势、敌人身上的寒、论剑台选流派和心诀
+import { HEART_LORE } from '../data/heart_lore.js';
 import { FORCE, INNER } from '../data/arts.js';
 import { HEARTS, SCHOOLS, TRIAL } from '../data/schools.js';
 
@@ -35,5 +36,5 @@ export function chooseSchool(ui) {
 }
 export function chooseHeart(ui) {
   const g = ui.G, a = g.arena;
-  cards(ui, '选一条心诀', a.hearts.length ? `已得${a.hearts.map(k => `「${HEARTS[k].name}」`).join('')}，再添一条。` : '心诀改的是打法。先选一条，过了第二阵、第四阵再各选一条。', g.school.hearts().map(id => ({ k: 'heart', id, small: SCHOOLS[a.school].name, name: HEARTS[id].name, text: HEARTS[id].desc, go: () => g.school.take(id) })));
+  cards(ui, '选一条心诀', a.hearts.length ? `已得${a.hearts.map(k => `「${HEARTS[k].name}」`).join('')}，再添一条。` : '心诀改的是打法。先选一条，过了第二阵、第四阵再各选一条。', g.school.hearts().map(id => ({ k: 'heart', id, small: SCHOOLS[a.school].name, name: HEARTS[id].name, text: HEARTS[id].desc, more: '「' + HEART_LORE[HEARTS[id].name].say + '」', go: () => g.school.take(id) })));
 }

@@ -25,6 +25,7 @@ export function side({J,begin,full,steps}) {
   // 学武学、内功的五条支线，从没学过的存档一步步走完
   const FAR=['hunter','hundred','spring','steps','bloodsaber','purple','ninefold','sixveins'];
   const STORIES=['sugar','forty8','badges','stair'];
+  const TALES=['tale_bamboo_flute','tale_tea_smuggle','tale_bitter_root','tale_wine_jar','tale_salt_cart','tale_banner_ash','tale_bell_crack','tale_night_sutra','tale_cloud_ink','tale_sword_sheath'];
   function far() {
     for(const id of FAR) expect(!g.quests.available(id),id+' 已学会还能接');
     const s=full();for(const k of ['yiyang','lingbo','xuefeng','liumai','lianzhu','chuanyun']) delete s.skills[k];
@@ -117,7 +118,7 @@ export function side({J,begin,full,steps}) {
     g.quests.update(); expect(!!ui.dlg,'未触发旧迹 '+map);option();
   }
   g.enter('wudang');meet('master','taoist');
-  for(const id of Object.keys(SIDE)) if(!FAR.includes(id) && !STORIES.includes(id)) expect(g.save.side[id]?.done,id+' 未了结');
+  for(const id of Object.keys(SIDE)) if(!FAR.includes(id) && !STORIES.includes(id) && !TALES.includes(id)) expect(g.save.side[id]?.done,id+' 未了结');
   far();
   // 0.13.1 四条支线从头走到尾（含中途读档，以及六十二块腰牌的见官与放走两条线）
   {
@@ -179,6 +180,59 @@ export function side({J,begin,full,steps}) {
     runStory('badges', { flags: { spare: 1 } });
     expect(g.save.side.badges.branch === 'spare', '放走结局未走送还线');
     runStory('stair');
+    // 第二轮十件支线：每件从头走到尾、每个选择各走一次、中途存读档一次
+    for (const id of TALES) {
+      const q = SIDE[id];
+      expect(q && q.steps.length >= 4 && q.steps.length <= 6, `${id} 步骤数不在 4-6 步`);
+      expect(!q.reward.learn && !q.reward.inner, `${id} 不得奖励武学内功`);
+      const pickStep = q.steps.find(st => st.pick);
+      expect(!!pickStep && pickStep.pick.length >= 2, `${id} 缺少分支选择`);
+      expect(q.steps.some(st => st.type !== 'kill'), `${id} 缺少非战斗步骤`);
+      for (const opt of pickStep.pick) {
+        begin(full({ main: q.gate, silver: 200, herbs: 10, herb: {} }));
+        home(q.npc);
+        accept(id);
+        expect(!!g.save.side[id], `${id} 未接到`);
+        for (let i = 0; i < q.steps.length; i++) {
+          if (i === 1) {
+            g.persist(true);
+            begin(save());
+            expect(g.save.side[id]?.step === 1, `${id}(${opt.key}) 中途读档后步骤丢失`);
+          }
+          const step = g.quests.step(id), now = g.save.side[id].step;
+          if (step.type === 'place') {
+            g.enter(step.map);
+            g.foes = [];
+            if (!g.walkable(step.x, step.z)) bad.push(`${id} ${step.title} 不可达`);
+            g.place(g.player, step.x, step.z);
+            g.quests.update();
+            expect(!!ui.dlg, `${id} ${step.title} 未触发`);
+            option();
+          } else if (step.type === 'kill') {
+            g.enter(step.map);
+            for (let k = 0; k < step.n; k++) {
+              if (!g.foes.some(f => f.kind === step.kind && !f.dead)) g.enter(step.map);
+              win(step.kind);
+            }
+          } else if (step.type === 'herbs') {
+            home(step.npc);
+            g.save.herbs = step.n;
+            meet(id, step.npc, '交出');
+          } else if (step.pick) {
+            home(step.npc);
+            meet(id, step.npc, opt.text);
+            option();
+          } else {
+            home(step.npc);
+            meet(id, step.npc);
+            option();
+          }
+          while (ui.dlg && !ui.dlg.querySelector('.ch button')) ui.dlgNext();
+          expect(g.save.side[id].step > now || g.save.side[id].done, `${id}(${opt.key}) 停在第 ${now + 1} 步`);
+        }
+        expect(g.save.side[id].done && g.save.side[id].choice === opt.key, `${id}(${opt.key}) 未正确记录结局`);
+      }
+    }
   }
   begin(full());accept('letter');g.enter('grove');win('archer');g.enter('town');
   meet('letter','scholar','不送');option();
