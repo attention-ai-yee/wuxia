@@ -15,8 +15,8 @@ const swingOf = f => ({ saber: 'swing_saber', sword: 'swing_sword', dagger: 'swi
 const LOSE = 14;
 let uid = 1;
 export function makeFoe(kind, x, z, lv, o = {}) {
-  const d = FOES[kind], s = foeScale(lv), hp = Math.round(d.hp * PACE[d.boss ? 'boss' : 'foe'].hp * (d.boss ? 1 + Math.max(0, lv - (o.base ?? lv)) * .1 : s.hp));
-  return { id: uid++, kind, ...d, moves: d.moves, lv, x, z, hx0: x, hz0: z, maxHp: hp, hp, atkV: d.atk * (d.boss ? 1.75 : s.atk * 1.5), rad: .42 * (d.scale || 1), poise: d.poise || 34, poiseV: d.poise || 34, face: Math.random() < .5 ? 1 : -1, dir: 'side', dist: Math.random() * 5, pose: 'idle', cds: {}, kx: 0, kz: 0, think: Math.random(), orbit: Math.random() < .5 ? 1 : -1, home: true, ...o };
+  const d = FOES[kind], s = foeScale(lv), hp = Math.round(d.hp * PACE[d.boss ? 'boss' : 'foe'].hp * (d.boss ? 1 + Math.max(0, lv - (o.base ?? lv)) * .1 : s.hp) * (1 + lv * PACE.gear.hp));
+  return { id: uid++, kind, ...d, moves: d.moves, lv, x, z, hx0: x, hz0: z, maxHp: hp, hp, atkV: d.atk * (d.boss ? 1.75 : s.atk * 1.5) * (1 + lv * PACE.gear.atk), rad: .42 * (d.scale || 1), poise: d.poise || 34, poiseV: d.poise || 34, face: Math.random() < .5 ? 1 : -1, dir: 'side', dist: Math.random() * 5, pose: 'idle', cds: {}, kx: 0, kz: 0, think: Math.random(), orbit: Math.random() < .5 ? 1 : -1, home: true, ...o };
 }
 export function stepFoe(g, f, dt) {
   const p = g.player; f.flash = Math.max(0, (f.flash || 0) - dt * 6); f.inv0 = 0;

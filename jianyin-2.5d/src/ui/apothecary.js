@@ -1,4 +1,4 @@
-import { REMEDIES, readyRecipe, stock } from '../data/medicine.js';
+import { REMEDIES, HEALS, readyRecipe, stock } from '../data/medicine.js';
 import { brew } from '../game/medicine.js';
 
 export function pharmacy(ui) {
@@ -11,7 +11,7 @@ export function pharmacy(ui) {
   for (const [id,m] of Object.entries(REMEDIES)) {
     const unlocked=readyRecipe(s,id);
     const need=m.need+' 株草药，'+m.price+' 两银';
-    const row=ui.card('med_'+id,m.color,m.name+'　×'+stock(s,id),m.desc+'<br>'+ (unlocked?need:'完成「药渣」得方'));
+    const row=ui.card('med_'+id,m.color,m.name+'　×'+stock(s,id),m.desc+'<br>'+ (unlocked?need:m.lv?'境界到第 '+m.lv+' 重得方':'完成「药渣」得方'));
     const b=document.createElement('button');
     b.textContent= !unlocked?'未得方':s.herbs<m.need?'草药不足':s.silver<m.price?'银两不足':'炼制';
     b.disabled=b.textContent!=='炼制';
@@ -26,10 +26,13 @@ export function medicineBag(ui,box) {
   const g=ui.G,s=g.save, title=document.createElement('h3');
   title.textContent='副药';
   box.classList.add("supplies");
+  const heals=document.createElement('h3'); heals.textContent='疗伤药'; box.append(heals);
+  for (const id of HEALS) if (stock(s,id) || id==='pill') box.append(ui.card('med_'+id,REMEDIES[id].color,REMEDIES[id].name+' ×'+stock(s,id),REMEDIES[id].desc));
+  const tip=document.createElement('p'); tip.className='dim'; tip.textContent='按 '+g.controls.name('pill')+' 服用，自动挑够用的那一档。'; box.append(tip);
   box.append(title);
   const priority=id=>(s.secondary===id ? 2 : stock(s,id) ? 1 : 0);
   for (const [id,m] of Object.entries(REMEDIES).sort(([a],[b])=>priority(b)-priority(a))) {
-    if (id==='pill' || !readyRecipe(s,id)) continue;
+    if (m.heal || !readyRecipe(s,id)) continue;
     const on=s.secondary===id;
     const q=document.createElement('button');
     q.disabled=on || !stock(s,id);

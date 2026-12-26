@@ -1,11 +1,12 @@
 import { TRAITS, ORDERS as R, ELITE } from '../data/contracts.js';
 import { ATLAS, MAP_IDS, makeMap } from '../data/maps.js';
+import { DANGER } from '../data/story.js';
 import { FOES } from '../data/foes.js';
 import { promote } from './elites.js';
 
 const choose=list=>list[Math.floor(Math.random()*list.length)];
 export function offers(s,unlock) {
-  const maps=MAP_IDS.filter(id=>id!=='town' && s.main>unlock[id]);
+  const maps=MAP_IDS.filter(id=>id!=='town' && s.main>=unlock[id] && DANGER[id]<=s.lv+2);
   if (!maps.length) return [];
   return ['hunt','rush','limit'].map(type=>{
     const map=choose(maps), data=makeMap(map);

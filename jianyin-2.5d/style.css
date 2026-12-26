@@ -94,3 +94,17 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 @media(max-height:670px){.note-spread{height:42vh}.note-body{padding:.9em 1em}.note-tabs button{padding:.4em .6em}.practice p{font-size:1em}}
 .note-icon{float:right;margin:.1em .2em .4em 1em}
 .note-icon .ic{width:5em;height:5em}
+
+/* 装备：人像居中，两侧各三个部位 */
+.win .gear{grid-template-columns:1fr 1.15fr}
+.doll{display:grid;grid-template-columns:1fr 1.05fr 1fr;grid-template-rows:repeat(3,1fr);gap:.5em .4em;justify-items:center;align-items:center}
+.doll canvas{grid-area:1/2/4/3;width:100%;max-height:24em;object-fit:contain}
+.doll button{width:100%;background:rgba(255,250,235,.5);color:var(--ink);border-color:#cdb88a;padding:.45em .2em;display:grid;justify-items:center;gap:.15em;white-space:normal}
+.doll button:hover:not(:disabled){background:#ead9ae}.doll button.on{border-color:var(--red);background:#f7edd2}
+.doll small{color:var(--dim);font-size:.8em}.doll b{font-size:.9em;font-weight:600}
+.slot-weapon{grid-area:1/1}.slot-body{grid-area:2/1}.slot-wrist{grid-area:3/1}.slot-head{grid-area:1/3}.slot-boots{grid-area:2/3}.slot-jade{grid-area:3/3}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:.3em .8em;margin:.9em 0 .6em;color:var(--dim);font-size:.95em}.sum b{color:var(--ink);font-variant-numeric:tabular-nums}
+.sets p{margin:.2em 0;font-size:.9em;color:#34594d}.sets .no{color:var(--dim);opacity:.75}
+.q0{color:#5c4c3a}.q1{color:#33692f}.q2{color:#235c94}.q3{color:#7b3a9c}.q4{color:#b4530f}
+.up{color:#2f7332}.down{color:#a8372b}
+.pref-bar h3{margin:0}

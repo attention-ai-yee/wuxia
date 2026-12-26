@@ -9,6 +9,7 @@ await withGame(async (page, check) => {
   if (process.argv.includes('--again')) {
     await page.keyboard.press('Escape');
     await page.keyboard.press('Tab');
+    await page.getByRole('button',{name:'药品与战绩'}).click();
     await page.getByRole('button',{name:'再入江湖'}).click();
     await page.getByRole('button',{name:'另存并出发'}).click();
     await page.waitForFunction(()=>window.__jy.game.slot===4);

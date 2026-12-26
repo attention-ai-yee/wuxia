@@ -35,6 +35,8 @@ export function installBot() {
     if (s.skills.jinzhong && s.skills.xianglong && s.skills.liumai && s.skills.jingang) {
       s.slots = ['luohan', 'jingang', 'liumai', 'xianglong', 'jinzhong'];
     }
+    // 拣到好护具就换上，走的是装备窗口里的同一个按钮
+    if (s.gear.bag.length) { ui.close(); ui.open('bag'); [...ui.win.querySelectorAll('button')].find(b => b.textContent === '换上最好的').click(); ui.close(); }
     if (s.jades.includes('jade_heart')) s.jade = 'jade_heart';
   };
   B.grow = () => { const s = g.save; let c = true; while (c && s.sp > 0) { c = false; for (const k of s.slots.filter(Boolean)) if (g.upgrade('skill', k)) { c = true; break; } if (!c && g.upgrade('inner', s.inner)) c = true; } const o = ['yijin', 'beiming']; for (const k of o) if (s.inners[k]) s.inner = k; g.calc(); };

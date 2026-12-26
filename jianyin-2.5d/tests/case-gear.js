@@ -1,0 +1,60 @@
+// 护具、疗伤药、地图开放、主角上下走
+export function gear({ J, begin, full }) {
+  const { game: g, ui } = J(), bad = [], check = (v, m) => { if (!v) bad.push(m); };
+  const card = text => [...ui.win.querySelectorAll('.r .card')].find(c => c.textContent.includes(text)), press = (box, text) => [...box.querySelectorAll('button')].find(b => b.textContent.includes(text)).click();
+  // 旧行迹没有护具字段：补一身，不能读坏
+  begin(full({ gear: undefined })); const s0 = g.save;
+  check(Object.keys(s0.gear.on).length === 4, '旧行迹没有补上护具');
+  begin(full()); const s = g.save, base = { ...g.stats };
+  // 首领必掉，而且先补空着的部位
+  g.enter('fort'); for (let i = 0; i < 4; i++) { const f = g.foes.find(q => q.boss) || g.foes[0]; f.boss = true; f.dead = false; g.killFoe(f, {}); }
+  check(s.gear.bag.length >= 4 && s.gear.bag.every(q => q.q >= 2 && q.tier >= 2), '首领掉的护具不对 ' + JSON.stringify(s.gear.bag));
+  s.gear.bag = [['head', 1], ['body', 1], ['wrist', 1], ['boots', 1], ['body', 0]].map(([slot, tier], i) => ({ id: 100 + i, slot, tier, q: i === 4 ? 0 : 1, plus: 0, lines: slot === 'wrist' ? [['crit', .02]] : [] }));
+  ui.close(); ui.open('bag'); check(!!ui.win?.querySelector('.doll canvas'), '行囊首屏不是装备');
+  press(ui.win, '护腕'); press(card('牛皮护腕'), '穿上');
+  check(s.gear.on.wrist?.id === 102 && g.stats.atk > base.atk && g.stats.crit > base.crit + .019, '穿上护腕没有生效');
+  press(ui.win, '换上最好的');
+  check(Object.values(s.gear.on).every(q => q.tier === 1) && s.gear.bag.length === 1, '一键换装不对');
+  check(g.stats.maxHp > base.maxHp * 1.08 && g.stats.def > base.def + .04 && g.player.dye, '四件套装或衣色没有生效');
+  const silver = s.silver; press(ui.win, '卖掉凡品'); check(!s.gear.bag.length && s.silver > silver, '卖出不对');
+  const hp = g.stats.maxHp; ui.close(); ui.forge(); [...ui.win.querySelectorAll('.card')].find(c => c.textContent.includes('镖师劲装')).querySelector('button').click();
+  check(s.gear.on.body.plus === 1 && g.stats.maxHp > hp, '护具锻造没有生效');
+  ui.close(); ui.gearShop(); ui.win.querySelector('.card button').click(); check(s.gear.bag.length === 1, '铁匠铺买不到护具');
+  g.persist(true); check(JSON.parse(localStorage.getItem('jianyin25-3')).gear.on.body.plus === 1, '护具没有存进行迹');
+  ui.close(); return bad;
+}
+
+export function heals({ J, begin, full, steps }) {
+  const { game: g } = J(), bad = [], check = (v, m) => { if (!v) bad.push(m); };
+  const drink = (over, lost) => { begin(full(over)); const p = g.player; g.foes = []; p.hp = g.stats.maxHp - lost; p.pillCd = 0; const h = p.hp; g.press('KeyQ'); return Math.round(p.hp - h); };
+  const low = drink({ lv: 6, pill: 1 }, 90), high = drink({ lv: 20, pill: 1 }, 90);
+  check(low === high && low > 0, `金创药回复量随气血变化：${low} 与 ${high}`);
+  drink({ lv: 20, pill: 1, meds: { pill2: 1, pill3: 1 } }, 300); check(!g.save.meds.pill3 && g.save.pill === 1, '重伤时没有先用好药');
+  drink({ lv: 20, pill: 1, meds: { pill2: 1, pill3: 1 } }, 60); check(g.save.pill === 0 && g.save.meds.pill3 === 1, '轻伤时浪费了好药');
+  check(drink({ lv: 20, pill: 0, meds: { pill2: 1 } }, 60) > 0, '没有金创药时喝不到别的药');
+  steps(1); return bad;
+}
+
+export function roam({ J, begin, full, steps }) {
+  const { game: g, ui } = J(), bad = [];
+  // 刚入江湖就能走到除雪岭外的每一处，并且走得回来
+  const start = { lv: 1, main: 0, seen: ['town'] };
+  for (const id of ['grove', 'valley', 'fort', 'temple', 'wudang']) {
+    begin(full(start)); ui.open('map'); const b = [...ui.win.querySelectorAll('button')].filter(q => /前往/.test(q.textContent) && !q.disabled); if (b.length < 5) bad.push(`舆图上只有 ${b.length} 处能去`); ui.close();
+    begin(full({ ...start, map: id })); steps(30); if (g.map.id !== id) bad.push(id + ' 进不去');
+    for (const n of g.npcs.filter(q => q.talk)) { g.near = { t: 'npc', o: n }; g.interact(); if (/undefined|NaN/.test(document.body.textContent)) bad.push(`${id} ${n.name} 的话里有 undefined`); ui.dlg?.remove(); ui.dlg = null; ui.close(); g.cine = g.paused = false; }
+  }
+  return bad;
+}
+
+export function strides({ J }) {
+  const { A, HAND, POSE } = J(), bad = [], m = A.meta.char.hero, im = A.tex.hero.image, c = new OffscreenCanvas(im.width, im.height), x = c.getContext('2d', { willReadFrequently: true }); x.translate(0, im.height); x.scale(1, -1); x.drawImage(im, 0, 0);
+  const cw = im.width / m.cols, ch = im.height / m.rows, P = POSE.hero;
+  // 两只脚要轮流落在下面：量脚底左右两半谁更低
+  for (const k of ['wfront', 'rfront', 'wback', 'rback']) {
+    const side = P[k].map(f => { const d = x.getImageData(f % m.cols * cw, Math.floor(f / m.cols) * ch, cw, ch).data, low = [0, 0]; for (let j = Math.round(ch * .7); j < ch; j++) for (let i = 0; i < cw; i++) if (d[(j * cw + i) * 4 + 3] > 128) low[i < cw / 2 ? 0 : 1] = j; return low[0] - low[1]; });
+    if (!(Math.max(...side) > 2 && Math.min(...side) < -2)) bad.push(`${k} 只有一只脚在迈：${side.map(v => v.toFixed(0))}`);
+  }
+  for (const [k, v] of Object.entries(P)) for (const f of [v].flat()) if (typeof f === 'number' && f < m.n && !(HAND.hero?.[f] || m.hand?.[f])) bad.push(`hero ${k} 第 ${f} 帧没有手位`);
+  return bad;
+}
