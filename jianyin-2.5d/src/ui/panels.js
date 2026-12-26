@@ -1,3 +1,5 @@
+import { posted, postBlock, ride as rideTo } from '../game/post.js';
+import { chooseHeart, chooseSchool } from './flow.js';
 import { portrait } from './portrait.js';
 import { notebook } from './notebook.js';
 import { chooseLesson, ledger } from './aftergame.js';
@@ -36,7 +38,7 @@ export class UI {
   applySet() { this.size(); const s = this.set; this.audio.vol = { music: s.music / 100, sfx: s.sfx / 100, amb: s.amb / 100 }; this.audio.setVol(); this.G.view.setQuality(s.q); store.set('jianyin25-set', JSON.stringify(s)); }
   close() { if(this.G.controls) {this.G.controls.capture=null;this.G.controls.reset();} this.win?.remove(); this.win = null; this.kind = null; if (!this.dlg && !this.title) this.G.paused = false; }
   frame(title, body, cls = '') { this.close(); this.G.paused = true; const w = this.win = el(`<div class="shade"><section class="win ${cls}"><header><h2>${title}</h2><button class="x" aria-label="关闭">✕</button></header><div class="body"></div></section></div>`); w.querySelector('.body').append(...[].concat(body)); w.querySelector('.x').onclick = () => this.close(); w.onpointerdown = e => { if (e.target === w) this.close(); }; this.root.append(w); return w; }
-  open(k) { if (this.G.arena?.choices.length || this.dlg || this.title || this.G.player.hp <= 0) return; if (this.kind === k || k === 'bag' && this.kind === 'gear') return this.close(); this.audio.play('page'); ({ notebook: () => notebook(this), journal: () => journal(this), bag: () => this.gear(), arts: () => this.arts(), map: () => this.atlas(), menu: () => this.menu() })[k](); this.kind = k; }
+  open(k) { if (this.G.arena?.choices.length || this.G.arena?.ask || this.dlg || this.title || this.G.player.hp <= 0) return; if (this.kind === k || k === 'bag' && this.kind === 'gear') return this.close(); this.audio.play('page'); ({ notebook: () => notebook(this), journal: () => journal(this), bag: () => this.gear(), arts: () => this.arts(), map: () => this.atlas(), menu: () => this.menu() })[k](); this.kind = k; }
 
   // ---------- 标题 ----------
   showTitle() {
@@ -66,6 +68,7 @@ export class UI {
   // ---------- 行囊 ----------
   pharmacy() { pharmacy(this); }
   lessons(ids) { chooseLesson(this,ids); }
+  school(ask) { (ask === 'school' ? chooseSchool : chooseHeart)(this); }
   gear() { gearPanel(this); }
   gearShop() { gearShop(this); }
   bag() {
@@ -82,7 +85,8 @@ export class UI {
   arts() { artsPanel(this); }
   up(kind, k, lv) { const G = this.G, max = lv >= SKILL_MAX, q = el(`<button class="ghost" ${max || G.save.sp < lv ? 'disabled' : ''}>${max ? '圆满' : `提升（${lv} 修为）`}</button>`); q.onclick = () => { if (G.upgrade(kind, k)) this.redo('arts'); }; return q; }
   // ---------- 舆图 ----------
-  atlas() {
+  /** ride 为真时是在驿站选去处；平时按键打开只能看 */
+  atlas(ride = false) {
     const G = this.G, s = G.save, b = el('<div class="atlas"><img src="assets/ui/map.webp" alt=""></div>'), m = MAIN[s.main], safe = !G.guide.active && !G.foes.some(f => f.aggro && !f.dead) && !G.arena && !G.escort;
     for (const k in ATLAS) {
       const [x, y, n] = ATLAS[k], open = s.main >= UNLOCK[k], here = G.map.id === k;
@@ -92,11 +96,11 @@ export class UI {
       if (pend.guard) tags.push(`强敌 ${pend.guard}`);
       if (pend.chest) tags.push(`木匣 ${pend.chest}`);
       const meta = tags.length ? tags.join(' · ') : '已清';
-      const q = el(`<button class="pin ${here ? 'here' : ''} ${m?.map === k ? 'goal' : ''}" data-map="${k}" style="left:${x}%;top:${y}%" ${open && safe && !here ? '' : 'disabled'}>${n}<small>${here ? '身在此处' : !open ? '谢孤鸿把守' : safe ? (DANGER[k] ? `前往　敌人约 ${foeLevel(DANGER[k], s.lv)} 重` : '前往') : '战中不可行'}</small><span class="pin-meta">${meta}</span></button>`);
-      q.onclick = () => { this.close(); const mp = { town: [-11, 2.5], grove: [-46, 2], valley: [-34, 22.5], fort: [-39, 6.5], temple: [0, 30], wudang: [-33, 19], snow: [-36, 22] }; G.travel(k, mp[k]); };
+      const q = el(`<button class="pin ${here ? 'here' : ''} ${m?.map === k ? 'goal' : ''}" data-map="${k}" style="left:${x}%;top:${y}%" ${ride && open && safe && !postBlock(G, k) ? '' : 'disabled'}>${n}<small>${here ? '身在此处' : !open ? '谢孤鸿把守' : (DANGER[k] ? `敌人约 ${foeLevel(DANGER[k], s.lv)} 重　` : '') + (posted(s, k) ? '驿站已通' : '驿站未到')}</small><span class="pin-meta">${meta}</span></button>`);
+      q.onclick = () => { this.close(); ride && rideTo(G, k); };
       b.append(q);
     }
-    this.frame('舆图', b, 'map');
+    this.frame(ride ? '驿站 · 去哪里' : '舆图　远行请到驿站找驿夫', b, 'map'); this.kind = 'map';
   }
   // ---------- 商店与锻造 ----------
   shop(title, list) { const G = this.G, s = G.save, b = el('<div class="list"></div>'); b.append(el(`<p class="dim">银两 ${s.silver}</p>`)); for (const id of list) { const d = good(id), own = d.own?.(G), c = this.card(d.kind || (id.startsWith('note') ? 'book' : id === 'wine' ? 'wine' : JADES[id] ? 'jade' : 'med_' + id.replace('5', '')), [.8, .7, .5], d.name, `${d.sub ? d.sub + '　' : ''}${d.desc}`), q = el(`<button ${own || s.silver < d.price ? 'disabled' : ''}>${own ? '已有' : d.price + ' 两'}</button>`); q.onclick = () => { s.silver -= d.price; this.audio.play('coins'); if (!d.own) G.toast('买下 ' + d.name); d.buy(G); this.shop(title, list); }; c.append(q); b.append(c); } this.frame(title, b, 'narrow'); }

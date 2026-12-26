@@ -1,3 +1,4 @@
+import { drawFlow } from './flow.js';
 import { FINISH, MARKS, roleOf } from '../data/combos.js';
 import { ripe, closer } from '../game/combos.js';
 import { MEDICINE_RULE, REMEDIES, stock, pickHeal } from '../data/medicine.js';
@@ -69,7 +70,7 @@ export class Hud {
     if (s.bounty) { const b = s.bounty; this.text(`${b.failed ? "失手，回镇重揭" : "悬赏"}　${G.ui.bounty(b)} ${b.k}/${b.n}`, 24 * u, qy + 78 * u, 13 * u, b.k >= b.n ? '#ffd76a' : '#efe3c8'); }
     // 目标方向
     const mk = G.marker(); if (mk && !G.boss) { v.project(mk.x, v.ground(mk.x, mk.z) + 2.9, mk.z, o); const off = o.x < 60 || o.x > W - 60 || o.y < 70 || o.y > H - 130; if (off) { const cx = W / 2, cy = H / 2, a = Math.atan2(o.y - cy, o.x - cx), q = Math.min((W / 2 - 90 * u) / Math.abs(Math.cos(a) || 1e-6), (H / 2 - 215 * u) / Math.abs(Math.sin(a) || 1e-6)); g.save(); g.translate(cx + Math.cos(a) * q, cy + Math.sin(a) * q); g.rotate(a); g.fillStyle = '#ffd26a'; g.strokeStyle = 'rgba(40,28,16,.85)'; g.lineWidth = 3; g.beginPath(); g.moveTo(16 * u, 0); g.lineTo(-8 * u, -10 * u); g.lineTo(-3 * u, 0); g.lineTo(-8 * u, 10 * u); g.closePath(); g.stroke(); g.fill(); g.restore(); this.text(`${Math.round(Math.hypot(mk.x - p.x, mk.z - p.z))} 步`, cx + Math.cos(a) * (q - 34 * u), cy + Math.sin(a) * (q - 34 * u) + 5, 13 * u, '#ffe2a0', { al: 'center' }); } }
-    this.slots(G, u, W, H); this.mini(G, u, W, dt);
+    drawFlow(this, G, u); this.slots(G, u, W, H); this.mini(G, u, W, dt);
     // 首领
     if (G.boss && !G.boss.dead) { const f = G.boss, w = Math.min(620 * u, W * .5), x = W / 2 - w / 2, y = 46 * u, q = f.hp / f.maxHp; sh.boss = sh.bf === f ? Math.max(q, sh.boss - dt * .25) : 1; sh.bf = f; this.text(f.name, W / 2, y - 8 * u, 25 * u, '#fbe9c4', { al: 'center', f: BR, st: 4 }); this.bar(x, y, w, 15 * u, q, sh.boss, '#c8452f', '#7a1c14'); g.fillStyle = 'rgba(28,22,17,.6)'; g.fillRect(x, y + 18 * u, w * .97, 4 * u); g.fillStyle = f.stagger > 0 ? '#ff9b3a' : '#e8c97a'; g.fillRect(x, y + 18 * u, w * .97 * (f.stagger > 0 ? 1 : clamp(f.poiseV / f.poise, 0, 1)), 4 * u); }
     if (p.combo > 3) { const c = clamp(p.comboT / .5, 0, 1); g.globalAlpha = c; this.text(`${p.combo}`, W - 150 * u, H * .44, 58 * u, '#ffe0a0', { al: 'right', f: BR, st: 5 }); this.text('连击', W - 142 * u, H * .44, 24 * u, '#fbf1d8', { f: BR, st: 4 }); g.globalAlpha = 1; }
@@ -127,7 +128,7 @@ export class Hud {
     for (let i = 0; i < n; i++) {
       const id = s.slots[i], x = x0 + i * (S + gap) + S / 2; if (this.next?.i === i) this.text(G.controls.name('close'), x, cy - S / 2 - 6 * u, 17 * u, '#ffd76a', { al: 'center', w: 700 }); else over(G.controls.name('art' + (i + 1)), x, S);
       spots.add('art', x, cy, S, i); if (!id) { blank(x, S); continue; }
-      const d = SKILLS[id], cd = Math.max(0, p.cds[id] || 0), qi = G.arena?.free || p.qi >= d.cost, hot = qi && cd <= 0 && ripe(G, id);
+      const d = SKILLS[id], cd = Math.max(0, p.cds[id] || 0), qi = G.arena?.free || G.flow.free() || p.qi >= d.cost, hot = qi && cd <= 0 && ripe(G, id);
       this.icons.draw('art' + i, id, x, cy, S, { ready: qi && cd <= 0, left: clamp(cd / (d.cd * G.stats.cdr), 0, 1), glow: hot ? .3 + .2 * Math.sin(now * 9) : 0 }, now);
       if (cd > 0) this.text(cd > 1 ? Math.ceil(cd) : cd.toFixed(1), x, cy + 1, 19 * u, '#fff', { al: 'center', bl: 'middle', w: 700 });
       // 有共鸣：右下角叠一枚小的内功图标

@@ -161,7 +161,7 @@ export function closer(g) {
   const p = g.player; if (!p || g.guide.active) return null;
   let best = null, top = -1;
   g.save.slots.forEach((id, i) => {
-    if (!FINISH[id] || p.cds[id] > 0 || (!g.arena?.free && p.qi < SKILLS[id].cost) || !armed(g, SKILLS[id].need)) return;
+    if (!FINISH[id] || p.cds[id] > 0 || (!g.arena?.free && !g.flow.free() && p.qi < SKILLS[id].cost) || !armed(g, SKILLS[id].need)) return;
     for (const f of targets(g, id)) {
       const n = FINISH[id].mul - Math.hypot(f.x - p.x, f.z - p.z) * .01;
       if (n > top) { top = n; best = { i, id, f }; }

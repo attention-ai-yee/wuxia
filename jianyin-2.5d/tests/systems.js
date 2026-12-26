@@ -10,6 +10,8 @@ const until = async (f, ms = 4000) => { const t = performance.now(); while (!f()
 import { resonance } from './case-resonance.js';
 import { bow } from './case-bow.js';
 import { sites, still } from './case-sites.js';
+import { schools, power } from './case-schools.js';
+import { post } from './case-post.js';
 import { escort } from './case-escort.js';
 import { side } from './case-side.js';
 import { arts, sets, panel } from './case-arts.js';
@@ -140,9 +142,12 @@ export const tests = {
     const bad = [], g = J().game; begin(full({ map: 'grove' })); const kind = g.foes[0].kind; g.save.bounty = { map: 'grove', kind, n: 1, k: 0, silver: 100, xp: 10 }; g.killFoe(g.foes[0], {}); if (g.save.bounty.k !== 1) bad.push('击败没有计数'); const s = g.save.silver, sp = g.save.sp; g.claimBounty(); if (g.save.silver !== s + 100 || g.save.sp <= sp || g.save.bounty) bad.push('领赏不对'); if (g.bountyOffers().length !== 3) bad.push('没有三张榜'); return bad;
   },
   论剑台() {
-    const bad = [], g = J().game; begin(full({ map: 'wudang', lv: 20 })); g.startArena(); const p = g.player; for (let i = 0; i < 60 * 90 && g.arena?.wave < 7; i++) { if(g.arena.choices.length) J().ui.win.querySelector('[data-lesson]').click(); p.hp = g.stats.maxHp; const f = nearest(); if (f && i % 40 === 0) g.killFoe(f, {}); g.update(1 / 60); if (g.arena?.wave === 5 && g.foes.some(q => q.boss)) bad.boss = 1; }
+    const bad = [], g = J().game; begin(full({ map: 'wudang', lv: 20 })); g.startArena(); g.school.choose(null); const p = g.player; for (let i = 0; i < 60 * 90 && g.arena?.wave < 7; i++) { if(g.arena.choices.length) J().ui.win.querySelector('[data-lesson]').click(); p.hp = g.stats.maxHp; const f = nearest(); if (f && i % 40 === 0) g.killFoe(f, {}); g.update(1 / 60); if (g.arena?.wave === 5 && g.foes.some(q => q.boss)) bad.boss = 1; }
     if (!(g.arena?.wave >= 7)) bad.push('卡在第 ' + g.arena?.wave + ' 阵'); if (!bad.boss) bad.push('第五阵没有高手'); if (g.save.arenaBest < 6) bad.push('成绩没有记录'); if (g.cine) bad.push('剧情锁没有解除'); return [...bad];
   },
+  async 门派强弱() { return power({ J, begin, full }); },
+  async 流派() { return schools({ J, begin, full, steps }); },
+  async 驿站() { return post({ J, begin, full, steps }); },
   async 护镖() { return escort({ J, begin, full, until, nearest }); },
   商店与锻造() {
     const bad = [], { game: g, ui } = J(); begin(full()); ui.shop('试', ['wild', 'glove', 'lake', 'frost', 'dragon', 'book:zixia', 'pill', 'pill5', 'wine']); const s = g.save, m = s.silver; const b = [...ui.win.querySelectorAll('button:not(.x):not([disabled])')]; b.find(q => q.textContent.startsWith('380')).click(); if (s.silver !== m - 380 || !('lake' in s.weapons)) bad.push('买剑不对'); ui.forge(); const w = s.weapons.iron; ui.win.querySelector('.list button:not([disabled])').click(); if (s.weapons.iron !== w + 1) bad.push('锻造不对');

@@ -1,4 +1,5 @@
 // 人物、主线、对话。台词与奖励都在这里；主线进度在 save.main，支线独立保存
+import { POST } from './post.js';
 import { SKILLS, INNER, WEAPONS, JADES, INNER_SRC } from './arts.js';
 import { board, describe as bountyText } from '../game/orders.js';
 import { MAP_IDS } from './maps.js';
@@ -20,7 +21,7 @@ export const NPC = {
   escortguard: { name: '受伤的镖师', sheet: 'escort', role: '威远镖局' }, keeper: { name: '顾掌柜', sheet: 'keeper', role: '青溪酒肆' }, escortmaster: { name: '沈镖头', sheet: 'escort', role: '威远镖局' }, smith: { name: '老陈', sheet: 'guard', role: '南岸铁匠铺' }, elder: { name: '白老郎中', sheet: 'elder', role: '上街药铺' },
   scholar: { name: '陆书生', sheet: 'scholar', role: '上街书摊' }, granny: { name: '采药阿婆', sheet: 'granny', role: '古井边' }, ferryman: { name: '船家', sheet: 'porter', role: '青溪渡' }, board: { name: '悬赏官差', sheet: 'youth', role: '悬赏榜' },
   doctor: { name: '苏女医', sheet: 'doctor', role: '回春草庐' }, duan: { name: '段公子', sheet: 'scholar', role: '潭边饮酒', dye: [.95, .9, .7, 0] }, abbot: { name: '扫地老僧', sheet: 'elder', role: '少室山', dye: [.9, .82, .7, 0] }, monk: { name: '知客弟子', sheet: 'hero', role: '少室山', dye: [.95, .7, .3, 1] },
-  taoist: { name: '清虚道长', sheet: 'elder', role: '武当', dye: [.72, .86, 1, 0] }, arena: { name: '论剑执事', sheet: 'lady', role: '论剑台', dye: [.85, .95, 1, 0] },
+  taoist: { name: '清虚道长', sheet: 'elder', role: '武当', dye: [.72, .86, 1, 0] }, post: { name: '驿夫', sheet: 'porter', role: '驿站', dye: [1, .9, .74, 0] }, arena: { name: '论剑执事', sheet: 'lady', role: '论剑台', dye: [.85, .95, 1, 0] },
 };
 export const HERO = '沈行舟';
 /** 主线。type: talk 找人 / kill 击败若干 / boss 首领 / herb 采药 */
@@ -89,6 +90,7 @@ function everyday(g, id, leave) {
     case 'abbot': return { pages: S(s.main > 12 ? '内功是根，武学是叶。根换了，叶子的样子也会变。' : s.main > 10 ? '圆觉在前殿等你。' : '扫地，扫心地。') };
     case 'monk': return { pages: S('寺中弟子在前院练武，施主若想切磋，直接上前便是，点到为止。') };
     case 'taoist': return { pages: S('山上风大，云海倒是好看。') };
+    case 'post': return { pages: S(POST.say[g.map.id]), choices: [['选去处', () => g.ui.atlas(true)], leave] };
     case 'arena': return { pages: S(`论剑台上不问来历，只问胜负。每五阵有一位高手压阵。${s.arenaBest ? `你最好的成绩是第 ${s.arenaBest} 阵。` : ''}`), choices: [['登台论剑', () => g.startArena()], leave] };
   }
   return { pages: S('……') };
