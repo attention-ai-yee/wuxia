@@ -24,6 +24,7 @@ import { guide } from './case-guide.js';
 import { gear, heals, roam, strides } from './case-gear.js';
 import { solid, steady, story } from './case-story.js';
 import { townDaily } from './case-town.js';
+import { foePair } from './case-pair.js';
 export const tests = {
   走路平稳() { return steady({ J }); },
   转身不变薄() { return solid({ J, begin, full }); },
@@ -61,6 +62,7 @@ export const tests = {
   套路() { return sets({ J, begin, full, steps }); },
   地势() { return terrain({ J }); },
   镇上日常() { return townDaily({ J, begin, full, steps }); },
+  敌人配合() { return foePair({ J, begin, full, steps }); },
   破绽搭配() { return combos({ J, begin, full, steps }); },
   难度() { return hard({ J, begin, full }); },
   两种打法() { return styles({ J, begin, full }); },

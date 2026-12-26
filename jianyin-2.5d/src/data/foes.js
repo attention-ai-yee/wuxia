@@ -34,3 +34,19 @@ export const FOES = {
 };
 /** 等级成长：气血、攻击倍率 */
 export const foeScale = lv => ({ hp: 1 + lv * .2, atk: 1 + lv * .085, xp: 1 + lv * .13 });
+
+/** 竹林之后的双兵配合规则：一绊一重手，间隔不少于 0.6 秒，单次被控不超过一秒 */
+export const FOE_PAIR = {
+  maps: ['valley', 'fort', 'temple', 'wudang', 'snow'],
+  snareKinds: ['archer', 'poison', 'assassin', 'disciple', 'thug'],
+  heavyKinds: ['brute', 'blood', 'monk', 'blade', 'disciple'],
+  gap: .65,
+  snareWind: .52,
+  heavyWind: .68,
+  snareDur: .85,
+  immuneDur: 2.2,
+  cooldown: 7,
+  snareRange: 7.4,
+  heavyRange: 4.4,
+  heavyRadius: 3.1,
+};

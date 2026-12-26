@@ -9,6 +9,7 @@ import { arc, scr, Y } from './combat.js';
 import { dust } from './skills.js';
 import { clamp, angDiff } from '../engine/common.js';
 import { FOE_RULE, PACE } from '../data/rules.js';
+import { stepFoePair, markSnareFired, markHeavyFired, holdingForPair, snarePlayer } from './foe_pair.js';
 
 const WARN = [1, .2, .1];
 const swingOf = f => ({ saber: 'swing_saber', sword: 'swing_sword', dagger: 'swing_sword', staff: 'swing_heavy' }[f.wpn] || 'swing_fist');
@@ -19,6 +20,10 @@ export function makeFoe(kind, x, z, lv, o = {}) {
   const d = FOES[kind], s = foeScale(lv), pace = PACE[d.boss ? 'boss' : 'foe'], over = Math.max(0, lv - (o.base ?? lv)), grow = o.grow || PACE.boss.grow, hp = Math.round(d.hp * pace.hp * (d.boss ? 1 + over * grow.hp : s.hp) * (1 + lv * PACE.gear.hp));
   return { id: uid++, kind, ...d, moves: d.moves, lv, x, z, hx0: x, hz0: z, maxHp: hp, hp, atkV: d.atk * pace.atk * (d.boss ? 1 + over * grow.atk : s.atk) * (1 + lv * PACE.gear.atk), rad: .42 * (d.scale || 1), poise: d.poise || 52, poiseV: d.poise || 52, face: Math.random() < .5 ? 1 : -1, dir: 'side', dist: Math.random() * 5, pose: 'idle', cds: {}, kx: 0, kz: 0, think: Math.random(), orbit: Math.random() < .5 ? 1 : -1, home: true, ...o };
 }
+export function stepFoeCoord(g, dt) {
+  stepFoePair(g, dt, begin);
+}
+
 export function stepFoe(g, f, dt) {
   const p = g.player; f.flash = Math.max(0, (f.flash || 0) - dt * 6); f.inv0 = 0;
   if (f.dummy) {
@@ -53,7 +58,7 @@ export function stepFoe(g, f, dt) {
   f.seen = d < LOSE ? 6 : f.seen - dt; if (!up || (f.seen < 0 && !f.leashless) || (!f.leashless && d > LOSE && Math.hypot(f.x - f.hx0, f.z - f.hz0) > (f.boss ? 24 : 26))) { f.aggro = false; f.act = null; f.back = 0; if (f.boss) { if(g.boss===f)g.boss=null; f.hp = f.maxHp; f.phase = f.seasoned ? 1 : 0; f.elapsed=0; f.wounded=false; } f.tx = f.hx0; f.tz = f.hz0; f.think = 6; return true; }
   for (const k in f.cds) f.cds[k] -= dt; f.rest = (f.rest || 0) - dt * g.mode.pace;
   if (f.boss && !f.phase && f.hp < f.maxHp * .55) { f.phase = 1; f.invul = .8; if (HALF[f.kind]) f.say = { s: HALF[f.kind], t: 0 }; f.poiseV = f.poise; g.text(f.x, f.gy + 3.4, f.z, '怒！', { c: '#ff5a3c', big: true }); g.fx.spawn({ type: T.RING, x: f.x, y: f.gy + .1, z: f.z, w: 1, grow: 9, life: .6, color: COL.red }); g.view.shake = .9; g.audio.play('rage', f); g.flashLight(f.x, f.z, COL.red, 2, 8, .8); f.moves = [...f.moves, ...(f.rage || [])]; f.spd *= 1.12; g.bossLine?.(f); }
-  const mv = f.moves, way = g.arena ? null : g.paths.steer(f, dt); if (f.rest <= 0 && (f.boss || g.attackers() < g.maxAttackers())) {
+  const mv = f.moves, way = g.arena ? null : g.paths.steer(f, dt); if (!holdingForPair(g, f) && f.rest <= 0 && (f.boss || g.attackers() < g.maxAttackers())) {
     const can = mv.map((m, i) => [m, i]).filter(([m, i]) => !(f.cds[i] > 0) && d < m.range + .4 && d > (m.min || 0) && !(way !== null && d > 3 && m.t !== 'summon' && m.t !== 'heal') && !(m.t === 'summon' && g.foes.filter(q => q.minion && !q.dead).length > 2) && !(m.t === 'heal' && f.hp > f.maxHp * .5));
     if (can.length) { const [m, i] = can[(Math.random() * can.length) | 0]; f.cds[i] = m.cd * (.8 + Math.random() * .5); begin(g, f, m, ang); return true; }
   }
@@ -92,7 +97,30 @@ function stepAct(g, f, dt, d, ang) {
     case 'fan': case 'nova': { const nova = m.t === 'nova'; if (a.t < w) { if (nova) fx.put(T.CIRCLEFILL, f.x, y, f.z, 3.6, 3.6, { t: wt, color: WARN, a: .7, add: .3 }); else { a.ang = ang; fx.put(T.CONE, f.x, y, f.z, 6, 6, { rot: a.ang, t: wt, color: WARN, a: .45, add: .3 }); } fx.put(T.SOFT, f.x, f.gy + 1.6, f.z, 2 * wt, 2 * wt, { up: 1, color: elc(m.el, col), a: .7 }); return; } if (!a.n) { a.n = 1; g.audio.play('fan', f, { v: nova ? 2 : 0 }); const c = elc(m.el, col); for (let i = 0; i < m.n; i++) shot(g, f, nova ? a.ang + i / m.n * 6.283 : a.ang + (i - (m.n - 1) / 2) * .17, nova ? 7.5 : 10.5, dmg, { el: m.el, color: c, r: .3 }); if (nova && f.phase) g.after(.45, () => { if (!f.dead) for (let i = 0; i < m.n; i++) shot(g, f, a.ang + (i + .5) / m.n * 6.283, 7.5, dmg, { el: m.el, color: c, r: .3 }); }); } f.pose = 'strike'; if (a.t > w + .45) end(f); return; }
     case 'palm': { if (a.t < w) { a.ang += clamp(angDiff(ang, a.ang), -2.4 * dt, 2.4 * dt); fx.put(T.LINE, f.x + Math.cos(a.ang) * 5.5, y, f.z + Math.sin(a.ang) * 5.5, 11, 1.7, { rot: a.ang, t: wt, color: WARN, a: .6, add: .3 }); return; } if (!a.n) { a.n = 1; g.audio.play('palm', f); shot(g, f, a.ang, 12, dmg, { r: .85, big: 1, palm: 1, color: f.kind === 'master' ? COL.blood : f.kind === 'duniang' ? COL.purple : COL.gold }); } f.pose = 'strike'; if (a.t > w + .5) end(f); return; }
     case 'charge': { if (a.t < w) { if (a.t < w * .65) a.ang = ang; f.face = Math.cos(a.ang) >= 0 ? 1 : -1; fx.put(T.LINE, f.x + Math.cos(a.ang) * m.len / 2, y, f.z + Math.sin(a.ang) * m.len / 2, m.len, 1.5, { rot: a.ang, t: wt, color: WARN, a: .75, add: .3 }); return; } const T0 = .3, q = a.t - w; if (q < T0) { const ok = g.move(f, Math.cos(a.ang) * m.len / T0 * dt, Math.sin(a.ang) * m.len / T0 * dt); if (!ok) a.t = w + T0; f.pose = 'strike'; f.wa = 1.57; if (!a.hit && Math.hypot(p.x - f.x, p.z - f.z) < 1.35 && (p.air || 0) < 1.2) { a.hit = true; g.hurtPlayer(dmg, f); } g.fx.spawn({ type: T.BEAM, x: f.x, y: f.gy + 1, z: f.z, w: 3, h: .7, rot: a.ang, life: .2, color: col, a: .6 }); if (!a.n) { a.n = 1; g.audio.play('dash', f); } } else { f.pose = 'strike'; if (q > T0 + .4) end(f, .9); } return; }
-    case 'slam': { if (a.t < w) { fx.put(T.CIRCLEFILL, f.x, y, f.z, m.r * 2, m.r * 2, { t: wt, color: WARN, a: .8, add: .25 }); f.air = Math.sin(clamp((wt - .45) / .55, 0, 1) * Math.PI) * 1.5; f.wa = -.9; return; } if (!a.n) { a.n = 1; f.air = 0; g.view.shake = Math.max(g.view.shake, .75); g.audio.play('burst', f, { v: -1 }); fx.spawn({ type: T.CRACK, x: f.x, y, z: f.z, w: m.r * 2.3, life: 1.3, color: [1, .55, .25] }); fx.spawn({ type: T.RING, x: f.x, y: y + .1, z: f.z, w: 1.2, grow: m.r * 1.7, life: .35, color: [1, .8, .5] }); dust(g, f.x, f.z, 12); if (Math.hypot(p.x - f.x, p.z - f.z) < m.r + .3 && (p.air || 0) < .8) g.hurtPlayer(dmg, f, { unblock: false }); } f.pose = 'strike'; f.wa = 2.2; if (a.t > w + .6) end(f, .9); return; }
+    case 'slam': { if (a.t < w) { fx.put(T.CIRCLEFILL, f.x, y, f.z, m.r * 2, m.r * 2, { t: wt, color: WARN, a: .8, add: .25 }); f.air = Math.sin(clamp((wt - .45) / .55, 0, 1) * Math.PI) * 1.5; f.wa = -.9; return; } if (!a.n) { a.n = 1; if (m.pairHeavy) markHeavyFired(g, f, a); f.air = 0; g.view.shake = Math.max(g.view.shake, .75); g.audio.play('burst', f, { v: -1 }); fx.spawn({ type: T.CRACK, x: f.x, y, z: f.z, w: m.r * 2.3, life: 1.3, color: [1, .55, .25] }); fx.spawn({ type: T.RING, x: f.x, y: y + .1, z: f.z, w: 1.2, grow: m.r * 1.7, life: .35, color: [1, .8, .5] }); dust(g, f.x, f.z, 12); if (Math.hypot(p.x - f.x, p.z - f.z) < m.r + .3 && (p.air || 0) < .8) g.hurtPlayer(dmg, f, { unblock: false }); } f.pose = 'strike'; f.wa = 2.2; if (a.t > w + .6) end(f, .9); return; }
+    case 'snare': {
+      if (a.t < w) {
+        if (a.t < w * .65) { a.tx = p.x; a.tz = p.z; a.ang = ang; f.face = Math.cos(a.ang) >= 0 ? 1 : -1; }
+        const tx = a.tx ?? p.x, tz = a.tz ?? p.z, ty = g.view.ground(tx, tz) + .06;
+        fx.put(T.CIRCLEFILL, tx, ty, tz, m.r * 2, m.r * 2, { t: wt, color: WARN, a: .72, add: .28 });
+        fx.put(T.LINE, (f.x + tx) / 2, y, (f.z + tz) / 2, Math.hypot(tx - f.x, tz - f.z), .28, { rot: Math.atan2(tz - f.z, tx - f.x), t: wt, color: WARN, a: .48, add: .25 });
+        return;
+      }
+      if (!a.n) {
+        a.n = 1;
+        markSnareFired(g, f, a);
+        const tx = a.tx ?? p.x, tz = a.tz ?? p.z, ty = g.view.ground(tx, tz) + .06;
+        g.audio.play(f.keep ? 'throw' : swingOf(f), f);
+        fx.spawn({ type: T.RING, x: tx, y: ty + .06, z: tz, w: .8, grow: m.r * 1.6, life: .35, color: [1, .45, .2] });
+        if (Math.hypot(p.x - tx, p.z - tz) < m.r + .35 && (p.air || 0) < 1.1) {
+          const hit = g.hurtPlayer(dmg, f);
+          if (hit && hit !== 'parry') snarePlayer(g);
+        }
+      }
+      f.pose = 'strike'; f.wa = 1.6;
+      if (a.t > w + .4) end(f, .9);
+      return;
+    }
     case 'blink': { if (a.t < w) { f.pose = 'wind'; f.alpha = 1 - wt; f.hidden = wt > .5; if (!a.n) { a.n = 1; fx.burst(6, (i, r) => ({ type: T.INK, x: f.x + (r() - .5), y: f.gy + r() * 1.8, z: f.z, w: 1, life: .5, up: 1, color: [.1, .08, .12], a: .7, add: 0 })); g.audio.play('blink', f); } return; } if (a.n === 1) { a.n = 2; const b = p.aim + Math.PI + (Math.random() - .5); g.place(f, p.x + Math.cos(b) * 1.8, p.z + Math.sin(b) * 1.8); f.hidden = false; f.alpha = 1; a.ang = Math.atan2(p.z - f.z, p.x - f.x); f.face = Math.cos(a.ang) >= 0 ? 1 : -1; fx.spawn({ type: T.STAR, x: f.x, y: f.gy + 1.7, z: f.z, w: 1.6, life: .35, up: 1, color: WARN, zb: 4 }); fx.burst(5, (i, r) => ({ type: T.INK, x: f.x + (r() - .5), y: f.gy + r() * 1.8, z: f.z, w: 1, life: .4, up: 1, color: [.1, .08, .12], a: .6, add: 0 })); }
       const q = a.t - w; if (q < .42) { fx.put(T.CONE, f.x, y, f.z, m.r * 2, m.r * 2, { rot: a.ang, t: q / .42, color: WARN, a: .8, add: .25 }); f.pose = 'wind'; return; } if (a.n === 2) { a.n = 3; f.kx = Math.cos(a.ang) * 6; f.kz = Math.sin(a.ang) * 6; arc(g, f, a.ang, m.r, col); g.audio.play(swingOf(f), f); melee(m.r, 1.1, a.ang); } f.pose = 'strike'; f.wa = 1.9; if (q > .85) end(f); return; }
     case 'rain': { if (a.t < w) return; const q = a.t - w; f.pose = 'wind'; let live = false; for (const c of a.pts) { if (q < c.d) { live = true; continue; } if (c.x === undefined) { const s = Math.random() < .55 ? .6 : 3.6; c.x = p.x + (Math.random() - .5) * s * 2; c.z = p.z + (Math.random() - .5) * s * 1.5; c.y = g.view.ground(c.x, c.z) + .06; } const e = q - c.d, D = .85; if (e < D) { live = true; fx.put(T.CIRCLEFILL, c.x, c.y, c.z, m.r * 2, m.r * 2, { t: e / D, color: WARN, a: .75, add: .3 }); } else if (!c.hit) { c.hit = true; const cc = elc(m.el, f.kind === 'xie' ? COL.cyan : COL.gold); fx.spawn({ type: T.SWORD, x: c.x, y: c.y + 1, z: c.z, w: 3.2, h: .8, up: 1, rot: -1.57, life: .25, color: cc }); fx.spawn({ type: T.CRACK, x: c.x, y: c.y, z: c.z, w: m.r * 2.2, life: .7, color: cc }); fx.spawn({ type: T.FLAME, x: c.x, y: c.y + 1, z: c.z, w: 2, h: 2.8, life: .35, up: 1, color: cc }); g.flashLight(c.x, c.z, cc, 1.3, 4); g.audio.play('sword_rain', c); if (Math.hypot(p.x - c.x, p.z - c.z) < m.r + .2) g.hurtPlayer(dmg, { x: c.x, z: c.z }, { el: m.el, shot: true }); } } if (!live) end(f, .5); return; }
