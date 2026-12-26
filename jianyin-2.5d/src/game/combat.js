@@ -1,3 +1,4 @@
+import { blocked } from './guard.js';
 import { notice } from './notebook.js';
 import { eliteGuard, struck } from './elites.js';
 // 交手规则：命中结算、劲力状态、飞行物、场地与定时招式
@@ -72,7 +73,7 @@ export const Combat = {
   },
   /** 绝技领悟之前不攒怒气 */
   gainRage(n) { const p = this.player; if (this.hasUlt()) p.rage = Math.min(100, p.rage + n * ULT_RULE.gain); },
-  hasUlt() { return this.save.main >= ULT_RULE.main || !!this.save.cycle; },
+  hasUlt() { const s = this.save; return !!s && (s.main >= ULT_RULE.main || !!s.cycle); },
   heal(n, quiet) { const p = this.player; if (p.hp <= 0) return; const b = p.hp; p.hp = Math.min(this.stats.maxHp, p.hp + n); if (!quiet && p.hp - b > 1) this.text(p.x, p.gy + 2.6, p.z, '+' + Math.round(p.hp - b), { c: '#a8ec8f' }); },
 
   /** 玩家受击，返回是否真的挨到 */
@@ -80,7 +81,7 @@ export const Combat = {
     const p = this.player, st = this.stats; if (p.hp <= 0 || p.inv > 0 || this.cine) { if (p.dashT > 0 && !p.dodged && from) { this.school.dodge(); p.dodged = true; p.qi = Math.min(st.maxQi, p.qi + 6); this.text(p.x, p.gy + 2.8, p.z, '闪', { c: '#bfeee6' }); } return false; }
     const dir = from ? Math.atan2(p.z - from.z, p.x - from.x) : 0, front = !from || Math.abs(angDiff(dir + Math.PI, p.aim)) < 1.9;
     if (p.parry > 0 && front && !o.unblock) return this.parried(from, o, dir);
-    if (p.guard && front && !o.unblock) { dmg *= .28; const c = 7 * (p.inner === 'taijixin' ? .5 : 1); if (p.qi >= c) { p.qi -= c; this.audio.play('block', p); this.fx.spawn({ type: T.STAR, x: p.x + Math.cos(p.aim) * .5, y: p.gy + 1.4, z: p.z + Math.sin(p.aim) * .5, w: 1.4, life: .18, up: 1, color: COL.white, zb: 3 }); p.kx = Math.cos(dir) * 4; p.kz = Math.sin(dir) * 4; } else { p.guard = false; dmg *= 2.4; } }
+    if (p.guard && front && !o.unblock) { dmg *= .28; const c = 7 * (p.inner === 'taijixin' ? .5 : 1); if (p.qi >= c) { p.qi -= c; blocked(this, p, dir); } else { p.guard = false; dmg *= 2.4; } }
     if(from?.practice) {
       if(p.guard && front && !o.unblock) this.guide.defend(false);
       else this.text(p.x,p.gy+2.8,p.z,'再来',{c:'#ffe6a3'});

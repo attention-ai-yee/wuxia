@@ -142,11 +142,12 @@ export class Hud {
     under(`${w.name}${s.weapons[s.weapon] && s.armed ? '+' + s.weapons[s.weapon] : ''}`, lx);
     this.icons.draw('inner', s.inner, nx, cy, side, {}, now); over(`${G.controls.name('set')} ${SET_NAMES[s.sets.at]}`, nx); under(INNER[s.inner].name, nx);
 
+    // 没领悟绝技之前不露这一格，后面的药往前靠
     const known = G.hasUlt(), full = known && p.rage >= 100;
-    spots.add('ult', rx, cy, side); this.icons.draw('ult', 'ult', rx, cy, side, { ready: full, left: 1 - clamp(p.rage / 100, 0, 1), glow: full ? .22 + .18 * Math.sin(now * 6) : 0 }, now);
-    over(G.controls.name('ult'), rx); under(known ? '绝技' : '未领悟', rx);
+    if (known) { spots.add('ult', rx, cy, side); this.icons.draw('ult', 'ult', rx, cy, side, { ready: full, left: 1 - clamp(p.rage / 100, 0, 1), glow: full ? .22 + .18 * Math.sin(now * 6) : 0 }, now);
+    over(G.controls.name('ult'), rx); under('绝技', rx); }
 
-    const wait = Math.max(0, p.pillCd || 0), rest = clamp(wait / MEDICINE_RULE.cooldown, 0, 1), px = rx + 66 * u, tx = rx + 132 * u, med = REMEDIES[s.secondary];
+    const wait = Math.max(0, p.pillCd || 0), rest = clamp(wait / MEDICINE_RULE.cooldown, 0, 1), px = rx + (known ? 66 : 0) * u, tx = px + 66 * u, med = REMEDIES[s.secondary];
     const heal = pickHeal(s, G.stats.maxHp - p.hp), pills = stock(s, heal);
     spots.add('pill', px, cy, side); spots.add('second', tx, cy, side); this.icons.draw('pill', 'med_' + heal, px, cy, side, { ready: pills > 0 && !wait, left: rest }, now);
     over(G.controls.name('pill'), px); under(wait ? `${Math.ceil(wait)} 息` : `${REMEDIES[heal].name} ×${pills}`, px);

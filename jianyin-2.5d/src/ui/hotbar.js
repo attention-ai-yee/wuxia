@@ -1,8 +1,7 @@
-// 鼠标与底部技能栏：悬停看说明，左键放招，右键换招。位置由 hud.slots 每帧登记
+// 鼠标与底部技能栏：悬停看说明，点一下换招。位置由 hud.slots 每帧登记
 import { SKILLS, INNER, WEAPONS } from '../data/arts.js';
 import { MARKS, MAKE, FINISH, SPREAD, PAIRS, roleOf } from '../data/combos.js';
 import { REMEDIES, pickHeal } from '../data/medicine.js';
-import { ripe, clickClose } from '../game/combos.js';
 
 const HOVER = .25, PAD = 7;
 const fighting = g => g.foes.some(f => f.aggro && !f.dead);
@@ -18,17 +17,10 @@ export class Hotbar {
     const pad = PAD * this.u, l = Math.min(...a.map(s => s.x - s.size / 2)), r = Math.max(...a.map(s => s.x + s.size / 2)), h = Math.max(...a.map(s => s.size)) / 2;
     return x > l - pad && x < r + pad && Math.abs(y - a[0].cy) < h + pad;
   }
-  /** 返回 true 表示这一下归技能栏管，不再当普攻或格挡 */
+  /** 点图标只用来换招，不放招：鼠标移到下面去点，瞄准的方向就丢了。交手时照常当普攻和格挡。返回 true 表示这一下归技能栏管 */
   click(g, button, x, y) {
-    const s = this.hit(x, y); if (!s) return false;
-    const id = s.act === 'art' && g.save.slots[s.i], calm = !fighting(g);
-    // 交手时右键永远是格挡，免得手滑弹出窗口
-    if (button === 2) { if (!calm || g.guide.active) return false; g.ui.open(s.act === 'pill' || s.act === 'second' || s.act === 'arm' ? 'bag' : 'arts'); return true; }
-    if (button !== 0) return false;
-    if (s.act !== 'art') { g.controls.perform(s.act, 'bar'); g.controls.release('bar'); return true; }
-    if (!id) { if (!calm || g.guide.active) return false; g.ui.open('arts'); return true; }
-    ripe(g, id) ? clickClose(g, s.i) : g.cast(s.i);
-    return true;
+    const s = this.hit(x, y); if (!s || fighting(g) || g.guide.active || (button !== 0 && button !== 2)) return false;
+    g.ui.open(s.act === 'pill' || s.act === 'second' || s.act === 'arm' ? 'bag' : 'arts'); return true;
   }
   /** 交手时不出说明，免得挡住人 */
   update(hud, g, dt) {
@@ -40,17 +32,17 @@ export class Hotbar {
   info(g, s) {
     const v = g.save, out = (title, sub, text, extra = []) => ({ title, sub, lines: [[text, '#f1e4c6'], ...extra] });
     if (s.act === 'art') {
-      const id = v.slots[s.i]; if (!id) return out('空位', '', '左键或右键打开武学，挑一门放进来。');
+      const id = v.slots[s.i]; if (!id) return out('空位', '', '点一下打开武学，挑一门放进来。');
       const d = SKILLS[id], role = roleOf(id), mates = pairs(id).filter(k => v.slots.includes(k)), extra = [];
       if (role) extra.push([`${role.kind}　${role.text}`, role.mark ? MARKS[role.mark].c : '#bff4e4']);
       if (role?.mark) extra.push([mates.length ? `栏里能接：${mates.map(k => `${SKILLS[k].name}（${g.controls.name('art' + (v.slots.indexOf(k) + 1))}）`).join('、')}` : '栏里还没有能接的招', '#ffe2a0']);
-      return out(d.name, `内力 ${d.cost}　冷却 ${+(d.cd * g.stats.cdr).toFixed(1)} 息`, d.desc, [...extra, ['左键施展　右键换招', '#bfb294']]);
+      return out(d.name, `内力 ${d.cost}　冷却 ${+(d.cd * g.stats.cdr).toFixed(1)} 息`, d.desc, [...extra, ['点一下换招', '#bfb294']]);
     }
-    if (s.act === 'set') return out(INNER[v.inner].name, '内功', INNER[v.inner].desc, [['左键换下一组套路　右键打开武学', '#bfb294']]);
-    if (s.act === 'arm') { const w = WEAPONS[v.armed ? v.weapon : g.fistWeapon()]; return out(w.name, '兵器', w.desc, [['左键切换兵器与空手　右键打开行囊', '#bfb294']]); }
-    if (s.act === 'ult') return out('绝技', '', g.hasUlt() ? '怒气攒满后施展。拳、剑、刀各有一式。' : '胜过谢孤鸿后领悟。');
+    if (s.act === 'set') return out(INNER[v.inner].name, '内功', INNER[v.inner].desc, [['点一下打开武学', '#bfb294']]);
+    if (s.act === 'arm') { const w = WEAPONS[v.armed ? v.weapon : g.fistWeapon()]; return out(w.name, '兵器', w.desc, [['点一下打开行囊', '#bfb294']]); }
+    if (s.act === 'ult') return out('绝技', '', '怒气攒满后施展。拳、剑、刀各有一式。');
     const id = s.act === 'pill' ? pickHeal(v, g.stats.maxHp - g.player.hp) : v.secondary, r = REMEDIES[id];
-    return r ? out(r.name, '', r.desc, [['左键使用　右键打开行囊', '#bfb294']]) : out('副药', '', '在行囊里选一种副药。');
+    return r ? out(r.name, '', r.desc, [['点一下打开行囊', '#bfb294']]) : out('副药', '', '在行囊里选一种副药。');
   }
   tip(hud, g, s) {
     const u = this.u, c = hud.g, d = this.info(g, s), w = 300 * u, size = 13.5 * u, rows = [];

@@ -15,7 +15,7 @@ export const HAND = {
 };
 const span = (a, n = 8) => Array.from({ length: n }, (_, i) => a + i);
 export const POSE = {
-  hero: { idle: 0, front: 15, back: 18, walk: [1, 2, 3, 4, 5, 6, 7, 8], wfront: span(24), rfront: span(32), wback: span(40), rback: span(48), warm: span(64), run: [9, 10, 11, 12, 13, 14], wind: 21, strike: 22, hurt: 23, swing: 56, ready: 62, guard: 63 },
+  hero: { idle: 0, front: 15, back: 18, walk: [1, 2, 3, 4, 5, 6, 7, 8], wfront: span(24), rfront: span(32), wback: span(40), rback: span(48), warm: span(64), run: [9, 10, 11, 12, 13, 14], wind: 21, strike: 22, hurt: 23, swing: 56, ready: 62, low: 63, block: 72, jolt: 73, shuffle: [72, 74, 75, 76, 75, 77] },
   xie: { idle: 0, wind: 3, strike: 4, hurt: 5 },
   blade: { idle: 0, wind: 1, strike: 2, hurt: 0 }, thug: { idle: 0, wind: 1, strike: 2, hurt: 0 },
 };
@@ -47,20 +47,23 @@ export function drawActor(view, a, dt) {
   a.gy = y0; let f = 0, squash = a.squash || 0, rot = 0;
   const pose = a.pose || 'idle', step = (a.dist || 0);
   // 走路与跑步按走过的距离换帧，每一步的跨度和位移对得上，脚不打滑
-  const moving = pose === 'run' || pose === 'walk', running = pose === 'run' && (m.run || P.run), facing = P.wfront && (a.dir === 'front' || a.dir === 'back'), armed = P.warm && a.wpn && !facing;
+  const moving = pose === 'run' || pose === 'walk' || pose === 'shuffle', running = pose === 'run' && (m.run || P.run), facing = P.wfront && (a.dir === 'front' || a.dir === 'back'), armed = P.warm && a.wpn && !facing;
   if (a.wa !== undefined) { const j = a.sSw === undefined || !dt; a.sSw = j ? a.wa : lerp(a.sSw, a.wa, 1 - Math.exp(-dt * (pose === 'strike' ? 70 : 24))); } else a.sSw = undefined;
   const swing = () => P.swing + Math.round((armFor(a.sSw) - SWING.from) / SWING.step);
   const d = step - (a.gd ?? step); a.gd = step;
   if (moving && dt > 0) { const len = Math.max((facing ? (running ? m.frcycle : m.fcycle) : armed && !running ? m.acycle : running ? m.rcycle : m.wcycle) * k, Math.abs(d) / dt / (running ? GAIT.run : GAIT.walk)); a.gait = (a.gait ?? step) + d / len; }
   const ph = (((a.gait || 0) % 1) + 1) % 1, cyc = r => r[0] + Math.floor(ph * r[1]) % r[1], seq = q => q[Math.floor(ph * q.length) % q.length];   // 后退时步态倒着走
-  if (moving && facing) f = seq(P[(running ? 'r' : 'w') + a.dir]);
+  if (pose === 'block') f = P.block;
+  else if (pose === 'jolt') f = P.jolt;
+  else if (pose === 'shuffle') f = seq(P.shuffle);
+  else if (moving && facing) f = seq(P[(running ? 'r' : 'w') + a.dir]);
   else if (running) f = m.run ? cyc(m.run) : seq(P.run);
   else if (moving && P.walk) f = seq(armed ? P.warm : P.walk);
   else if (moving) f = cyc(m.walk);
   else if (pose === 'wind') { f = P.swing && BLADED[a.wpn] && a.sSw > .6 ? swing() : P.wind ?? m.wind ?? 0; }
   else if (pose === 'strike') { f = P.swing && BLADED[a.wpn] && a.sSw !== undefined ? swing() : P.strike ?? m.strike ?? 0; }
   else if (pose === 'hurt' || pose === 'dead') { f = P.hurt ?? m.hurt ?? 0; }
-  else f = P.front && a.dir === 'front' ? P.front : P.back && a.dir === 'back' ? P.back : armed ? (a.wa < .8 ? P.guard : P.ready) : P.front && !(a.combatT > 0) && !a.aggro && !a.armed ? P.front : P.idle;   // 平时露正脸，备战时侧身
+  else f = P.front && a.dir === 'front' ? P.front : P.back && a.dir === 'back' ? P.back : armed ? (a.wa < .8 ? P.low : P.ready) : P.front && !(a.combatT > 0) && !a.aggro && !a.armed ? P.front : P.idle;   // 平时露正脸，备战时侧身
   if (pose === 'idle') squash += Math.sin(performance.now() * .0021 + a.x) * .006;
   let yy = y; if (pose === 'dead') { rot = -1.45 * clamp((a.deadT || 0) * 4, 0, 1); yy += .1; }
   // 姿势之间平滑过渡。出招、受击的姿态全靠动作帧，不要把整张图歪过去

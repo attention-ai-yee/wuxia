@@ -11,7 +11,7 @@ import { resonance } from './case-resonance.js';
 import { side } from './case-side.js';
 import { arts, sets, panel } from './case-arts.js';
 import { hard } from './case-hard.js';
-import { barMouse } from './case-hotbar.js';
+import { barMouse, guardStance } from './case-hotbar.js';
 import { combos, styles, closing } from './case-combos.js';
 import { detour, terrain } from './case-maps.js';
 import { hudCheck } from './case-hud.js';
@@ -68,6 +68,7 @@ export const tests = {
   破绽搭配() { return combos({ J, begin, full, steps }); },
   难度() { return hard({ J, begin, full }); },
   收尾键() { return closing({ J, begin, full, steps }); },
+  格挡架势() { return guardStance({ J, begin, full, steps }); },
   技能栏鼠标() { return barMouse({ J, begin, full, steps }); },
   两种打法() { return styles({ J, begin, full }); },
   绕路() { return detour({ J, begin, full, steps }); },

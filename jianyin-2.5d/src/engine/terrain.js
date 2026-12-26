@@ -13,13 +13,13 @@ void main(){
   vec2 p=vW.xz, u=p*vec2(.145,.105);
   vec2 wp=p+(vec2(fbm(p*.42+31.),fbm(p*.42+57.))-.5)*3.2; vec4 s=texture2D(tSplat,vec2((wp.x-uExt.x)/uExt.z, 1.-(wp.y-uExt.y)/uExt.w)); s.r=mix(s.r,texture2D(tSplat,vec2((p.x-uExt.x)/uExt.z, 1.-(p.y-uExt.y)/uExt.w)).r,.75);
   float big=fbm(p*.13), mid=fbm(p*.55+9.);
-  // 两种尺度交错采样，避免大片草地出现重复纹样
-  vec3 dirt=mix(texture2D(tDirt,u).rgb,texture2D(tDirt,u.yx*.61+.37).rgb,smoothstep(.35,.65,mid))*cDirt;
-  vec3 grass=mix(texture2D(tGrass,u).rgb,texture2D(tGrass,u.yx*.57+.21).rgb,smoothstep(.35,.65,mid))*cGrass;
-  vec3 moss=mix(texture2D(tMoss,u).rgb,texture2D(tMoss,u.yx*.63+.5).rgb,smoothstep(.35,.65,mid))*cMoss;
+  // 换一处取样来打散重复；换处的界线收得很窄，两张图叠在一起会糊成一片。第二张只左右翻，草丛不能横过来
+  vec2 u2=vec2(1.-u.x,u.y)*.87+vec2(.37,.21); float pick=fbm(p*.33+44.)+(fbm(p*1.7+3.)-.5)*.3;
+  #define TWO(t) mix(texture2D(t,u,-.6).rgb,texture2D(t,u2,-.6).rgb,smoothstep(.48,.52,pick))
+  vec3 dirt=TWO(tDirt)*cDirt, grass=TWO(tGrass)*cGrass, moss=TWO(tMoss)*cMoss;
   // 石板按块换取样位置并带一点冷暖，接缝处压进泥苔，大片铺地看不出同一张图在重复
   vec2 su=p*vec2(.125,.105); float cut=fbm(p*.16+71.)+(fbm(p*.9+13.)-.5)*.16, seam=smoothstep(.016,.0,abs(cut-.5))*smoothstep(.35,.6,mid);
-  vec3 slab=(cut>.5?texture2D(tSlab,su).rgb:texture2D(tSlab,vec2(1.-su.x,su.y)*1.13+vec2(.37,.61)).rgb)*cSlab;
+  vec3 slab=(cut>.5?texture2D(tSlab,su,-.5).rgb:texture2D(tSlab,vec2(1.-su.x,su.y)*1.13+vec2(.37,.61),-.5).rgb)*cSlab;
   slab*=(cut>.5?vec3(1.03,1.,.95):vec3(.95,.98,1.02))*(.86+.28*fbm(p*.33+5.));
   slab=mix(slab,mix(dirt,moss,.4)*.8,seam*.5);
   float e=(mid-.5)*.5;

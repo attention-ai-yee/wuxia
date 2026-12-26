@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { G, LIGHT_GLSL } from './common.js';
 
-export const T = { SOFT: 0, RING: 1, SLASH: 2, CONE: 3, LINE: 4, YINYANG: 5, CRACK: 6, BEAM: 7, INK: 8, LEAF: 9, SPARK: 10, PALM: 11, SWORD: 12, STAR: 13, LOTUS: 14, FLAME: 15, RAIN: 16, SMOKE: 17, SHELL: 18, DRAGON: 19, ARROW: 20, CIRCLEFILL: 21, WISP: 22, ROCK: 23, BRUSH: 24, SHOCK: 25, FANG: 26 };
+export const T = { SOFT: 0, RING: 1, SLASH: 2, CONE: 3, LINE: 4, YINYANG: 5, CRACK: 6, BEAM: 7, INK: 8, LEAF: 9, SPARK: 10, PALM: 11, SWORD: 12, STAR: 13, LOTUS: 14, FLAME: 15, RAIN: 16, SMOKE: 17, SHELL: 18, DRAGON: 19, ARROW: 20, CIRCLEFILL: 21, WISP: 22, ROCK: 23, BRUSH: 24, SHOCK: 25, FANG: 26, WARD: 27 };
 const CAP = 2600;
 
 export class Fx {
@@ -61,6 +61,8 @@ export class Fx {
           float x=vP.x*.5+.5, w=.62*pow(smoothstep(0.,.5,x),.7)*pow(smoothstep(1.,.5,x),.55); float y=vP.y-.3*(1.-4.*(x-.5)*(x-.5))+.12; float v=y/max(w,.02); float hair=noise(vec2(x*2.6+sd*7.,v*9.+sd*3.))*.6+noise(vec2(x*5.+sd,v*23.))*.4; float dry=smoothstep(.1,.75,hair+.55-x*.55-abs(v)*.35-t*.5); float gone=smoothstep(t*1.5-.55,t*1.5-.1,x+.05); m=smoothstep(1.,.75,abs(v))*dry*gone*.85; hot=smoothstep(.28,.0,abs(v+.35))*dry*(1.-t)*.7; }
         else if(k==25){ // 贴地冲击：外沿推起的尘与碎线
           float n=fbm(vec2(a*5.+sd,r*6.-t*3.)); float q=.9-r; m=smoothstep(0.,.05,q)*smoothstep(.55,.05,q)*(.35+.9*n); float ray=smoothstep(.6,.95,fbm(vec2(a*13.+sd,1.)))*smoothstep(.8,.1,q)*step(0.,q); m=max(m,ray*.8); hot=smoothstep(.06,.0,abs(q-.03))*(.5+.6*n); m*=1.-t*.5; }
+        else if(k==27){ // 身前的一道弧光：外缘利、里侧渐隐，两端收尖
+          float w=smoothstep(1.15,.25,abs(a)), q=r+abs(a)*abs(a)*.03; m=w*(smoothstep(.58,.92,q)*step(q,.93)*.55+smoothstep(.035*w+.006,0.,abs(q-.93)))+w*.35*smoothstep(.02,0.,abs(q-.78-.02*sin(uTime*9.)))*step(.3,w); hot=w*smoothstep(.02,0.,abs(q-.93)); }
         else if(k==26){ // 尖锐的裂光：几道长短不一的棱
           float n=floor((a/PI*.5+.5)*11.+sd), h=fract(sin(n*37.7+sd*9.)*4375.5); float u2=fract((a/PI*.5+.5)*11.+sd)-.5; float L=.35+.6*h; m=smoothstep(.5*(1.-r/L),.0,abs(u2))*step(r,L); m=max(m,pow(max(0.,1.-r*1.8),2.)); hot=m*smoothstep(.7,.0,r); }
         m=clamp(m,0.,1.)*vC.a; if(m<.004) discard;

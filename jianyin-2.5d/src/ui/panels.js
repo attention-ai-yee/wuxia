@@ -1,3 +1,4 @@
+import { portrait } from './portrait.js';
 import { notebook } from './notebook.js';
 import { chooseLesson, ledger } from './aftergame.js';
 import { EXTRA_SLOT } from '../game/legacy.js';
@@ -48,7 +49,7 @@ export class UI {
   help() { help(this); }
 
   // ---------- 对话 ----------
-  face(who, enemy=false) { const n = who === 'me' ? { sheet: 'hero', name: HERO } : (!enemy && NPC[who]) || (FOES[who] && { sheet: FOES[who].sheet, dye: FOES[who].dye, name: FOES[who].name.split('·').pop().trim() }); if (!n) return null; const m = A.meta.char[n.sheet], im = A.tex[n.sheet].image, c = document.createElement('canvas'), cw = im.width / m.cols, ch = im.height / m.rows; c.width = 420; c.height = 520; const g = c.getContext('2d'); const fr = who === 'me' ? 15 : 0, col = fr % m.cols, row = Math.floor(fr / m.cols); g.save(); g.translate(0, 520); g.scale(1, -1); const sw = cw * .5, sh = sw * 520 / 420; g.imageSmoothingQuality = 'high'; g.drawImage(im, col * cw + cw * .25, im.height - (row + 1) * ch + ch - sh, sw, sh, 0, 0, 420, 520); g.restore(); if (n.dye) { const d = g.getImageData(0, 0, 420, 520), p = d.data, [r, gg, b, k] = n.dye; for (let i = 0; i < p.length; i += 4) { if (!p[i + 3]) continue; const mx = Math.max(p[i], p[i + 1], p[i + 2]) / 255, mn = Math.min(p[i], p[i + 1], p[i + 2]) / 255; const st = (a, b2, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b2 - a))); return t * t * (3 - 2 * t); }; const w = k ? st(.32, .16, (mx - mn) / Math.max(mx, .01)) * st(.22, .5, mx) * k : 1, q = k ? 1.12 : 1; p[i] *= 1 + (r * q - 1) * w; p[i + 1] *= 1 + (gg * q - 1) * w; p[i + 2] *= 1 + (b * q - 1) * w; } g.putImageData(d, 0, 0); } return { c, n }; }
+  face(who, enemy=false) { const n = who === 'me' ? { sheet: 'hero', name: HERO } : (!enemy && NPC[who]) || (FOES[who] && { sheet: FOES[who].sheet, dye: FOES[who].dye, name: FOES[who].name.split('·').pop().trim() }); if (!n) return null; return { c: portrait(who === 'me' ? 'me' : n.sheet, n.dye), n }; }
   dialogue(pages, choices, done) {
     this.close(); this.dlg?.remove(); this.G.paused = true; const d = this.dlg = el('<div class="dlg"><div class="pt"></div><div class="box"><b></b><p></p><div class="ch"></div><i>继续</i></div></div>'); this.root.append(d); let i = -1, tm, full = ''; const p = d.querySelector('p');
     const fin = () => { clearInterval(tm); d.remove(); this.dlg = null; this.dlgNext = null; this.G.paused = false; done?.(); };
