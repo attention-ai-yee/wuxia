@@ -14,12 +14,13 @@ import { TRACES, SIDE } from './data/side.js';
 import { Controls } from './game/controls.js';
 import { Game } from './game/game.js';
 import { Hud } from './ui/hud.js';
+import { iconsReady } from './ui/icons.js';
 import { UI } from './ui/panels.js';
 
 const $ = id => document.getElementById(id);
 const boot = document.createElement('div'); boot.className = 'boot'; boot.innerHTML = '<b>剑隐千山</b><i><u></u></i>'; $('ui').append(boot);
 try {
-  await Promise.all([loadAssets(k => { boot.querySelector('u').style.width = k * 100 + '%'; }), document.fonts.load('40px Brush', '剑'), document.fonts.load('16px Noto', '剑')]);
+  await Promise.all([loadAssets(k => { boot.querySelector('u').style.width = k * 100 + '%'; }), iconsReady, document.fonts.load('40px Brush', '剑'), document.fonts.load('16px Noto', '剑')]);
   main();
 } catch (e) { boot.innerHTML = `<b>未能启动</b><p>${/webgl/i.test(e.message) ? '这台电脑的浏览器没有启用 WebGL2 显卡加速。请更新显卡驱动，或换用新版 Chrome、Edge。' : '素材载入失败：' + e.message}</p>`; console.error(e); }
 
@@ -30,11 +31,12 @@ function main() {
   let last=performance.now();
   addEventListener('resize', () => { view.resize(); hud.resize(); });
   let auto = 0, sm = 1 / 60, debt = 0, avg = 1 / 60, slow = 0, best = null;
+  // 先约好下一帧再算这一帧：万一某一帧出错，游戏还能继续，不会整个定住
   const frame = now => {
     const raw = Math.min(.1, (now - last) / 1000); last = now;
     // 抹平逐帧时间的细小抖动，欠下的时间慢慢补上，移动和镜头更匀
     let dt = raw; if (Math.abs(raw - sm) < .006) { sm += (raw - sm) * .12; debt += raw - sm; const c = debt * .1; debt -= c; dt = sm + c; } else { sm = raw; debt = 0; }
-    tick(dt); requestAnimationFrame(frame); if (!game.paused && document.hasFocus()) pace(raw);
+    requestAnimationFrame(frame); tick(dt); if (!game.paused && document.hasFocus()) pace(raw);
   };
   /** 跑不满五十帧时逐级降低内部分辨率；降了没有用（例如屏幕本身只有三十赫兹）就退回去，不再尝试 */
   const pace = raw => {

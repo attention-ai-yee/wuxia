@@ -62,3 +62,8 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 .lesson:hover:not(:disabled){background:#f6dfaa}
 .lesson small{color:#665131}
 .lesson span{min-height:3em;line-height:1.6}
+.ic{flex:none;display:block;width:2.9em;height:2.9em;background-repeat:no-repeat}
+.ic.none{border:1px dashed #b59c6e;border-radius:.4em;box-sizing:border-box}
+.card .ic{width:3.3em;height:3.3em}
+.card.off .ic{filter:grayscale(1) brightness(.6)}
+.scroll .g .ic{width:1.25em;height:1.25em}

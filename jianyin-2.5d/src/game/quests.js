@@ -169,7 +169,7 @@ export class Quests {
     if (step.type==='kill') return g.foes.find(f=>!f.dead && f.kind===step.kind && !f.minion);
     return g.npcs.find(n=>n.talk===step.npc);
   }
-  detail(id) {
+  detail(id=this.s.tracked) {
     const step=this.objective(id);
     if (!step) return '';
     const count=step.type==='herbs'?this.s.herbs:this.s.side[id]?.count;
