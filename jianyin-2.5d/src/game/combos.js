@@ -122,9 +122,16 @@ export function pressCloser(g) {
   g.want = { k: 'close', t: CLOSER.wait }; tryClose(g);
 }
 export function tryClose(g) {
-  const c = g.canAct() && closer(g); if (!c) return;
-  const p = g.player; g.want = null; p.lock = { f: c.f, t: CLOSER.lock }; p.aim = Math.atan2(c.f.z - p.z, c.f.x - p.x); g.aimAt = { x: c.f.x, z: c.f.z };
-  g.cast(c.i);
+  const c = g.canAct() && closer(g); if (c) strike(g, c.i, c.f);
+}
+/** 对准这个敌人放第 i 格武学，不看鼠标指着哪里 */
+function strike(g, i, f) {
+  const p = g.player; g.want = null; p.lock = { f, t: CLOSER.lock }; p.aim = Math.atan2(f.z - p.z, f.x - p.x); g.aimAt = { x: f.x, z: f.z };
+  g.cast(i);
+}
+/** 用鼠标点了能收尾的图标：鼠标在技能栏上瞄不了人，替玩家对准最近的那个 */
+export function clickClose(g, i) {
+  const p = g.player, d = f => Math.hypot(f.x - p.x, f.z - p.z), [f] = targets(g, g.save.slots[i]).sort((a, b) => d(a) - d(b)); strike(g, i, f);
 }
 /** 等到最后也没收成，说清楚差在哪里 */
 export function missClose(g) {

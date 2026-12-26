@@ -29,7 +29,7 @@ try {
 
 function main() {
   const view = new View($('gl')), audio = new Audio(), game = new Game(view, audio), hud = new Hud($('hud')), ui = new UI($('ui'), game, audio);
-  game.controls = new Controls(game,ui);
+  game.controls = new Controls(game,ui); game.hotbar = hud.hotbar;
   initWeapons(); chestTex(); hud.resize(); ui.applySet(); view.warm(makeMap('town'), [['hero'], ...Object.keys(WTEX).map(k => ['wpn_' + k, WTEX[k]])]); boot.remove(); ui.showTitle();
   let last=performance.now();
   addEventListener('resize', () => { view.resize(); hud.resize(); });

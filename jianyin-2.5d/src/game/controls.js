@@ -117,13 +117,15 @@ export class Controls {
         this.capture(mouseCode(e)); return;
       }
       if(e.target.closest?.('#ui *') || (g.paused && !u.dlg)) return;
-      const id=this.action(mouseCode(e));
+      if(!u.busy && !u.title && !g.paused && g.hotbar?.click(g,e.button,e.clientX,e.clientY)) { e.preventDefault();return; }
+      // 鼠标侧键没改过就都当收尾键
+      const id=this.action(mouseCode(e)) || (e.button>2 ? 'close' : null);
       if(id) { e.preventDefault();this.perform(id,mouseCode(e)); }
     },true);
     addEventListener('click',e=>{
       if(this.suppress){e.preventDefault();e.stopImmediatePropagation();this.suppress=false;}
     },true);
-    addEventListener('mouseup',e=>{this.release(mouseCode(e));if(e.button!==0) this.suppress=false;});
+    addEventListener('mouseup',e=>{if(e.button>2) e.preventDefault();this.release(mouseCode(e));if(e.button!==0) this.suppress=false;});
     addEventListener('keydown',e=>{
       const code=keyboardCode(e);
       this.deviceIs('keys');

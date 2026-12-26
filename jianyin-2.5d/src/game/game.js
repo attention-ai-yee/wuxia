@@ -229,6 +229,8 @@ export class Game {
   lead(dt) { const p = this.player, k = 1 - Math.exp(-dt * 3.2), on = p.hp > 0 && !this.paused && this.aimAt, d = on ? Math.hypot(this.aimAt.x - p.x, this.aimAt.z - p.z) || 1 : 1, q = on ? Math.min(1, d / 9) * (p.combatT > 0 ? 1.5 : .7) / d : 0, m = p.vel > 1 && p.hp > 0 ? .13 * p.vel : 0; this.ldx = lerp(this.ldx || 0, (on ? (this.aimAt.x - p.x) * q : 0) + Math.cos(p.ma || 0) * m, k); this.ldz = lerp(this.ldz || 0, (on ? (this.aimAt.z - p.z) * q * .7 : 0) + Math.sin(p.ma || 0) * m * .7, k); }
   stepPlayer(dt) {
     const p = this.player, st = this.stats, m = this.input(); p.gy = this.view.ground(p.x, p.z); this.controls?.aim(); this.aimAt = this.view.pick(this.mouse.x, this.mouse.y, p.gy + .6); if (p.lock && ((p.lock.t -= dt) <= 0 || p.lock.f.dead)) p.lock = null; if (p.lock) this.aimAt = { x: p.lock.f.x, z: p.lock.f.z };
+    else if (this.controls?.device !== 'pad' && p.look && this.hotbar?.over(this.mouse.x, this.mouse.y)) this.aimAt = { x: p.x + p.look.x, z: p.z + p.look.z };   // 鼠标去点技能栏，朝向先不动
+    else p.look = { x: this.aimAt.x - p.x, z: this.aimAt.z - p.z };
     for (const k of ['inv', 'hurt', 'parry', 'riposte', 'pillCd', 'chill', 'burn', 'poison', 'comboT', 'combatT', 'shieldT']) if (p[k] > 0) p[k] -= dt; for (const k in p.cds) if (p.cds[k] > 0) p.cds[k] -= dt; for (const k in this.buffs) { this.buffs[k].t -= dt; if (this.buffs[k].t <= 0) { delete this.buffs[k]; if (k === 'jinzhong' && p.shield > 0) this.bellBurst(); if (k === 'wine') this.calc(); } }
     p.flash = Math.max(0, (p.flash || 0) - dt * 5); p.comboGap += dt; if (!(p.comboT > 0)) p.combo = 0; for (const h of p.ghosts) h.t += dt; p.ghosts = p.ghosts.filter(h => h.t < .35);
     if (p.hp <= 0) { p.pose = 'dead'; p.deadT += dt; return; }
