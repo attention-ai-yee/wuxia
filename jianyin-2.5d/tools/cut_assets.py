@@ -1,13 +1,114 @@
 """从 jianghu/art 的手绘母版重新切图：按连通域抠出单件，补边色防白边，输出 webp。
 用法：python tools/cut_assets.py（需要 pillow numpy scipy opencv-python-headless）"""
-import json, os
+import json, os, sys
 from PIL import Image
 import numpy as np
 from scipy import ndimage as nd
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ART = os.path.join(os.path.dirname(HERE), 'jianghu', 'art')
+NEW_ART = os.path.join(ART, 'new')
 OUT = os.path.join(HERE, 'assets')
+
+def cut_white(path, sat_max=28, lum_min=230, holes=()):
+    """纯白底新图抠图：从四条边缘向外围白底漫水填充，保留内部米白粉墙与白布不被抠穿；holes 可补抠柱间封闭白洞"""
+    im = np.array(Image.open(path).convert('RGBA'))
+    rgb = im[..., :3].astype(np.int16)
+    mx, mn = rgb.max(axis=-1), rgb.min(axis=-1)
+    is_white = (mn >= lum_min) & ((mx - mn) <= sat_max)
+    # 边缘种子
+    seed = np.zeros_like(is_white)
+    seed[0, :] = seed[-1, :] = seed[:, 0] = seed[:, -1] = True
+    H, W = is_white.shape
+    for rx, ry in holes:
+        seed[int(ry * H), int(rx * W)] = True
+    bg = nd.binary_propagation(seed & is_white, mask=is_white)
+    # 对紧邻背景的 2 像素浅灰抗锯齿边按明度做柔滑透明过渡，防白边
+    fringe = nd.binary_dilation(bg, iterations=2) & (~bg)
+    lum = rgb.mean(axis=-1)
+    sat = (mx - mn)
+    soft = np.clip((246 - lum) / 36.0 + sat / 45.0, 0.0, 1.0)
+    alpha = np.where(bg, 0, np.where(fringe & (lum > 210) & (sat < 35), (soft * 255).astype(np.uint8), im[..., 3]))
+    out = im.copy()
+    out[..., 3] = alpha
+    # 只保留主连通域及周边足够大的碎片，清掉孤立白噪点
+    solid = alpha > 24
+    if not solid.any(): return out
+    lab, n = nd.label(nd.binary_dilation(solid, iterations=3))
+    if n > 1:
+        sizes = nd.sum(solid, lab, range(1, n + 1))
+        big = max(sizes)
+        keep = np.zeros_like(solid)
+        for i, sz in enumerate(sizes, 1):
+            if sz >= max(400, big * 0.01): keep |= (lab == i)
+        out[~keep, 3] = 0
+    ys, xs = np.where(out[..., 3] > 20)
+    return out[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+
+def cut_herbs(path):
+    """把五丛彼此隔开的草药图拆为五个独立素材，按先上后下、从左到右排序"""
+    im = np.array(Image.open(path).convert('RGBA'))
+    rgb = im[..., :3].astype(np.int16)
+    mx, mn = rgb.max(axis=-1), rgb.min(axis=-1)
+    is_white = (mn >= 228) & ((mx - mn) <= 28)
+    seed = np.zeros_like(is_white)
+    seed[0, :] = seed[-1, :] = seed[:, 0] = seed[:, -1] = True
+    bg = nd.binary_propagation(seed & is_white, mask=is_white)
+    fringe = nd.binary_dilation(bg, iterations=2) & (~bg)
+    lum = rgb.mean(axis=-1)
+    sat = mx - mn
+    soft = np.clip((244 - lum) / 36.0 + sat / 45.0, 0.0, 1.0)
+    alpha = np.where(bg, 0, np.where(fringe & (lum > 208) & (sat < 35), (soft * 255).astype(np.uint8), im[..., 3]))
+    im[..., 3] = alpha
+    mask = nd.binary_dilation(alpha > 24, iterations=4)
+    lab, _ = nd.label(mask)
+    H = im.shape[0]
+    found = []
+    for i, s in enumerate(nd.find_objects(lab)):
+        own = lab[s] == i + 1
+        if own.sum() < 2500: continue
+        p = im[s].copy(); p[~own] = 0
+        ys, xs = np.where(p[..., 3] > 20)
+        p = p[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+        cy = (s[0].start + s[0].stop) / 2
+        cx = (s[1].start + s[1].stop) / 2
+        found.append((cy, cx, p))
+    # 若分两排，按排再按左到右；单排则直接从左到右
+    found.sort(key=lambda t: (round(t[0] / H * 3), t[1]))
+    return [p for *_, p in found]
+
+NEW_SINGLE = [
+    ('cloth_shop.png', 'b_clothshop', ()),
+    ('smithy.png', 'b_smithy', ((.83, .55),)),
+    ('drying_rack.png', 'p_drying_rack', ()),
+    ('wash_steps.png', 'p_wash_steps', ()),
+    ('millstone.png', 'p_millstone', ()),
+    ('shrine.png', 'p_shrine', ()),
+    ('dummy.png', 'p_dummy', ()),
+]
+HERB_NAMES = ['herb_sanqi', 'herb_rendong', 'herb_xuduan', 'herb_gusuibu', 'herb_huangjing']
+
+def cut_new_world(meta):
+    """切出 jianghu/art/new/ 中已到位的八张新图，写入 assets/world/ 与 meta['world']"""
+    if not os.path.isdir(NEW_ART): return
+    W = {}
+    for fname, key, holes in NEW_SINGLE:
+        p = os.path.join(NEW_ART, fname)
+        if os.path.isfile(p): W[key] = cut_white(p, holes=holes)
+    hp = os.path.join(NEW_ART, 'herbs.png')
+    if os.path.isfile(hp):
+        parts = cut_herbs(hp)
+        if len(parts) == len(HERB_NAMES):
+            W.update(zip(HERB_NAMES, parts))
+        else:
+            print(f'警告：herbs.png 切出 {len(parts)} 丛，应为 {len(HERB_NAMES)} 丛')
+    for n, p in W.items():
+        h, w = p.shape[:2]
+        s = min(1, 1400 / max(w, h)) if n.startswith('b') else min(1, 900 / max(w, h))
+        r = resize(p, s)
+        save(r, f'world/{n}')
+        meta['world'][n] = [r.shape[1], r.shape[0]]
+        print(f'新图切出 {n}: {r.shape[1]}x{r.shape[0]}')
 
 def pieces(name):
     """按从上到下、从左到右的顺序返回每个独立图件（只保留自己的像素，不带邻件碎边）"""
@@ -61,6 +162,12 @@ def resize(a, s):
 
 def save(a, path, q=88):
     Image.fromarray(bleed(a)).save(f'{OUT}/{path}.webp', quality=q, alpha_quality=95, method=4, exact=True)
+
+if '--new' in sys.argv:
+    meta = json.load(open(f'{OUT}/meta.json', 'r'))
+    cut_new_world(meta)
+    json.dump(meta, open(f'{OUT}/meta.json', 'w'), indent=1)
+    sys.exit(0)
 
 # ---------- 角色 ----------
 import rig
@@ -132,6 +239,7 @@ W['p_cart'], W['p_herbcart'] = act[5], folk[5]
 for n, p in W.items():
     h, w = p.shape[:2]; s = 1 if n.startswith('b') else min(1, 1400 / w)
     r = resize(p, s); save(r, f'world/{n}'); meta['world'][n] = [r.shape[1], r.shape[0]]
+cut_new_world(meta)
 json.dump(meta, open(f'{OUT}/meta.json', 'w'), indent=1)
 
 for n in ['slabs', 'earths', 'xuan']:

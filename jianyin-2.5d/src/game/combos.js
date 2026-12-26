@@ -110,7 +110,7 @@ function triggerPair(g, f, P, key) {
   } else if (P.effect === 'sunder') {
     f.sunder = Math.max(f.sunder || 0, P.sunder);
     p.dashN = Math.min(g.stats.dashes, p.dashN + 1);
-    p.cds.chaoshui = Math.max(0, (p.cds.chaoshui || 0) - P.cd);
+    p.cds[P.second] = Math.max(0, (p.cds[P.second] || 0) - P.cd);
     g.text(f.x, f.gy + 3.0, f.z, '破甲', { c: P.c });
   } else if (P.effect === 'pull') {
     for (const q of g.foes) {

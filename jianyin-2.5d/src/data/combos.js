@@ -33,10 +33,10 @@ export const PAIRS = {
     color: [1, .78, .36], c: '#ffd06e',
     desc: '擒拿扯来后接扫堂腿，目标被扫飞并撞倒旁人，令周围敌人晕眩且失衡。',
   },
-  'dianxue+chaoshui': {
-    first: 'dianxue', second: 'chaoshui', name: '透骨掠影', effect: 'sunder', sunder: 3.5, cd: 2,
+  'qinna+dianxue': {
+    first: 'qinna', second: 'dianxue', name: '拿脉破甲', effect: 'sunder', sunder: 3.5, cd: 2,
     color: [.72, .88, 1], c: '#9fe2ff',
-    desc: '点穴后接燕子抄水掠过，震裂重甲并立回一次闪避，同时缩短燕子抄水两息调息。',
+    desc: '擒拿扯近后接点穴手击中要害，震裂重甲并立回一次闪避，同时缩短点穴手两息调息。',
   },
   'chaoshui+feihuang': {
     first: 'chaoshui', second: 'feihuang', name: '飞石聚影', effect: 'pull', range: 4.5, slow: 2.5,

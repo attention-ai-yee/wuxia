@@ -48,11 +48,11 @@ export function combos({ J, begin, full, steps }) {
     castSlot(a1, 0, 26); castSlot(a1, 1, 24);
     if (a1.lastPair?.id !== 'qinna+saotang') bad.push('擒拿接扫堂腿未触发连环绊倒');
     if (!(a2.stun > 0 && a2.mark?.k === 'off')) bad.push('连环绊倒未撞倒旁人并留下失衡');
-    // 2. 点穴 → 燕子抄水：破甲并恢复闪避
-    const [p2, b1] = setupPair('dianxue', 'chaoshui', 2.0);
-    castSlot(b1, 0, 24); p2.dashN = 0; castSlot(b1, 1, 24);
-    if (b1.lastPair?.id !== 'dianxue+chaoshui') bad.push('点穴接燕子抄水未触发透骨掠影');
-    if (!(b1.sunder > 0 && p2.dashN >= 1)) bad.push('透骨掠影未破甲或未恢复闪避');
+    // 2. 擒拿 → 点穴：破甲并恢复闪避
+    const [p2, b1] = setupPair('qinna', 'dianxue', 2.4);
+    castSlot(b1, 0, 26); p2.dashN = 0; castSlot(b1, 1, 24);
+    if (b1.lastPair?.id !== 'qinna+dianxue') bad.push('擒拿接点穴手未触发拿脉破甲');
+    if (!(b1.sunder > 0 && p2.dashN >= 1)) bad.push('拿脉破甲未破甲或未恢复闪避');
     // 3. 燕子抄水 → 飞蝗石：把旁人聚拢并减速
     const [, c1, c2] = setupPair('chaoshui', 'feihuang', 2.0);
     c2.x = c1.x + 3.4; c2.z = c1.z; c2.gy = g.view.ground(c2.x, c2.z);

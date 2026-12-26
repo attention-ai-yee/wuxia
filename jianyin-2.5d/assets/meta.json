@@ -1255,6 +1255,54 @@
   "p_herbcart": [
    490,
    369
+  ],
+  "b_clothshop": [
+   1073,
+   756
+  ],
+  "b_smithy": [
+   1101,
+   795
+  ],
+  "p_drying_rack": [
+   900,
+   625
+  ],
+  "p_wash_steps": [
+   900,
+   355
+  ],
+  "p_millstone": [
+   719,
+   754
+  ],
+  "p_shrine": [
+   594,
+   900
+  ],
+  "p_dummy": [
+   486,
+   900
+  ],
+  "herb_sanqi": [
+   223,
+   238
+  ],
+  "herb_rendong": [
+   288,
+   241
+  ],
+  "herb_xuduan": [
+   215,
+   285
+  ],
+  "herb_gusuibu": [
+   292,
+   255
+  ],
+  "herb_huangjing": [
+   247,
+   250
   ]
  }
 }
