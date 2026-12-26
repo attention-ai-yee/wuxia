@@ -9,6 +9,7 @@ const until = async (f, ms = 4000) => { const t = performance.now(); while (!f()
 
 import { resonance } from './case-resonance.js';
 import { bow } from './case-bow.js';
+import { sites, still } from './case-sites.js';
 import { escort } from './case-escort.js';
 import { side } from './case-side.js';
 import { arts, sets, panel } from './case-arts.js';
@@ -64,6 +65,8 @@ export const tests = {
   武学获取() { return arts({ J, begin, full, steps }); },
   武学窗口() { return panel({ J, begin, full }); },
   套路() { return sets({ J, begin, full, steps }); },
+  野地() { return sites({ J, begin, full, steps }); },
+  物件不闪() { return still({ J, begin, full }); },
   地势() { return terrain({ J }); },
   镇上日常() { return townDaily({ J, begin, full, steps }); },
   敌人配合() { return foePair({ J, begin, full, steps }); },
