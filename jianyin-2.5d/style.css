@@ -110,7 +110,7 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 .pref-bar h3{margin:0}
 
 /* 武学：套路页签、拖动换位 */
-.sets-row{display:flex;gap:.6em;align-items:stretch;margin-bottom:.8em}
+.sets-row{display:flex;gap:.6em;align-items:stretch;margin-bottom:.5em}
 .sets-row p{margin:0 0 0 auto;align-self:center;max-width:15em;font-size:.9em}
 .set-tab{display:grid;gap:.25em;justify-items:start;background:rgba(255,250,235,.5);color:var(--ink);border-color:#cdb88a;padding:.4em .7em;min-width:11.5em}
 .set-tab:hover:not(:disabled){background:#ead9ae}.set-tab.on{border-color:var(--red);background:#f7edd2}
@@ -125,7 +125,7 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 .rs.role b{display:inline-block;font-size:.92em;padding:0 .45em;margin-right:.5em;border-radius:.2em;background:#7d6a4a;color:#fff8e6}.rs.link b{display:inline-block;font-size:.92em;padding:0 .45em;margin-right:.5em;border-radius:.2em;background:#34695a;color:#fff8e6}.rs.role b.off{background:#a86a1c}.rs.role b.seal{background:#6a4fa8}.rs.role b.bleed{background:#a8332a}
 
 /* 武学：一屏图标，右侧详情 */
-.arts .bar{margin-bottom:.7em}.arts .bar p{font-size:.88em;line-height:1.5}
+.arts .bar{margin-bottom:.5em}.arts .bar p{font-size:.88em;line-height:1.5}
 .arts .cols{display:grid;grid-template-columns:minmax(0,1fr) 19.5em;gap:1.2em}.arts h3{font-size:1.25em;margin:0 0 .25em}
 .tiles{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:.3em;margin-bottom:.6em}
 .tile{position:relative;display:grid;justify-items:center;gap:.2em;padding:.4em 0 .3em;background:rgba(255,250,235,.5);color:var(--ink);border-color:#cdb88a}
@@ -139,11 +139,11 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 .dot.off{--k:#c47a14}.dot.seal{--k:#7a55c8}.dot.bleed{--k:#b8332a}.tile .dot{position:absolute;left:.3em;top:.3em}
 .picks{display:flex;flex-wrap:wrap;gap:.3em;margin-bottom:.45em}.picks button{font-size:.84em;padding:.18em .6em;background:none;color:var(--ink);border-color:#cdb88a}.picks .dot{margin-right:.3em}
 .picks button:hover:not(.on){background:#ead9ae}.picks button.on,.picks button.on:hover:not(:disabled){background:#4a3626;color:var(--paper);border-color:#2b1e14}
-.info{border-left:1px solid #cdb88a;padding-left:1.1em;min-height:23em}.info p{margin:.35em 0 0;font-size:.88em;line-height:1.45}
+.info{border-left:1px solid #cdb88a;padding-left:1.1em;min-height:21.5em}.info p{margin:.35em 0 0;font-size:.88em;line-height:1.45}
 .info .top{display:flex;gap:.7em;align-items:center}.info .top .ic{width:3.6em;height:3.6em}.info .top b{font-size:1.2em}.info small{display:block;color:var(--dim);font-size:.85em}
 .mates{display:flex;flex-wrap:wrap;gap:.3em;margin-top:.5em;align-items:center;font-size:.84em}.mates>span{color:var(--dim)}
 .mates button{display:flex;align-items:center;gap:.25em;padding:.1em .45em .1em .15em;background:rgba(255,250,235,.6);color:var(--ink);border-color:#cdb88a}.mates .ic{width:1.6em;height:1.6em}.mates .off{opacity:.5}.mates button:hover:not(:disabled){background:#ead9ae}
-.info .bs{display:flex;gap:.5em;margin-top:.7em}.info .to{display:flex;gap:.25em;align-items:center;margin-top:.5em;font-size:.88em}.info .to button{padding:.15em .6em}.info .to .on{background:var(--red);color:#fff8e6}
+.info .bs{display:flex;gap:.5em;margin-top:.5em}.info .to{display:flex;gap:.25em;align-items:center;margin-top:.35em;font-size:.88em}.info .to button{padding:.15em .6em}.info .to .on{background:var(--red);color:#fff8e6}
 .set-tab u{text-decoration:none}
 
 /* 舆图待办、药材分组 */

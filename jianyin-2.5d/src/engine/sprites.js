@@ -42,9 +42,9 @@ const MAIN_V = ATTRS + `void main(){ common_(); vec2 p=pose(); float d=deep(p); 
 const RECOLOR = `
 vec3 dress(vec3 c, vec4 t){
   float mx=max(c.r,max(c.g,c.b)), mn=min(c.r,min(c.g,c.b));
-  // 只给低饱和的衣料换色，肤色、腰带、头发保持原样
+  // 只给低饱和的衣料换色，肤色、腰带、头发保持原样；不再额外提亮
   float cloth=smoothstep(.32,.16,(mx-mn)/max(mx,.01))*smoothstep(.22,.5,mx);
-  return mix(c, c*t.rgb*1.12, cloth*t.a);
+  return mix(c, c*t.rgb, cloth*t.a);
 }`;
 const MAIN_F = LIGHT_GLSL + VARY + RECOLOR + /* glsl */`
 uniform vec2 uTexel; uniform float uSnow, uDeep; uniform vec3 uBounce; uniform vec2 uShadowDir;
@@ -61,13 +61,25 @@ void main(){
     float s=(1.-up)*.9+smoothstep(.35,.8,l+noise(vUv/uTexel*.05)*.35-.1)*smoothstep(.15,1.,vH)*.55;
     c=mix(c,vec3(.93,.95,.98),clamp(s,0.,.92)*uSnow*(1.-uKind));
   }
-  float side=0., rim=0.;
+  float side=0., rim=0., skin=0., lightCloth=0.;
   if(uKind>.5){
-    // 从剪影的模糊透明度估出朝向：迎光一侧暖亮，背光一侧冷暗，人物就有了体积
+    // 从剪影的模糊透明度估出朝向：迎光微亮、背光微暗，保留立体感但不过曝
     vec2 d=uTexel*11.; float ax=textureLod(map,vUv+vec2(d.x,0.),3.5).a-textureLod(map,vUv-vec2(d.x,0.),3.5).a, ay=textureLod(map,vUv+vec2(0.,d.y),3.5).a-textureLod(map,vUv-vec2(0.,d.y),3.5).a;
     side=clamp(ay*.55-ax*vS*sign(uShadowDir.x)*1.1,-1.,1.); rim=smoothstep(.98,.55,textureLod(map,vUv,3.).a);
-    // 粗黑描边化进衣色里，与场景的细线条一致
-    vec3 soft=dress(textureLod(map,vUv,2.6).rgb,vTint); if(vTint.a<.001) soft*=vTint.rgb; float ink=smoothstep(.3,.08,dot(t.rgb,vec3(.33)))*rim; c=mix(c,soft*.72,ink*.6);
+    // 区分浅色衣料与暖色肤色：浅色衣料多沾场景色，肤色少沾
+    float mx=max(t.r,max(t.g,t.b)), mn=min(t.r,min(t.g,t.b)), sat=(mx-mn)/max(mx,.01);
+    skin=smoothstep(.07,.22,t.r-t.b)*smoothstep(.45,.75,t.r)*(1.-smoothstep(.38,.58,sat));
+    lightCloth=smoothstep(.36,.12,sat)*smoothstep(.36,.72,mx)*(1.-skin*.75);
+    // 保留墨线轮廓，只在最粗黑边处微柔，并补衣纹暗部与淡纸纹，让线条和质感接近场景
+    vec3 soft=dress(textureLod(map,vUv,2.2).rgb,vTint); if(vTint.a<.001) soft*=vTint.rgb;
+    float ink=smoothstep(.24,.06,dot(t.rgb,vec3(.33)))*rim;
+    c=mix(c,soft*.42,ink*.15);
+    vec3 midBlur=textureLod(map,vUv,1.8).rgb;
+    float fold=clamp(dot(midBlur-t.rgb,vec3(.33)),0.,.28);
+    c*=1.-fold*.55;
+    vec2 tp=vUv/uTexel;
+    float grain=(noise(tp*.18)-.5)*.055+(noise(tp*.45)-.5)*.035;
+    c*=1.+grain*(.38+lightCloth*.62);
   }
   // 有进深的物件按转折面补一层明暗：朝光的侧面亮，背光的侧面和檐下暗
   if(uDeep>0.){
@@ -80,15 +92,37 @@ void main(){
   float sh=max(uKind>.5?shadowAt(foot,2.5):propShade(vFoot,uShadowDir,vW2),cloudAt(vFoot));
   vec3 lamp=lampAt(vFoot+vec2(0.,.4));
   // 贴地处压暗，消除人物“浮”在地上的感觉
-  c*=mix(uKind>.5?.5:.66,1.,smoothstep(0.,uKind>.5?.2:.16,vH));
-  // 房屋道具也染上地面的反光并提一档亮度，不再是冷灰一块贴在暖地上
-  if(uKind<.5){ c=mix(c,c*uBounce,.5*(1.-vH*.35)); c*=1.12; } else c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.9);
-  if(uKind>.5){ c*=mix(.84,1.,smoothstep(.1,.75,vH)); sh=clamp(sh+max(0.,side)*.75,0.,1.); c*=1.+max(0.,-side)*.2; c=mix(c,c*uBounce,.3*(1.-vH*.9)); c*=1.+.16*smoothstep(.15,.6,vH); }   // 反光只染下摆，上身略提亮，在同色地面上也分得开
-  c=lit(c,sh*mix(.85,.62,uKind),lamp*(1.-vH*.35));
-  c+=vec3(1.,.93,.78)*.06*smoothstep(.55,1.,vH)*(1.-sh);
-  if(uKind>.5) c+=vec3(1.,.95,.84)*rim*max(0.,-side)*.2*(1.-sh*.6);   // 迎光的边缘勾一道细亮边
+  c*=mix(uKind>.5?.54:.66,1.,smoothstep(0.,uKind>.5?.2:.16,vH));
+  // 房屋道具保持原逻辑；人物整身沾上地面反光与环境色调，浅色低饱和衣料沾得最多，肤色少沾
+  float envSh=0.;
+  if(uKind<.5){ c=mix(c,c*uBounce,.5*(1.-vH*.35)); c*=1.12; } else {
+    c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.88);
+    c*=mix(.90,1.02,smoothstep(.08,.55,vH));
+    envSh=sh;
+    sh=clamp(sh+max(0.,side)*.18,0.,1.);
+    c*=1.+max(0.,-side)*.06;
+    vec3 fogNorm=uFog/max(max(uFog.r,max(uFog.g,uFog.b)),.01);
+    // 按色相沾染场景环境色，同时保留晴日衣身明度，避免在同色地面上发灰难辨
+    vec3 env=mix(uBounce,fogNorm,.4*(1.-envSh*.7));
+    vec3 envTint=env/max(dot(env,vec3(.299,.587,.114)),.35)*mix(1.04,.86,envSh);
+    float envW=mix(.20,.34,lightCloth)*(1.-vH*.20)*(1.-skin*.72);
+    c=mix(c,c*envTint,clamp(envW,0.,.50));
+  }
+  c=lit(c,sh*mix(.85,.84,uKind),lamp*(1.-vH*.35));
+  if(uKind<.5) c+=vec3(1.,.93,.78)*.06*smoothstep(.55,1.,vH)*(1.-sh);
+  else {
+    // 阴影里直射光被挡，四周地面反光占比更高，略压暗并补一层地面暖反光
+    vec3 bounceHue=uBounce/max(dot(uBounce,vec3(.299,.587,.114)),.35);
+    c=mix(c,c*bounceHue,envSh*.38*(1.-skin*.65));
+    c*=1.-envSh*.13;
+    // 迎光微弱轮廓提气，再经高光压缩曲线压住白衣过曝，使之不冲破场景亮部也不触发泛光
+    c+=uSun*rim*max(0.,-side)*.045*(1.-sh*.75);
+    float l=dot(c,vec3(.299,.587,.114));
+    float knee=mix(.65,.71,uSnow), top=mix(.86,.91,uSnow);
+    if(l>knee){ float o=l-knee, sp=top-knee; c*=(knee+sp*(o/(o+sp)))/l; }
+  }
   c=fogged(c,vec3(vW.x,vW.y,vFoot.y));
-  c=mix(c,vec3(1.,.95,.86),vFx.z*.36);
+  c=mix(c,vec3(1.,.95,.86),vFx.z*.45);
   c+=t.rgb*vGlow;
   gl_FragColor=vec4(c,a*vFx.w);
 }`;

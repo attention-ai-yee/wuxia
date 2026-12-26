@@ -9,6 +9,7 @@ import { Audio } from './engine/audio.js';
 import { initWeapons, WTEX, HAND, POSE } from './game/actor.js';
 import { makeFoe } from './game/foe.js';
 import { FOES } from './data/foes.js';
+import { TIERS } from './data/gear.js';
 import { SKILLS, INNER, RESO } from './data/arts.js';
 import * as RULES from './data/rules.js';
 import { SOUNDS, AMBIENT, SOUND_RULE } from './data/sounds.js';
@@ -65,5 +66,5 @@ function main() {
   };
   const tick = dt => { game.controls.poll(dt); if (!game.map || ui.title) return; game.update(dt); view.render(); hud.draw(game, dt); if (!game.paused) { auto += dt; if (auto > 60) { auto = 0; if (game.player.hp > 0) game.persist(true); } } };
   if (!location.hash.includes('manual')) requestAnimationFrame(frame);
-  window.__jy = { Cloud, HERB_KINDS: Object.keys(HERBS), game, view, ui, hud, tick, A, THREE, HAND, POSE, FOES, SKILLS, INNER, RESO, COMBOS, makeMap, cover, TRACES, SIDE, LESSONS, SCHOOL, POST, DANGER: story.DANGER, RULES, SOUNDS, AMBIENT, SOUND_RULE, makeFoe, STORY: { ...scenes, ...story }, ENCOUNTERS, ENC_SYS, FISHING, FISH_SYS, DEED_DATA, DEED_SYS, CHATTER, LORE };
+  window.__jy = { Cloud, HERB_KINDS: Object.keys(HERBS), game, view, ui, hud, tick, A, THREE, HAND, POSE, FOES, TIERS, SKILLS, INNER, RESO, COMBOS, makeMap, cover, TRACES, SIDE, LESSONS, SCHOOL, POST, DANGER: story.DANGER, RULES, SOUNDS, AMBIENT, SOUND_RULE, makeFoe, STORY: { ...scenes, ...story }, ENCOUNTERS, ENC_SYS, FISHING, FISH_SYS, DEED_DATA, DEED_SYS, CHATTER, LORE };
 }

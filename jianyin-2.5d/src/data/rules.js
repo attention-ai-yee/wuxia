@@ -47,6 +47,16 @@ export const MODE = [
 ];
 /** 人物与身边地面的明度差下限（0 到 1），低于它就看不清人 */
 export const SCENE_RULE = { contrast: .06 };
+/** 人物融入场景的上下限：hi 亮部与周围景物亮部之差，peak 非雪地亮部上限，color 与周围景物的平均色差上下限，chroma 五档衣色与环境的色偏上限，shade 进阴影后亮部至少降多少，flash 发招闪白至少提亮多少 */
+export const BLEND_RULE = {
+  hi: [-.5, .1],
+  peak: .86,
+  snowPeak: .9,
+  color: [.06, .68],
+  chroma: .105,
+  shade: .08,
+  flash: .08,
+};
 /** 建筑道具与人的比例。man 是主角在画面上的身高；part 是图里可量的部位占整图高度的比例；range 是该部位该有几个人高 */
 export const PROP_RULE = {
   man: 1.79, door: [1.1, 1.8], counter: [.4, .62], fence: [.45, .9],
