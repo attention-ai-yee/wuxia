@@ -17,8 +17,7 @@ import { artsPanel } from './arts.js';
 import { journal } from './journal.js';
 import { openFishing, openFishKitchen } from './fishing.js';
 import { WEAPONS, JADES, SKILL_MAX, reso } from '../data/arts.js';
-import { levelSpan } from '../data/rules.js';
-import { NPC, HERO, UNLOCK, DANGER, good, bountyText, MAIN, END } from '../data/story.js';
+import { NPC, HERO, UNLOCK, good, bountyText, MAIN, END } from '../data/story.js';
 import { FOES } from '../data/foes.js';
 import { ATLAS } from '../data/maps.js';
 import { mapPending } from '../game/atlas_info.js';
@@ -40,7 +39,18 @@ export class UI {
   size() { this.root.style.fontSize='calc(clamp(13px, 1.75vh, 19px) * '+this.set.scale/100+')'; }
   applySet() { this.size(); const s = this.set; this.audio.vol = { music: s.music / 100, sfx: s.sfx / 100, amb: s.amb / 100 }; this.audio.setVol(); this.G.view.setQuality(s.q); store.set('jianyin25-set', JSON.stringify(s)); }
   close() { if(this.G.controls) {this.G.controls.capture=null;this.G.controls.reset();} this.win?.remove(); this.win = null; this.kind = null; if (!this.dlg && !this.title) this.G.paused = false; }
-  frame(title, body, cls = '') { this.close(); this.G.paused = true; const w = this.win = el(`<div class="shade"><section class="win ${cls}"><header><h2>${title}</h2><button class="x" aria-label="关闭">✕</button></header><div class="body"></div></section></div>`); w.querySelector('.body').append(...[].concat(body)); w.querySelector('.x').onclick = () => this.close(); w.onpointerdown = e => { if (e.target === w) this.close(); }; this.root.append(w); return w; }
+  /** 同一扇窗口里做了操作：外壳不动，只换里面的内容，滚动位置照旧。整扇重开会闪一下 */
+  refill(title, body, cls) {
+    const w = this.win, tab = () => w.querySelector('.pref-tabs .on')?.textContent, roll = () => [...w.querySelectorAll('.body, .cols > div, .list')];
+    if (!w?.isConnected || !w.querySelector('.x') || w.querySelector('h2').textContent !== title || w.firstChild.className !== `win ${cls}`) return false;
+    const was = tab(), tops = roll().map(q => q.scrollTop);
+    if (this.G.controls) { this.G.controls.capture = null; this.G.controls.reset(); }
+    w.querySelector('.body').replaceChildren(...[].concat(body));
+    const same = tab() === was; roll().forEach((q, i) => { q.scrollTop = same ? tops[i] || 0 : 0; });
+    w.querySelector('.x').onclick = () => this.close(); w.onpointerdown = e => { if (e.target === w) this.close(); };
+    return true;
+  }
+  frame(title, body, cls = '') { if (this.refill(title, body, cls)) return this.win; this.close(); this.G.paused = true; const w = this.win = el(`<div class="shade"><section class="win ${cls}"><header><h2>${title}</h2><button class="x" aria-label="关闭">✕</button></header><div class="body"></div></section></div>`); w.querySelector('.body').append(...[].concat(body)); w.querySelector('.x').onclick = () => this.close(); w.onpointerdown = e => { if (e.target === w) this.close(); }; this.root.append(w); return w; }
   open(k) { if (this.G.arena?.choices.length || this.G.arena?.ask || this.dlg || this.title || this.G.player.hp <= 0) return; if (this.kind === k || k === 'bag' && this.kind === 'gear') return this.close(); this.audio.play('page'); ({ notebook: () => notebook(this), journal: () => journal(this), bag: () => this.gear(), arts: () => this.arts(), map: () => this.atlas(), menu: () => this.menu() })[k](); this.kind = k; }
 
   // ---------- 标题 ----------
@@ -84,7 +94,7 @@ export class UI {
     materialBag(this,r);
     const box = el('<div></div>'); box.append(tabs(this, 'bag'), b); this.frame('行囊', box, 'wide');
   }
-  redo(k) { const y = this.win?.querySelector('.r')?.scrollTop, y2 = this.win?.querySelector('.l')?.scrollTop; this[k](); this.kind = k; if (this.win.querySelector('.r')) { this.win.querySelector('.r').scrollTop = y; this.win.querySelector('.l').scrollTop = y2; } }
+  redo(k) { this[k](); this.kind = k; }
   card(glyph, col, name, desc, on) { return el(`<div class="card ${on ? 'on' : ''}">${hasIcon(glyph) ? iconHtml(glyph) : `<span class="gl" style="--c:${css(col)}">${glyph}</span>`}<div><b>${name}</b><p>${desc}</p></div></div>`); }
   // ---------- 武学 ----------
   arts() { artsPanel(this); }
@@ -101,7 +111,7 @@ export class UI {
       if (pend.guard) tags.push(`强敌 ${pend.guard}`);
       if (pend.chest) tags.push(`木匣 ${pend.chest}`);
       const meta = tags.length ? tags.join(' · ') : '已清';
-      const q = el(`<button class="pin ${here ? 'here' : ''} ${m?.map === k ? 'goal' : ''}" data-map="${k}" style="left:${x}%;top:${y}%" ${ride && open && safe && !postBlock(G, k) ? '' : 'disabled'}>${n}<small>${here ? '身在此处' : !open ? '谢孤鸿把守' : (DANGER[k] ? `敌人 ${levelSpan(DANGER[k], s.cycle)} 重　` : '') + (posted(s, k) ? '驿站已通' : '驿站未到')}</small><span class="pin-meta">${meta}</span></button>`);
+      const q = el(`<button class="pin ${here ? 'here' : ''} ${m?.map === k ? 'goal' : ''}" data-map="${k}" style="left:${x}%;top:${y}%" ${ride && open && safe && !postBlock(G, k) ? '' : 'disabled'}>${n}<small>${here ? '身在此处' : !open ? '谢孤鸿把守' : posted(s, k) ? '驿站已通' : '驿站未到'}</small><span class="pin-meta">${meta}</span></button>`);
       q.onclick = () => { this.close(); ride && rideTo(G, k); };
       b.append(q);
     }

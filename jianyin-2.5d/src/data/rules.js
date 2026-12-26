@@ -66,8 +66,6 @@ export const BOW = { shots: [[.62, .44, .17, 1.4], [.62, .44, .17, 1.4], [1.15, 
  *  fade 敌人低过主角 slack 重之后，每再低一重历练少几成，最少留 least */
 export const LEVEL = { deep: 2, camp: 2, boss: 2, top: 3, again: 26, round: 12, spread: .5, slack: 3, fade: .15, least: .2, tale: { talk: .35, boss: 1.1, side: .35 }, stage: [1, 1, 1, 2, 4, 5, 5, 7, 8, 11, 13, 15, 15, 19, 19, 24, 26] };
 export const foeLevel = (base, cycle = 0) => cycle ? LEVEL.again + LEVEL.round * (cycle - 1) + Math.round(base * LEVEL.spread) : base;
-/** 某图敌人从几重到几重 */
-export const levelSpan = (base, cycle) => { const lo = foeLevel(base, cycle); return `${lo} 到 ${lo + LEVEL.top}`; };
 export const bossLevel = (base, cycle) => foeLevel(base, cycle) + LEVEL.boss;
 /** 支线对手的等级，按这件支线几时能接来定 */
 export const duelLevel = (gate = 0) => LEVEL.stage[Math.min(gate, LEVEL.stage.length - 1)];

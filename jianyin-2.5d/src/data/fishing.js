@@ -1,15 +1,16 @@
 // 钓鱼（顺水而得）：四处水边各两个钓点，每处四种常鱼与一种难得珍鱼，可在酒肆卖鱼或烹菜
 
 export const FISHING_RULE = {
-  waitMin: 2.6,
-  waitMax: 5.2,
-  biteWindow: 1.8,
-  pullRate: 9.2,        // 按住收线每秒推进基础进度（满 100 起鱼，约 15~26 秒一尾）
-  slackDecay: 2.2,      // 松线时鱼反拉回退速度
-  tensionUp: 42,        // 按住收线时张力上升速度
-  tensionFight: 32,     // 鱼挣扎时额外增加的张力
-  tensionDown: 38,      // 松线时张力回落速度
-  maxTension: 100,
+  waitMin: 1.2,
+  waitMax: 2.6,
+  biteWindow: 2.6,
+  start: 30,            // 提竿时已收了三成
+  pull: 24,             // 绿的时候按住，每秒收多少（满 100 起鱼）
+  slack: 4,             // 绿的时候不按，鱼往回拖
+  calm: [1.5, .5],      // 鱼歇着的秒数：底数 + 随机
+  surge: [.75, .3],     // 鱼猛挣的秒数：底数 + 按鱼的力气加
+  strain: 115,          // 红的时候还按着，线每秒绷紧多少（满 100 断线）
+  ease: 90,             // 其余时候线每秒松多少
   rareChance: .16,
 };
 
