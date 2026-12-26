@@ -63,3 +63,11 @@
   - 新建 `tests/case-lore.js` 登记「心诀文字」检查，运行 `python tools/fonts.py` 补齐字库。
 - **检查**：`npm run build` 与 `npm test 心诀文字`（含剧情与地图数据、字库、图标）全过。
 - **仍有的不足**：纯文字数据文件已就绪，待 Claude 接入悟道石与守关强敌战斗演出。
+
+## 任务 8：江湖名录
+
+- **改动**：
+  - 新建 `src/ui/roster.js`（只读存档）：展示六处营地与六位守关强敌（名字、所属地图、是否已清/已胜），没见过的写「尚未听说」且绝不透露名字；点开读取任务 7 的 `CAMP_LORE`/`GUARD_LORE`，未清/未胜的仅显示第一句，清剿/胜过后展示完整来历与败后一段；六派名录预留空页并兼容未来的 `WILDS`/`SCHOOLS` 数据源。
+  - 在 `src/ui/notebook.js` 增加「名录」页签，`style.css` 末尾追加 `.roster-*` 样式；扩充 `tests/case-notebook.js` 验证空档、半满、全满三种状态及 1024×600 窗口不溢出；运行 `python tools/fonts.py` 补齐字库。
+- **检查**：`npm run build` 与 `npm test 见闻录 阅历 心诀文字 奇遇 钓鱼 支线 剧情 界面显示 存档读档` 全部 12 项通过。
+- **仍有的不足**：当前 `main` 尚未合入 `src/data/wilds.js` 与 `src/data/schools.js`，因此营地/守关清单暂由 `heart_lore.js` 提供同源数据、六派暂显示留空页；待 Claude 合入 `wilds.js`/`schools.js` 后可直接挂入。

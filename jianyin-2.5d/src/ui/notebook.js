@@ -7,6 +7,7 @@ import { ATLAS, MAP_IDS } from '../data/maps.js';
 import { FISH } from '../data/fishing.js';
 import { DEEDS, DEED_CATS, DEED_TIERS, DEED_DYES, MAP_REWARDS } from '../data/deeds.js';
 import { ensureDeeds, mapProgress, syncDeeds } from '../game/deeds.js';
+import { fillRosterIndex, showRoster, rosterCount } from './roster.js';
 import { iconHtml } from './icons.js';
 
 const node=(tag,text,cls='')=>{
@@ -21,7 +22,7 @@ const badge=id=>{
   return el;
 };
 const options=[
-  ['foes','对手',FOES],['people','人物',NPC],['skills','武学',SKILLS],['links','共鸣',RESO],['fish','鱼鲜',FISH],['deeds','阅历',DEEDS],
+  ['foes','对手',FOES],['people','人物',NPC],['skills','武学',SKILLS],['links','共鸣',RESO],['fish','鱼鲜',FISH],['deeds','阅历',DEEDS],['roster','名录',null],
 ];
 const nameOf=key=>{
   const [i,k]=key.split('+');
@@ -81,6 +82,8 @@ function show(ui,box,page,key) {
     box.append(node('h3', f.name), node('p', f.note), node('p', `市价 ${f.price} 两，可在青溪酒肆卖出或烹菜。`, 'dim'));
   } else if (page === 'deeds') {
     showDeed(ui, box, key);
+  } else if (page === 'roster') {
+    showRoster(ui, box, key);
   } else {
     box.append(node('div',nameOf(key),'note-caption'));
     if(!b.links[key]) {
@@ -158,6 +161,10 @@ export function notebook(ui) {
   const tab=(button,group,data)=>{
     for(const item of tabs.children) item.setAttribute('aria-pressed',String(item===button));
     index.replaceChildren();page.replaceChildren();
+    if (group === 'roster') {
+      fillRosterIndex(ui, index, page);
+      return;
+    }
     if (group === 'deeds') {
       const entries = [
         ['overview', '总览与换装'],
@@ -200,9 +207,14 @@ export function notebook(ui) {
     } else index.firstChild.onclick();
   };
   for(const [group,title,data] of options) {
-    const owned=group==='skills'?s.skills:group==='fish'?(s.fish?.caught || {}):group==='deeds'?ensureDeeds(s).done:s.book[group], keys=group==='deeds'?DEEDS.map(x=>x.id):Object.keys(data);
-    const count=keys.filter(k=>!!owned[k]).length;
-    const button=node('button',title+'　'+count+' / '+keys.length);
+    let count, total;
+    if (group === 'roster') {
+      const rc = rosterCount(s); count = rc.done; total = rc.total;
+    } else {
+      const owned=group==='skills'?s.skills:group==='fish'?(s.fish?.caught || {}):group==='deeds'?ensureDeeds(s).done:s.book[group], keys=group==='deeds'?DEEDS.map(x=>x.id):Object.keys(data);
+      count=keys.filter(k=>!!owned[k]).length; total=keys.length;
+    }
+    const button=node('button',title+'　'+count+' / '+total);
     button.dataset.book=group;
     button.onclick=()=>tab(button,group,data);
     tabs.append(button);

@@ -64,5 +64,61 @@ export async function notebook({J,begin,full,steps,until}) {
   ui.close();g.persist(true);
   begin(JSON.parse(localStorage.getItem('jianyin25-3')));
   check(g.save.book.foes.archer.wins===4 && g.save.book.links['yijin+luohan'],'读档后见闻丢失');
+
+  // 江湖名录：存档空、半满、全满三种均显示正常，未见过不透露名字，未胜过只露前一句，1024×600 放得下
+  const { LORE, view, hud } = J();
+  const checkRoster = (label, saveOver, fn) => {
+    begin(full(saveOver));
+    ui.open('notebook');
+    const tab = ui.win.querySelector('[data-book="roster"]');
+    check(!!tab, `${label} 缺少名录页签`);
+    tab?.click();
+    fn();
+    ui.close();
+  };
+  // 1) 空档（只见过青溪镇，无 sites）
+  checkRoster('名录空档', { seen: ['town'], sites: null }, () => {
+    const idxTxt = ui.win.querySelector('.note-index').textContent;
+    const sumTxt = ui.win.querySelector('.note-body').textContent;
+    check(sumTxt.includes('尚未听说'), '空档名录未写尚未听说');
+    for (const c of Object.values(LORE.CAMP_LORE)) check(!idxTxt.includes(c.name) && !sumTxt.includes(c.name), `空档泄露营地名 ${c.name}`);
+    for (const gd of Object.values(LORE.GUARD_LORE)) check(!idxTxt.includes(gd.name) && !sumTxt.includes(gd.name), `空档泄露守关名 ${gd.name}`);
+    ui.win.querySelector('[data-note="schools"]')?.click();
+    check(ui.win.querySelector('.note-body').textContent.includes('六派'), '六派留空页未显示');
+  });
+  // 2) 半满档（听竹林已清已胜，回春谷见过未打，寒山未去）
+  checkRoster('名录半满', { seen: ['town', 'grove', 'valley'], sites: { camp: { zhuzhai: 1 }, guard: { liu: 1 } } }, () => {
+    const sumTxt = ui.win.querySelector('.note-body').textContent;
+    check(sumTxt.includes('竹寨') && sumTxt.includes('断刀客刘七'), '半满档未显示已破营地与守关');
+    check(!sumTxt.includes('雪中客燕三') && !sumTxt.includes('血衣卫所'), '半满档泄露了未去地图的名号');
+    // 未胜过的守关（heng）只看得到前一句
+    ui.win.querySelector('[data-note="guard:heng"]')?.click();
+    const hengTxt = ui.win.querySelector('.note-body').textContent;
+    check(hengTxt.includes(LORE.GUARD_LORE.heng.origin[0]) && !hengTxt.includes(LORE.GUARD_LORE.heng.origin[1]), '未胜守关泄露了第二句来历');
+    // 已胜过的守关（liu）看得到完整三句与败后一段
+    ui.win.querySelector('[data-note="guard:liu"]')?.click();
+    const liuTxt = ui.win.querySelector('.note-body').textContent;
+    check(liuTxt.includes(LORE.GUARD_LORE.liu.origin[2]) && liuTxt.includes(LORE.GUARD_LORE.liu.after), '已胜守关未显示完整来历');
+  });
+  // 3) 全满档 + 1024×600 放得下
+  const fullSites = {
+    camp: Object.fromEntries(Object.keys(LORE.CAMP_LORE).map(k => [k, 1])),
+    guard: Object.fromEntries(Object.keys(LORE.GUARD_LORE).map(k => [k, 1])),
+  };
+  if (typeof window.__setViewport === 'function') {
+    try {
+      await window.__setViewport(1024, 600);
+      view.resize(); hud.resize();
+      checkRoster('名录全满', { seen: ['town', 'grove', 'valley', 'fort', 'temple', 'wudang', 'snow'], sites: fullSites }, () => {
+        const sumTxt = ui.win.querySelector('.note-body').textContent;
+        check(!sumTxt.includes('尚未听说') && sumTxt.includes('12 / 12'), '全满档名录统计不对');
+        const r = ui.win.querySelector('.win').getBoundingClientRect();
+        check(r.left >= -2 && r.top >= -2 && r.right <= 1026 && r.bottom <= 602, `1024×600 下名录窗口溢出`);
+      });
+    } finally {
+      await window.__setViewport(640, 360);
+      view.resize(); hud.resize();
+    }
+  }
   return bad;
 }

@@ -189,3 +189,11 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 .deed-picks{display:flex;flex-wrap:wrap;align-items:center;gap:.35em;margin-top:.6em;font-size:.88em}
 .deed-picks button{padding:.18em .6em;font-size:.88em}
 .deed-picks button.on{background:var(--red);color:#fff8e6;border-color:var(--red)}
+
+/* 江湖名录 */
+.roster-list{display:grid;gap:.32em;margin-top:.55em}
+.roster-row{display:grid;grid-template-columns:1.1fr 1fr auto;align-items:center;gap:.6em;padding:.3em .55em;background:rgba(255,250,235,.55);border:1px solid #cdb88a;font-size:.9em}
+.roster-row.done{border-color:#4c8a68;background:#eef6ec}
+.roster-row span{color:var(--dim);font-size:.92em}
+.roster-row em{font-style:normal;font-size:.86em;color:#7d6a52}
+.roster-row.done em{color:#2f6f4a;font-weight:600}
