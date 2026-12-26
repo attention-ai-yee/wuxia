@@ -14,6 +14,7 @@ import { WEAPONS, JADES, SKILL_MAX, reso } from '../data/arts.js';
 import { NPC, HERO, UNLOCK, DANGER, good, bountyText, MAIN, END } from '../data/story.js';
 import { FOES } from '../data/foes.js';
 import { ATLAS } from '../data/maps.js';
+import { mapPending } from '../game/atlas_info.js';
 import { NEW, SAVE } from '../game/game.js';
 import { weaponAtk } from '../game/gear.js';
 import { A } from '../engine/assets.js';
@@ -79,7 +80,20 @@ export class UI {
   arts() { artsPanel(this); }
   up(kind, k, lv) { const G = this.G, max = lv >= SKILL_MAX, q = el(`<button class="ghost" ${max || G.save.sp < lv ? 'disabled' : ''}>${max ? '圆满' : `提升（${lv} 修为）`}</button>`); q.onclick = () => { if (G.upgrade(kind, k)) this.redo('arts'); }; return q; }
   // ---------- 舆图 ----------
-  atlas() { const G = this.G, s = G.save, b = el('<div class="atlas"><img src="assets/ui/map.webp" alt=""></div>'), m = MAIN[s.main], safe = !G.guide.active && !G.foes.some(f => f.aggro && !f.dead) && !G.arena && !G.escort; for (const k in ATLAS) { const [x, y, n] = ATLAS[k], open = s.main >= UNLOCK[k], here = G.map.id === k, q = el(`<button class="pin ${here ? 'here' : ''} ${m?.map === k ? 'goal' : ''}" style="left:${x}%;top:${y}%" ${open && safe && !here ? '' : 'disabled'}>${n}<small>${here ? '身在此处' : !open ? '谢孤鸿把守' : safe ? (DANGER[k] ? `前往　敌人约 ${DANGER[k]} 重` : '前往') : '战中不可行'}</small></button>`); q.onclick = () => { this.close(); const mp = { town: [-11, 2.5], grove: [-46, 2], valley: [-34, 22.5], fort: [-39, 6.5], temple: [0, 30], wudang: [-33, 19], snow: [-36, 22] }; G.travel(k, mp[k]); }; b.append(q); } this.frame('舆图', b, 'map'); }
+  atlas() {
+    const G = this.G, s = G.save, b = el('<div class="atlas"><img src="assets/ui/map.webp" alt=""></div>'), m = MAIN[s.main], safe = !G.guide.active && !G.foes.some(f => f.aggro && !f.dead) && !G.arena && !G.escort;
+    for (const k in ATLAS) {
+      const [x, y, n] = ATLAS[k], open = s.main >= UNLOCK[k], here = G.map.id === k;
+      const pend = mapPending(G, k), tags = [];
+      if (pend.side) tags.push(`支线 ${pend.side}`);
+      if (pend.chest) tags.push(`木匣 ${pend.chest}`);
+      const meta = tags.length ? tags.join(' · ') : '已清';
+      const q = el(`<button class="pin ${here ? 'here' : ''} ${m?.map === k ? 'goal' : ''}" data-map="${k}" style="left:${x}%;top:${y}%" ${open && safe && !here ? '' : 'disabled'}>${n}<small>${here ? '身在此处' : !open ? '谢孤鸿把守' : safe ? (DANGER[k] ? `前往　敌人约 ${DANGER[k]} 重` : '前往') : '战中不可行'}</small><span class="pin-meta">${meta}</span></button>`);
+      q.onclick = () => { this.close(); const mp = { town: [-11, 2.5], grove: [-46, 2], valley: [-34, 22.5], fort: [-39, 6.5], temple: [0, 30], wudang: [-33, 19], snow: [-36, 22] }; G.travel(k, mp[k]); };
+      b.append(q);
+    }
+    this.frame('舆图', b, 'map');
+  }
   // ---------- 商店与锻造 ----------
   shop(title, list) { const G = this.G, s = G.save, b = el('<div class="list"></div>'); b.append(el(`<p class="dim">银两 ${s.silver}</p>`)); for (const id of list) { const d = good(id), own = d.own?.(G), c = this.card(d.kind || (id.startsWith('note') ? 'book' : id === 'wine' ? 'wine' : JADES[id] ? 'jade' : 'med_' + id.replace('5', '')), [.8, .7, .5], d.name, `${d.sub ? d.sub + '　' : ''}${d.desc}`), q = el(`<button ${own || s.silver < d.price ? 'disabled' : ''}>${own ? '已有' : d.price + ' 两'}</button>`); q.onclick = () => { s.silver -= d.price; this.audio.play('coins'); if (!d.own) G.toast('买下 ' + d.name); d.buy(G); this.shop(title, list); }; c.append(q); b.append(c); } this.frame(title, b, 'narrow'); }
   forge() { const G = this.G, s = G.save, b = el('<div class="list"></div>'); b.append(el(`<p class="dim">银两 ${s.silver}　兵器每锻一次攻击提升约一成，护具提升半成，最高 +9。</p>`)); for (const k in s.weapons) { if (k === 'fist') continue; const w = WEAPONS[k], n = s.weapons[k], cost = Math.round((40 + w.atk * 6) * (1 + n * .7)), c = this.card(w.kind, [.9, .6, .4], `${w.name} +${n}`, `攻击 +${weaponAtk(w, n)}${n < 9 ? ` → +${weaponAtk(w, n + 1)}` : ''}${n < 9 ? '<br>用料　' + useText(s, 'weapon', n) : ''}`), q = el(`<button ${n >= 9 || s.silver < cost || !canForge(s, 'weapon', n) ? 'disabled' : ''}>${n >= 9 ? '已至极' : cost + ' 两'}</button>`); q.onclick = () => { if (!payForge(s, 'weapon', n)) return; s.silver -= cost; s.weapons[k]++; G.calc(); this.audio.play('forge'); this.forge(); }; c.append(q); b.append(c); } forgeRows(this, b); if (b.children.length < 2) b.append(el('<p>身上没有可锻的东西。</p>')); oreRows(this, b); this.frame('锻造', b, 'narrow'); }

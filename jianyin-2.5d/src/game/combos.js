@@ -10,6 +10,8 @@ const live = f => f.mark && f.mark.t > 0 && !f.mark.spent;
 export function beginCast(g, id) {
   const p = g.player, c = p.chain, on = c && g.time - c.at < CHAIN.gap && !c.ids.includes(id), ids = on ? [...c.ids, id] : [id], n = Math.min(ids.length, CHAIN.max);
   p.chain = { at: g.time, ids: ids.length >= CHAIN.max ? [id] : ids };
+  // 记录最近三招，供收尾打中时在技能栏上方展示连招记录
+  p.recentArts = [...(p.recentArts || []).filter(q => g.time - q.at < 8), { id, at: g.time }].slice(-3);
   if (CHAIN.qi[n]) p.qi = Math.min(g.stats.maxQi, p.qi + CHAIN.qi[n]);
   if (n === CHAIN.max) {
     for (const k in p.cds) if (k !== id) p.cds[k] = Math.max(0, p.cds[k] - CHAIN.trim);
@@ -34,6 +36,9 @@ export function finish(g, f, o) {
   if (m.t <= 0) return 1;
   m.spent = src.n; m.t = 1.2;
   const p = g.player, M = MARKS[m.k];
+  const recent = (p.recentArts || []).map(q => q.id);
+  const trail = recent.at(-1) === src.id ? recent : [...recent, src.id].slice(-3);
+  p.comboTrail = { ids: trail, name: F.name, color: M.c, at: g.time };
   g.text(f.x, f.gy + 3.4, f.z, F.name, { c: M.c, big: true });
   g.fx.spawn({ type: T.RING, x: f.x, y: f.gy + 1.2, z: f.z, w: .7, grow: 4.5, life: .32, up: 1, color: M.color, zb: 4 });
   g.audio.play('combo', f);
@@ -86,6 +91,8 @@ export function afterHit(g, f, o) {
 function triggerPair(g, f, P, key) {
   const p = g.player;
   f.lastPair = { id: key, t: g.time };
+  const recent = (p.recentArts || []).map(q => q.id);
+  p.comboTrail = { ids: recent.length >= 2 ? recent.slice(-3) : [P.first, P.second], name: P.name, color: P.c, at: g.time };
   g.text(f.x, f.gy + 3.6, f.z, P.name, { c: P.c, big: true });
   g.fx.spawn({ type: T.RING, x: f.x, y: f.gy + 1.1, z: f.z, w: .9, grow: 4.8, life: .36, up: 1, color: P.color, zb: 4 });
   g.audio.play('combo', f);

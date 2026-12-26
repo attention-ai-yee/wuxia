@@ -75,6 +75,42 @@ export class Hud {
     const blank = (x, size) => { g.fillStyle = 'rgba(30,24,19,.5)'; g.beginPath(); g.roundRect(x - size / 2, cy - size / 2, size, size, size * .15); g.fill(); };
     this.icons ||= new IconBar(g);
 
+    // 收尾或接应打中时，在技能栏上方显示最近三招图标，两息后淡去
+    const trail = p.comboTrail;
+    this.trailBox = null;
+    if (trail && trail.ids?.length) {
+      const age = now - trail.at;
+      if (age >= 0 && age < 2.4) {
+        const alpha = clamp(age * 10, 0, 1) * clamp((2.4 - age) / .4, 0, 1);
+        const sz = 30 * u, arrowW = 14 * u, pad = 12 * u;
+        g.font = `700 ${14 * u}px ${NO}`;
+        const nameW = trail.name ? g.measureText(trail.name).width + 12 * u : 0;
+        const iconsW = trail.ids.length * sz + Math.max(0, trail.ids.length - 1) * arrowW;
+        const bw = iconsW + nameW + pad * 2, bh = sz + 10 * u;
+        const bx = W / 2 - bw / 2, by = y - bh - 22 * u;
+        this.trailBox = { x: bx, y: by, w: bw, h: bh, alpha, ids: trail.ids };
+        g.save();
+        g.globalAlpha = alpha;
+        g.fillStyle = 'rgba(26,20,15,.72)';
+        g.strokeStyle = 'rgba(226,206,160,.6)';
+        g.lineWidth = 1.2;
+        g.beginPath(); g.roundRect(bx, by, bw, bh, 5 * u); g.fill(); g.stroke();
+        let cx = bx + pad + sz / 2;
+        const icy = by + bh / 2;
+        trail.ids.forEach((id, idx) => {
+          this.icons.blit(id, cx, icy, sz);
+          if (idx < trail.ids.length - 1) {
+            this.text('→', cx + sz / 2 + arrowW / 2, icy + 1, 14 * u, '#e6cf98', { al: 'center', bl: 'middle', st: 2 });
+          }
+          cx += sz + arrowW;
+        });
+        if (trail.name) {
+          this.text(trail.name, bx + pad + iconsW + 8 * u, icy + 1, 14 * u, trail.color || '#ffd76a', { al: 'left', bl: 'middle', w: 700, st: 2.5 });
+        }
+        g.restore();
+      }
+    }
+
     for (let i = 0; i < n; i++) {
       const id = s.slots[i], x = x0 + i * (S + gap) + S / 2; over(G.controls.name('art' + (i + 1)), x, S);
       if (!id) { blank(x, S); continue; }

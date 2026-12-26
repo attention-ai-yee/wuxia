@@ -1,16 +1,50 @@
 // 行囊里的药材、锻材清单，铁匠铺、药铺和杂货摊里的买料
 import { HERBS, ORES, ORE_SHOP, SMELT } from '../data/materials.js';
+import { REMEDIES, readyRecipe } from '../data/medicine.js';
 import { GROCER_STOCK } from '../data/town.js';
-import { addHerb, addOre, herbOf, loose, oreOf, smelt } from '../game/materials.js';
+import { addHerb, addOre, herbOf, lacking, loose, oreOf, smelt } from '../game/materials.js';
+import { iconHtml } from './icons.js';
 
 const title = t => { const h = document.createElement('h3'); h.textContent = t; return h; };
 const button = (t, off, fn) => { const b = document.createElement('button'); b.textContent = t; b.disabled = off; b.onclick = fn; return b; };
 
 export function materialBag(ui, box) {
-  const s = ui.G.save, herbs = Object.keys(HERBS).filter(id => herbOf(s, id)), ores = Object.keys(ORES).filter(id => oreOf(s, id));
-  if (herbs.length || loose(s)) box.append(title('药材'));
-  for (const id of herbs) box.append(ui.card('herb_' + id, 0, `${HERBS[id].name} ×${herbOf(s, id)}`, HERBS[id].note));
-  if (loose(s)) box.append(ui.card('med_clear', 0, `寻常草药 ×${loose(s)}`, '认不出名目的草药，能抵任意一味。'));
+  const s = ui.G.save, ores = Object.keys(ORES).filter(id => oreOf(s, id));
+  box.append(title('药材（按可炼之药）'));
+  const groups = document.createElement('div');
+  groups.className = 'herb-groups';
+  for (const [rid, m] of Object.entries(REMEDIES)) {
+    const unlocked = readyRecipe(s, rid), gap = lacking(s, m.need);
+    const gEl = document.createElement('div');
+    gEl.className = 'herb-group' + (unlocked && !gap ? ' ready' : !unlocked ? ' locked' : '');
+    gEl.dataset.remedy = rid;
+    const head = document.createElement('div');
+    head.className = 'hg-head';
+    head.innerHTML = `${iconHtml('med_' + rid)}<b>${m.name}</b><span class="hg-state">${!unlocked ? '未得方' : gap ? `缺 ${gap} 味` : '可炼'}</span>`;
+    const list = document.createElement('div');
+    list.className = 'hg-need';
+    for (const [hid, need] of Object.entries(m.need)) {
+      const have = herbOf(s, hid), ok = have >= need;
+      const chip = document.createElement('span');
+      chip.className = 'hg-chip ' + (ok ? 'ok' : 'miss');
+      chip.dataset.herb = hid;
+      chip.textContent = ok ? `${HERBS[hid].name} ${have}/${need}` : `${HERBS[hid].name} 缺 ${need - have}`;
+      list.append(chip);
+    }
+    gEl.append(head, list);
+    groups.append(gEl);
+  }
+  box.append(groups);
+  const wild = loose(s), snow = herbOf(s, 'xuelian');
+  if (wild || snow) {
+    const extra = [];
+    if (snow) extra.push(`雪莲 ×${snow}`);
+    if (wild) extra.push(`寻常草药 ×${wild}`);
+    const note = document.createElement('p');
+    note.className = 'dim';
+    note.textContent = `通用替补（可抵任意一味）：${extra.join('　')}`;
+    box.append(note);
+  }
   if (ores.length) box.append(title('锻材'));
   for (const id of ores) box.append(ui.card('ore_' + id, 0, `${ORES[id].name} ×${oreOf(s, id)}`, ORES[id].note));
 }
