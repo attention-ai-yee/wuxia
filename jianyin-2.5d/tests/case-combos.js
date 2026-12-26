@@ -97,16 +97,16 @@ export function combos({ J, begin, full, steps }) {
 /** 同一套武学，两种打法。seq 按破绽出招，否则想起来就放 */
 export function styles({ J, begin, full }) {
   const C = J().COMBOS;
-  const { game: g, ui, view, makeFoe } = J(), bad = [], rnd = Math.random, N = 6, log = window.__styles = [];
+  const { game: g, ui, view, makeFoe, RULES } = J(), bad = [], rnd = Math.random, N = 6, log = window.__styles = [];
   const B = [
-    ['valley', 'duniang', 7, 6, ['luohan', 'saotang', 'dianxue', 'chaoshui', 'tieshan', null]],
-    ['temple', 'luohan', 12, 12, ['luohan', 'dianxue', 'tieshan', 'jingang', 'qinna', 'chaoshui']],
-    ['wudang', 'xie', 15, 14, ['dianxue', 'jingang', 'liumai', 'qinna', 'tieshan', 'taiji']],
+    ['valley', 'duniang', 7, 8, ['luohan', 'saotang', 'dianxue', 'chaoshui', 'tieshan', null]],
+    ['temple', 'luohan', 12, 15, ['luohan', 'dianxue', 'tieshan', 'jingang', 'qinna', 'chaoshui']],
+    ['wudang', 'xie', 15, 19, ['dianxue', 'jingang', 'liumai', 'qinna', 'tieshan', 'taiji']],
   ];
   const fight = (seq, [map, kind, main, lv, slots], n) => {
     Math.random = seeded(100 + n); const k = Math.min(4, 1 + Math.floor(lv / 5)), late = lv > 11;
     begin(full({ map, main, lv, gear: null, pill: 3, meds: { [late ? 'pill3' : 'pill2']: 3 }, slots: [...slots], skills: Object.fromEntries(slots.filter(Boolean).map(s => [s, k])), inners: { [late ? 'yijin' : 'chunyang']: 1 }, inner: late ? 'yijin' : 'chunyang', weapons: { fist: 0, iron: k }, jades: [] }));
-    const p = g.player, b = g.map.boss, f = makeFoe(kind, b.x, b.z, g.map.lv, { aggro: true, seen: 99, leashless: true });
+    const p = g.player, b = g.map.boss, f = makeFoe(kind, b.x, b.z, RULES.bossLevel(g.map.lv, lv), { base: g.map.lv, aggro: true, seen: 99, leashless: true });
     g.foes = [f]; g.place(f, b.x, b.z); g.place(p, b.x, b.z + 5); g.boss = f; p.hp = g.stats.maxHp;
     let paid = 0; const play = g.audio.play; g.audio.play = function (k, ...a) { if (k === 'combo') paid++; return play?.call(this, k, ...a); };
     let t = 0, react = 0, seen = null, think = 0;

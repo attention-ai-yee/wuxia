@@ -17,7 +17,7 @@ export function prepareSets(s) {
   stashSet(s);
 }
 /** 换内功要先脱离战斗 */
-export const fighting = g => g.foes.some(f => f.aggro && !f.dead);
+export const fighting = g => !g.guide.active && g.foes.some(f => f.aggro && !f.dead);
 export function canChange(g) { if (!fighting(g)) return true; g.toast('战斗中换不了内功，先脱身', 'tip'); g.audio.play('deny'); return false; }
 export function stashSet(s) { s.sets.list[s.sets.at] = snapshot(s); }
 
