@@ -40,6 +40,7 @@ export function encounters({ J, begin, full, steps }) {
   check(followUps.length >= 8, `带后续奇遇不足 8 件（只有 ${followUps.length} 件）`);
   for (const e of E.ALL_ENCOUNTERS) {
     const cap = E.ENCOUNTER_RULE.capByMap[e.map] || 200;
+    check(!!J().A.meta.char[e.sprite], `${e.id} 使用了不存在的立绘表 ${e.sprite}`);
     check(e.choices.length >= 2, `${e.id} 选项不足 2 个`);
     for (const ch of e.choices) {
       if (ch.fight) check(ch.fight.foes.length <= 4, `${e.id} 战斗人数超过 4 人`);

@@ -114,7 +114,7 @@ export const ENCOUNTERS = [
   },
   {
     id: 'v_monk_fake', map: 'valley', x: -5, z: 6, minMain: 3,
-    sprite: 'monk', dye: [.82, .76, .62, 0], name: '化缘的胖和尚', title: '真假化缘',
+    sprite: 'hero', dye: [.92, .72, .36, 1], name: '化缘的胖和尚', title: '真假化缘',
     intro: ['一名满面油光的和尚摇着木鱼拦在路中：「阿弥陀佛，贫僧乃少室山云游僧，施主印堂发暗，化三十两银子消灾如何？」'],
     choices: [
       { text: '拆穿他满嘴酒气，逼他现出原形', fight: { foes: [['thug', 2.2, .5], ['blade', -2.2, .8]] }, flag: ['fakemonk_exposed', 'beat'], reward: { silver: 110, pill: 1 },
@@ -251,7 +251,7 @@ export const ENCOUNTERS = [
   },
   {
     id: 's_monk_repent', map: 'temple', x: -12, z: 26, minMain: 8, followOf: 'v_monk_fake',
-    sprite: 'monk', dye: [.86, .82, .72, 0], name: '扫阶的新僧', title: '浪子回头',
+    sprite: 'hero', dye: [.9, .74, .42, 1], name: '扫阶的新僧', title: '浪子回头',
     intro: g => {
       const st = g.save.enc?.chain?.fakemonk_exposed;
       if (st === 'beat' || st === 'warned') return ['山门外拿着扫帚的新僧抬头见了你，连忙合十低头。', '「施主……当年在回春谷行骗的正是我。如今真在少室山剃度扫阶，多谢施主那日当头棒喝。」'];
@@ -371,7 +371,7 @@ export const ENCOUNTERS = [
   },
   {
     id: 'w_sword_test', map: 'wudang', x: -9, z: 4, minMain: 12,
-    sprite: 'disciple', dye: [.76, .9, 1, 0], name: '青衣问剑客', title: '云台试剑',
+    sprite: 'xie', dye: [.76, .9, 1, 0], name: '青衣问剑客', title: '云台试剑',
     intro: ['一名青衣剑客负手立在石桥旁：「听闻少侠一路从青溪打上武当，可敢与我试三招剑法？」'],
     choices: [
       { text: '欣然接招', fight: { foes: [['disciple', 2.5, .2], ['disciple', -2.5, -.6]] }, reward: { silver: 230, ore: { bintie: 1 } },
@@ -533,7 +533,7 @@ export const REPEAT_ENCOUNTERS = [
   },
   {
     id: 'r_s_monk', map: 'temple', x: 12, z: 27, minMain: 7, repeat: true,
-    sprite: 'monk', dye: [.94, .82, .56, 0], name: '云游化缘僧', title: '山道结缘',
+    sprite: 'hero', dye: [.94, .76, .42, 1], name: '云游化缘僧', title: '山道结缘',
     intro: ['云游僧双手合十：「施主行色匆匆，若舍得一株草药或十两香火，老衲赠你一瓶自炼药膏。」'],
     choices: [
       { text: '施舍十两香火换伤药', need: { silver: 10 }, reward: { pill: 2 }, say: ['僧人微笑奉上两瓶金创药：「善哉善哉。」'] },
