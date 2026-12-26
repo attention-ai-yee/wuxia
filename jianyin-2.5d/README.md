@@ -99,3 +99,18 @@ Windows 版入口为 `dist/desktop/剑隐千山-win32-x64/剑隐千山.exe`，�
 新增人物、武学、敌招或地图前先读 [制作规范](docs/规范.md)，做完跑 `npm test`。
 
 本轮任务和验收进度见 [Codex 任务](docs/Codex任务.md)，编码代理的通用规则见根目录 [AGENTS.md](../AGENTS.md)。
+
+## 网站版（Cloudflare）
+
+配置在 `wrangler.jsonc`：静态文件由 Cloudflare 直接发，`/api/*` 交给 `site/worker.js`，存档放 D1 数据库，第一次部署时自动建。
+
+在 Cloudflare 的 Workers 里接上这个 GitHub 仓库，以后合进 main 就会自动更新：
+
+| 设置 | 值 |
+| --- | --- |
+| 根目录 | `jianyin-2.5d` |
+| 构建命令 | `npm run site` |
+| 部署命令 | `npx wrangler deploy` |
+| 构建变量 | `ELECTRON_SKIP_BINARY_DOWNLOAD=1` |
+
+本机试跑：先 `npm run site`，再 `npx wrangler dev`。

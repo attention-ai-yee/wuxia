@@ -1,8 +1,9 @@
+import { at } from '../engine/files.js';
 // 对话和行囊里的人物大图。单独放一套高清图，不从行走图里放大
 const box = {}, FULL = ['doll', 'me'];
 
 /** 取一张大图；没载好先返回空白画布，载好了自己补上 */
-const image = id => box[id] ||= (() => { const im = new Image(); im.src = `assets/portrait/${id}.webp`; return im; })();
+const image = id => box[id] ||= (() => { const im = new Image(); im.src = at(`assets/portrait/${id}.webp`); return im; })();
 /** 开局后趁空闲先载好，第一次说话就不会闪一下 */
 export async function preload(ids) { for (const id of [...FULL, ...ids]) await image(id).decode().catch(() => {}); }
 

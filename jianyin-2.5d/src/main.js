@@ -30,7 +30,8 @@ import { Controls } from './game/controls.js';
 import { Game } from './game/game.js';
 import { Hud } from './ui/hud.js';
 import { iconsReady } from './ui/icons.js';
-import { UI } from './ui/panels.js';
+import { UI, store } from './ui/panels.js';
+import { Cloud } from './game/cloud.js';
 
 const $ = id => document.getElementById(id);
 const boot = document.createElement('div'); boot.className = 'boot'; boot.innerHTML = '<b>剑隐千山</b><i><u></u></i>'; $('ui').append(boot);
@@ -41,9 +42,12 @@ try {
 
 function main() {
   const view = new View($('gl')), audio = new Audio(), game = new Game(view, audio), hud = new Hud($('hud')), ui = new UI($('ui'), game, audio);
-  game.controls = new Controls(game,ui); game.hotbar = hud.hotbar;
+  game.controls = new Controls(game,ui); game.hotbar = hud.hotbar; const cloud = ui.cloud = new Cloud(store);
   initWeapons(); hud.resize(); ui.applySet(); view.warm(makeMap('town'), [['hero'], ...Object.keys(WTEX).map(k => ['wpn_' + k, WTEX[k]])]); boot.remove(); ui.showTitle(); preloadPortraits(Object.keys(A.meta.char));
   let last=performance.now();
+  // 标题先出来，云端有更新的行迹再刷新；切走或关掉页面时补送一次
+  cloud.sync().then(ok => { if (ok && ui.title && !ui.win) ui.showTitle(); }); setInterval(() => cloud.step(1), 1000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) cloud.send(true); });
   addEventListener('resize', () => { view.resize(); hud.resize(); });
   let auto = 0, sm = 1 / 60, debt = 0, avg = 1 / 60, slow = 0, best = null;
   // 先约好下一帧再算这一帧：万一某一帧出错，游戏还能继续，不会整个定住
@@ -61,5 +65,5 @@ function main() {
   };
   const tick = dt => { game.controls.poll(dt); if (!game.map || ui.title) return; game.update(dt); view.render(); hud.draw(game, dt); if (!game.paused) { auto += dt; if (auto > 60) { auto = 0; if (game.player.hp > 0) game.persist(true); } } };
   if (!location.hash.includes('manual')) requestAnimationFrame(frame);
-  window.__jy = { HERB_KINDS: Object.keys(HERBS), game, view, ui, hud, tick, A, THREE, HAND, POSE, FOES, SKILLS, INNER, RESO, COMBOS, makeMap, cover, TRACES, SIDE, LESSONS, SCHOOL, POST, DANGER: story.DANGER, RULES, SOUNDS, AMBIENT, SOUND_RULE, makeFoe, STORY: { ...scenes, ...story }, ENCOUNTERS, ENC_SYS, FISHING, FISH_SYS, DEED_DATA, DEED_SYS, CHATTER, LORE };
+  window.__jy = { Cloud, HERB_KINDS: Object.keys(HERBS), game, view, ui, hud, tick, A, THREE, HAND, POSE, FOES, SKILLS, INNER, RESO, COMBOS, makeMap, cover, TRACES, SIDE, LESSONS, SCHOOL, POST, DANGER: story.DANGER, RULES, SOUNDS, AMBIENT, SOUND_RULE, makeFoe, STORY: { ...scenes, ...story }, ENCOUNTERS, ENC_SYS, FISHING, FISH_SYS, DEED_DATA, DEED_SYS, CHATTER, LORE };
 }

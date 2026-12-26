@@ -200,3 +200,9 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 .roster-row span{color:var(--dim);font-size:.92em}
 .roster-row em{font-style:normal;font-size:.86em;color:#7d6a52}
 .roster-row.done em{color:#2f6f4a;font-weight:600}
+
+/* 云存档 */
+.cloud p{margin:.3em 0;line-height:1.7}.cloud h3{margin:1.1em 0 .2em}
+.cloud-row{display:flex;gap:.6em;align-items:center;margin:.6em 0}
+.cloud-row b{flex:1;font-family:ui-monospace,Consolas,monospace;font-size:1.25em;letter-spacing:.06em;user-select:all}
+.cloud-row input{flex:1;min-width:0;padding:.45em .6em;font:inherit;text-transform:uppercase;background:var(--paper);border:1px solid #ae9162}

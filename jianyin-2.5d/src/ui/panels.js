@@ -1,3 +1,5 @@
+import { cloudWin } from './cloud.js';
+import { at } from '../engine/files.js';
 import { posted, postBlock, ride as rideTo } from '../game/post.js';
 import { chooseHeart, chooseSchool } from './flow.js';
 import { portrait } from './portrait.js';
@@ -46,7 +48,7 @@ export class UI {
     this.G.guide.reset(); this.title = true; this.G.paused = true; this.close(); this.fade(false); const slots = [1, 2, 3, EXTRA_SLOT].map(i => { try { const s = JSON.parse(store.get('jianyin25-' + i)); return s?.v === SAVE ? s : null; } catch { return null; } }); const last = slots.map((s, i) => [s, i + 1]).filter(a => a[0]).sort((a, b) => b[0].when - a[0].when)[0];
     this.tEl?.remove(); const t = this.tEl = el(`<div class="title"><div class="ink"></div><div class="name"><h1><span>剑</span><span>隐</span><span>千</span><span>山</span></h1></div><nav></nav><p class="ver">2.5D · 即时战斗</p></div>`), nav = t.querySelector('nav'); const btn = (s, f, sub) => { const b = el(`<button>${s}${sub ? `<small>${sub}</small>` : ''}</button>`); b.onclick = async () => { await this.audio.init(); this.audio.play('click'); f(); }; nav.append(b); };
     if (last) btn('继续江湖', () => this.begin(last[0], last[1]), `${ATLAS[last[0].map][2]}　第 ${last[0].lv} 重`);
-    btn('新的旅程', () => { const f = slots.slice(0,3).findIndex(s => !s); if (f >= 0) this.begin(NEW(), f + 1, true); else this.slotsWin(slots.slice(0,3), true); }); if (last) btn('行迹', () => this.slotsWin(slots[3]?slots:slots.slice(0,3))); btn('设置', () => this.settings()); this.root.append(t); this.refreshHints();
+    btn('新的旅程', () => { const f = slots.slice(0,3).findIndex(s => !s); if (f >= 0) this.begin(NEW(), f + 1, true); else this.slotsWin(slots.slice(0,3), true); }); if (last) btn('行迹', () => this.slotsWin(slots[3]?slots:slots.slice(0,3))); btn('设置', () => this.settings()); if (this.cloud?.on) btn('云存档', () => cloudWin(this)); this.root.append(t); this.refreshHints();
   }
   begin(save, slot, fresh) { this.close(); this.fade(true); setTimeout(() => { this.tEl?.remove(); this.tEl = null; this.title = false; this.G.start({ ...NEW(), ...save }, slot); this.fade(false); if (fresh) { this.G.cine = true; this.dialogue([{ who: '', say: '师父陆长风，三个月前说去沽酒，再没有回来。' }, { who: '', say: '山门里只剩一把扫帚、一套罗汉拳，和一封写了「莫寻」的信。' }, { who: '', say: '信纸折得很齐，字却抖得厉害，不像他平日的笔迹。' }, { who: '', say: '你往山下走了三天，打听到最后一个见过他的人，在青溪镇开酒肆。' }, { who: 'me', say: '不寻，还算什么徒弟。' }], null, () => { this.G.cine = false; if(!this.G.save.cycle)this.G.guide.begin(); }); } }, 450); }
   slotsWin(slots, over) { const b = slots.map((s, i) => { const d = el(`<div class="slot"><b>行迹 ${i + 1}${s?.cycle ? " · 再入江湖" : ""}</b><span>${s ? `${ATLAS[s.map][2]}　第 ${s.lv} 重　${MAIN[s.main]?.title || '江湖自在'}　${Math.floor(s.time / 60)} 分钟` : '空'}</span></div>`); if (s) { const go = el(`<button>${over ? '覆盖此行迹' : '读取'}</button>`); go.onclick = () => over ? this.begin(NEW(), i + 1, true) : this.begin(s, i + 1); d.append(go); if (!over) { const x = el('<button class="ghost">删除</button>'); x.onclick = () => { if (x.dataset.s) { store.del('jianyin25-' + (i + 1)); this.close(); this.showTitle(); } else { x.dataset.s = 1; x.textContent = '确定删除？'; } }; d.append(x); } } else if (!over) { const n = el('<button>新的旅程</button>'); n.onclick = () => this.begin(NEW(), i + 1, true); d.append(n); } return d; }); this.frame(over ? '三处行迹已满，选一处覆盖' : '行迹', b, 'narrow'); }
@@ -90,7 +92,7 @@ export class UI {
   // ---------- 舆图 ----------
   /** ride 为真时是在驿站选去处；平时按键打开只能看 */
   atlas(ride = false) {
-    const G = this.G, s = G.save, b = el('<div class="atlas"><img src="assets/ui/map.webp" alt=""></div>'), m = MAIN[s.main], safe = !G.guide.active && !G.foes.some(f => f.aggro && !f.dead) && !G.arena && !G.escort;
+    const G = this.G, s = G.save, b = el(`<div class="atlas"><img src="${at('assets/ui/map.webp')}" alt=""></div>`), m = MAIN[s.main], safe = !G.guide.active && !G.foes.some(f => f.aggro && !f.dead) && !G.arena && !G.escort;
     for (const k in ATLAS) {
       const [x, y, n] = ATLAS[k], open = s.main >= UNLOCK[k], here = G.map.id === k;
       const pend = mapPending(G, k), tags = [];

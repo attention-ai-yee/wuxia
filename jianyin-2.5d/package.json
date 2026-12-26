@@ -10,6 +10,7 @@
     "build": "node tools/build.mjs",
     "start": "node tools/build.mjs --serve",
     "desktop": "node tools/build.mjs && electron .",
+    "site": "node tools/build.mjs && node tools/site.mjs",
     "package": "node tools/build.mjs && node tools/package.mjs",
     "test": "node tests/run.mjs",
     "playthrough": "node tests/playthrough.mjs"
