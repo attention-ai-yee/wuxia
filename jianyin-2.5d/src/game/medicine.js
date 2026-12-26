@@ -1,11 +1,12 @@
 import { breakOrder } from './orders.js';
+import { lacking, useHerbs } from './materials.js';
 import { T } from '../engine/fx.js';
 import { MEDICINE_RULE as RULE, REMEDIES, HEALS, pickHeal, readyRecipe, stock } from '../data/medicine.js';
 
 export function brew(g,id) {
   const s=g.save, m=REMEDIES[id];
-  if (!readyRecipe(s,id) || s.herbs<m.need || s.silver<m.price || g.escort || g.arena || g.quests.duel) return false;
-  s.herbs-=m.need;
+  if (!readyRecipe(s,id) || lacking(s,m.need) || s.silver<m.price || g.escort || g.arena || g.quests.duel) return false;
+  useHerbs(s,m.need);
   s.silver-=m.price;
   addMedicine(s,id);
   if (!REMEDIES[id].heal) {

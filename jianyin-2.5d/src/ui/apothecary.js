@@ -1,4 +1,6 @@
 import { REMEDIES, HEALS, readyRecipe, stock } from '../data/medicine.js';
+import { HERBS } from '../data/materials.js';
+import { herbOf, lacking, loose } from '../game/materials.js';
 import { brew } from '../game/medicine.js';
 
 export function pharmacy(ui) {
@@ -6,14 +8,14 @@ export function pharmacy(ui) {
   const group=document.createElement('div');
   const count=document.createElement('p');
   count.className='dim';
-  count.textContent='草药 '+s.herbs+' 株　　银两 '+s.silver+' 两　　副药可在行囊中更换';
+  count.textContent='药材 '+s.herbs+' 份'+(loose(s)?'，其中寻常草药 '+loose(s)+' 份可抵任意一味':'')+'　　银两 '+s.silver+' 两　　副药可在行囊中更换';
   group.append(count);
   for (const [id,m] of Object.entries(REMEDIES)) {
     const unlocked=readyRecipe(s,id);
-    const need=m.need+' 株草药，'+m.price+' 两银';
+    const need=Object.entries(m.need).map(([k,n])=>HERBS[k].name+' '+herbOf(s,k)+'/'+n).join('　')+'　'+m.price+' 两银';
     const row=ui.card('med_'+id,m.color,m.name+'　×'+stock(s,id),m.desc+'<br>'+ (unlocked?need:m.lv?'境界到第 '+m.lv+' 重得方':'完成「药渣」得方'));
     const b=document.createElement('button');
-    b.textContent= !unlocked?'未得方':s.herbs<m.need?'草药不足':s.silver<m.price?'银两不足':'炼制';
+    b.textContent= !unlocked?'未得方':lacking(s,m.need)?'药材不足':s.silver<m.price?'银两不足':'炼制';
     b.disabled=b.textContent!=='炼制';
     b.onclick=()=>{ if(brew(g,id)) pharmacy(ui); };
     row.append(b);

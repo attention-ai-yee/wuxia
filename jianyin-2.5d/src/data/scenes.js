@@ -6,6 +6,7 @@ const within = (x, z, r) => p => Math.hypot(p.x - x, p.z - z) < r;
 /** map 与 main（主线走到第几步，含头含尾）都对上，并且 at(主角) 成立时触发；run 在说完后执行 */
 export const SCENES = {
   grove_in: { map: 'grove', main: [3, 3], at: p => p.x > -44, pages: T('竹叶落了一地，叶子底下压着一面威远镖局的旗。', '旗杆是被人徒手捏断的。断口上有五个指印，深得能放进一枚铜钱。', me('不是刀，是手。沈镖头没有提过这个。')) },
+  grove_guard: { map: 'grove', main: [4, 6], at: () => true, pages: T('竹丛后面靠着一个人，胸口缠着布，怀里还抱着半截镖旗。', ['escortguard', '别打，自己人。威远的。'], ['escortguard', '我这伤走不动了，有一招倒可以给你。拳脚不如人的时候，就别用拳脚，拿肩膀撞。'], ['escortguard', '对方脚下一虚，你整个人靠上去。山都给他撞塌。'], me('多谢。沈镖头那边，我会带话。')), run: g => g.learn('tieshan') },
   grove_camp: { map: 'grove', main: [4, 4], at: p => p.x > 10, pages: T('路边有一堆没烧透的药渣，旁边搁着一双小孩的鞋。', me('劫匪的窝里，怎么会有孩子的鞋？'), '鞋底干干净净，一步路也没有走过。') },
   town_duty: { map: 'town', main: [5, 5], at: () => true, pages: T(['escortmaster', '少侠留步。林子里那个使鬼手的……左边眉毛上，可有一道疤？'], me('有。'), ['escortmaster', '他叫杜三更，跟我磕过头。八年前孩子病了，镖局拿不出那笔药钱，他走的时候一句话没说。'], ['escortmaster', '后来听说，血衣楼替他把钱付了。孩子没留住，债留住了。'], me('那双鞋，我放回原处了。'), ['escortmaster', '……多谢。这点银子你拿着，不是谢你杀他，是谢你告诉我。']), run: g => g.give({ silver: 40 }) },
   valley_gate: { map: 'valley', main: [7, 7], at: p => p.x > 8, pages: T('药田翻过土，新栽的苗排得整整齐齐，每一株都是解毒草。', me('毒娘子的地盘上，种的是解药？'), '田埂上插着木牌，写着：第四十七次，仍不可解。') },

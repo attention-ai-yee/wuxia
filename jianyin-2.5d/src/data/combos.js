@@ -1,0 +1,31 @@
+// 武学搭配：前一招打出破绽，后一招趁破绽收尾。改搭配只改本文件，规则见 docs/规范.md
+export const MARKS = {
+  off:   { name: '失衡', life: 4, color: [1, .72, .3], c: '#ffbe62', desc: '脚下不稳，走得慢，最怕重手撞上来。' },
+  seal:  { name: '封穴', life: 4, color: [.72, .56, 1], c: '#c9b0ff', desc: '穴道被制，气血不通，指力最易透入。' },
+  bleed: { name: '流血', life: 5, color: [.95, .2, .16], c: '#ff8a78', desc: '伤口不收，每息掉一点气血，刀剑见血更狠。' },
+};
+/** 铺垫：这些武学命中后留下破绽 */
+export const MAKE = { saotang: 'off', qinna: 'off', taiji: 'off', dianxue: 'seal', yiyang: 'seal', chaoshui: 'bleed', xuefeng: 'bleed' };
+/** 普攻连招的最后一下也留破绽，但不盖掉武学铺好的，不记搭配的人照样能打出收尾 */
+export const STRIKE = { fist: 'off', sword: 'seal', saber: 'bleed' };
+/** 收尾：遇到对应破绽就吃掉它。mul 这一招对他的威力；其余是各招自己的好处 */
+export const FINISH = {
+  luohan:    { mark: 'off',   name: '趁虚而入', mul: 1.8, qi: 10, desc: '拳拳到肉，并收回十点内力。' },
+  tieshan:   { mark: 'off',   name: '靠山崩', mul: 2.1, bowl: .7, desc: '把人撞飞，沿途撞倒的人也会失衡。' },
+  xianglong: { mark: 'off',   name: '亢龙有悔', mul: 1.7, cd: 3, desc: '威力大增，本招冷却缩短三息。' },
+  jingang:   { mark: 'seal',  name: '破穴穿石', mul: 2.1, stun: 1, desc: '指力透穴，再定住一息。' },
+  liumai:    { mark: 'seal',  name: '剑走空门', mul: 1.8, qi: 12, desc: '剑气循穴而入，并收回十二点内力。' },
+  podao:     { mark: 'bleed', name: '血溅江心', mul: 1.7, burst: .6, desc: '伤口迸裂，伤及周围的人。' },
+  dugu:      { mark: 'bleed', name: '寻隙而进', mul: 1.45, trim: 2, desc: '其余武学的冷却各缩短两息。' },
+  huayu:     { mark: 'bleed', name: '见血封喉', mul: 1.5, venom: 2.2, desc: '针毒随血而行，毒伤翻倍有余。' },
+};
+/** 每次收尾都有的回报：再补一记重创（倍数按攻击算，只算一次）、削韧，并让铺垫类武学早些转好 */
+export const PAYOFF = { mul: 2, poise: 22, trim: 2 };
+/** 飞蝗石不制造也不消耗破绽，只把已有的破绽续上，并传给身边的人 */
+export const SPREAD = { id: 'feihuang', name: '飞石传讯', range: 4.5, n: 2, desc: '延长敌人身上的破绽，并传给身边两人。' };
+/** 连环：不同武学接连施展。gap 两招之间最多隔几息；到第 n 招时的回报 */
+export const CHAIN = { gap: 4, qi: [0, 0, 5, 12], trim: 1, max: 3 };
+
+export const roleOf = id => MAKE[id] ? { kind: '铺垫', text: `留下「${MARKS[MAKE[id]].name}」。${MARKS[MAKE[id]].desc}`, mark: MAKE[id] }
+  : FINISH[id] ? { kind: '收尾', text: `遇「${MARKS[FINISH[id].mark].name}」化为「${FINISH[id].name}」：${FINISH[id].desc}`, mark: FINISH[id].mark }
+  : id === SPREAD.id ? { kind: '承接', text: SPREAD.desc } : null;

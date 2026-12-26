@@ -1,0 +1,83 @@
+// 武学搭配：每一对铺垫与收尾都要接得上；普通打法能赢，按破绽搭配要赢得更快
+
+
+const seeded = sd => () => { sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+export function combos({ J, begin, full, steps }) {
+  const C = J().COMBOS;
+  const { game: g, makeFoe, SKILLS } = J(), bad = [], P = { x: -28, z: 1 };
+  const setup = (id, dist = 2) => {
+    begin(full({ map: 'fort', armed: ['sword', 'saber', 'blade'].includes(SKILLS[id].need), weapon: SKILLS[id].need === 'saber' ? 'wild' : 'iron', skills: { [id]: 1 } }));
+    const p = g.player, f = makeFoe('thug', P.x + dist, P.z, 1, { hp: 1e6, maxHp: 1e6, poiseV: 1e6, poise: 1e6, stun: 9 });
+    g.foes = [f]; g.initCombat(); Object.assign(p, P, { act: null, qi: 90, cds: {}, inv: 9, hurt: 0, aim: 0, kx: 0, kz: 0 }); p.gy = g.view.ground(p.x, p.z);
+    f.gy = g.view.ground(f.x, f.z); g.save.slots[0] = id;
+    return [p, f];
+  };
+  const aim = f => { g.view.look(P.x, f.gy, P.z, 0, true); const q = g.view.project(f.x, f.gy + .6, f.z); g.mouse.x = q.x; g.mouse.y = q.y; };
+  const cast = (f, n) => { aim(f); steps(1); aim(f); g.cast(0); for (let i = 0; i < n; i++) { aim(f); g.freeze = 0; steps(1); } };
+  for (const [id, mark] of Object.entries(C.MAKE)) {
+    const [, f] = setup(id); cast(f, 70);
+    if (f.mark?.k !== mark) bad.push(`${SKILLS[id].name} 没有留下${C.MARKS[mark].name}`);
+  }
+  for (const [id, F] of Object.entries(C.FINISH)) {
+    const far = id === 'podao' ? 5 : 2, hurt = on => { const [, f] = setup(id, far); if (on) f.mark = { k: F.mark, t: 4, tick: 9 }; const hp = f.hp; cast(f, 40); return [hp - f.hp, f.mark?.spent]; };
+    const rnd = Math.random; Math.random = seeded(3); const [plain] = hurt(false); Math.random = seeded(3); const [more, spent] = hurt(true); Math.random = rnd;
+    if (!spent) bad.push(`${SKILLS[id].name} 没有吃掉破绽`);
+    if (!(more > plain * 1.1)) bad.push(`${F.name} 威力没有变大 ${plain} → ${more}`);
+  }
+  return bad;
+}
+
+/** 同一套武学，两种打法。seq 按破绽出招，否则想起来就放 */
+export function styles({ J, begin, full }) {
+  const C = J().COMBOS;
+  const { game: g, ui, view, makeFoe } = J(), bad = [], rnd = Math.random, N = 6, log = window.__styles = [];
+  const B = [
+    ['valley', 'duniang', 7, 6, ['luohan', 'saotang', 'dianxue', 'chaoshui', 'tieshan', null]],
+    ['temple', 'luohan', 12, 12, ['luohan', 'dianxue', 'tieshan', 'jingang', 'qinna', 'chaoshui']],
+    ['wudang', 'xie', 15, 14, ['dianxue', 'jingang', 'liumai', 'qinna', 'tieshan', 'taiji']],
+  ];
+  const fight = (seq, [map, kind, main, lv, slots], n) => {
+    Math.random = seeded(100 + n); const k = Math.min(4, 1 + Math.floor(lv / 5)), late = lv > 11;
+    begin(full({ map, main, lv, gear: null, pill: 3, meds: { [late ? 'pill3' : 'pill2']: 3 }, slots: [...slots], skills: Object.fromEntries(slots.filter(Boolean).map(s => [s, k])), inners: { [late ? 'yijin' : 'chunyang']: 1 }, inner: late ? 'yijin' : 'chunyang', weapons: { fist: 0, iron: k }, jades: [] }));
+    const p = g.player, b = g.map.boss, f = makeFoe(kind, b.x, b.z, g.map.lv, { aggro: true, seen: 99, leashless: true });
+    g.foes = [f]; g.place(f, b.x, b.z); g.place(p, b.x, b.z + 5); g.boss = f; p.hp = g.stats.maxHp;
+    let paid = 0; const play = g.audio.play; g.audio.play = function (k, ...a) { if (k === 'combo') paid++; return play?.call(this, k, ...a); };
+    let t = 0, react = 0, seen = null, think = 0;
+    while (t < 150 && !f.dead && p.hp > 0) {
+      t += 1 / 60; ui.close(); ui.dlg?.remove(); ui.dlg = null; g.cine = g.paused = false;
+      const d = Math.hypot(f.x - p.x, f.z - p.z), q = view.project(f.x, (f.gy || 0) + .6, f.z);
+      g.mouse.x = q.x; g.mouse.y = q.y; g.keys.clear(); g.mouse.l = false;
+      if (f.act && f.act !== seen && d < 4.5) { seen = f.act; react = Math.random() < .5 ? Math.max(.3, f.act.wind - .1) : 0; }
+      if (react > 0 && (react -= 1 / 60) <= 0) { g.keys.add(p.x > f.x ? 'KeyD' : 'KeyA'); g.dash(); }
+      if (p.hp < g.stats.maxHp * .35) g.drink();
+      if ((think -= 1 / 60) <= 0 && d < 4.5) {
+        think = .5 + Math.random() * .8;   // 两种打法想招的快慢一样
+        const ready = slots.map((id, i) => id && !(p.cds[id] > 0) ? i : -1).filter(i => i >= 0), live = f.mark?.t > .4 && !f.mark.spent && slots.some(id => C.FINISH[id]?.mark === f.mark.k) && f.mark.k;
+        let i = ready[Math.random() * ready.length | 0];
+        if (seq) {
+          const fin = ready.filter(j => live && C.FINISH[slots[j]]?.mark === live), wants = new Set(ready.map(j => C.FINISH[slots[j]]?.mark));
+          const make = ready.filter(j => C.MAKE[slots[j]] && (!live || C.MAKE[slots[j]] !== live));
+          // 有破绽就收；收招还在冷却就放不冲突的；没破绽先铺垫
+          i = fin[0] ?? (live ? ready.find(j => !C.FINISH[slots[j]] && !C.MAKE[slots[j]]) : make.find(j => wants.has(C.MAKE[slots[j]])) ?? make[0] ?? ready[0]);
+        }
+        if (i !== undefined) { g.cast(i); if (seq && C.MAKE[slots[i]]) think = .5; }   // 铺垫之后心里有数，接得快
+      }
+      if (d > 2.4) { if (f.x - p.x > .35) g.keys.add('KeyD'); if (f.x - p.x < -.35) g.keys.add('KeyA'); if (f.z - p.z > .35) g.keys.add('KeyS'); if (f.z - p.z < -.35) g.keys.add('KeyW'); } else g.mouse.l = true;
+      g.update(1 / 60);
+    }
+    g.audio.play = play; return [t, p.hp > 0 && f.dead, paid];
+  };
+  try {
+    let a = 0, b = 0;
+    for (const row of B) {
+      const R = [false, true].map(seq => { let t = 0, w = 0, c = 0; for (let n = 0; n < N; n++) { const [s, ok, q] = fight(seq, row, n); t += s; w += ok; c += q; } return [+(t / N).toFixed(1), w, +(c / N).toFixed(1)]; });
+      log.push([row[1], ...R]); a += R[0][0]; b += R[1][0];
+      if (R[0][1] < N * .6) bad.push(`${row[1]} 普通打法 ${N} 场只赢 ${R[0][1]} 场`);
+      if (R[1][1] < R[0][1] - 1) bad.push(`${row[1]} 搭配打法反而更容易输 ${JSON.stringify(R)}`);
+    }
+    const gain = 1 - b / a; console.log('两种打法 ' + JSON.stringify(log)); log.push(+gain.toFixed(2));
+    if (gain < .15 || gain > .45) bad.push(`搭配打法快了 ${(gain * 100).toFixed(0)}%，应在 15% 到 45%`);
+  } finally { Math.random = rnd; g.keys.clear(); g.mouse.l = false; }
+  return bad;
+}

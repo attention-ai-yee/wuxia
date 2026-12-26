@@ -1,10 +1,10 @@
 export async function notebook({J,begin,full,steps,until}) {
   const {ui,game:g,RESO,FOES,makeFoe}=J(),bad=[];
   const check=(v,m)=>{if(!v) bad.push(m);};
-  const legacy=full({main:3,flags:{granny:1},silver:831});
-  for(const k of ['guide','book','cycle','best','side','meds','secondary','tracked','escorts']) delete legacy[k];
-  ui.begin(legacy,3);
-  if(!await until(()=>g.save?.silver===831)) return ['旧档未读入'];
+  const plain=full({main:3,flags:{granny:1},silver:831});
+  for(const k of ['guide','book','cycle','best','side','meds','secondary','tracked','escorts']) delete plain[k];
+  ui.begin(plain,3);
+  if(!await until(()=>g.save?.silver===831)) return ['行迹未读入'];
   const b=g.save.book;
   delete g.save.inners.jiuyin;
   g.learnInner('jiuyin');
@@ -14,8 +14,8 @@ export async function notebook({J,begin,full,steps,until}) {
   for(const [id,[name,effect]] of Object.entries(RESO)) {
     if(id.startsWith('jiuyin+')) check(!found.includes(name) && !found.includes(effect),'习得内功时提前揭开 '+name);
   }
-  check(!g.guide.active && g.save.main===3 && g.save.flags.granny && b.people.keeper && b.people.granny,'旧档进度或已见人物遗漏');
-  check(!Object.keys(b.links).length && !Object.keys(b.foes).length,'旧档凭空多出战绩');
+  check(!g.guide.active && g.save.main===3 && g.save.meds && g.save.side,'行迹缺的字段没有补上');
+  check(!Object.keys(b.links).length && !Object.keys(b.foes).length,'凭空多出战绩');
   const open=page=>{
     if(!ui.win) ui.open('notebook');
     ui.win.querySelector('[data-book="'+page+'"]').click();
@@ -25,7 +25,7 @@ export async function notebook({J,begin,full,steps,until}) {
     return ui.win.querySelector('.note-body').textContent;
   };
   open('skills');
-  check(ui.win.querySelectorAll('[data-note]').length===12,'武学不全');
+  check(ui.win.querySelectorAll('[data-note]').length===Object.keys(J().SKILLS).length,'武学不全');
   open('links');
   for(const [k,[title,hint]] of Object.entries(RESO)) {
     const t=entry(k);

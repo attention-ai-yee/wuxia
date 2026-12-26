@@ -5,7 +5,7 @@ export function gear({ J, begin, full }) {
   // 旧行迹没有护具字段：补一身，不能读坏
   begin(full({ gear: undefined })); const s0 = g.save;
   check(Object.keys(s0.gear.on).length === 4, '旧行迹没有补上护具');
-  begin(full()); const s = g.save, base = { ...g.stats };
+  begin(full({ ore: { shengtie: 9, shutie: 9, tuangang: 9, bintie: 9, niupi: 9, shengqi: 9, cansi: 9 } })); const s = g.save, base = { ...g.stats };
   // 首领必掉，而且先补空着的部位
   g.enter('fort'); for (let i = 0; i < 4; i++) { const f = g.foes.find(q => q.boss) || g.foes[0]; f.boss = true; f.dead = false; g.killFoe(f, {}); }
   check(s.gear.bag.length >= 4 && s.gear.bag.every(q => q.q >= 2 && q.tier >= 2), '首领掉的护具不对 ' + JSON.stringify(s.gear.bag));

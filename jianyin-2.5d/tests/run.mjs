@@ -9,6 +9,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), w
 const { MAP_IDS, makeMap } = await import('../src/data/maps.js');
 const { MAIN, NPC, BOSS } = await import('../src/data/story.js');
 const { FOES } = await import('../src/data/foes.js');
+const { HERBS, ORES, HERB_MAP, FORGE_MATS, ORE_DROP, ORE_SHOP } = await import('../src/data/materials.js');
 const { RESO, SKILLS, INNER } = await import('../src/data/arts.js');
 let fail = 0; const report = (name, bad) => { console.log(`${bad.length ? '✗' : '✓'} ${name}${bad.length ? '\n    ' + bad.join('\n    ') : ''}`); if (bad.length) fail++; };
 
@@ -23,7 +24,7 @@ const have = new Set(fs.readFileSync(path.join(root, 'tools', 'glyphs.txt'), 'ut
 const lack = [...new Set(text)].filter(c => c > '~' && !have.has(c)); report('字库', lack.length ? [`字体里没有这些字：${lack.join('')}，请运行 python tools/fonts.py`] : []);
 
 const { ICON_IDS } = await import('../src/ui/icon-map.js'), { REMEDIES } = await import('../src/data/medicine.js'), { GEAR } = await import('../src/data/gear.js');
-report('图标', [...Object.keys(SKILLS), ...Object.keys(INNER), ...Object.keys(REMEDIES).map(k => 'med_' + k), ...Object.values(GEAR).flat().map(q => q.icon)].filter(k => !ICON_IDS.includes(k)).map(k => `${k} 没有图标，请在 tools/icons.mjs 里画一个`));
+report('图标', [...Object.keys(SKILLS), ...Object.keys(INNER), ...Object.keys(REMEDIES).map(k => 'med_' + k), ...Object.values(GEAR).flat().map(q => q.icon), ...Object.keys(HERBS).map(k => 'herb_' + k), ...Object.keys(ORES).map(k => 'ore_' + k)].filter(k => !ICON_IDS.includes(k)).map(k => `${k} 没有图标，请在 tools/icons.mjs 里画一个`));
 
 let chromium; try { ({ chromium } = createRequire(import.meta.url)('playwright')); } catch { console.log('未安装 playwright，跳过浏览器检查'); process.exit(fail ? 1 : 0); }
 if (!fs.existsSync(path.join(web, 'game.js'))) { console.log('请先运行 npm run build'); process.exit(1); }
@@ -31,7 +32,7 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 const srv = http.createServer((q, r) => { const u = decodeURIComponent(new URL(q.url, 'http://x').pathname), f = /^\/(?:systems|case-[a-z-]+)\.js$/.test(u) ? path.join(root, 'tests', u.slice(1)) : path.join(web, path.normalize(u === '/' ? '/index.html' : u)); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPE[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); });
 await new Promise(r => srv.listen(0, '127.0.0.1', r)); const url = `http://127.0.0.1:${srv.address().port}/#manual`;
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const open = async () => { const p = await browser.newPage({ viewport: { width: 640, height: 360 } }); p.errs = []; p.on('console',m=>{ if(m.text().startsWith('精英用时')) console.log(m.text()); }); p.on('pageerror', e => p.errs.push('脚本报错：' + e.stack.slice(0, 400))); await p.goto(url); await p.waitForFunction('window.__jy', null, { timeout: 60000 }); return p; };
+const open = async () => { const p = await browser.newPage({ viewport: { width: 640, height: 360 } }); p.errs = []; p.on('console',m=>{ if(m.text().match(/^(精英|两种打法|脚步)/)) console.log(m.text()); }); p.on('pageerror', e => p.errs.push('脚本报错：' + e.stack.slice(0, 400))); await p.goto(url); await p.waitForFunction('window.__jy', null, { timeout: 60000 }); return p; };
 const names = await (async () => { const p = await open(), n = await p.evaluate(async () => Object.keys((await import('/systems.js')).tests)); await p.close(); return n; })();
 const only = process.argv.slice(2), queue = names.filter(n => !only.length || only.some(o => n.includes(o)));
 await Promise.all([0, 1, 2].map(async () => { while (queue.length) { const n = queue.shift(), p = await open(); let r; try { r = await p.evaluate(async n => { const v = await (await import('/systems.js')).tests[n](); return v; }, n); } catch (e) { r = [e.message.slice(0, 500)]; } report(n, [...r, ...p.errs]); await p.close(); } }));

@@ -1,6 +1,6 @@
 // 武学从哪里来、一招能打多重，以及套路与拖动换位
 const POWER = { skill: 8, ult: 13 };   // 对单个敌人，一招最多打出几倍攻击
-const SOURCE = { luohan: 1 };
+const SOURCE = { luohan: 1, saotang: 1 };
 
 export function arts({ J, begin, full, steps }) {
   const { game: g, ui, view, makeFoe, SKILLS, INNER } = J(), bad = [], check = (ok, m) => { if (!ok) bad.push(m); };
@@ -15,12 +15,12 @@ export function arts({ J, begin, full, steps }) {
       const c = ui.dlg?.querySelectorAll('.ch button')[k]; if (!c || /论剑|比试|歇一晚|护镖/.test(c.textContent)) continue;
       c.click(); for (let i = 0; ui.win && i < 12; i++) { const q = ui.win.querySelectorAll('button')[i]; if (q && !q.disabled) q.click(); }
     }
-    const got = [...Object.keys(g.save.skills), ...Object.keys(g.save.inners)].filter(k => !['luohan', 'chunyang'].includes(k));
+    const got = [...Object.keys(g.save.skills), ...Object.keys(g.save.inners)].filter(k => !['luohan', 'saotang', 'chunyang'].includes(k));
     check(!got.length, `${map} 开局就能得到 ${got}`);
   }
   for (const [k, d] of Object.entries(SKILLS)) check(SOURCE[k] || d.src, k + ' 没写来历');
   // 单招强度：不带护具、不计会心
-  const set = o => { begin(full({ map: 'grove', skills: Object.fromEntries(Object.keys(SKILLS).map(k => [k, 1])), weapons: { fist: 0, iron: 0, wild: 0 }, jades: [], ...o })); const p = g.player; g.place(p, -17, -11); const f = makeFoe('brute', p.x + 2.2, p.z, 1, { stun: 99 }); f.hp = f.maxHp = 1e6; f.armor = f.block = 0; f.poise = f.poiseV = 1e9; g.foes = [f]; const q = view.project(f.x, .6, f.z); g.mouse.x = q.x; g.mouse.y = q.y; g.stats.crit = 0; p.inv = 9; return f; };
+  const set = o => { begin(full({ map: 'fort', skills: Object.fromEntries(Object.keys(SKILLS).map(k => [k, 1])), weapons: { fist: 0, iron: 0, wild: 0 }, jades: [], ...o })); const p = g.player; g.place(p, -28, 1); const f = makeFoe('brute', p.x + 2.2, p.z, 1, { stun: 99 }); f.hp = f.maxHp = 1e6; f.armor = f.block = 0; f.poise = f.poiseV = 1e9; g.foes = [f]; const q = view.project(f.x, .6, f.z); g.mouse.x = q.x; g.mouse.y = q.y; g.stats.crit = 0; p.inv = 9; return f; };
   const run = f => { steps(330, () => { f.stun = 9; f.frozen = 0; g.stats.crit = 0; g.player.inv = 1; }); return (1e6 - f.hp) / g.stats.atk; };
   // 独孤九剑自带会心，随机数固定在中间，量的是平常一招，不看运气
   const max = {}, random = Math.random; Math.random = () => .5;
@@ -34,8 +34,7 @@ export function arts({ J, begin, full, steps }) {
 
 export function sets({ J, begin, full, steps }) {
   const { game: g, ui } = J(), bad = [], check = (ok, m) => { if (!ok) bad.push(m); }, s = () => g.save;
-  // 0.10 的旧档只有五格、没有套路
-  begin(full()); check(s().slots.length === 6 && s().sets.list.length === 3, '旧存档没有补到六格三组');
+  begin(full()); check(s().slots.length === 6 && s().sets.list.length === 3, '没有备齐六格三组');
   ui.open('arts');
   const row = i => ui.win.querySelectorAll('.set-tab')[i], slot = i => ui.win.querySelector(`.sl[data-i="${i}"]`);
   const drag = (from, to) => {
