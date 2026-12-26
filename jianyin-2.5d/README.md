@@ -1,4 +1,4 @@
-# 剑隐千山 2.5D 0.9.7
+# 剑隐千山 2.5D 0.9.8
 
 电脑端即时战斗武侠。地形、桥和石阶是真正的立体地面，人物与屋舍用原有手绘立绘，所有东西共用同一套光照、投影、雾色和水面倒影。
 
@@ -14,12 +14,19 @@ npx playwright install chromium
 npm start          # 浏览器打开 http://127.0.0.1:5180
 npm run desktop    # 桌面窗口
 npm run package    # 生成 Windows 版，在 dist/desktop
+node tests/windows.mjs --smoke  # 真机启动、声音、全屏与重开读档
+node tests/windows.mjs          # 上述检查加三处各一分钟实测
+node tests/windows.mjs --second-display  # 改在副屏做完整检查
 npm run build && npm test   # 数据、字库和浏览器系统检查
 npm run playthrough        # 从新档跑完十七步主线
 npm run playthrough -- --again  # 通关后另存再入江湖，从头再次打通
 node tests/experience.mjs guide skip  # 键鼠完成一遍练习，另走跳过与读档
 node tests/experience.mjs arena # 以高阶角色实战十五阵，三次选取心得
 ```
+
+Windows 版入口为 `dist/desktop/剑隐千山-win32-x64/剑隐千山.exe`，复制游戏时保留同目录的所有文件。加 `--second-display` 在副屏启动，单屏时仍能正常打开。加 `--mute-audio` 只静音本次运行。两项可同时使用。
+
+真机检查须先打包。脚本会打开游戏窗口并切换全屏。使用独立测试目录，外放静音，三个场景都需保持游戏窗口在前台。查看[真机记录](docs/真机记录.md)。
 
 键鼠复查的截图写入 `dist/qa/screens`。需要更新审阅截图时给 `tests/experience.mjs` 加 `--docs`。
 
@@ -76,4 +83,4 @@ node tests/experience.mjs arena # 以高阶角色实战十五阵，三次选取�
 
 新增人物、武学、敌招或地图前先读 [制作规范](docs/规范.md)，做完跑 `npm test`。
 
-接下来的开发任务见 [Codex 任务](docs/Codex任务.md)，编码代理的通用规则见根目录 [AGENTS.md](../AGENTS.md)。
+本轮任务和验收进度见 [Codex 任务](docs/Codex任务.md)，编码代理的通用规则见根目录 [AGENTS.md](../AGENTS.md)。

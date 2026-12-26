@@ -1,5 +1,5 @@
 // 桌面版外壳：用自有协议读取打包好的网页资源，存档写在用户目录里
-const { app, BrowserWindow, protocol, net, shell, Menu } = require('electron');
+const { app, BrowserWindow, protocol, net, shell, Menu, screen } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
@@ -19,7 +19,16 @@ else {
       if (!file.startsWith(root + path.sep)) return new Response('', { status: 403 });
       return net.fetch(pathToFileURL(file).toString());
     });
-    win = new BrowserWindow({ width: 1600, height: 900, minWidth: 1024, minHeight: 600, backgroundColor: '#171310', title: '剑隐千山', show: false, webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false } });
+    // 双屏试玩时，先在副屏创建隐藏窗口，避免最大化前闪到主屏。
+    const other = app.commandLine.hasSwitch('second-display') &&
+      screen.getAllDisplays().find(d => d.id !== screen.getPrimaryDisplay().id);
+    const position = other ? {
+      x: other.workArea.x + Math.max(0, Math.floor((other.workArea.width - 1600) / 2)),
+      y: other.workArea.y + Math.max(0, Math.floor((other.workArea.height - 900) / 2)),
+      width: Math.min(1600, other.workArea.width), height: Math.min(900, other.workArea.height),
+    } : { width: 1600, height: 900 };
+    win = new BrowserWindow({ ...position, minWidth: 1024, minHeight: 600, backgroundColor: '#171310', title: '剑隐千山', show: false, webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false } });
+    if (app.commandLine.hasSwitch('mute-audio')) win.webContents.setAudioMuted(true);
     win.once('ready-to-show', () => { win.maximize(); win.show(); });
     win.webContents.on('before-input-event', (e, k) => {
       if (k.type === 'keyDown' && k.alt && k.key === 'Enter') { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); }

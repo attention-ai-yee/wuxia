@@ -1,7 +1,7 @@
 {
   "name": "jianyin-25d",
   "productName": "剑隐千山",
-  "version": "0.9.7",
+  "version": "0.9.8",
   "description": "剑隐千山 · 2.5D 即时战斗武侠",
   "main": "desktop.cjs",
   "type": "module",
