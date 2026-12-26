@@ -28,7 +28,7 @@ export function lessonStrip(ui) {
         guard:['站稳接招','面向我，提前按住 '+key('guard')+'，挡住这一击。'],
         parry:['借力弹反',cue?'现在按 '+key('guard')+'！':'先松开 '+key('guard')+'，面向我。见亮光再按，借力弹反。'],
         skill:['罗汉拳','用 '+key('aim')+' 对准我，按 '+slot+'，以罗汉拳击中我。'],
-        pair:['气随拳走','按 '+key('arts')+' 打开武学，点「运转」启用纯阳功。'],
+        pair:['气随拳走','按 '+key('arts')+' 打开武学，点右侧的「运转」启用纯阳功。'],
         echo:['再递一拳','按 '+slot+'，用纯阳功催动罗汉拳。打中我，留意内力。'],
       };
       const [title,body]=texts[stage];
