@@ -16,8 +16,8 @@ const swingOf = f => ({ saber: 'swing_saber', sword: 'swing_sword', dagger: 'swi
 const LOSE = 14;
 let uid = 1;
 export function makeFoe(kind, x, z, lv, o = {}) {
-  const d = FOES[kind], s = foeScale(lv), hp = Math.round(d.hp * PACE[d.boss ? 'boss' : 'foe'].hp * (d.boss ? 1 + Math.max(0, lv - (o.base ?? lv)) * .1 : s.hp) * (1 + lv * PACE.gear.hp));
-  return { id: uid++, kind, ...d, moves: d.moves, lv, x, z, hx0: x, hz0: z, maxHp: hp, hp, atkV: d.atk * (d.boss ? 1.75 : s.atk * 1.5) * (1 + lv * PACE.gear.atk), rad: .42 * (d.scale || 1), poise: d.poise || 34, poiseV: d.poise || 34, face: Math.random() < .5 ? 1 : -1, dir: 'side', dist: Math.random() * 5, pose: 'idle', cds: {}, kx: 0, kz: 0, think: Math.random(), orbit: Math.random() < .5 ? 1 : -1, home: true, ...o };
+  const d = FOES[kind], s = foeScale(lv), pace = PACE[d.boss ? 'boss' : 'foe'], over = Math.max(0, lv - (o.base ?? lv)), grow = o.grow || PACE.boss.grow, hp = Math.round(d.hp * pace.hp * (d.boss ? 1 + over * grow.hp : s.hp) * (1 + lv * PACE.gear.hp));
+  return { id: uid++, kind, ...d, moves: d.moves, lv, x, z, hx0: x, hz0: z, maxHp: hp, hp, atkV: d.atk * pace.atk * (d.boss ? 1 + over * grow.atk : s.atk) * (1 + lv * PACE.gear.atk), rad: .42 * (d.scale || 1), poise: d.poise || 52, poiseV: d.poise || 52, face: Math.random() < .5 ? 1 : -1, dir: 'side', dist: Math.random() * 5, pose: 'idle', cds: {}, kx: 0, kz: 0, think: Math.random(), orbit: Math.random() < .5 ? 1 : -1, home: true, ...o };
 }
 export function stepFoe(g, f, dt) {
   const p = g.player; f.flash = Math.max(0, (f.flash || 0) - dt * 6); f.inv0 = 0;
@@ -42,7 +42,7 @@ export function stepFoe(g, f, dt) {
     else { f.think -= dt; if (f.think < 0) { f.think = 2 + Math.random() * 3; const a = Math.random() * 6.3, r = Math.random() * 2.4; f.tx = f.hx0 + Math.cos(a) * r; f.tz = f.hz0 + Math.sin(a) * r; } if (f.tx !== undefined && !f.boss) go(g, f, f.tx - f.x, f.tz - f.z, f.spd * .3, dt, .3); else f.pose = 'idle'; return true; }
   }
   f.seen = d < LOSE ? 6 : f.seen - dt; if (!up || (f.seen < 0 && !f.leashless) || (!f.leashless && d > LOSE && Math.hypot(f.x - f.hx0, f.z - f.hz0) > (f.boss ? 24 : 26))) { f.aggro = false; f.act = null; f.back = 0; if (f.boss) { if(g.boss===f)g.boss=null; f.hp = f.maxHp; f.phase = f.seasoned ? 1 : 0; f.elapsed=0; f.wounded=false; } f.tx = f.hx0; f.tz = f.hz0; f.think = 6; return true; }
-  for (const k in f.cds) f.cds[k] -= dt; f.rest = (f.rest || 0) - dt;
+  for (const k in f.cds) f.cds[k] -= dt; f.rest = (f.rest || 0) - dt * g.mode.pace;
   if (f.boss && !f.phase && f.hp < f.maxHp * .55) { f.phase = 1; f.invul = .8; if (HALF[f.kind]) f.say = { s: HALF[f.kind], t: 0 }; f.poiseV = f.poise; g.text(f.x, f.gy + 3.4, f.z, '怒！', { c: '#ff5a3c', big: true }); g.fx.spawn({ type: T.RING, x: f.x, y: f.gy + .1, z: f.z, w: 1, grow: 9, life: .6, color: COL.red }); g.view.shake = .9; g.audio.play('rage', f); g.flashLight(f.x, f.z, COL.red, 2, 8, .8); f.moves = [...f.moves, ...(f.rage || [])]; f.spd *= 1.12; g.bossLine?.(f); }
   const mv = f.moves, way = g.arena ? null : g.paths.steer(f, dt); if (f.rest <= 0 && (f.boss || g.attackers() < g.maxAttackers())) {
     const can = mv.map((m, i) => [m, i]).filter(([m, i]) => !(f.cds[i] > 0) && d < m.range + .4 && d > (m.min || 0) && !(way !== null && d > 3 && m.t !== 'summon' && m.t !== 'heal') && !(m.t === 'summon' && g.foes.filter(q => q.minion && !q.dead).length > 2) && !(m.t === 'heal' && f.hp > f.maxHp * .5));
@@ -66,7 +66,7 @@ function slide(g, f, dt) { if (Math.abs(f.kx) + Math.abs(f.kz) > .05) { g.move(f
 function go(g, f, dx, dz, sp, dt, dead) { const l = Math.hypot(dx, dz); if (l < dead) { f.pose = 'idle'; return true; } const ok = g.move(f, dx / l * sp * dt, dz / l * sp * dt); f.dist += sp * dt; f.pose = sp > 2.6 ? 'run' : 'walk'; if (Math.abs(dx) > .1) f.face = dx > 0 ? 1 : -1; f.dir = Math.abs(dz) > Math.abs(dx) * 1.6 ? (dz > 0 ? 'front' : 'back') : 'side'; return ok; }
 
 function begin(g, f, m, ang) { f.act = { m, t: 0, ang, n: 0, wind: Math.max(FOE_RULE.wind, m.wind * (f.phase ? .82 : .95)), super: f.armor || f.boss }; f.face = Math.cos(ang) >= 0 ? 1 : -1; f.dir = 'side'; if (m.t === 'rain') f.act.pts = Array.from({ length: m.n }, (_, i) => ({ d: i * .22 })); if (m.t === 'heal') g.text(f.x, f.gy + 3, f.z, '运功疗伤', { c: '#b8f09a' }); }
-const end = (f, rest = .7) => { f.act = null; f.rest = rest * (f.boss ? (f.phase ? .4 : .65) : 1.1) + Math.random() * .4; };
+const end = (f, rest = .7) => { f.act = null; f.rest = rest * (f.boss ? (f.phase ? .4 : .65) : PACE.foe.rest) + Math.random() * .4; };
 function stepAct(g, f, dt, d, ang) {
   const a = f.act, m = a.m, p = g.player, fx = g.fx; a.t += dt; const w = a.wind, wt = clamp(a.t / w, 0, 1), dmg = f.atkV * (m.dmg || 1), y = f.gy + .06, col = f.kind === 'master' || f.kind === 'blood' ? COL.blood : f.wpn ? [.95, .9, .82] : COL.gold;
   const melee = (R, half, dir, mul = 1, o) => { if (Math.hypot(p.x - f.x, p.z - f.z) < R + .35 && Math.abs(angDiff(Math.atan2(p.z - f.z, p.x - f.x), dir)) < half && (p.air || 0) < 1.3) return g.hurtPlayer(dmg * mul, f, o); };

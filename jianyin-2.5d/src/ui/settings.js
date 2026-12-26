@@ -1,4 +1,5 @@
 import { ACTIONS, keyName } from '../data/controls.js';
+import { MODE } from '../data/rules.js';
 
 function element(tag,text,cls) {
   const node=document.createElement(tag);
@@ -66,7 +67,10 @@ export function settings(ui) {
       input.oninput=()=>{s[k]=Number(input.value);out.textContent=s[k]+'%';ui.applySet2();};
       row.append(input,out);parent.append(row);
     }
-    select(left,'难度','diff',[[0,'闲游'],[1,'侠客'],[2,'宗师']]);
+    select(left,'难度','diff',MODE.map((m,i)=>[i,m.name]));
+    const note=element('p',MODE[s.diff].note,'dim');
+    left.lastChild.querySelector('select').addEventListener('change',()=>{ note.textContent=MODE[s.diff].note; });
+    left.append(note);
     select(left,'画质','q',[[0,'流畅'],[1,'均衡'],[2,'精致']]);
     range(left,'配乐','music');
     range(left,'音效','sfx');

@@ -30,7 +30,7 @@ export const Combat = {
     const link = finish(this, f, o); let d = st.atk * o.mul * link * (1 + (inn.bonus?.[o.type] || 0) * (1 + .12 * (p.inners[p.inner] - 1))) * st.dmg * (.92 + Math.random() * .16);
     const crit = o.type !== 'dot' && (Math.random() < st.crit + (o.crit || 0) || (f.stagger > 0 && Math.random() < .25)); if (crit) d *= 1.7;
     if (f.stagger > 0) d *= 1.35; if (f.frozen > 0) d *= 1.25; if (f.armor && !(f.stagger > 0) && !o.pierce && !(f.sunder > 0)) d *= .72;
-    if (f.elite) d *= eliteGuard(this,f,o);
+    if (f.elite) d *= eliteGuard(this,f,o); d *= this.mode.dealt;
     d = Math.max(1, Math.round(d)); f.hp -= d; f.flash = 1; f.aggro = true; f.seen = 6;
     this.text(f.x, f.gy + 2.5, f.z, d, { c: crit ? '#ffce54' : o.type === 'dot' ? (o.tc || '#ff9b52') : '#fff8e8', big: crit });
     if (st.leech) this.heal(d * st.leech, true);
@@ -43,7 +43,7 @@ export const Combat = {
       else if (!heavy || (!f.act && !f.boss)) {
         // 蓄势过半（好手只要起了手）的敌人不会被轻招打断；连续受击后会短暂稳住身形，不能一直压着打
         const late = f.act && f.act.t > f.act.wind * (f.poise >= 70 ? .2 : .5) && o.mul < 1.4; if (this.time - (f.hurtAt ?? -9) > 1.6) f.hurtN = 0;
-        if (!f.act?.super && !late && (f.hurtN || 0) < 2) { f.act = null; if (o.dir !== undefined && Math.abs(Math.cos(o.dir)) > .25) f.face = Math.cos(o.dir) > 0 ? -1 : 1; f.hurt = .28; f.hurtN = (f.hurtN || 0) + 1; f.hurtAt = this.time; }
+        if (!f.act?.super && !late && (f.hurtN || 0) < PACE.foe.flinch) { f.act = null; if (o.dir !== undefined && Math.abs(Math.cos(o.dir)) > .25) f.face = Math.cos(o.dir) > 0 ? -1 : 1; f.hurt = .28; f.hurtN = (f.hurtN || 0) + 1; f.hurtAt = this.time; }
       }
       const kb = (o.kb ?? 2.2) * (f.boss ? .25 : f.armor ? .5 : 1); if (o.dir !== undefined) { f.kx = Math.cos(o.dir) * kb; f.kz = Math.sin(o.dir) * kb; if (kb > 6 && !heavy) f.vy = 3.4; }
       if (o.stun && !f.boss) f.stun = Math.max(f.stun || 0, o.stun); else if (o.stun) f.stun = Math.max(f.stun || 0, o.stun * .3);
@@ -87,7 +87,7 @@ export const Combat = {
       p.qi=st.maxQi;
       return true;
     }
-    dmg = Math.max(1, Math.round(dmg * (this.buffs.iron ? 1 - REMEDIES.iron.reduce : 1) * (1 - st.def) * [.6, 1, 1.5][this.ui.set.diff ?? 1]));
+    dmg = Math.max(1, Math.round(dmg * (this.buffs.iron ? 1 - REMEDIES.iron.reduce : 1) * (1 - st.def) * this.mode.hurt));
     if (p.shield > 0) { const a = Math.min(p.shield, dmg); p.shield -= a; dmg -= a; this.audio.play('bell', p, { v: -7, rate: 1.7 }); this.fx.spawn({ type: T.RING, x: p.x, y: p.gy + 1.2, z: p.z, w: 2.2, up: 1, grow: 1.4, life: .25, color: COL.gold }); if (p.shield <= 0) this.bellBurst(); if (dmg <= 0) return true; }
     if (this.boss) this.boss.wounded=true;
     p.hp -= dmg; this.taken = (this.taken || 0) + dmg; p.flash = 1; p.inv = .35; p.combo = 0; this.hurtV = Math.min(1, .35 + dmg / st.maxHp * 2.4); this.view.shake = Math.max(this.view.shake, .5); this.audio.play('hurt', p, { v: dmg > st.maxHp * .15 ? 2 : 0 }); this.text(p.x, p.gy + 2.5, p.z, dmg, { c: '#ff6a55', big: dmg > st.maxHp * .15 });

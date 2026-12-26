@@ -91,7 +91,7 @@ export class Arena {
     const level=Math.round(A.minWave+a.wave*A.growth);
     const put=(kind,i,n)=>{
       const ang=i/n*2*Math.PI;
-      const f=makeFoe(kind,16+Math.cos(ang)*7,-5+Math.sin(ang)*4.5,level,{aggro:true,seen:99,leashless:true,base:10});
+      const f=makeFoe(kind,16+Math.cos(ang)*7,-5+Math.sin(ang)*4.5,level,{aggro:true,seen:99,leashless:true,base:10,grow:A.bossGrow});
       seasoned(g.save,f);
       g.place(f,f.x,f.z);
       g.foes.push(f);

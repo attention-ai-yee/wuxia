@@ -7,7 +7,7 @@ export const TRAITS = {
   stand: { name:'不屈', tip:'濒死时不受控制，拉开距离再出手。', color:[.84,.66,.97] },
 };
 export const ELITE = {
-  chance:.38, hp:3, xp:2, silver:3, bonus:24, front:.48,
+  chance:.38, hp:2.6, xp:2, silver:3, bonus:24, front:.48,
   strafe:1.65, strafeTime:.24, cooldown:2.4,
   wind:1.05, fireLife:3.3, fireRadius:2.7, pulse:.65, fireDamage:.54,
   command:8, haste:.55, low:.23, grit:3.5,

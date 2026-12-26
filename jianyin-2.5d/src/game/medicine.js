@@ -24,7 +24,7 @@ export function addMedicine(s,id,n=1) {
 
 /** 敌人越强，身上带的药越好 */
 export function dropMedicine(g,f) {
-  if (Math.random()>=.09) return;
+  if (Math.random()>=RULE.drop) return;
   const id=HEALS.filter(k=>f.lv>=(REMEDIES[k].lv || 0)).at(-1);
   addMedicine(g.save,id);
   g.text(f.x,f.gy+2,f.z,REMEDIES[id].name+' +1',{ c:'#a8ec8f' });
