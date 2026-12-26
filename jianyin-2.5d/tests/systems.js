@@ -36,6 +36,7 @@ import { encounters } from './case-encounters.js';
 import { fishing } from './case-fishing.js';
 import { deeds } from './case-deeds.js';
 import { heartLore } from './case-lore.js';
+import { blend } from './case-blend.js';
 export const tests = {
   走路平稳() { return steady({ J }); },
   转身不变薄() { return solid({ J, begin, full }); },
@@ -196,6 +197,7 @@ export const tests = {
     });
     g.hurtPlayer = real; return bad;
   },
+  人物融入() { return blend({ J, begin, full }); },
   场景规范() {
     const bad = [], { game: g, view, THREE, RULES: { SCENE_RULE: R } } = J(), gl = document.getElementById('gl'), ctx = gl.getContext('webgl2'); void THREE;
     const shot = () => { view.render(); const d = new Uint8Array(gl.width * gl.height * 4); ctx.readPixels(0, 0, gl.width, gl.height, ctx.RGBA, ctx.UNSIGNED_BYTE, d); return d; };
