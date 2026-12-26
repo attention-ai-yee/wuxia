@@ -25,7 +25,8 @@ export function side({J,begin,full,steps}) {
   // 学武学、内功的五条支线，从没学过的存档一步步走完
   const FAR=['hunter','hundred','spring','steps','bloodsaber','purple','ninefold','sixveins','dragonpalm','taijisword'];
   const STORIES=['sugar','forty8','badges','stair'];
-  const TALES=['tale_bamboo_flute','tale_tea_smuggle','tale_bitter_root','tale_wine_jar','tale_salt_cart','tale_banner_ash','tale_bell_crack','tale_night_sutra','tale_cloud_ink','tale_sword_sheath'];
+  const TALES=['tale_bamboo_flute','tale_tea_smuggle','tale_bitter_root','tale_wine_jar','tale_salt_cart','tale_banner_ash','tale_bell_crack','tale_night_sutra','tale_cloud_ink','tale_sword_sheath',
+    'road_town', 'road_grove', 'road_valley', 'road_fort', 'road_temple', 'road_wudang', 'road_snow'];
   function far() {
     for(const id of FAR) expect(!g.quests.available(id),id+' 已学会还能接');
     const s=full();for(const k of ['yiyang','lingbo','xuefeng','liumai','lianzhu','chuanyun','xianglong','taiji']) delete s.skills[k];
@@ -122,7 +123,8 @@ export function side({J,begin,full,steps}) {
   far();
   // 0.13.1 四条支线从头走到尾（含中途读档，以及六十二块腰牌的见官与放走两条线）
   {
-    const home = npc => ['town', 'valley', 'temple', 'wudang'].find(id => {
+    const homes = Object.fromEntries(Object.entries(J().STORY.NPC).filter(([, n]) => n.map).map(([k, n]) => [k, n.map]));
+    const home = npc => (homes[npc] ? [homes[npc]] : ['town', 'valley', 'temple', 'wudang']).find(id => {
       g.enter(id);
       const n = g.npcs.find(q => q.talk === npc);
       if (n) { g.foes = []; g.place(g.player, n.x + 1.2, n.z + .6); }
@@ -231,6 +233,11 @@ export function side({J,begin,full,steps}) {
           expect(g.save.side[id].step > now || g.save.side[id].done, `${id}(${opt.key}) 停在第 ${now + 1} 步`);
         }
         expect(g.save.side[id].done && g.save.side[id].choice === opt.key, `${id}(${opt.key}) 未正确记录结局`);
+        if (id.startsWith('road_')) {
+          const after = J().STORY.talk(g, q.npc);
+          expect(after.pages.some(p => p.say === opt.after), id + ' 没记住' + opt.key);
+          expect(!g.quests.offer(q.npc), id + ' 交差后还能重接');
+        }
       }
     }
   }

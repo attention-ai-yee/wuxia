@@ -3,6 +3,8 @@ import { FISH_SPOTS } from './fishing.js';
 import { ALL_ENCOUNTERS } from './encounters.js';
 import { POST } from './post.js';
 import { rng, pathDist, smooth, lerp } from '../engine/common.js';
+import { openByway } from './byways.js';
+import { ROAD_TALES } from './roadTales.js';
 import { furnish } from './scenery.js';
 import { WILDS } from './wilds.js';
 
@@ -76,7 +78,7 @@ const roadsPaint = (m, b, k = 'dirt') => { for (const [p, w, kk] of m.roads) b.p
 function town() {
   // 北岸是砌直的石驳岸，栏杆和河街都贴着它；南岸是土岸，略有出入
   const south = x => 17.9 + Math.sin(x * .16) * .35;
-  const m = new Maker({ id: 'town', name: '青溪镇', sub: '市井秋渡', w: 118, d: 68, ox: 0, oz: 4, seed: 11, safe: true, music: 'valley', ambient: 'brook', leaf: [[.86, .5, .16], [.8, .28, .12]],
+  const m = new Maker({ id: 'town', name: '青溪镇', sub: '市井秋渡', w: 118, d: 90, ox: 0, oz: -7, seed: 11, safe: true, music: 'valley', ambient: 'brook', leaf: [[.86, .5, .16], [.8, .28, .12]],
     water: { y: -.95, flow: [.7, .05], deep: [.13, .34, .34], shallow: [.42, .62, .52] },
     ground: { cSlab: [.84, .87, .93], cDirt: [.98, .95, .9], cGrass: [.95, .93, .8], cWall: [.9, .9, .88] },
     light: { sun: [1.04, .97, .85], shade: [.43, .47, .62], fog: [.88, .84, .74], fogRange: [10, 36, .82, 0], gain: [1.04, 1, .94] },
@@ -94,7 +96,7 @@ function town() {
   // 主街北侧：民宅、酒肆、布庄、镖局、客栈
   m.add('manor', -37, -8.8).add('winestreet', -17, -9).add('clothshop', 11.4, -8.8).add('escort', 21, -8.8).add('tavern', 34.4, -8.8);
   // 上街：药铺正对石阶，前面留一片空场，视线不被主街的屋子挡住
-  m.add('herbshop', 2, -20.6).add('manor', -23, -21.4).add('manor', 24, -21.4, { f: -1 }).add('apothecary', 40, -20.6).add('cottage', -40, -20.6).add('hills', -30, -44, { s: 1.1 }).add('hills', 5, -46, { s: 1.2, f: -1 }).add('hills', 40, -44, { s: 1.1 });
+  m.add('herbshop', 2, -20.6).add('manor', -23, -21.4).add('manor', 24, -21.4, { f: -1 }).add('apothecary', 40, -20.6).add('cottage', -40, -20.6).add('hills', -30, -66, { s: 1.1 }).add('hills', 5, -46, { s: 1.2, f: -1 }).add('hills', 40, -66, { s: 1.1 });
   m.add('ginkgo', -8.6, -12.4, { s: 1.05 }).add('well', 11.4, -13).add('millstone', 13.2, -16.4).add('umbrella', -7.4, -15.6).add('table', -4.4, -15.4).add('baskets', 7.4, -18).add('jars', -5.2, -18.4).add('willow', 13.6, -9.4, { s: .8 }).add('maple', -5.4, -8.4, { s: .75 }).add('lanterns', -2.6, -6.4, { h: 3 }).add('lanterns', 6.6, -6.4, { h: 3 });
   for (const x of [-50.2, -41.7, -33.2, -24.7]) m.add('bank', x, -5.05, { h: 2.15, sx: .475 }); for (const x of [-10.6, -4.9]) m.add('bank', x, -5.05, { h: 2.15, sx: .32 });
   for (const x of [8.9, 15.4]) m.add('bank', x, -5.05, { h: 2.15, sx: .34 }); for (const x of [27.3, 35.2, 43.1, 51.0]) m.add('bank', x, -5.05, { h: 2.15, sx: .44 });
@@ -190,7 +192,7 @@ function fort() {
     } });
   m.roads = [[[[-46, 7], [-37, 6], [-27, 4], [-14, 3], [-5, 5], [4, 6], [13, 4], [18, -4]], 4.8], [[[-34, 5], [-33, -5], [-28, -10.6]], 3.4], [[[12, 5], [18, 11], [25, 12], [31, 13]], 4], [[[13, 1], [6, -4], [-3, -9]], 3.4]];
   // 寨子卡在两山夹口：南北山壁收成一道隘口，进去是寨场，石阶上是聚义厅
-  m.lift([[[[-14, -40, 20], [-14.6, -20, 13], [-14, -9, 9], [-14, -4, 6]], 3], [[[-10, 40, 24], [-12, 22, 14], [-13.6, 13, 7]], 3], [[[16, 40, 20], [14, 26, 11], [13, 19, 6]], 2.4]]);
+  m.lift([[[[-14, -40, 20], [-14.6, -20, 13], [-14, -9, 9], [-14, -4, 6]], 3], [[[-11, 31, 17], [-12, 22, 14], [-13.6, 13, 7]], 3], [[[16, 32, 14], [14, 26, 11], [13, 19, 6]], 2.4]]);
   m.stairs = [{ x: 18, wid: 6, z0: -10.4, z1: -6.8, y0: 1.6, y1: .05 }];
   m.clear = [[-32, 6, 5], [-14, 4, 5], [4, 6, 7], [16, 0, 6], [20, -15, 11], [24, 12, 8], [-26, -10, 6]]; m.wild();
   m.paint = b => { b.fill('dirt'); for (let i = 0; i < 46; i++) b.blob(i % 3 ? 'moss' : 'grass', (m.r() - .5) * 104, (m.r() - .5) * 76, 4 + m.r() * 7, 3 + m.r() * 4, .85, .72); roadsPaint(m, b); b.rect('slab', 9, -20, 31, -11, 1.5); b.blob('slab', 18, -2, 5, 5, .8, .8); };
@@ -279,9 +281,23 @@ export function cover(m, p) {
 // 人、药丛、箱子、钓点、奇遇和出口南边几步之内不栽树，否则正好挡住
 const MEET = [...FISH_SPOTS, ...ALL_ENCOUNTERS];
 const blocks = (m, p) => { const h = (p.h || TALL[p.k][0]) * (p.s || 1); return p.z < m.oz + m.d / 2 && [...m.npcs, ...m.herbs, ...m.chests, ...m.exits, ...MEET.filter(q => q.map === m.id)].some(q => Math.abs(q.x - p.x) < h * (q.to || q.map ? .4 : .3) && p.z - q.z > .2 && p.z - q.z < (q.to || q.map ? h * 1.6 : 5)); };
-const fits = (m, p) => { const c = cover(m, p); return !c.deck && c.wet <= .25 && c.root && !blocks(m, p); };
+// 新路接在既有树林里。给镜头留出从人物脚下到前景树冠的一段视线。
+function inView(m, p) {
+  const h = (p.h || TALL[p.k][0]) * (p.s || 1);
+  if (h < 3.5) return false;
+  if (m.sight.some(q => Math.abs(p.x - q.x) < h * .56 && p.z - q.z >= -1.3 && p.z - q.z < h * 1.75)) return true;
+  return m.byway.roads.some(path => pathDist(path, p.x, p.z) < 2.15 || pathDist(path, p.x, p.z - h * .85) < h * .33);
+}
+const fits = (m, p) => { if (inView(m, p)) return false; const c = cover(m, p); return !c.deck && c.wet <= .25 && c.root && !blocks(m, p); };
 /** 收尾：桥两头落到岸上；树冠压着桥、大半映在水面上、树根悬出岸边的，先就近挪，挪不开就不栽 */
 function finish(m) {
+  const { guide: [, x, z], rest: [, rx, rz] } = m.byway;
+  m.sight = [{ x, z }, { x: rx, z: rz }, ...ROAD_TALES['road_' + m.id].steps.filter(s => s.type === 'place')];
+  // 台基上还叠有地形起伏，台阶两头要接上实际地面。寒山原本在最后一级差了半米。
+  for (const s of m.stairs) {
+    s.y0 = m.height(s.x, s.z0);
+    s.y1 = m.height(s.x, s.z1);
+  }
   for (const k of m.decks) k.ends = [-1, 1].map(s => k.axis === 'x' ? m.height(k.c[0] + s * k.len / 2, k.c[1]) : m.height(k.c[0], k.c[1] + s * k.len / 2));
   const keep = []; for (const p of m.props) {
     if (!TALL[p.k] || p.y !== undefined || fits(m, p)) { keep.push(p); continue; }
@@ -305,6 +321,6 @@ function settle(m) {
 const MK = { town, grove, valley, fort, temple, wudang, snow };
 export const MAP_IDS = Object.keys(MK);
 const withPost = (m, id) => { const [x, z] = POST.at[id]; m.npcs.push({ id: 'post', x, z }); m.props.push({ k: 'signpost', x: x + 1.5, z: z - .7 }); return m; };
-export const makeMap = id => finish(furnish(settle(withPost(MK[id](), id))));
+export const makeMap = id => finish(furnish(openByway(settle(withPost(MK[id](), id)))));
 /** 舆图上的位置（百分比）与邻接信息 */
 export const ATLAS = { town: [47, 47, '青溪镇'], grove: [55, 21, '听竹林'], valley: [78, 73, '回春谷'], fort: [90, 14, '赤沙寨'], temple: [21, 49, '少室山'], wudang: [30, 20, '武当云台'], snow: [10, 26, '寒山雪岭'] };

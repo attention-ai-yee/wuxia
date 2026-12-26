@@ -51,10 +51,12 @@ export async function hudCheck({ J, begin, full }) {
   {
     begin(full({ map: 'town', main: 17, flags: {}, side: {} }));
     ui.open('map');
-    const townPin = ui.win.querySelector('.pin[data-map="town"] .pin-meta')?.textContent || '';
-    const grovePin = ui.win.querySelector('.pin[data-map="grove"] .pin-meta')?.textContent || '';
-    if (!townPin.includes('支线') || !townPin.includes('木匣 1')) bad.push(`舆图青溪镇未标出支线与木匣：${townPin}`);
-    if (!grovePin.includes('木匣 5')) bad.push(`舆图听竹林未标出木匣数：${grovePin}`);
+    const counts = { town: 2, grove: 6, valley: 5, fort: 5, temple: 7, wudang: 7, snow: 7 };
+    for (const [id, n] of Object.entries(counts)) {
+      const info = ui.win.querySelector('.pin[data-map="' + id + '"] .pin-meta')?.textContent || '';
+      if (id === 'town' && !info.includes('支线 17')) bad.push('舆图青溪镇未标出支线 ' + info);
+      if (!info.split(' · ').includes('木匣 ' + n)) bad.push('舆图 ' + id + ' 应有木匣 ' + n + '，实际显示 ' + info);
+    }
     ui.close();
   }
 

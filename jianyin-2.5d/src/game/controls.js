@@ -1,3 +1,4 @@
+import { tapGuard } from './footwork.js';
 import { ACTIONS, PAD, defaultKeys, keyName } from '../data/controls.js';
 
 const windows=['bag','arts','map','journal','notebook'];
@@ -55,10 +56,12 @@ export class Controls {
     }
     this.ui.refreshHints();
   }
-  reset() {
+  reset(cancel = true) {
     this.held.clear();
     this.g.keys.clear();
     this.g.mouse.l=this.g.mouse.r=false;
+    if (cancel && this.g.player) this.g.player.guardTap = 0;
+    if (cancel && this.g.want?.k !== 'close') this.g.want = null;
     this.padMove=this.padAim=null;
   }
   /** 这个动作的键是不是正按着 */
@@ -97,7 +100,7 @@ export class Controls {
     if(u.busy || u.title || g.paused) return;
     this.held.set(key,id);
     if(id==='attack') { g.mouse.l=this.set.hold; g.tap(); }
-    else if(id==='guard') g.mouse.r=true;
+    else if(id==='guard') { g.mouse.r=true; tapGuard(g); }
     else {
       const code=ACTIONS[id][1];
       g.keys.add(code);

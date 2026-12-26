@@ -1,11 +1,18 @@
-// 七处大地图片区与区内中转点。所有文字已确认在 tools/glyphs.txt 中。
+// 区名和入口取自同一处布景，改路时不会忘记更新舆图。
+import { BYWAYS } from './byways.js';
 
 export const TRANSIT_RULE = {
   near: 6,
   talk: 2.2,
 };
 
-/** 每张大地图划分为四个清晰片区 */
+// 路线只给方向，不能代走。按格分摊搜索，绕远路时也不阻塞一整帧。
+export const ROUTE = {
+  perFrame: 72, maxRise: 1.25, weight: 1.32,
+  near: 1.65, closeEnough: 2.6, arrive: 2.6, rejoin: 3.6, look: 14,
+};
+
+/** 原有片区和通往新路的入口 */
 export const ZONES = {
   town: [
     { id: 't_market', name: '西市商街', x: -38, z: 1 },
@@ -50,6 +57,10 @@ export const ZONES = {
     { id: 'n_south', name: '南坡冰谷', x: 36, z: 48 },
   ],
 };
+
+for (const [map, { name, zone: [x, z], guide: [guide] }] of Object.entries(BYWAYS)) {
+  ZONES[map].push({ id: map + '_out', name, x, z, guide });
+}
 
 /** 每张大地图三处区内中转点，走近即打通；青溪镇与各野图入口默认已通 */
 export const TRANSITS = {

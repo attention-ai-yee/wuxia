@@ -1,3 +1,4 @@
+import { TRAVELERS, greeting } from './roadTales.js';
 // 人物、主线、对话。台词与奖励都在这里；主线进度在 save.main，支线独立保存
 import { POST } from './post.js';
 import { SKILLS, INNER, WEAPONS, JADES, INNER_SRC, reachWord } from './arts.js';
@@ -15,6 +16,7 @@ const drugs = s => ['pill', 'pill5', ...(s.lv >= 5 ? ['pill2'] : []), ...(s.lv >
 function rumour(g) { return scholarRumour(g); }
 
 export const NPC = {
+  ...TRAVELERS,
   escortguard: { name: '受伤的镖师', sheet: 'escort', role: '威远镖局' }, keeper: { name: '顾掌柜', sheet: 'keeper', role: '青溪酒肆' }, escortmaster: { name: '沈镖头', sheet: 'escort', role: '威远镖局' }, smith: { name: '老陈', sheet: 'guard', role: '南岸铁匠铺' }, elder: { name: '白老郎中', sheet: 'elder', role: '上街药铺' },
   scholar: { name: '陆书生', sheet: 'scholar', role: '上街书摊' }, granny: { name: '采药阿婆', sheet: 'granny', role: '古井边' }, ferryman: { name: '船家', sheet: 'porter', role: '青溪渡' }, board: { name: '悬赏官差', sheet: 'youth', role: '悬赏榜' },
   doctor: { name: '苏女医', sheet: 'doctor', role: '回春草庐' }, duan: { name: '段公子', sheet: 'scholar', role: '潭边饮酒', dye: [.95, .9, .7, 0] }, abbot: { name: '扫地老僧', sheet: 'elder', role: '少室山', dye: [.9, .82, .7, 0] }, monk: { name: '知客弟子', sheet: 'hero', role: '少室山', dye: [.95, .7, .3, 1] },
@@ -71,6 +73,7 @@ export function talk(g, id) {
 }
 
 function everyday(g, id, leave) {
+  if (TRAVELERS[id]) return { pages: S(greeting(id, g.save)), choices: [leave] };
   const s = g.save;
   const shop = (t, list) => [t, () => g.ui.shop(t, list)];
   switch (id) {

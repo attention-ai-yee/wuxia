@@ -44,14 +44,16 @@ import { dropMedicine } from './medicine.js';
 import { prepareSets, stashSet, switchSet, fitSlots } from './sets.js';
 import { fall, stepImpact } from './impact.js';
 import { Paths } from './paths.js';
-import { TIER, PACE, MODE, PARRY, DODGE, AIM, LEVEL, foeLevel, bossLevel, xpFade } from '../data/rules.js';
+import { walk, guard } from './footwork.js';
+import { INPUT } from '../data/timing.js';
+import { TIER, PACE, MODE, DODGE, AIM, LEVEL, foeLevel, bossLevel, xpFade } from '../data/rules.js';
 import { isAutoAim, pickAutoTarget, pickGuardTarget, stepAim, cycleTarget, drawAimTarget } from './aim.js';
 import { ACTIONS } from '../data/controls.js';
 import { startEscort, stepEscort, endEscort, drawEscort } from './escort.js';
 import { enterSites, stepSites, restAt, depth } from './sites.js';
-import { clamp, lerp, angDiff, STRETCH } from '../engine/common.js';
+import { clamp, lerp, STRETCH } from '../engine/common.js';
 
-const DASH = .22; // 闪避时长，速度先快后慢
+const DASH = INPUT.dashDuration; // 闪避时长，速度先快后慢
 /** 存档格式。改了格式就加一，旧行迹直接作废，不写兼容代码 */
 export const SAVE = 4;
 const ART_KEYS = [1, 2, 3, 4, 5, 6, 7, 8].map(n => ACTIONS['art' + n][1]);
@@ -88,7 +90,7 @@ export class Game {
   enter(id, at) {
     this.quests.duel = null;
     const m = this.map = makeMap(id), s = this.save; this.view.load(m); s.map = id; if (!s.seen.includes(id)) s.seen.push(id);
-    this.shots = []; this.zones = []; this.queue = []; this.boss = null; this.arena = null; this.mapZone = null; this.zoneBanner = null; endEscort(this); this.cine = false; this.foePair = null; this.flow.reset(); this.pairCd = 1.5; this.pairLog = []; this.buildColliders(); this.paths.reset();
+    this.shots = []; this.zones = []; this.queue = []; this.boss = null; this.arena = null; this.mapZone = null; this.pin = this.trail = null; this.zoneBanner = null; endEscort(this); this.cine = false; this.foePair = null; this.flow.reset(); this.pairCd = 1.5; this.pairLog = []; this.buildColliders(); this.paths.reset();
     const p = this.player, a = at || m.start || m.exits[0].at0 || [m.exits[0].x, m.exits[0].z]; this.place(p, a[0], a[1]); p.gy = this.view.ground(p.x, p.z); p.act = null; p.hide = false; p.faceHold = 0; p.comboFoe = null; p.autoTarget = null; p.impact = null; p.lock = null; this.entry = [p.x, p.z];
     this.foes = []; const deep = depth(m); for (const [k, x, z, n] of m.spawns) { const lv = this.foeLv() + Math.round(deep(x, z) * LEVEL.deep); for (let i = 0; i < n; i++) { const f = makeFoe(k, x + (i - (n - 1) / 2) * 1.6, z + (i % 2) * 1.2, lv); seasoned(this.save, f); this.place(f, f.x, f.z); f.hx0 = f.x; f.hz0 = f.z; this.foes.push(f); } }
     this.spawnBoss();
@@ -203,9 +205,16 @@ export class Game {
   aimPoint(max) { const p = this.player, m = this.aimAt, dx = m.x - p.x, dz = m.z - p.z, d = Math.hypot(dx, dz) || 1, k = Math.min(d, max) / d; let x = p.x + dx * k, z = p.z + dz * k; if (!this.walkable(x, z) || Math.abs(this.view.ground(x, z) - p.gy) > 2.2) { x = p.x; z = p.z; } return { x, z }; }
   canAct() { const p = this.player; return p.hp > 0 && !this.cine && !(p.hurt > 0) && !(p.dashT > 0) && (!p.act || p.act.normal && p.act.t > p.act.wind + .03); }
   cast(i) {
-    const p = this.player, s = this.save, id = s.slots[i]; if (!id || !this.canAct() && !this.flow.swift()) { if (id) this.want = { k: 'cast', i, t: .3 }; return; } const d = SKILLS[id], cost = this.arena?.free || this.flow.free() ? 0 : d.cost; if (p.cds[id] > 0) return;
+    const p = this.player, s = this.save, id = s.slots[i];
+    if (!id || p.hp <= 0 || this.cine) return;
+    const busy = !this.canAct() && !this.flow.swift();
+    if (busy || p.cds[id] > 0) {
+      if (busy || p.cds[id] <= INPUT.ready) this.want = { k: 'cast', i, id, t: INPUT.skill };
+      return;
+    }
+    const d = SKILLS[id], cost = this.arena?.free || this.flow.free() ? 0 : d.cost;
     if (d.need) { const fits = k => suits(WEAPONS[k].kind, d.need), have = fits(s.weapon) ? s.weapon : Object.keys(s.weapons).filter(fits).sort((a, b) => WEAPONS[b].atk - WEAPONS[a].atk)[0]; if (!have) { this.toast(`「${d.name}」需要${{ sword: '剑', saber: '刀', blade: '刀或剑', bow: '弓' }[d.need]}`); return; } if (s.weapon !== have || !s.armed) { s.weapon = have; s.armed = true; this.calc(); this.audio.play('draw', p); } }
-    if (p.qi < cost) { this.text(p.x, p.gy + 2.6, p.z, '内力不足', { c: '#8fc7d8' }); this.audio.play('deny'); return; } this.school.spend(); this.orderAction(d.type === 'blade' ? this.kind() : d.type); p.qi -= cost; p.cds[id] = d.cd * this.stats.cdr; p.combatT = 4; const r = this.guide.plain ? null : reso(s.inner, id);
+    if (p.qi < cost) { this.text(p.x, p.gy + 2.6, p.z, '内力不足', { c: '#8fc7d8' }); this.audio.play('deny'); return; } this.want = null; this.school.spend(); this.orderAction(d.type === 'blade' ? this.kind() : d.type); p.qi -= cost; p.cds[id] = d.cd * this.stats.cdr; p.combatT = 4; const r = this.guide.plain ? null : reso(s.inner, id);
     if(r) discover(this,id);
     this.text(p.x, p.gy + 3, p.z, r ? r[0] : d.name, { c: r ? '#ffd76a' : '#fff4dc', big: true, slow: true }); const src = this.src = beginCast(this, id), twice = this.flow.spend(src); CAST[id](this, p, r); if (twice) this.after((p.act?.dur || .3) + .05, () => { if (p.hp > 0 && !(p.dashT > 0)) CAST[id](this, p, r); }); this.src = null; this.stage(d, p.act?.wind ?? 0, r && INNER[s.inner].color);
   }
@@ -217,8 +226,8 @@ export class Game {
     if (t.ring) this.fx.spawn({ type: T.WAKE, x: p.x, y: p.gy + .08, z: p.z, w: t.ring, grow: d.tier === 'move' ? 1.8 : .35, life: Math.max(.22, w + .04), color: d.color, a: .8 });
     this.after(w, () => { if (p.hp <= 0) return; if (t.star) this.fx.spawn({ type: T.IMPACT, rot: scr(Math.cos(p.aim), Math.sin(p.aim)), x: p.x + hx(), y: p.gy + 1.35, z: p.z + hz(), w: t.star, life: .15, up: 1, color: d.color, zb: 4 }); if (t.shake) this.view.shake = Math.max(this.view.shake, t.shake); if (extra) this.fx.spawn({ type: T.RING, x: p.x, y: p.gy + .1, z: p.z, w: 1, grow: 3.6, life: .36, color: extra }); });
   }
-  ult() { const p = this.player; if (!this.hasUlt() || p.rage < 100) return; if (!this.canAct()) { this.want = { k: 'ult', t: .3 }; return; } this.school.ultimate(); this.orderAction(this.kind()); p.rage = 0; const u = ULT[this.kind()]; this.audio.play('rage', p); this.slow = .35; this.view.shake = .5; this.ultT = { name: u.name, t: 0 }; p.combatT = 5; u.run(this, p); }
-  dash() { const p = this.player; if (p.hp <= 0 || this.cine) return; if (p.dashT > 0 || p.act?.hide || p.leap || p.hurt > .1) { this.want = { k: 'dash', t: .25 }; return; } const free = !!this.buffs.lingbo; if (free) { if (this.time < (p.glideAt || 0)) return; p.glideAt = this.time + ART_RULE.glide; } else { if (p.dashN < 1) return; p.dashN--; } breakSnare(this, '脱身'); p.act = null; this.queueCancel(); const m = this.input(), a = m.l ? m.a : p.aim; p.dashA = a; this.school.dash(); this.flow.dash(); p.dashT = DASH; p.inv = Math.max(p.inv || 0, DODGE.inv); p.dodged = false; p.hurt = 0; p.facing = a; p.faceHold = 0; FACE(p, a); p.dir = 'side'; this.audio.play('dash', p); dust(this, p.x, p.z, 4); }
+  ult() { const p = this.player; if (!this.hasUlt() || p.rage < 100) return; if (!this.canAct()) { this.want = { k: 'ult', t: INPUT.skill }; return; } this.want = null; this.school.ultimate(); this.orderAction(this.kind()); p.rage = 0; const u = ULT[this.kind()]; this.audio.play('rage', p); this.slow = .35; this.view.shake = .5; this.ultT = { name: u.name, t: 0 }; p.combatT = 5; u.run(this, p); }
+  dash(bufferedAim) { const p = this.player; if (p.hp <= 0 || this.cine) return; if (p.dashT > 0 || p.act?.hide || p.leap || p.hurt > .1) { const m = this.input(); this.want = { k: 'dash', a: m.l ? m.a : p.aim, t: INPUT.dodge }; return; } const free = !!this.buffs.lingbo; if (free) { if (this.time < (p.glideAt || 0)) return; p.glideAt = this.time + ART_RULE.glide; } else { if (p.dashN < 1) return; p.dashN--; } this.want = null; breakSnare(this, '脱身'); p.act = null; this.queueCancel(); const m = this.input(), a = m.l ? m.a : (bufferedAim ?? p.aim); p.dashA = a; this.school.dash(); this.flow.dash(); p.dashT = DASH; p.inv = Math.max(p.inv || 0, DODGE.inv); p.dodged = false; p.hurt = 0; p.facing = a; p.faceHold = 0; FACE(p, a); p.dir = 'side'; this.audio.play('dash', p); dust(this, p.x, p.z, 4); }
   queueCancel() { /* 已出手的判定照常结算，只中断姿势 */ }
   toggleArm() { const s = this.save; if (s.weapon === 'fist' || WEAPONS[s.weapon].kind === 'fist') { const o = Object.keys(s.weapons).find(k => WEAPONS[k].kind !== 'fist'); if (!o) { this.toast('还没有兵器'); this.audio.play('deny'); return; } s.weapon = o; } s.armed = !s.armed; this.calc(); this.audio.play(s.armed ? 'draw' : 'sheath'); this.player.step = 0; }
   drink() { return useMedicine(this); }
@@ -256,6 +265,7 @@ export class Game {
     else if (this.controls?.device !== 'pad' && p.look && this.hotbar?.over(this.mouse.x, this.mouse.y)) this.aimAt = { x: p.x + p.look.x, z: p.z + p.look.z };   // 鼠标去点技能栏，朝向先不动
     else p.look = { x: this.aimAt.x - p.x, z: this.aimAt.z - p.z };
     for (const k of ['inv', 'hurt', 'parry', 'riposte', 'pillCd', 'chill', 'burn', 'poison', 'comboT', 'combatT', 'shieldT']) if (p[k] > 0) p[k] -= dt; for (const k in p.cds) if (p.cds[k] > 0) p.cds[k] -= dt; for (const k in this.buffs) { this.buffs[k].t -= dt; if (this.buffs[k].t <= 0) { delete this.buffs[k]; if (k === 'jinzhong' && p.shield > 0) this.bellBurst(); if (k === 'wine' || k === 'meal') this.calc(); } }
+    if (!this.mouse.r) { p.guard = false; p.gHeld = false; }
     this.flow.step(dt);
     stepImpact(p, dt);
     p.flash = Math.max(0, (p.flash || 0) - dt * 5); p.comboGap += dt; if (!(p.comboT > 0)) p.combo = 0; for (const h of p.ghosts) h.t += dt; p.ghosts = p.ghosts.filter(h => h.t < .35);
@@ -270,8 +280,16 @@ export class Game {
     p.parryCd = Math.max(0, (p.parryCd || 0) - dt); stepPlayerSnare(this, dt); if (p.dashN < st.dashes) { p.dashCd += dt; if (p.dashCd > st.dash) { p.dashCd = 0; p.dashN++; } } p.dot = (p.dot || 0) + dt; if (p.dot > .5) { p.dot = 0; const d = (p.poison > 0 ? p.poisonD : 0) + (p.burn > 0 ? p.burnD : 0); if (d) { if (this.boss) this.boss.wounded=true; p.hp = Math.max(1, p.hp - d); this.text(p.x, p.gy + 2.4, p.z, Math.max(1, Math.round(d)), { c: p.poison > 0 ? '#a4dd62' : '#ff9b52' }); } }
     if (Math.abs(p.kx) + Math.abs(p.kz) > .05) { this.move(p, p.kx * dt, p.kz * dt); const k = Math.exp(-dt * 11); p.kx *= k; p.kz *= k; }
     if (p.leap) { const L = p.leap; L.t += dt; const k = clamp(L.t / L.T, 0, 1); p.x = lerp(L.x0, L.x, k); p.z = lerp(L.z0, L.z, k); p.air = Math.sin(k * Math.PI) * L.h * (k < .5 ? 1 : 1); if (k >= 1) { p.leap = null; p.air = 0; if (!this.walkable(p.x, p.z)) this.place(p, p.x, p.z); } }
-    if (p.dashT > 0) { p.dashT -= dt; const dv = 27 - 19 * (1 - Math.max(0, p.dashT) / DASH); this.move(p, Math.cos(p.dashA) * dv * dt, Math.sin(p.dashA) * dv * dt); if (p.dashT <= 0) this.flow.land(); p.vel = st.speed * 1.15; p.ma = p.dashA; p.pose = 'run'; p.dist += 9 * dt; p.gt = (p.gt || 0) + dt; if (p.gt > .03) { p.gt = 0; p.ghosts.push({ x: p.x, z: p.z, face: p.face, pose: 'run', dir: 'side', dist: p.dist, gait: p.gait, t: 0, tint: [.6, .85, .95, 0] }); } return; }
-    this.buffered(dt); if (p.dashT > 0) return;
+    if (p.guardTap > 0) p.guardTap -= dt;
+    this.buffered(dt);
+    if (p.dashT > 0) {
+      // 取这一小段的平均速度，最后半帧只走剩下的时间。
+      const slice = Math.min(dt, p.dashT);
+      const d = slice * (INPUT.dashEnd + (INPUT.dashStart - INPUT.dashEnd) * (p.dashT - slice / 2) / DASH);
+      p.dashT -= slice;
+      this.move(p, Math.cos(p.dashA) * d, Math.sin(p.dashA) * d);
+      if (p.dashT <= 0) this.flow.land();
+      p.vel = st.speed * 1.15; p.ma = p.dashA; p.pose = 'run'; p.dist += 9 * dt; p.gt = (p.gt || 0) + dt; if (p.gt > .03) { p.gt = 0; p.ghosts.push({ x: p.x, z: p.z, face: p.face, pose: 'run', dir: 'side', dist: p.dist, gait: p.gait, t: 0, tint: [.6, .85, .95, 0] }); } return; }
     const mouseA = Math.atan2(this.aimAt.z - p.z, this.aimAt.x - p.x); p.mouseAim = mouseA;
     const a = p.act; p.wa = undefined; p.hide = false;
     if (a) {
@@ -297,16 +315,30 @@ export class Game {
             else { const rec = clamp((st - .14) / Math.max(a.dur - a.wind - .14, .12), 0, 1); p.wa = lerp(a.a1 + dir * .1, a.a1, 1 - (1 - rec) ** 2); }
           }
         } else if (p.armed) p.wa = hit ? 1.6 : -.3;
-        if (a.normal && a.t > a.wind + .1 && m.l && a.t > a.dur * .62) p.act = null; const wk = a.walk || (a.normal ? .45 : 0); if (wk && m.l && !this.cine) this.move(p, m.x * st.speed * wk * dt, m.z * st.speed * wk * dt); if (a.normal && this.mouse.r && !p.gHeld && a.t > .05) p.act = null; if (!a.spin) p.face = Math.cos(p.facing) >= 0 ? 1 : -1; p.dir = 'side'; return; }
+        if (a.normal && a.t > a.wind + .1 && m.l && a.t > a.dur * .62) p.act = null;
+        const wk = a.walk || (a.normal ? .45 : 0);
+        p.vel = wk && m.l && !this.cine ? st.speed * wk * Math.min(1, m.l) : 0;
+        if (p.vel) {
+          p.ma = m.a;
+          const x = p.x, z = p.z;
+          this.move(p, Math.cos(m.a) * p.vel * dt, Math.sin(m.a) * p.vel * dt);
+          p.dist += Math.hypot(p.x - x, p.z - z);
+        }
+        if (a.normal && (this.mouse.r || p.guardTap > 0) && !p.gHeld && a.t > .05) p.act = null;
+        if (!a.spin) p.face = Math.cos(p.facing) >= 0 ? 1 : -1;
+        p.dir = 'side';
+        return;
+      }
     }
-    if (p.hurt > 0) { p.pose = 'hurt'; return; }
+    if (p.hurt > 0) { p.vel = 0; p.pose = 'hurt'; return; }
     p.aim = mouseA;
-    p.guard = this.mouse.r; if (this.mouse.r && !p.gHeld) { if (p.parryCd > 0) p.parryCd = Math.max(p.parryCd, PARRY.rash); else { p.parry = st.parry; p.parryCd = PARRY.rest; } } if ((p.guard || p.parry > 0) && p.snare > 0) breakSnare(this, '挣脱'); p.gHeld = this.mouse.r;
-    const tap = this.want?.k === 'atk'; if (tap) this.want = null;
+    guard(this, p);
+    if ((p.guard || p.parry > 0) && p.snare > 0) breakSnare(this, '挣脱');
+    const tap = this.want?.k === 'atk'; if (tap && !p.guard) this.want = null;
     if ((this.mouse.l || tap) && !this.cine && !p.guard) { normalAttack(this, p); return; }
     const slow = (p.snare > 0 ? .15 : 1) * (p.guard ? .4 : p.chill > 0 ? .65 : 1), boost = this.buffs.lingbo ? 1.55 : 1, sprint = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') ? 1.4 : 1, sp = st.speed * slow * boost * (p.guard ? 1 : sprint) * Math.min(1,m.l || 1);
-    p.vel = lerp(p.vel || 0, m.l && !this.cine ? sp : 0, 1 - Math.exp(-dt * (m.l ? 20 : 26))); if (m.l && !this.cine) { p.ma = p.ma === undefined ? m.a : p.ma + angDiff(m.a, p.ma) * (1 - Math.exp(-dt * 28)); }
-    if (p.vel > .3) { this.move(p, Math.cos(p.ma) * p.vel * dt, Math.sin(p.ma) * p.vel * dt); p.dist += p.vel * dt; p.pose = p.vel > 3.6 ? 'run' : 'walk'; if (sprint > 1 && this.fx.random() < dt * 3) dust(this, p.x, p.z, 1); } else { p.pose = 'idle'; }
+    walk(this, p, m, sp, dt);
+    if (p.pose === 'run' && sprint > 1 && this.fx.random() < dt * 3) dust(this, p.x, p.z, 1);
     if (p.guard) {
       const gt = !p.lock && isAutoAim(this) ? pickGuardTarget(this) : null;
       if (gt) p.aim = Math.atan2(gt.z - p.z, gt.x - p.x);
@@ -326,11 +358,29 @@ export class Game {
   }
   /** 预输入：出招、受击途中按下的键，动作一结束立刻接上 */
   buffered(dt) {
-    const w = this.want; if (!w || (w.t -= dt) <= 0) { this.want = null; if (w?.k === 'close') missClose(this); return; } if (w.k === 'close') return tryClose(this); if (w.k === 'atk') return;
-    if (w.k === 'dash') { const p = this.player; if (p.act?.hide || p.leap || p.hurt > .1) return; this.want = null; this.dash(); } else if (this.canAct()) { this.want = null; if (w.k === 'ult') this.ult(); else this.cast(w.i); }
+    const w = this.want, p = this.player;
+    if (!w) return;
+    if ((w.t -= dt) <= 0 || p.hp <= 0 || this.cine) {
+      this.want = null;
+      if (w.k === 'close') missClose(this);
+      return;
+    }
+    if (p.dashT > 0 || w.k === 'atk') return;
+    if (w.k === 'close') return tryClose(this);
+    if (w.k === 'dash') {
+      if (p.act?.hide || p.leap || p.hurt > .1) return;
+      this.want = null;
+      this.dash(w.a);
+      return;
+    }
+    if (!this.canAct() && !(w.k === 'cast' && this.flow.swift())) return;
+    if (w.k === 'cast' && p.cds[w.id] > 0) return;
+    this.want = null;
+    if (w.k === 'ult') this.ult();
+    else if (w.id === this.save.slots[w.i]) this.cast(w.i);
   }
   /** 快速点一下左键也算数，不会因为松得太快而丢招 */
-  tap() { if (!this.paused && this.player && !this.cine && this.want?.k !== 'close') this.want = { k: 'atk', t: .28 }; }
+  tap() { if (!this.paused && this.player && !this.cine && this.want?.k !== 'close') this.want = { k: 'atk', t: INPUT.attack }; }
   stepWorld(dt) {
     stepTown(this, dt);
     const p = this.player; let best = null, bd = 2.1; const test = (t, o, r = 0, label) => { const d = Math.hypot(o.x - p.x, o.z - p.z) - r; if (d < bd) { bd = d; best = { t, o, label }; } };

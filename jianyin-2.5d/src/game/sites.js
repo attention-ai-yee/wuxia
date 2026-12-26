@@ -10,7 +10,8 @@ import { drop } from './gear.js';
 /** 某处离入口多深，0 到 1。入口是通往敌人更弱那张图的路口 */
 export function depth(m) {
   const door = [...m.exits].sort((a, b) => DANGER[a.to] - DANGER[b.to])[0]; if (!door) return () => 0;
-  const far = (x, z) => Math.hypot(x - door.x, z - door.z), max = Math.max(1, ...m.spawns.map(q => far(q[1], q[2])));
+  // 新路比主路长，沿用主路末段的等级，不把原本的守敌往下降级。
+  const far = (x, z) => Math.hypot(x - door.x, z - door.z), max = Math.max(1, ...m.spawns.slice(0, m.mainSpawns).map(q => far(q[1], q[2])));
   return (x, z) => Math.min(1, far(x, z) / max);
 }
 

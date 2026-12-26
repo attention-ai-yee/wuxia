@@ -46,7 +46,7 @@ export class Flow {
       if (src?.open && !src.shook) { src.shook = true; this.shock(f); }
       else if (!src?.open && heavy(S, o) && (src ? !src.counted : g.time - this.gainAt > .4)) { if (src) src.counted = true; this.gainAt = g.time; this.gain(); }
     }
-    if (this.is('jiuyin') && (f.frozen > 0 || f.bind > 0) && heavy(S, o)) this.shatter(f);
+    if (this.is('jiuyin') && (f.frozen > 0 || f.bind > 0) && heavy(S, o)) this.shatter(f, o);
   }
   broken(f) {
     const src = this.g.src;
@@ -63,7 +63,7 @@ export class Flow {
     g.after(.05, () => g.area(x, z, q.range, e => g.hitFoe(e, { mul: e === f ? q.self : q.mul, type: 'fist', dir: Math.atan2(e.z - p.z, e.x - p.x), kb: q.kb, poise: q.shock, color: COL.gold, el: null, echo: true })));
   }
   /** 重手打碎冰 */
-  shatter(f) {
+  shatter(f, o) {
     const g = this.g, q = SCHOOLS.jiuyin.shatter, { x, z } = f, y = g.view.ground(x, z), H = HEARTS;
     const second = f.brittle > g.time;
     if (!second && this.has('chegu')) {
@@ -71,8 +71,22 @@ export class Flow {
       if (f.boss) f.bind = H.chegu.life; else f.frozen = H.chegu.life;
     } else f.brittle = f.bind = f.frozen = 0;
     f.chill = 0;
-    const scale = second ? H.chegu.mul : 1;
-    g.audio.play('freeze', f, { rate: 1.35 }); g.text(x, y + 3, z, '碎冰', { c: '#a8e4ff', big: true });
+    const deliberate = g.src?.id && f.frozenBy !== g.src.n;
+    const quick = deliberate && !second && g.time - f.frozenAt <= q.early;
+    const scale = second ? H.chegu.mul : quick ? q.quick : deliberate ? q.follow : q.incidental;
+    if (quick) {
+      o.poise = (o.poise ?? o.mul * 16) + q.poise;
+      o.kb = 0;
+    }
+    if (quick && !g.src.coldQi) {
+      g.src.coldQi = true;
+      g.player.qi = Math.min(g.stats.maxQi, g.player.qi + q.regain);
+    }
+    if (deliberate && !second) {
+      // 趁寒缚补重招，下一轮更早能重新积寒。彻骨的第二次碎冰不再缩短间隔。
+      f.thawAt = Math.max(g.time, (f.thawAt || 0) - q.trim);
+    }
+    g.audio.play('freeze', f, { rate: 1.35 }); g.text(x, y + 3, z, quick ? '碎冰追击' : deliberate && !second ? '碎冰重击' : '碎冰', { c: '#a8e4ff', big: true });
     g.fx.spawn({ type: T.RING, x, y: y + .7, z, w: .6, grow: q.range * 1.8, color: COL.ice, life: .3 }); g.flashLight(x, z, COL.ice, 1.6);
     g.fx.burst(12, (i, r) => ({ type: T.SPARK, x, y: y + 1.1, z, w: .5, h: .14, up: 1, life: .4 + r() * .3, color: COL.ice, rot: r() * 6.3, v: [(r() - .5) * 13, 2 + r() * 6, (r() - .5) * 10], g: 14, zb: 4 }));
     g.after(.04, () => {
@@ -90,7 +104,13 @@ export class Flow {
     }
   }
   /** 冻住首领时改成寒缚，返回真表示已经处理 */
-  chillBoss(f) { if (!f.boss) return false; f.bind = SCHOOLS.jiuyin.bind; return true; }
+  chillBoss(f) {
+    f.frozenAt = this.g.time;
+    f.frozenBy = this.g.src?.n;
+    if (!f.boss) return false;
+    f.bind = SCHOOLS.jiuyin.bind;
+    return true;
+  }
 
   hurt(dmg, from) {
     const g = this.g, p = g.player;

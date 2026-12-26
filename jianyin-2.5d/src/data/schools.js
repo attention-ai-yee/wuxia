@@ -19,18 +19,18 @@ export const SCHOOLS = {
     slip: { range: 1.2, soon: .42 },
   },
   jiuyin: {
-    name: '九阴', how: '先冻后碎：命中积寒，八重冻住，再用重手打碎，冰片伤及周围。首领冻不住，改为寒缚，出手变慢。',
+    name: '九阴', how: '先冻后碎：命中积寒，八重冻住。另起重招碎冰，能更早积寒。冻住后立刻接上，削韧回气，伤害更高。冰片伤及周围。首领受寒缚，出手变慢。',
     cost: '单打一个硬对手时来得慢。',
     short: '寒', max: 0, color: [.62, .86, 1], c: '#a8e4ff',
     heavy: 30, mul: 1.5, bind: 5, thaw: 7.5, slow: .62,
     /** boss 打碎首领身上的寒缚，比冻住的杂兵伤得更重 */
-    shatter: { self: 1.2, boss: 8, range: 3.4, mul: .85 },
+    shatter: { self: 1.2, boss: 8, range: 3.4, mul: .85, follow: 1.1, incidental: .74, trim: 3, early: 1, quick: 1.6, regain: 8, poise: 48 },
   },
   zixia: {
-    name: '紫霞', how: '隔开三步半打中，点燃对手。远处收尾引爆火种，借火回气，火势蔓延到旁人。',
-    cost: '贴身时不能点火或引爆。',
+    name: '紫霞', how: '三步半外可点燃和引爆火种。距离越远，追击和爆燃越强。六步时火种亮金。',
+    cost: '贴身命中会散掉火种，原有灼烧留下。',
     short: '火', max: 0, color: [1, .46, .16], c: '#ffaf65',
-    reach: 3.5, range: 3.15, mul: 3.4, boss: 8, qi: 13, splash: 1.15, poise: 18,
+    reach: 3.5, range: 3.15, mul: 2.2, boss: 4.7, fullRange: 6, far: 1.1, sparks: 1.05, qi: 13, splash: 1.15, poise: 18,
     volley: { step: 1.25, spark: 1.1 }, arrow: { range: 1.14, life: 1.95, every: .5, mul: .13, gap: 1.95 },
   },
 };

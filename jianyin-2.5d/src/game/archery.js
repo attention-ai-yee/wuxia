@@ -79,12 +79,15 @@ export const SHOTS = {
     p.aim = resolveRangedAim(g, 15, .35).angle;
     g.act({ dur: .8, wind: .44, a0: HOLD, a1: HOLD, super: true, nock: true }); gather(g, p, EDGE, 14, .4);
     g.after(.44, () => {
-      if (p.hp <= 0) return; const a = resolveRangedAim(g, 15, .35).angle; p.aim = a; p.facing = a; p.holdAim = a; p.faceHold = AIM.hold; p.face = Math.cos(a) >= 0 ? 1 : -1; const [x, z] = nock(p, a); g.audio.play('bow', p, { rate: .72, v: 3 }); g.audio.play('flash', p, { v: -3, rate: .8 });
+      if (p.hp <= 0) return;
+      const { target, angle: a } = resolveRangedAim(g, 15, .35);
+      const tight = target && cramped(g, target);
+      p.aim = a; p.facing = a; p.holdAim = a; p.faceHold = AIM.hold; p.face = Math.cos(a) >= 0 ? 1 : -1; const [x, z] = nock(p, a); g.audio.play('bow', p, { rate: .72, v: 3 }); g.audio.play('flash', p, { v: -3, rate: .8 });
       g.view.shake = Math.max(g.view.shake, .5); p.kx = -Math.cos(a) * 6; p.kz = -Math.sin(a) * 6; stroke(g, p, a, 5, .8, EDGE, { life: .3 }); crackle(g, x, p.gy + Y, z, 2.4, EDGE, .16);
       for (let i = 1; i < 4; i++) g.fx.spawn({ type: T.WAKE, x: x + Math.cos(a) * i * 1.8, y: p.gy + Y, z: z + Math.sin(a) * i * 1.8, w: .5, h: 1.1, up: 1, grow: 2.4 - i * .3, life: .2 + i * .05, color: EDGE, zb: 2 });
       loose(g, p, a, {
         big: true, speed: 32, range: 15, color: flare ? COL.fire : iron ? COL.gold : EDGE,
-        hit: { mul: g.sk('chuanyun'), kb: 9, poise: 50, pierce: true },
+        hit: { mul: g.sk('chuanyun') * (tight ? BOW.tight : 1), kb: tight ? 0 : 9, poise: 50 * (tight ? BOW.tight : 1), pierce: true },
         onHit(f, s, dealt) { if (iron && dealt) f.sunder = Math.max(f.sunder || 0, RESONANCE.ironArrow.sunder); },
         wake(game, s) {
           if (!flare) return;
