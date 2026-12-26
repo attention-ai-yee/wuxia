@@ -152,6 +152,15 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 
 /* 舆图待办、药材分组 */
 .pin{max-width:13em}.pin .pin-meta{font:600 .44em Noto,sans-serif;color:#ffd88c;margin-top:.12em;white-space:nowrap}
+.atlas-local{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:.6em;padding:.38em .75em;background:rgba(28,22,17,.84);border-top:1px solid rgba(201,168,98,.55);color:#f3e6c8;font-size:.76em;flex-wrap:wrap}
+.atlas-local .al-zones,.atlas-local .al-trans{display:flex;align-items:center;gap:.35em;flex-wrap:wrap}
+.atlas-local .al-lbl{color:#d2b87d;font-weight:600;margin-right:.15em}
+.atlas-local .al-tag{padding:.12em .45em;border:1px solid rgba(205,184,138,.4);background:rgba(255,250,235,.08);border-radius:2px}
+.atlas-local .al-tag.on{border-color:#84f0d4;color:#98f5df;background:rgba(63,143,124,.32);font-weight:600}
+.atlas-local .al-btn{padding:.14em .5em;font-size:.95em;background:rgba(63,143,124,.28);border:1px solid rgba(132,240,212,.55);color:#e9fff8;display:inline-flex;align-items:center;gap:.3em}
+.atlas-local .al-btn small{font-size:.82em;color:#bdeee0}
+.atlas-local .al-btn:disabled{opacity:.52;background:rgba(255,250,235,.08);border-color:rgba(205,184,138,.35);color:#d7cbb0}
+.atlas-local .al-btn.here:disabled{opacity:.85;border-color:#84f0d4;color:#98f5df}
 .herb-groups{display:grid;gap:.45em;margin-bottom:.65em}
 .herb-group{padding:.48em .65em;background:rgba(255,250,235,.55);border:1px solid #cdb88a}
 .herb-group.ready{border-color:#3b7a57;box-shadow:inset 3px 0 0 #3b7a57}

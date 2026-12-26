@@ -1,6 +1,8 @@
 import { cloudWin } from './cloud.js';
 import { at } from '../engine/files.js';
 import { posted, postBlock, ride as rideTo } from '../game/post.js';
+import { ZONES, TRANSITS } from '../data/zones.js';
+import { transitOpen, transitBlocked, transitTo } from '../game/zones.js';
 import { chooseHeart, chooseSchool } from './flow.js';
 import { portrait } from './portrait.js';
 import { notebook } from './notebook.js';
@@ -116,6 +118,22 @@ export class UI {
       const q = el(`<button class="pin ${here ? 'here' : ''} ${m?.map === k ? 'goal' : ''}" data-map="${k}" style="left:${x}%;top:${y}%" ${ride && open && safe && !postBlock(G, k) ? '' : 'disabled'}>${n}<small>${here ? '身在此处' : !open ? '谢孤鸿把守' : posted(s, k) ? '驿站已通' : '驿站未到'}</small><span class="pin-meta">${meta}</span></button>`);
       q.onclick = () => { this.close(); ride && rideTo(G, k); };
       b.append(q);
+    }
+    const zones = ZONES[G.map.id] || [], trs = TRANSITS[G.map.id] || [];
+    if (zones.length || trs.length) {
+      const bar = el('<div class="atlas-local"></div>');
+      const zBox = el('<div class="al-zones"><span class="al-lbl">本图片区</span></div>');
+      for (const z of zones) zBox.append(el(`<span class="al-tag ${G.mapZone?.id === z.id ? 'on' : ''}">${z.name}</span>`));
+      const tBox = el('<div class="al-trans"><span class="al-lbl">区内中转</span></div>');
+      const canJump = !transitBlocked(G) && (G.map.safe || trs.some(t => Math.hypot(G.player.x - t.x, G.player.z - t.z) <= 6));
+      for (const t of trs) {
+        const open = transitOpen(G, t), near = Math.hypot(G.player.x - t.x, G.player.z - t.z) <= 3.5;
+        const bt = el(`<button class="al-btn ${open ? 'open' : ''} ${near ? 'here' : ''}" data-transit="${t.id}" ${canJump && open && !near ? '' : 'disabled'}>${t.name}<small>${near ? '身在此处' : open ? '已通' : '未到'}</small></button>`);
+        bt.onclick = () => { this.close(); transitTo(G, t); };
+        tBox.append(bt);
+      }
+      bar.append(zBox, tBox);
+      b.append(bar);
     }
     this.frame(ride ? '驿站 · 去哪里' : '舆图　远行请到驿站找驿夫', b, 'map'); this.kind = 'map';
   }

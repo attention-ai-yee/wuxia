@@ -5,6 +5,7 @@ import { eliteGuard, struck } from './elites.js';
 import { T } from '../engine/fx.js';
 import { afterHit, finish, stepMarks } from './combos.js';
 import { COL, INNER, FORCE, ULT_RULE } from '../data/arts.js';
+import { AGGRO } from '../data/foes.js';
 import { REMEDIES } from '../data/medicine.js';
 import { PACE, PARRY } from '../data/rules.js';
 import { SCHOOLS } from '../data/schools.js';
@@ -33,7 +34,7 @@ export const Combat = {
     const crit = o.type !== 'dot' && (Math.random() < st.crit + (o.crit || 0) || (f.stagger > 0 && Math.random() < .25)); if (crit) d *= 1.7;
     if (f.stagger > 0) d *= 1.35; if (f.frozen > 0 || f.bind > 0) d *= 1.25; if (f.armor && !(f.stagger > 0) && !o.pierce && !(f.sunder > 0)) d *= .72;
     if (f.elite) d *= eliteGuard(this,f,o); d *= this.mode.dealt;
-    d = Math.max(1, Math.round(d)); f.hp -= d; f.flash = 1; if (!f.dummy) { f.aggro = true; f.seen = 6; }
+    d = Math.max(1, Math.round(d)); f.hp -= d; f.flash = 1; if (!f.dummy) { f.aggro = true; f.back = null; f.seen = f.boss ? AGGRO.bossSeen : AGGRO.seen; }
     this.text(f.x, f.gy + 2.5, f.z, d, { c: crit ? '#ffce54' : o.type === 'dot' ? (o.tc || '#ff9b52') : '#fff8e8', big: crit });
     if (st.leech && !f.dummy) this.heal(d * st.leech, true);
     if (o.type !== 'dot') {

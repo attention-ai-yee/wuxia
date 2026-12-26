@@ -34,6 +34,8 @@ export const FOES = {
 };
 /** 等级成长：气血、攻击倍率 */
 export const foeScale = lv => ({ hp: 1 + lv * .2, atk: 1 + lv * .085, xp: 1 + lv * .13 });
+/** 仇恨与追击距离：普通小兵视野与追击短，首领与营地保持独立战圈 */
+export const AGGRO = { sight: 7, siteSight: 8, bossSight: 9, wake: 5, siteWake: 6.5, lose: 11, bossLose: 14, leash: 15, siteLeash: 20, bossLeash: 24, seen: 2.5, bossSeen: 6 };
 
 /** 竹林之后的双兵配合规则：一绊一重手，间隔不少于 0.6 秒，单次被控不超过一秒 */
 export const FOE_PAIR = {

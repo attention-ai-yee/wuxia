@@ -4,7 +4,7 @@ import { eliteStep } from './elites.js';
 // 敌人的脑子：巡逻、发觉、包围、轮流出手；首领半血后换招
 import { T } from '../engine/fx.js';
 import { HALF } from '../data/scenes.js';
-import { FOES, foeScale } from '../data/foes.js';
+import { FOES, foeScale, AGGRO } from '../data/foes.js';
 import { COL } from '../data/arts.js';
 import { arc, scr, Y } from './combat.js';
 import { dust } from './skills.js';
@@ -14,8 +14,6 @@ import { stepFoePair, markSnareFired, markHeavyFired, holdingForPair, snarePlaye
 
 const WARN = [1, .2, .1];
 const swingOf = f => ({ saber: 'swing_saber', sword: 'swing_sword', dagger: 'swing_sword', staff: 'swing_heavy' }[f.wpn] || 'swing_fist');
-// 离主角这么远才算跟丢。要比发觉距离大，否则刚放弃又发觉，会在原地反复开场
-const LOSE = 14;
 let uid = 1;
 export function makeFoe(kind, x, z, lv, o = {}) {
   const d = FOES[kind], s = foeScale(lv), pace = PACE[d.boss ? 'boss' : 'foe'], over = Math.max(0, lv - (o.base ?? lv)), grow = o.grow || PACE.boss.grow, hp = Math.round(d.hp * pace.hp * (d.boss ? 1 + over * grow.hp : s.hp) * (1 + lv * PACE.gear.hp));
@@ -52,11 +50,14 @@ export function stepFoe(g, f, dt) {
   }
   if (f.act) { stepAct(g, f, dt * (f.bind > 0 ? SCHOOLS.jiuyin.slow : 1), d, ang); return true; }
   if (!f.aggro) {
-    const sight = f.boss ? 9 : 8.5; if (f.boss && f.back != null && !(up && d < sight)) return goHome(g, f, d, dt);
+    const sight = f.boss ? AGGRO.bossSight : f.site ? AGGRO.siteSight : AGGRO.sight;
+    if (f.back != null && !(up && d < (f.boss ? sight : 4.5))) return goHome(g, f, d, dt);
     if (up && !g.cine && d < sight && !f.asleep) { wake(g, f); }
     else { f.think -= dt; if (f.think < 0) { f.think = 2 + Math.random() * 3; const a = Math.random() * 6.3, r = Math.random() * 2.4; f.tx = f.hx0 + Math.cos(a) * r; f.tz = f.hz0 + Math.sin(a) * r; } if (f.tx !== undefined && !f.boss) go(g, f, f.tx - f.x, f.tz - f.z, f.spd * .3, dt, .3); else f.pose = 'idle'; return true; }
   }
-  f.seen = d < LOSE ? 6 : f.seen - dt; if (!up || (f.seen < 0 && !f.leashless) || (!f.leashless && d > LOSE && Math.hypot(f.x - f.hx0, f.z - f.hz0) > (f.boss ? 24 : 26))) { f.aggro = false; f.act = null; f.back = 0; if (f.boss) { if(g.boss===f)g.boss=null; f.hp = f.maxHp; f.phase = f.seasoned ? 1 : 0; f.elapsed=0; f.wounded=false; } f.tx = f.hx0; f.tz = f.hz0; f.think = 6; return true; }
+  const lose = f.boss ? AGGRO.bossLose : AGGRO.lose, leash = f.boss ? AGGRO.bossLeash : f.site ? AGGRO.siteLeash : AGGRO.leash, seenT = f.boss ? AGGRO.bossSeen : AGGRO.seen;
+  f.seen = d < lose ? seenT : f.seen - dt;
+  if (!up || (f.seen < 0 && !f.leashless) || (!f.leashless && d > lose && Math.hypot(f.x - f.hx0, f.z - f.hz0) > leash)) { f.aggro = false; f.act = null; f.back = 0; if (f.boss) { if(g.boss===f)g.boss=null; f.hp = f.maxHp; f.phase = f.seasoned ? 1 : 0; f.elapsed=0; f.wounded=false; } f.tx = f.hx0; f.tz = f.hz0; f.think = 6; return true; }
   for (const k in f.cds) f.cds[k] -= dt; f.rest = (f.rest || 0) - dt * g.mode.pace;
   if (f.boss && !f.phase && f.hp < f.maxHp * .55) { f.phase = 1; f.invul = .8; if (HALF[f.kind]) f.say = { s: HALF[f.kind], t: 0 }; f.poiseV = f.poise; g.text(f.x, f.gy + 3.4, f.z, '怒！', { c: '#ff5a3c', big: true }); g.fx.spawn({ type: T.RING, x: f.x, y: f.gy + .1, z: f.z, w: 1, grow: 9, life: .6, color: COL.red }); g.view.shake = .9; g.audio.play('rage', f); g.flashLight(f.x, f.z, COL.red, 2, 8, .8); f.moves = [...f.moves, ...(f.rage || [])]; f.spd *= 1.12; g.bossLine?.(f); }
   const mv = f.moves, way = g.arena ? null : g.paths.steer(f, dt); if (!holdingForPair(g, f) && f.rest <= 0 && (f.boss || g.attackers() < g.maxAttackers())) {
@@ -73,10 +74,16 @@ export function stepFoe(g, f, dt) {
 function goHome(g, f, d, dt) {
   f.back += dt;
   if (Math.hypot(f.hx0 - f.x, f.hz0 - f.z) < 1) { f.back = null; f.pose = 'idle'; return true; }
-  if (f.back > 12 || d > 20) { f.x = f.hx0; f.z = f.hz0; f.back = null; f.pose = 'idle'; return true; }
-  go(g, f, f.hx0 - f.x, f.hz0 - f.z, f.spd, dt, .3); return true;
+  if (f.back > (f.boss ? 12 : 10) || d > 22) { f.x = f.hx0; f.z = f.hz0; f.back = null; f.pose = 'idle'; return true; }
+  go(g, f, f.hx0 - f.x, f.hz0 - f.z, f.boss ? f.spd : f.spd * .85, dt, .3); return true;
 }
-export function wake(g, f) { f.aggro = true; f.back = null; f.seen = 6; f.rest = .2 + Math.random() * .5; g.text(f.x, f.gy + 2.8, f.z, '！', { c: '#ff7a4d', big: true }); for (const q of g.foes) if (!q.aggro && !q.boss && !q.dead && Math.hypot(q.x - f.x, q.z - f.z) < 6.5) { q.aggro = true; q.seen = 6; q.rest = .4 + Math.random() * .8; } if (f.boss) g.bossStart(f); }
+export function wake(g, f) {
+  f.aggro = true; f.back = null; f.seen = f.boss ? AGGRO.bossSeen : AGGRO.seen; f.rest = .2 + Math.random() * .5;
+  g.text(f.x, f.gy + 2.8, f.z, '！', { c: '#ff7a4d', big: true });
+  const wr = f.boss || f.site ? AGGRO.siteWake : AGGRO.wake;
+  for (const q of g.foes) if (!q.aggro && !q.boss && !q.dead && Math.hypot(q.x - f.x, q.z - f.z) < wr) { q.aggro = true; q.back = null; q.seen = AGGRO.seen; q.rest = .4 + Math.random() * .8; }
+  if (f.boss) g.bossStart(f);
+}
 function slide(g, f, dt) { if (Math.abs(f.kx) + Math.abs(f.kz) > .05) { g.move(f, f.kx * dt, f.kz * dt); const k = Math.exp(-dt * 7); f.kx *= k; f.kz *= k; } }
 function go(g, f, dx, dz, sp, dt, dead) { const l = Math.hypot(dx, dz); if (l < dead) { f.pose = 'idle'; return true; } const ok = g.move(f, dx / l * sp * dt, dz / l * sp * dt); f.dist += sp * dt; f.pose = sp > 2.6 ? 'run' : 'walk'; if (Math.abs(dx) > .1) f.face = dx > 0 ? 1 : -1; f.dir = Math.abs(dz) > Math.abs(dx) * 1.6 ? (dz > 0 ? 'front' : 'back') : 'side'; return ok; }
 

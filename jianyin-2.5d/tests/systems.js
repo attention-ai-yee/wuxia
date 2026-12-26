@@ -38,6 +38,7 @@ import { deeds } from './case-deeds.js';
 import { heartLore } from './case-lore.js';
 import { blend } from './case-blend.js';
 import { motion } from './case-motion.js';
+import { zonesAndAggro } from './case-zones.js';
 export const tests = {
   走路平稳() { return steady({ J }); },
   转身不变薄() { return solid({ J, begin, full }); },
@@ -79,6 +80,7 @@ export const tests = {
   物件不闪() { return still({ J, begin, full }); },
   地势() { return terrain({ J }); },
   镇上日常() { return townDaily({ J, begin, full, steps }); },
+  片区与仇恨() { return zonesAndAggro({ J, begin, full, steps }); },
   奇遇() { return encounters({ J, begin, full, steps }); },
   钓鱼() { return fishing({ J, begin, full, steps }); },
   阅历() { return deeds({ J, begin, full, steps }); },
