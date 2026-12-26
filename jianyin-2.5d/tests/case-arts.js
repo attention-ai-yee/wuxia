@@ -22,9 +22,12 @@ export function arts({ J, begin, full, steps }) {
   // 单招强度：不带护具、不计会心
   const set = o => { begin(full({ map: 'grove', skills: Object.fromEntries(Object.keys(SKILLS).map(k => [k, 1])), weapons: { fist: 0, iron: 0, wild: 0 }, jades: [], ...o })); const p = g.player; g.place(p, -17, -11); const f = makeFoe('brute', p.x + 2.2, p.z, 1, { stun: 99 }); f.hp = f.maxHp = 1e6; f.armor = f.block = 0; f.poise = f.poiseV = 1e9; g.foes = [f]; const q = view.project(f.x, .6, f.z); g.mouse.x = q.x; g.mouse.y = q.y; g.stats.crit = 0; p.inv = 9; return f; };
   const run = f => { steps(330, () => { f.stun = 9; f.frozen = 0; g.stats.crit = 0; g.player.inv = 1; }); return (1e6 - f.hp) / g.stats.atk; };
-  const max = {};
+  // 独孤九剑自带会心，随机数固定在中间，量的是平常一招，不看运气
+  const max = {}, random = Math.random; Math.random = () => .5;
+  try {
   for (const inner of Object.keys(INNER)) for (const id of Object.keys(SKILLS)) { const f = set({ inner, slots: [id] }); g.player.qi = 999; g.cast(0); const v = run(f); if (v > (max[id] || 0)) max[id] = +v.toFixed(1); if (v > POWER.skill) bad.push(`${inner}+${id} 一招打出 ${v.toFixed(1)} 倍攻击，上限 ${POWER.skill}`); }
   for (const weapon of ['fist', 'iron', 'wild']) { const f = set({ weapon, armed: weapon !== 'fist', inner: 'chunyang' }); g.player.rage = 100; g.ult(); const v = run(f); check(v < POWER.ult, `${weapon} 绝技打出 ${v.toFixed(1)} 倍攻击，上限 ${POWER.ult}`); }
+  } finally { Math.random = random; }
   window.__power = max;
   return bad;
 }
