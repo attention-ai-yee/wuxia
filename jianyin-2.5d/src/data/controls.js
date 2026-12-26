@@ -15,10 +15,11 @@ export const ACTIONS = {
   art4: ['武学四','Digit4','RT+B'],
   art5: ['武学五','Digit5','RT+RB'],
   art6: ['武学六','Digit6','RT+LB'],
+  close: ['收尾','KeyE','RT+LT'],
   set: ['换套路','KeyC','RT+十字左'],
   pill: ['疗伤药','KeyQ','十字上'],
   second: ['副药','KeyT','十字下'],
-  use: ['交互','KeyF','A','KeyE'],
+  use: ['交互','KeyF','A'],
   bag: ['行囊','Tab','B','KeyB'],
   arts: ['武学','KeyK','Y'],
   journal: ['任务簿','KeyJ','十字右'],
@@ -30,7 +31,7 @@ export const ACTIONS = {
 export const PAD = {
   normal:{0:'use',1:'bag',2:'arm',3:'arts',4:'guard',5:'attack',6:'dash',8:'fullscreen',9:'menu',
     10:'sprint',11:'ult',12:'pill',13:'second',14:'map',15:'journal'},
-  arts:{2:'art1',3:'art2',0:'art3',1:'art4',5:'art5',4:'art6',14:'set',15:'notebook'},
+  arts:{2:'art1',3:'art2',0:'art3',1:'art4',5:'art5',4:'art6',14:'set',15:'notebook',6:'close'},
   dead:.22, edge:.56, delay:.36, repeat:.135, reach:12, cursor:9,
 };
 export const DEFAULTS = {
@@ -60,7 +61,9 @@ export function readSettings(raw) {
     }
   }
   // 旧设置里没有的新动作：默认键若已被别的动作占用，就换一个空键，保留玩家的旧改键
-  for(const id of ['notebook','art6','set']) if(saved && !saved.keys?.[id]) {
+  // E 从交互的副键改成收尾键
+  if(saved && !saved.keys?.close && result.keys.use[1]==='KeyE') result.keys.use[1]='';
+  for(const id of ['notebook','art6','set','close']) if(saved && !saved.keys?.[id]) {
     const used=new Set(Object.entries(result.keys).filter(([k])=>k!==id).flatMap(([,pair])=>pair));
     result.keys[id][0]=[ACTIONS[id][1],...[...'NLOVCGHPIUYZ'].map(k=>'Key'+k)].find(k=>!used.has(k)) || '';
   }

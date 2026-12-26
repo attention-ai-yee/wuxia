@@ -9,9 +9,10 @@ const until = async (f, ms = 4000) => { const t = performance.now(); while (!f()
 
 import { resonance } from './case-resonance.js';
 import { side } from './case-side.js';
-import { arts, sets } from './case-arts.js';
+import { arts, sets, panel } from './case-arts.js';
 import { hard } from './case-hard.js';
-import { combos, styles } from './case-combos.js';
+import { barMouse } from './case-hotbar.js';
+import { combos, styles, closing } from './case-combos.js';
 import { detour, terrain } from './case-maps.js';
 import { hudCheck } from './case-hud.js';
 import { medicine } from './case-medicine.js';
@@ -59,12 +60,15 @@ export const tests = {
   界面显示() { return hudCheck({ J, begin, full }); },
   支线() { return side({ J, begin, full, steps, until }); },
   武学获取() { return arts({ J, begin, full, steps }); },
+  武学窗口() { return panel({ J, begin, full }); },
   套路() { return sets({ J, begin, full, steps }); },
   地势() { return terrain({ J }); },
   镇上日常() { return townDaily({ J, begin, full, steps }); },
   敌人配合() { return foePair({ J, begin, full, steps }); },
   破绽搭配() { return combos({ J, begin, full, steps }); },
   难度() { return hard({ J, begin, full }); },
+  收尾键() { return closing({ J, begin, full, steps }); },
+  技能栏鼠标() { return barMouse({ J, begin, full, steps }); },
   两种打法() { return styles({ J, begin, full }); },
   绕路() { return detour({ J, begin, full, steps }); },
   共鸣() { return resonance({ J, begin, full, steps, until }); },
@@ -105,8 +109,8 @@ export const tests = {
   },
   闪避次数() {
     const bad = [], g = J().game, count = (over) => { begin(full({ map: 'grove', ...over })); g.foes = []; const p = g.player; let n = 0; steps(5); p.dashN = g.stats.dashes; for (let i = 0; i < 60; i++) { p.dashT = 0; const k = p.dashN; g.dash(); n += p.dashN < k; } return n; };
-    for (const [main, want] of [[0, 1], [8, 1], [9, 2], [15, 3]]) { const n = count({ main }); if (n !== want) bad.push(`主线第 ${main} 步能连闪 ${n} 次，应为 ${want}`); }
-    if (count({ main: 0, cycle: 1 }) !== 3) bad.push('再入江湖没有保留身法');
+    for (const [main, want] of [[0, 1], [8, 1], [9, 2], [17, 2]]) { const n = count({ main }); if (n !== want) bad.push(`主线第 ${main} 步能连闪 ${n} 次，应为 ${want}`); }
+    if (count({ main: 0, cycle: 1 }) !== 2) bad.push('再入江湖没有保留身法');
     begin(full({ map: 'valley', main: 8 })); g.advance(); if (g.stats.dashes !== 2 || g.player.dashN !== 2) bad.push('学到踏水步后没有马上多一次闪避'); return bad;
   },
   预输入与取消() {
@@ -207,7 +211,7 @@ export const tests = {
   打斗节奏() {
     // 固定随机数，让每次检查打的是同一批对局。人物带同境界的良品护具和同档的药
     const bad = [], { game: g, ui, view, makeFoe, RULES: { PACE: { duel: R } } } = J(), rnd = Math.random; let sd = 7; Math.random = () => { sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-    const N = 8, B = [['grove', 'ghost', 4, 3, ['luohan', 'saotang', 'dianxue', 'chaoshui']], ['valley', 'duniang', 7, 6, ['luohan', 'saotang', 'dianxue', 'chaoshui', 'tieshan']], ['fort', 'chief', 10, 9, ['luohan', 'dianxue', 'chaoshui', 'tieshan', 'qinna']], ['temple', 'luohan', 12, 12, ['luohan', 'dianxue', 'jingang', 'tieshan', 'chaoshui']], ['wudang', 'xie', 15, 14, ['liumai', 'jingang', 'taiji', 'xianglong', 'jinzhong']], ['snow', 'master', 16, 15, ['liumai', 'jingang', 'taiji', 'xianglong', 'jinzhong']]];
+    const N = 16, B = [['grove', 'ghost', 4, 3, ['luohan', 'saotang', 'dianxue', 'chaoshui']], ['valley', 'duniang', 7, 6, ['luohan', 'saotang', 'dianxue', 'chaoshui', 'tieshan']], ['fort', 'chief', 10, 9, ['luohan', 'dianxue', 'chaoshui', 'tieshan', 'qinna']], ['temple', 'luohan', 12, 12, ['luohan', 'dianxue', 'jingang', 'tieshan', 'chaoshui']], ['wudang', 'xie', 15, 14, ['liumai', 'jingang', 'taiji', 'xianglong', 'jinzhong']], ['snow', 'master', 16, 15, ['liumai', 'jingang', 'taiji', 'xianglong', 'jinzhong']]];
     try {
       B.forEach(([map, kind, main, lv, slots], bi) => {
         let T = 0, held = 0, lose = 0; const k = Math.min(4, 1 + Math.floor(lv / 5)), last = bi === B.length - 1;
@@ -222,7 +226,7 @@ export const tests = {
           T += t; if (p.hp <= 0) lose++;
         }
         const s = T / N, h = held / T, [lo, hi] = last ? R.last : R.mid, nm = g.foes[0]?.name || kind; (window.__duel ||= []).push([kind, +s.toFixed(1), +h.toFixed(2), lose]);
-        if (s < lo || s > hi) bad.push(`${nm} 一场打 ${s.toFixed(0)} 秒，应在 ${lo.toFixed(0)} 到 ${hi.toFixed(0)}`); if (h > R.held) bad.push(`${nm} 有 ${(h * 100).toFixed(0)}% 的时间动不了`); if (lose / N > R.lose) bad.push(`${nm} 八场倒下 ${lose} 场，太难`);
+        if (s < lo || s > hi) bad.push(`${nm} 一场打 ${s.toFixed(0)} 秒，应在 ${lo.toFixed(0)} 到 ${hi.toFixed(0)}`); if (h > R.held) bad.push(`${nm} 有 ${(h * 100).toFixed(0)}% 的时间动不了`); if (lose / N > R.lose) bad.push(`${nm} ${N} 场倒下 ${lose} 场，太难`);
       });
     } finally { Math.random = rnd; g.keys.clear(); g.mouse.l = false; }
     return bad;

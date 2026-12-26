@@ -26,12 +26,11 @@ export const PACE = {
 };
 /** 弹反。rest 弹空后隔几秒才能再弹；hit 弹中后只隔这么久，接得住连招；rash 没缓过来就又按，至少再等这么久，所以连按弹不出来 */
 export const PARRY = { rest: .9, hit: .25, rash: .5 };
-/** 闪避。inv 免伤秒数，比位移短，早按晚按都会挨打；learn 主线走到第几步多闪一次 */
+/** 闪避。inv 免伤秒数，比位移短，早按晚按都会挨打；learn 主线走到第几步多闪一次，最多两次 */
 export const DODGE = {
   inv: .2,
   learn: [
     { main: 9, name: '踏水步', from: '段公子传你踏水步' },
-    { main: 15, name: '梯云纵', from: '清虚道长传你梯云纵' },
   ],
 };
 /** 三档难度：hurt 主角受伤，dealt 主角造成的伤害，pace 敌人出手的快慢。改了立刻生效 */
