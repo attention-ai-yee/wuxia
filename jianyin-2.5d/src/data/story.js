@@ -1,7 +1,7 @@
-// 人物、主线、对话。台词与奖励都在这里；流程状态只有 save.main（主线第几步）与 save.flags
+// 人物、主线、对话。台词与奖励都在这里；主线进度在 save.main，支线独立保存
 import { SKILLS, INNER, WEAPONS, JADES } from './arts.js';
-import { FOES } from './foes.js';
-import { MAP_IDS, ATLAS } from './maps.js';
+import { board, describe as bountyText } from '../game/orders.js';
+import { MAP_IDS } from './maps.js';
 
 export const NPC = {
   keeper: { name: '顾掌柜', sheet: 'keeper', role: '青溪酒肆' }, escortmaster: { name: '沈镖头', sheet: 'escort', role: '威远镖局' }, smith: { name: '老陈', sheet: 'guard', role: '铁匠铺' }, elder: { name: '白老郎中', sheet: 'elder', role: '药铺' },
@@ -15,12 +15,12 @@ export const MAIN = [
   { map: 'town', type: 'talk', to: 'keeper', title: '半块玉', text: '去青溪酒肆，向顾掌柜打听师父的下落' },
   { map: 'town', type: 'talk', to: 'elder', title: '故人之托', text: '找药铺的白老郎中' },
   { map: 'town', type: 'talk', to: 'escortmaster', title: '镖局旧剑', text: '去威远镖局见沈镖头，取师父留下的剑' },
-  { map: 'grove', type: 'kill', n: 8, title: '竹影藏刀', text: '出镇东，进听竹林，击退劫道的刀客' },
-  { map: 'grove', type: 'boss', to: 'ghost', title: '鬼手杜三更', text: '在竹林东头找到贼首' },
+  { map: 'grove', type: 'kill', n: 8, title: '竹影藏刀', text: '从镇东进听竹林，击退劫匪' },
+  { map: 'grove', type: 'boss', to: 'ghost', title: '鬼手杜三更', text: '在竹林东头击败杜三更' },
   { map: 'valley', type: 'talk', to: 'doctor', title: '血衣令', text: '令牌上有毒。过石桥往南，去回春谷找苏女医' },
   { map: 'valley', type: 'herb', n: 3, title: '三味青草', text: '在回春谷采三株草药解毒' },
   { map: 'valley', type: 'boss', to: 'duniang', title: '五毒门', text: '毒源在谷东。找出毒娘子' },
-  { map: 'valley', type: 'talk', to: 'duan', title: '潭边饮酒人', text: '潭边的段公子似乎认得那枚令牌' },
+  { map: 'valley', type: 'talk', to: 'duan', title: '潭边饮酒人', text: '到潭边找段公子问问令牌' },
   { map: 'fort', type: 'boss', to: 'chief', title: '赤沙落日', text: '穿过听竹林向东，闯赤沙寨，击败雷震天' },
   { map: 'temple', type: 'talk', to: 'abbot', title: '一封旧信', text: '信上提到少室山。出镇西，拜访扫地老僧' },
   { map: 'temple', type: 'boss', to: 'luohan', title: '罗汉堂试武', text: '在前殿广场接受圆觉首座的考校' },
@@ -28,7 +28,7 @@ export const MAIN = [
   { map: 'wudang', type: 'boss', to: 'xie', title: '云海问剑', text: '由少室山东路上武当，与白衣剑谢孤鸿一战' },
   { map: 'wudang', type: 'talk', to: 'taoist', title: '真相', text: '听清虚道长说完那段往事' },
   { map: 'snow', type: 'boss', to: 'master', title: '寒山血衣', text: '过武当后山，上寒山雪岭，面对血衣楼主' },
-  { map: 'town', type: 'talk', to: 'keeper', title: '归来', text: '回青溪镇，把那半块玉还给酒肆' },
+  { map: 'town', type: 'talk', to: 'keeper', title: '归来', text: '回青溪镇，把半块玉交给顾掌柜' },
 ];
 export const END = MAIN.length;
 /** 主线进行到第几步后，这处地界才开放 */
@@ -52,17 +52,22 @@ export function talk(g, id) {
     case 14: return { pages: S('谢孤鸿守在这里，就是不想让人过后山。他和你一样，是陆长风的徒弟。', me('师父……就是血衣楼主？'), '陆长风练功走火，清醒的时候少，发狂的时候多。血衣楼是他发狂时建的，谢孤鸿守山，是他清醒时求的。', '这是「太极心法」。圆转如意，借力打力，正是北冥神功的克星。去吧，后山的路开了。'), done: () => { g.learnInner('taijixin'); go(); } };
     case 16: return { pages: S('回来了？……你师父呢？', me('他让我把这半块玉还给你。他说，欠你的酒钱，下辈子再算。'), '……这个老混账。', '三十年前他说要带我去看寒山的雪。罢了，雪你替我看过了，也一样。', '往后有什么打算？镖局缺人，悬赏榜天天换，武当的论剑台也开了。江湖这么大，慢慢走。'), done: () => { g.give({ silver: 800 }); go(); g.ending(); } };
   }
+  return g.quests.decorate(id, everyday(g, id, leave));
+}
+
+function everyday(g, id, leave) {
+  const s = g.save;
   const shop = (t, list) => [t, () => g.ui.shop(t, list)];
   switch (id) {
     case 'keeper': return { pages: S(s.main >= END ? '老位子给你留着呢。' : '江湖路远，累了就回来坐坐。'), choices: [['歇一晚（回满气血内力，存档）', () => g.rest()], shop('买酒菜', ['pill', 'wine']), leave] };
-    case 'elder': return { pages: S('药材都是苏丫头从谷里送来的，放心用。'), choices: [shop('买药', ['pill', 'pill5']), ['卖草药（每株 18 两）', () => g.sellHerbs()], leave] };
+    case 'elder': return { pages: S('药材都是苏丫头从谷里送来的，放心用。'), choices: [['炼药', () => g.ui.pharmacy()], shop('买药', ['pill', 'pill5']), ['卖草药（每株 18 两）', () => g.sellHerbs()], leave] };
     case 'escortmaster': return { pages: S(s.main > 4 ? '竹林太平多了。只是药车照旧要有人押，少侠可愿走一趟？' : '竹林不清，镖车不敢动啊。'), choices: s.main > 4 ? [['接镖：护送药车穿过听竹林', () => g.startEscort()], leave] : [leave] };
     case 'smith': return { pages: S('兵器这东西，三分看料，七分看火候。'), choices: [shop('看看兵器', ['wild', 'glove', 'lake', ...(s.main >= 10 ? ['frost'] : []), ...(s.main >= END ? ['dragon'] : [])]), ['锻造兵器', () => g.ui.forge()], leave] };
     case 'scholar': return { pages: S('旧书残卷，真假自辨。若有一本是真的，那便是你的缘分。'), choices: [shop('翻翻书摊', ['book:huayu', 'book:yiyang', 'book:lingbo', 'book:zixia', 'book:jiuyin']), leave] };
-    case 'granny': return !s.flags.granny ? { pages: S('年轻人，眼神好不好使？我这老腰弯不下去啦。', '替我采四株草药来，我把老头子留下的玉佩给你。'), choices: [[s.herbs >= 4 ? '给她四株草药' : `还差几株（${s.herbs}/4）`, () => { if (s.herbs >= 4) { s.herbs -= 4; s.flags.granny = 1; g.give({ item: 'jade_wind', silver: 40 }); } }], leave] } : { pages: S('那玉佩可还合用？老头子年轻时，走路带风哩。') };
+    case 'granny': return !s.flags.granny ? { pages: S('年轻人，眼神好不好使？我这老腰弯不下去啦。', '替我采四株草药来，我把老头子留下的玉佩给你。'), choices: [[s.herbs >= 4 ? '给她四株草药' : `还差几株（${s.herbs}/4）`, () => { if (s.herbs >= 4) { s.herbs -= 4; s.flags.granny = 1; if (s.tracked === 'granny') s.tracked = null; g.give({ item: 'jade_wind', silver: 40 }); g.persist(true); } }], leave] } : { pages: S('那玉佩可还合用？老头子年轻时，走路带风哩。') };
     case 'ferryman': return { pages: S('去哪儿？有水的地方，我都能送。'), choices: [['打开舆图', () => g.ui.open('map')], leave] };
-    case 'board': return s.bounty ? { pages: S(`悬赏未销：${bountyText(s.bounty)}（${s.bounty.k}/${s.bounty.n}）`), choices: [...(s.bounty.k >= s.bounty.n ? [['领赏', () => g.claimBounty()]] : [['撕掉这张榜', () => { s.bounty = null; }]]), leave] } : { pages: S(s.main > 3 ? '官府悬赏，按人头结账。' : '等你在听竹林有了名声，再来揭榜。'), choices: s.main > 3 ? [...g.bountyOffers().map(b => [bountyText(b) + `，赏银 ${b.silver} 两`, () => { s.bounty = b; g.toast('已揭榜：' + bountyText(b)); }]), leave] : [leave] };
-    case 'doctor': return { pages: S(s.main > 6 ? '毒已经拔干净了。别逞强，伤了就来。' : '先去采药，三株就够。'), choices: [['请她疗伤', () => g.rest(true)], shop('买药', ['pill', 'pill5']), leave] };
+    case 'board': return board(g);
+    case 'doctor': return { pages: S(s.main > 6 ? '毒已经拔干净了。别逞强，伤了就来。' : '先去采药，三株就够。'), choices: [['请她疗伤', () => g.rest(true)], ['炼药', () => g.ui.pharmacy()], shop('买药', ['pill', 'pill5']), leave] };
     case 'duan': return { pages: S(s.main >= END ? '听说你把天捅了个窟窿？来，喝酒。' : s.main > 8 ? '剑气练得如何？配上寒性或者吸力的内功，另有一番味道。' : '花好，酒好，人嘛……还没到时候。') };
     case 'abbot': return { pages: S(s.main > 12 ? '内功是根，武学是叶。根换了，叶子的样子也会变。' : s.main > 10 ? '圆觉在前殿等你。' : '扫地，扫心地。') };
     case 'monk': return { pages: S('寺中弟子在前院练武，施主若想切磋，直接上前便是，点到为止。') };
@@ -71,7 +76,7 @@ export function talk(g, id) {
   }
   return { pages: S('……') };
 }
-export const bountyText = b => `在${ATLAS[b.map][2]}击败 ${b.n} 名${FOES[b.kind].name}`;
+export { bountyText };
 /** 首领败后：台词与奖励 */
 export const BOSS = {
   ghost: { open: '又来一个送死的。令牌在我手里，有本事来拿。', pages: [['ghost', '咳……令牌……血衣楼不会放过你……'], ['me', '血衣楼？']], reward: g => { g.give({ silver: 60 }); g.learn('huayu'); g.save.flags.token = 1; } },
@@ -82,8 +87,8 @@ export const BOSS = {
   master: { open: '行舟……快走……不，既然来了，就把内力留下！', pages: [['master', '行舟？……是你啊。你长高了。'], ['me', '师父。'], ['master', '北冥这门功夫，错不在它。错在我想要的太多。你拿去，替我把它练正了。'], ['master', '还有，那半块玉……替我还给酒肆的掌柜。']], reward: g => { g.learnInner('beiming'); g.give({ item: 'jade_frost' }); } },
 };
 export const GOODS = {
-  pill: { name: '金创药', desc: '按 Q 服用，回复 45% 气血。', price: 22, buy: g => { g.save.pill++; } }, pill5: { name: '金创药 ×5', desc: '一次备齐，划算些。', price: 95, buy: g => { g.save.pill += 5; } },
-  wine: { name: '杏花酒', desc: '立刻回满内力，一刻钟内伤害 +10%。', price: 30, buy: g => { g.player.qi = g.stats.maxQi; g.buff('wine', 180, '杏花酒'); g.calc(); } },
+  pill: { name: '金创药', desc: '服用后回复四成半气血。', price: 22, buy: g => { g.save.pill++; } }, pill5: { name: '金创药 ×5', desc: '一次备齐，划算些。', price: 95, buy: g => { g.save.pill += 5; } },
+  wine: { name: '杏花酒', desc: '回满内力，三分钟内伤害 +10%。', price: 30, buy: g => { g.player.qi = g.stats.maxQi; g.buff('wine', 180, '杏花酒'); g.calc(); } },
   'book:huayu': { book: 'huayu', price: 180 }, 'book:yiyang': { book: 'yiyang', price: 420 }, 'book:lingbo': { book: 'lingbo', price: 360 }, 'book:zixia': { inner: 'zixia', price: 450 }, 'book:jiuyin': { inner: 'jiuyin', price: 520 },
 };
 export function good(id) {

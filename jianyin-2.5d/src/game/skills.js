@@ -1,6 +1,7 @@
 // 武学招式。每个函数即一门武学的全部表现与判定；共鸣（内功搭配）在招式里直接分支
 import { T } from '../engine/fx.js';
-import { COL, SKILLS, WEAPONS, reso } from '../data/arts.js';
+import { COL, SKILLS, WEAPONS, reso, RESONANCE as LINK } from '../data/arts.js';
+import { aftershock, dragonWake, lineTargets, restoreQi, snowTrail, spinningGuard } from './resonance.js';
 import { Y, scr, toFoe, arc } from './combat.js';
 import { angDiff, clamp } from '../engine/common.js';
 
@@ -11,12 +12,32 @@ export { dust };
 
 export const CAST = {
   luohan(g, p, r) {
-    const n = r ? 9 : 6, dir = p.aim; g.act({ dur: .16 * n / 1.35 + .28, super: true, flurry: .115, wind: .06 });
+    const n = r && p.inner === 'yijin' ? 9 : 6, ice = r && p.inner === 'jiuyin', warm = r && p.inner === 'chunyang'; g.act({ dur: .16 * n / 1.35 + .28, super: true, flurry: .115, wind: .06 });
     for (let i = 0; i < n; i++) g.after(.06 + i * .115, () => {
       if (p.hp <= 0) return; const last = i === n - 1, a = p.aim, [x, z] = spin(p.x, p.z, a, 1.3 + Math.random() * .3); p.kx += Math.cos(a) * 3.4; p.kz += Math.sin(a) * 3.4;
       g.audio.play(last ? 'palm' : 'swing_fist', p, { v: last ? -3 : 0 }); g.fx.spawn({ type: last ? T.PALM : T.STAR, x, y: p.gy + 1 + Math.random() * .7, z, w: last ? 3 : 1.5, grow: last ? 1.5 : 1, life: last ? .4 : .14, up: 1, color: COL.gold, rot: last && p.face < 0 ? Math.PI : 0, zb: 3 }); g.fx.spawn({ type: T.BEAM, x: p.x + Math.cos(a) * 1.1, y: p.gy + 1.1 + Math.random() * .5, z: p.z + Math.sin(a) * 1.1, w: 2.2, h: .5, rot: a, life: .12, color: COL.gold });
-      g.cone(p.x, p.z, a, last ? 3 : 2.3, last ? 1.2 : 1, f => g.hitFoe(f, { mul: g.sk('luohan') * (last ? (r ? 4 : 2.6) : 1), type: 'fist', dir: a, kb: last ? 11 : 1.2, color: COL.gold, poise: last ? 45 : 9 })); if (last) { g.fx.spawn({ type: T.CRACK, x, y: p.gy + .05, z, w: 4, life: .9, color: [.2, .13, .08], add: 0 }); dust(g, x, z, 8); g.flashLight(x, z, COL.gold, 1.5); }
-    }); void dir;
+      let landed = false;
+      g.cone(p.x, p.z, a, last ? 3 : 2.3, last ? 1.2 : 1, f => {
+        const shatter = ice && last && f.frozen > 0;
+        const mul = g.sk('luohan') * (last ? (n === 9 ? 4 : 2.6) : 1) * (shatter ? LINK.fist.shatter : 1);
+        const hit = g.hitFoe(f, { mul, type: 'fist', dir: a, kb: last ? 11 : 1.2,
+          el: ice ? 'chill' : undefined, color: COL.gold, poise: last ? 45 : 9 });
+        if (!hit) return;
+        landed = true;
+        if(f.practice) g.guide.trainHit(true,!!warm);
+        if (shatter) {
+          f.frozen = f.chill = 0;
+          g.text(f.x, f.gy + 3, f.z, '碎冰', { c: '#a8e4ff' });
+          g.fx.spawn({ type: T.RING, x: f.x, y: f.gy + .7, z: f.z, w: .4, grow: 3, color: COL.ice, life: .24 });
+        }
+      });
+      if (warm && landed) {
+        const amount = last ? LINK.fist.lastQi : LINK.fist.qi;
+        restoreQi(g, amount);
+        if (last) g.text(p.x, p.gy + 2.8, p.z, '回气', { c: '#c3f8fe' });
+      }
+      if (last) { g.fx.spawn({ type: T.CRACK, x, y: p.gy + .05, z, w: 4, life: .9, color: [.2, .13, .08], add: 0 }); dust(g, x, z, 8); g.flashLight(x, z, COL.gold, 1.5); }
+    });
   },
   jingang(g, p, r) {
     g.act({ dur: .52, wind: .2, super: true });
@@ -26,7 +47,7 @@ export const CAST = {
       for (let i = 0; i < 5; i++) { const [x, z] = spin(hx, hz, a, 1 + i * 2.4); g.flashLight(x, z, c, 1.4, 4, .35); }
       const seen = new Set(); for (const f of [...g.foes]) { const dx = f.x - hx, dz = f.z - hz, l = dx * Math.cos(a) + dz * Math.sin(a), d = Math.abs(-dx * Math.sin(a) + dz * Math.cos(a)); if (!f.dead && l > -1 && l < L && d < .75 + f.rad) seen.add(f); }
       for (const f of seen) { f.sunder = 5; g.hitFoe(f, { mul: g.sk('jingang'), type: 'finger', dir: a, kb: 7, color: c, pierce: true, poise: 55, el: fire ? 'burn' : undefined, elx: fire ? 2 : 1 }); }
-      if (r && !fire) for (let i = 1; i < 6; i++) g.after(.09 * i, () => { const [x, z] = spin(hx, hz, a, i * 2.2), gy = g.view.ground(x, z); g.fx.spawn({ type: T.LOTUS, x, y: gy + .08, z, w: 3.2, grow: 1.3, life: .4, color: COL.gold }); g.fx.spawn({ type: T.STAR, x, y: gy + 1, z, w: 2.4, life: .2, up: 1, color: COL.gold }); g.flashLight(x, z, COL.gold, 1.3); g.audio.play('burst', { x, z }, { v: -9, rate: 1.25 + i * .06 }); g.area(x, z, 1.8, f => g.hitFoe(f, { mul: g.sk('jingang') * .28, type: 'finger', dir: a, kb: 3, color: COL.gold })); });
+      if (r && p.inner === 'yijin') for (let i = 1; i < 6; i++) g.after(.09 * i, () => { const [x, z] = spin(hx, hz, a, i * 2.2), gy = g.view.ground(x, z); g.fx.spawn({ type: T.LOTUS, x, y: gy + .08, z, w: 3.2, grow: 1.3, life: .4, color: COL.gold }); g.fx.spawn({ type: T.STAR, x, y: gy + 1, z, w: 2.4, life: .2, up: 1, color: COL.gold }); g.flashLight(x, z, COL.gold, 1.3); g.audio.play('burst', { x, z }, { v: -9, rate: 1.25 + i * .06 }); g.area(x, z, 1.8, f => g.hitFoe(f, { mul: g.sk('jingang') * .28, type: 'finger', dir: a, kb: 3, color: COL.gold })); });
       if (fire) for (let i = 0; i < 6; i++) { const [x, z] = spin(hx, hz, a, 1 + i * 1.8); fireZone(g, x, z, 1.1, 2.6, .16); }
     });
   },
@@ -37,7 +58,7 @@ export const CAST = {
       step(z, dt) { const rr = R * clamp(z.t * 4, 0, 1); for (const f of g.foes) { const d = Math.hypot(f.x - p.x, f.z - p.z); if (!f.dead && d < rr + 1.4 && !f.boss) { const a = Math.atan2(f.z - p.z, f.x - p.x); f.slow = .3; g.move(f, (-Math.cos(a) * .9 - Math.sin(a) * 1.3) * dt, (-Math.sin(a) * .9 + Math.cos(a) * 1.3) * dt); } }
         for (const s of g.shots) if (s.team !== 'p' && !s.big && Math.hypot(s.x - p.x, s.z - p.z) < rr) { if (tj) { s.team = 'p'; s.vx *= -1.3; s.vz *= -1.3; s.homing = 3; s.t = 0; s.color = COL.cyan; s.o = { mul: 1, type: 'sword', color: COL.cyan }; s.hit = new Set(); } else s.dead = true; g.fx.spawn({ type: T.RING, x: s.x, y: p.gy + Y, z: s.z, w: .4, grow: 3, up: 1, life: .25, color: COL.cyan }); g.audio.play('deflect', s); }
         if (r && p.inner === 'chunyang') p.qi = Math.min(g.stats.maxQi, p.qi + 7 * dt); },
-      tick(z) { g.audio.play('swing_sword', p, { v: -5 }); arc(g, p, z.t * 5.2, R * .95, COL.cyan, { life: .34, y: .7, a: .7 }); g.area(p.x, p.z, R, f => g.hitFoe(f, { mul: g.sk('taiji'), type: 'sword', kb: .6, dir: z.t * 5, color: COL.cyan, poise: 7, el: r && p.inner === 'jiuyin' ? 'chill' : undefined })); },
+      tick(z) { g.audio.play('swing_sword', p, { v: -5 }); arc(g, p, z.t * 5.2, R * .95, COL.cyan, { life: .34, y: .7, a: .7 }); g.area(p.x, p.z, R, f => g.hitFoe(f, { mul: g.sk('taiji'), type: 'sword', kb: .6, dir: z.t * 5, color: COL.cyan, poise: 7, el: r && p.inner === 'jiuyin' ? 'chill' : undefined, elx: r && p.inner === 'jiuyin' && !f.boss ? LINK.iceCircle : 1 })); },
       draw(z, fx) { const k = clamp(z.t * 4, 0, 1) * clamp((life - z.t) * 3, 0, 1); fx.put(T.YINYANG, p.x, p.gy + .07, p.z, R * 2.2 * k, R * 2.2 * k, { color: COL.cyan, a: .62 * k, add: .1 }); for (let i = 0; i < 4; i++) { const a = z.t * 2.6 + i * Math.PI / 2, x = p.x + Math.cos(a) * R * .86, zz = p.z + Math.sin(a) * R * .86; fx.put(T.SWORD, x, p.gy + 1, zz, 1.5, .42, { up: 1, rot: scr(-Math.sin(a), Math.cos(a)), color: COL.cyan, a: .85 * k }); } g.view.lamp(p.x, p.z, R * 1.5, COL.cyan, .5 * k); },
     });
   },
@@ -49,29 +70,56 @@ export const CAST = {
         draw(s, fx) { const d = Math.atan2(s.vz, s.vx); fx.put(T.BEAM, s.x - Math.cos(d) * .9, s.wy, s.z - Math.sin(d) * .9, 2.8, .62, { rot: d, color: c }); fx.put(T.SOFT, s.x, s.wy, s.z, .8, .8, { up: 1, color: c }); } }); });
   },
   huayu(g, p, r) {
-    const n = r ? 20 : 12; g.act({ dur: .4, wind: .1, super: false }); g.after(.12, () => { g.audio.play('throw', p); const [x, z] = hand(p); for (let i = 0; i < n; i++) { const a = p.aim + (i / (n - 1) - .5) * (r ? 1.7 : 1.2), sp = 17 + Math.random() * 5, c = r ? COL.ice : [.8, .95, .55]; g.shoot({ team: 'p', x, z, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, life: .55, r: .3, color: c, o: { mul: g.sk('huayu'), type: 'hidden', color: c, kb: 1, el: r ? 'chill' : 'poison', elx: r ? 2 : 1 }, draw(s, fx) { const d = Math.atan2(s.vz, s.vx); fx.put(T.SPARK, s.x, s.wy, s.z, 1.1, .12, { rot: d, color: c }); } }); } });
+    const cold = r && p.inner === 'jiuyin', flame = r && p.inner === 'zixia';
+    const n = cold ? 20 : 12;
+    // 一次出手的重叠火迹只结算一份灼地伤害。
+    const scorched = new Map(), burning = new Set();
+    const ember = (f, s, hit) => {
+      if (!hit || burning.has(f)) return;
+      burning.add(f);
+      fireZone(g, s.x, s.z, LINK.needles.radius, LINK.needles.life, LINK.needles.mul, scorched);
+    };
+    g.act({ dur: .4, wind: .1, super: false }); g.after(.12, () => { g.audio.play('throw', p); const [x, z] = hand(p); for (let i = 0; i < n; i++) { const a = p.aim + (i / (n - 1) - .5) * (cold ? 1.7 : 1.2), sp = 17 + Math.random() * 5, c = cold ? COL.ice : flame ? COL.fire : [.8, .95, .55]; g.shoot({ team: 'p', x, z, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, life: .55, r: .3, color: c, o: { mul: g.sk('huayu'), type: 'hidden', color: c, kb: 1, el: cold ? 'chill' : flame ? 'burn' : 'poison', elx: cold ? 2 : 1 },
+      onHit: flame ? ember : undefined, draw(s, fx) { const d = Math.atan2(s.vz, s.vx); fx.put(T.SPARK, s.x, s.wy, s.z, 1.1, .12, { rot: d, color: c }); } }); } });
   },
   yiyang(g, p, r) {
-    g.act({ dur: .4, wind: .12 }); const t = toFoe(g, p.x, p.z, 11, p.aim, .9); g.after(.14, () => { const [x, z] = hand(p), a = t ? Math.atan2(t.z - z, t.x - x) : p.aim, L = t ? Math.hypot(t.x - x, t.z - z) : 8, c = SKILLS.yiyang.color; g.audio.play('yiyang', p); g.fx.spawn({ type: T.BEAM, x: x + Math.cos(a) * L / 2, y: p.gy + 1.4, z: z + Math.sin(a) * L / 2, w: L, h: .45, rot: a, life: .3, color: c }); g.heal(g.stats.maxHp * .06 * (1 + .12 * (p.skills.yiyang - 1)) * (r ? 2 : 1)); g.fx.spawn({ type: T.LOTUS, x: p.x, y: p.gy + .08, z: p.z, w: 2.4, life: .7, color: c, follow: p, oy: .08 });
-      if (t && !t.dead) { g.hitFoe(t, { mul: g.sk('yiyang'), type: 'finger', dir: a, kb: 0, stun: r ? 3 : 2, color: c, pierce: true, poise: 40 }); g.fx.spawn({ type: T.LOTUS, x: t.x, y: t.gy + 2.5, z: t.z, w: 1.3, life: 1.8, color: c, fade: 'in' }); } });
+    const warm = r && p.inner === 'chunyang', line = r && p.inner === 'yijin';
+    g.act({ dur: .4, wind: .12 }); const t = toFoe(g, p.x, p.z, 11, p.aim, .9); g.after(.14, () => { const [x, z] = hand(p), a = t ? Math.atan2(t.z - z, t.x - x) : p.aim, L = line ? LINK.ray.length : t ? Math.hypot(t.x - x, t.z - z) : 8, c = SKILLS.yiyang.color; g.audio.play('yiyang', p); g.fx.spawn({ type: T.BEAM, x: x + Math.cos(a) * L / 2, y: p.gy + 1.4, z: z + Math.sin(a) * L / 2, w: L, h: .45, rot: a, life: .3, color: c }); g.heal(g.stats.maxHp * .06 * (1 + .12 * (p.skills.yiyang - 1)) * (warm ? 2 : 1)); g.fx.spawn({ type: T.LOTUS, x: p.x, y: p.gy + .08, z: p.z, w: 2.4, life: .7, color: c, follow: p, oy: .08 });
+      const targets = line ? lineTargets(g, x, z, a) : t && !t.dead ? [t] : [];
+      targets.forEach((f, i) => {
+        const mul = g.sk('yiyang') * (i ? LINK.ray.shared / (targets.length - 1) : 1);
+        if (g.hitFoe(f, { mul, type: 'finger', dir: a, kb: 0, stun: warm ? 3 : LINK.ray.stun, color: c, pierce: true, poise: 40 }))
+          g.fx.spawn({ type: T.LOTUS, x: f.x, y: f.gy + 2.5, z: f.z, w: 1.3, life: 1.8, color: c, fade: 'in' });
+      }); });
   },
   lingbo(g, p, r) {
-    g.buff('lingbo', 5, '凌波微步'); g.audio.play('lingbo', p); g.zone({ life: 5, every: .07, follow: p, tick(z) { p.ghosts.push({ x: p.x, z: p.z, air: p.air || 0, face: p.face, pose: p.pose, dir: p.dir, dist: p.dist, gait: p.gait, t: 0, tint: [.45, .95, .8, 0] }); if (p.pose !== 'idle') g.fx.spawn({ type: T.RING, x: p.x, y: p.gy + .05, z: p.z, w: .5, grow: 3, life: .5, color: COL.jade, a: .4 }); const now = z.t; g.area(p.x, p.z, 1, f => { if ((f.lingT || -9) + .8 < now || (f.lingT || 0) > now) { f.lingT = now; g.hitFoe(f, { mul: .55, type: 'move', kb: 2, dir: p.aim, color: COL.jade }); if (r) { p.qi = Math.min(g.stats.maxQi, p.qi + 5); g.heal(4, true); } } }); } });
+    const cold = r && p.inner === 'jiuyin', drain = r && p.inner === 'beiming';
+    g.buff('lingbo', 5, '凌波微步'); g.audio.play('lingbo', p); g.zone({ life: 5, every: .07, follow: p, tick(z) { p.ghosts.push({ x: p.x, z: p.z, air: p.air || 0, face: p.face, pose: p.pose, dir: p.dir, dist: p.dist, gait: p.gait, t: 0, tint: [.45, .95, .8, 0] }); if (p.pose !== 'idle') g.fx.spawn({ type: T.RING, x: p.x, y: p.gy + .05, z: p.z, w: .5, grow: 3, life: .5, color: COL.jade, a: .4 }); if (cold) snowTrail(g, p, z); const now = z.t; g.area(p.x, p.z, 1, f => { if ((f.lingT || -9) + .8 < now || (f.lingT || 0) > now) { f.lingT = now; g.hitFoe(f, { mul: .55, type: 'move', kb: 2, dir: p.aim, color: COL.jade, elx: cold ? LINK.trail.chill : 1 }); if (drain) { p.qi = Math.min(g.stats.maxQi, p.qi + 5); g.heal(4, true); } } }); } });
   },
   podao(g, p, r) {
+    const pull = r && p.inner === 'taijixin', flame = r && p.inner === 'zixia';
     const tg = g.aimPoint(6.5), dx = tg.x - p.x, dz = tg.z - p.z; g.act({ dur: .78, wind: .4, a0: -.9, a1: 2.1, super: true, leap: { dx, dz, t: .42, h: 2.6 }, inv: .4 }); g.audio.play('dash', p, { rate: .85 });
-    g.after(.42, () => { const [x, z] = spin(p.x, p.z, p.aim, 1.2), gy = p.gy; g.audio.play('swing_heavy', p); g.audio.play('burst', p); g.freeze = .08; g.fx.spawn({ type: T.CRACK, x, y: gy + .06, z, w: 8, life: 1.6, color: [1, .5, .2] }); g.fx.spawn({ type: T.RING, x, y: gy + .15, z, w: 1.5, grow: 5, life: .4, color: COL.fire }); arc(g, p, p.aim, 3.4, COL.fire, { life: .3 }); dust(g, x, z, 14); g.flashLight(x, z, COL.fire, 2, 7); g.area(x, z, 3.5, f => g.hitFoe(f, { mul: g.sk('podao'), type: 'saber', dir: Math.atan2(f.z - z, f.x - x), kb: 10, color: COL.fire, poise: 60, pierce: true })); if (r) for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; fireZone(g, x + Math.cos(a) * 2, z + Math.sin(a) * 1.6, 1.4, 4, .22); } });
+    g.after(.42, () => { const [x, z] = spin(p.x, p.z, p.aim, 1.2), gy = p.gy; g.audio.play('swing_heavy', p); g.audio.play('burst', p); g.freeze = .08; g.fx.spawn({ type: T.CRACK, x, y: gy + .06, z, w: 8, life: 1.6, color: [1, .5, .2] }); g.fx.spawn({ type: T.RING, x, y: gy + .15, z, w: 1.5, grow: 5, life: .4, color: COL.fire }); arc(g, p, p.aim, 3.4, COL.fire, { life: .3 }); dust(g, x, z, 14); g.flashLight(x, z, COL.fire, 2, 7); g.area(x, z, 3.5, f => g.hitFoe(f, { mul: g.sk('podao'), type: 'saber', dir: Math.atan2(f.z - z, f.x - x), kb: 10, color: COL.fire, poise: 60, pierce: true }));
+      if (pull) aftershock(g, x, z, g.sk('podao'));
+      if (flame) for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; fireZone(g, x + Math.cos(a) * 2, z + Math.sin(a) * 1.6, 1.4, 4, .22); } });
   },
   xuefeng(g, p, r) {
-    const life = r ? 2.6 : 1.7; g.act({ dur: life, wind: .16, spin: true, super: true, walk: .95 }); g.zone({ life, every: .17, follow: p, tick(z) { g.audio.play('swing_saber', p, { v: 1 }); arc(g, p, z.t * 17, 3, [1, .22, .16], { life: .22, y: .8 + Math.random() * .5 }); g.area(p.x, p.z, 2.9, f => { const d = g.hitFoe(f, { mul: g.sk('xuefeng'), type: 'saber', dir: Math.atan2(f.z - p.z, f.x - p.x), kb: 1.6, color: COL.red, poise: 9 }); if (d) g.heal(d * (r ? .16 : .08), true); }); g.view.lamp(p.x, p.z, 5, COL.red, .8); } });
+    const drain = r && p.inner === 'beiming', pull = r && p.inner === 'taijixin';
+    const life = drain ? 2.6 : 1.7; g.act({ dur: life, wind: .16, spin: true, super: true, walk: .95 }); g.zone({ life, every: .17, follow: p, step: pull ? (z, dt) => spinningGuard(g, p, z, dt) : undefined, tick(z) { g.audio.play('swing_saber', p, { v: 1 }); arc(g, p, z.t * 17, 3, [1, .22, .16], { life: .22, y: .8 + Math.random() * .5 }); g.area(p.x, p.z, 2.9, f => { const d = g.hitFoe(f, { mul: g.sk('xuefeng'), type: 'saber', dir: Math.atan2(f.z - p.z, f.x - p.x), kb: 1.6, color: COL.red, poise: 9 }); if (d) g.heal(d * (drain ? .16 : .08), true); }); g.view.lamp(p.x, p.z, 5, COL.red, .8); } });
   },
   xianglong(g, p, r) {
+    const twin = r && p.inner === 'yijin', drain = r && p.inner === 'beiming';
     g.act({ dur: .62, wind: .26, super: true });
-    g.after(.27, () => { const [x, z] = hand(p); g.audio.play('dragon', p); p.kx = -Math.cos(p.aim) * 4; p.kz = -Math.sin(p.aim) * 4; g.fx.spawn({ type: T.PALM, x, y: p.gy + 1.4, z, w: 2.2, grow: 1.6, life: .26, up: 1, rot: p.face < 0 ? Math.PI : 0, color: COL.gold }); for (const da of r ? [-.38, 0, .38] : [0]) { const a = p.aim + da, k = da ? .5 : 1;
-      g.shoot({ team: 'p', x, z, vx: Math.cos(a) * 14, vz: Math.sin(a) * 14, life: 1, r: 1.25 * (da ? .8 : 1), pierce: true, ghost: true, color: COL.gold, lamp: 6, o: { mul: g.sk('xianglong') * k, type: 'fist', color: COL.gold, kb: 13, poise: 60 * k, pierce: true }, draw(s, fx, dt) { const s2 = da ? .75 : 1; fx.put(T.DRAGON, s.x - Math.cos(a) * 1.8, s.wy + .2, s.z - Math.sin(a) * 1.8, 7 * s2, 2.7 * s2 * (Math.cos(a) < 0 ? -1 : 1), { rot: a, color: COL.gold }); fx.put(T.SOFT, s.x, s.wy, s.z, 2.4 * s2, 2.4 * s2, { up: 1, color: [1, .8, .4], a: .7 }); s.d = (s.d || 0) + dt; if (s.d > .06) { s.d = 0; g.fx.spawn({ type: T.CRACK, x: s.x, y: s.gy + .05, z: s.z, w: 2.4, life: .8, color: [1, .6, .2], a: .7 }); } } }); } });
+    g.after(.27, () => { const [x, z] = hand(p); g.audio.play('dragon', p); p.kx = -Math.cos(p.aim) * 4; p.kz = -Math.sin(p.aim) * 4; g.fx.spawn({ type: T.PALM, x, y: p.gy + 1.4, z, w: 2.2, grow: 1.6, life: .26, up: 1, rot: p.face < 0 ? Math.PI : 0, color: COL.gold }); for (const da of twin ? [-.38, 0, .38] : [0]) { const a = p.aim + da, k = da ? .5 : 1;
+      g.shoot({ team: 'p', x, z, vx: Math.cos(a) * 14, vz: Math.sin(a) * 14, life: 1, r: 1.25 * (da ? .8 : 1), pierce: true, ghost: true, color: COL.gold, lamp: 6,
+        wake: drain ? dragonWake : undefined,
+        onHit: drain ? (f, s, hit) => { if (hit) restoreQi(g, LINK.dragon.qi); } : undefined,
+        o: { mul: g.sk('xianglong') * k, type: 'fist', color: COL.gold, kb: 13, poise: 60 * k, pierce: true }, draw(s, fx, dt) { const s2 = da ? .75 : 1; fx.put(T.DRAGON, s.x - Math.cos(a) * 1.8, s.wy + .2, s.z - Math.sin(a) * 1.8, 7 * s2, 2.7 * s2 * (Math.cos(a) < 0 ? -1 : 1), { rot: a, color: COL.gold }); fx.put(T.SOFT, s.x, s.wy, s.z, 2.4 * s2, 2.4 * s2, { up: 1, color: [1, .8, .4], a: .7 }); s.d = (s.d || 0) + dt; if (s.d > .06) { s.d = 0; g.fx.spawn({ type: T.CRACK, x: s.x, y: s.gy + .05, z: s.z, w: 2.4, life: .8, color: [1, .6, .2], a: .7 }); } } }); } });
   },
   jinzhong(g, p, r) {
-    g.act({ dur: .42, wind: .2 }); p.shield = g.stats.maxHp * (.32 + .06 * (p.skills.jinzhong - 1)) * (r ? 1.6 : 1); p.shieldT = 8; g.buff('jinzhong', 8, '金钟罩'); g.after(.16, () => g.audio.play('bell', p)); g.fx.spawn({ type: T.LOTUS, x: p.x, y: p.gy + .08, z: p.z, w: 4, life: .8, color: COL.gold }); g.flashLight(p.x, p.z, COL.gold, 1.5, 6, .5);
+    p.bellWide = !!r && p.inner === 'yijin';
+    p.bellWarm = !!r && p.inner === 'chunyang';
+    g.act({ dur: .42, wind: .2 }); p.shield = g.stats.maxHp * (.32 + .06 * (p.skills.jinzhong - 1)) * (p.bellWide ? 1.6 : 1); p.shieldT = 8; g.buff('jinzhong', 8, '金钟罩'); g.after(.16, () => g.audio.play('bell', p)); g.fx.spawn({ type: T.LOTUS, x: p.x, y: p.gy + .08, z: p.z, w: 4, life: .8, color: COL.gold }); g.flashLight(p.x, p.z, COL.gold, 1.5, 6, .5);
   },
   dugu(g, p, r) {
     const n = 5 + (r && p.inner === 'taijixin' ? 3 : 0); g.act({ dur: .14 * n + .3, wind: .05, super: true, hide: true, inv: .14 * n + .2 }); let last = null; g.audio.play('draw', p);
@@ -79,7 +127,13 @@ export const CAST = {
       const L = f ? Math.hypot(f.x - p.x, f.z - p.z) + 1.5 : 3; g.dashTo(p.x + Math.cos(a) * L, p.z + Math.sin(a) * L); p.aim = a; p.face = Math.cos(a) >= 0 ? 1 : -1; const l2 = Math.hypot(p.x - ox, p.z - oz), y = p.gy + 1.1; g.fx.spawn({ type: T.BEAM, x: (ox + p.x) / 2, y, z: (oz + p.z) / 2, w: l2 + 1.5, h: .8, rot: a, life: .3, color: [.86, .93, 1] }); g.audio.play('flash', p, { rate: 1 + i * .035 }); if (f) { arc(g, f, a + (i % 2 ? 1 : -1), 2.4, [.9, .95, 1], { flip: i % 2, life: .2 }); g.hitFoe(f, { mul: g.sk('dugu') * (i === n - 1 ? 2 : 1), type: 'sword', dir: a, kb: i === n - 1 ? 8 : .5, color: COL.white, poise: 20, crit: .15 }); if (r && p.inner === 'zixia') fireZone(g, f.x, f.z, 1.4, 3, .2); } });
   },
 };
-export function fireZone(g, x, z, R, life, mul) { const y = g.view.ground(x, z); g.zone({ x, z, life, every: .5, tick() { g.area(x, z, R, f => g.hitFoe(f, { mul, type: 'dot', el: null, tc: '#ff9b52' })); }, draw(q, fx) { const k = clamp(q.t * 5, 0, 1) * clamp((life - q.t) * 2, 0, 1); fx.put(T.SOFT, x, y + .06, z, R * 2.6, R * 2.2, { color: COL.fire, a: .45 * k }); for (let i = 0; i < 3; i++) fx.put(T.FLAME, x + (i - 1) * R * .6, y + .55, z + (i % 2) * .4 - .1, 1.2 * k, 1.6 * k, { up: 1, color: COL.fire, seed: i * 3 + x }); g.view.lamp(x, z, R * 2.6, COL.fire, .5 * k); } }); }
+export function fireZone(g, x, z, R, life, mul, scorched) { const y = g.view.ground(x, z); g.zone({ x, z, life, every: .5, tick() {
+    g.area(x, z, R, f => {
+      if (scorched && g.time < (scorched.get(f) || 0)) return;
+      const hit = g.hitFoe(f, { mul, type: 'dot', el: null, tc: '#ff9b52' });
+      if (hit && scorched) scorched.set(f, g.time + .48);
+    });
+  }, draw(q, fx) { const k = clamp(q.t * 5, 0, 1) * clamp((life - q.t) * 2, 0, 1); fx.put(T.SOFT, x, y + .06, z, R * 2.6, R * 2.2, { color: COL.fire, a: .45 * k }); for (let i = 0; i < 3; i++) fx.put(T.FLAME, x + (i - 1) * R * .6, y + .55, z + (i % 2) * .4 - .1, 1.2 * k, 1.6 * k, { up: 1, color: COL.fire, seed: i * 3 + x }); g.view.lamp(x, z, R * 2.6, COL.fire, .5 * k); } }); }
 
 /** 绝技：随所持兵器而变 */
 export const ULT = {
@@ -96,14 +150,15 @@ const NORMAL = {
 };
 export function normalAttack(g, p) {
   const kind = WEAPONS[p.armed ? p.weapon : 'fist'].kind, N = NORMAL[kind]; if (p.comboGap > N.reset) p.step = 0; const i = p.step % N.steps.length, [mul, R, half, kb, dur, wind, a0, a1] = N.steps[i], last = i === N.steps.length - 1; p.step++; p.comboGap = 0;
+  g.orderAction(kind);
   const near = toFoe(g, p.x, p.z, R + 2.6, p.aim, .8); if (near) p.aim = Math.atan2(near.z - p.z, near.x - p.x); const a = p.aim, gap = near ? Math.hypot(near.x - p.x, near.z - p.z) : 2.4;
   const lunge = near ? clamp((gap - 1.3) * 9, 0, 13) : 4.5; p.kx = Math.cos(a) * lunge; p.kz = Math.sin(a) * lunge; g.act({ dur, wind, a0, a1, normal: true });
   const rip = p.riposte > 0 ? 1.8 : 1; if (rip > 1) p.riposte = 0;
   g.after(wind, () => {
-    const inn = g.innerColor(), c = kind === 'fist' ? COL.gold : p.inner === 'chunyang' ? [.9, .95, 1] : inn;
+    const inn = g.innerColor(), c = g.buffs.oil ? COL.fire : kind === 'fist' ? COL.gold : p.inner === 'chunyang' ? [.9, .95, 1] : inn;
     if (kind === 'fist') { const [x, z] = spin(p.x, p.z, a, 1.35); g.fx.spawn({ type: last ? T.PALM : T.STAR, x, y: p.gy + 1.45, z, w: last ? 2.5 : 1.3, life: last ? .28 : .14, up: 1, color: c, rot: last && p.face < 0 ? Math.PI : 0, zb: 3 }); g.audio.play(last ? 'swing_heavy' : 'swing_fist', p, { v: last ? -2 : 0, rate: last ? 1.2 : 1 }); }
     else { arc(g, p, a, R, c, { flip: i % 2, y: last && kind === 'sword' ? 1.2 : 1, life: last ? .3 : .22 }); g.audio.play(last ? 'swing_heavy' : 'swing_' + kind, p, { rate: last && kind === 'sword' ? 1.25 : 1 }); if (last && kind === 'sword') g.fx.spawn({ type: T.BEAM, x: p.x + Math.cos(a) * 2.4, y: p.gy + 1.2, z: p.z + Math.sin(a) * 2.4, w: 4.4, h: .7, rot: a, life: .2, color: c }); if (last && kind === 'saber') { const [x, z] = spin(p.x, p.z, a, 2); dust(g, x, z, 7); g.fx.spawn({ type: T.CRACK, x, y: p.gy + .05, z, w: 3.6, life: .8, color: [.2, .12, .08], add: 0 }); } }
-    g.cone(p.x, p.z, a, R, half, f => g.hitFoe(f, { mul: mul * rip, type: kind, dir: a, kb, color: c, poise: mul * 15 * rip, crit: rip > 1 ? .4 : 0 }));
+    g.cone(p.x, p.z, a, R, half, f => { const hit=g.hitFoe(f, { mul: mul * rip, type: kind, el: g.buffs.oil ? 'burn' : undefined, dir: a, kb, color: c, poise: mul * 15 * rip, crit: rip > 1 ? .4 : 0 }); if(hit && last)g.school.expose(f); if(hit && f.practice)g.guide.trainHit(false,false); });
     for (const s of g.shots) if (s.team !== 'p' && !s.big && Math.hypot(s.x - p.x, s.z - p.z) < R && Math.abs(angDiff(Math.atan2(s.z - p.z, s.x - p.x), a)) < half) { s.dead = true; g.audio.play('deflect', s); g.fx.spawn({ type: T.STAR, x: s.x, y: p.gy + Y, z: s.z, w: 1.2, life: .15, up: 1, color: COL.white }); }
   });
 }

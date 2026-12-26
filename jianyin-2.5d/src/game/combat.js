@@ -1,6 +1,9 @@
+import { notice } from './notebook.js';
+import { eliteGuard, struck } from './elites.js';
 // 交手规则：命中结算、劲力状态、飞行物、场地与定时招式
 import { T } from '../engine/fx.js';
 import { COL, INNER } from '../data/arts.js';
+import { REMEDIES } from '../data/medicine.js';
 import { PACE } from '../data/rules.js';
 import { clamp, dist, angDiff, STRETCH, PITCH } from '../engine/common.js';
 
@@ -18,12 +21,15 @@ export const Combat = {
 
   /** 玩家命中敌人。o: mul 倍率, type 武学类别, kb 击退, dir 方向, poise 削韧, stun, crit, el */
   hitFoe(f, o) {
-    if (f.dead || f.invul > 0 || f.hidden) return 0;
+    if (f.dead || f.invul > 0 || f.hidden || (f.duel && !this.quests.allow(o.type))) return 0;
+    if(!this.save.book.foes[f.kind]) notice(this,f);
+    if (f.boss && !this.arena && !f.aggro && !this.boss) this.bossStart(f);
     const p = this.player, st = this.stats, inn = INNER[p.inner];
     if (f.block && !f.stagger && !f.act && Math.random() < f.block && o.type !== 'dot') { this.fx.spawn({ type: T.STAR, x: f.x, y: f.gy + 1.4, z: f.z, w: 1.6, life: .2, up: 1, color: COL.white, zb: 3 }); this.audio.play('block', f); this.text(f.x, f.gy + 2.6, f.z, '格挡', { c: '#cfd8d8' }); f.kx = Math.cos(o.dir || 0) * 3; f.kz = Math.sin(o.dir || 0) * 3; return 0; }
     let d = st.atk * o.mul * (1 + (inn.bonus?.[o.type] || 0) * (1 + .12 * (p.inners[p.inner] - 1))) * st.dmg * (.92 + Math.random() * .16);
     const crit = o.type !== 'dot' && (Math.random() < st.crit + (o.crit || 0) || (f.stagger > 0 && Math.random() < .25)); if (crit) d *= 1.7;
-    if (f.stagger > 0) d *= 1.35; if (f.frozen > 0) d *= 1.25; if (f.armor && !(f.stagger > 0) && !o.pierce && !f.sunder) d *= .72;
+    if (f.stagger > 0) d *= 1.35; if (f.frozen > 0) d *= 1.25; if (f.armor && !(f.stagger > 0) && !o.pierce && !(f.sunder > 0)) d *= .72;
+    if (f.elite) d *= eliteGuard(this,f,o);
     d = Math.max(1, Math.round(d)); f.hp -= d; f.flash = 1; f.aggro = true; f.seen = 6;
     this.text(f.x, f.gy + 2.5, f.z, d, { c: crit ? '#ffce54' : o.type === 'dot' ? (o.tc || '#ff9b52') : '#fff8e8', big: crit });
     if (st.leech) this.heal(d * st.leech, true);
@@ -32,7 +38,7 @@ export const Combat = {
       this.hitFx(f, o, crit); this.applyEl(f, o.el || inn.el, o);
       const pace = PACE[f.boss ? 'boss' : 'foe']; if (!(f.stagger > 0)) f.poiseV -= (o.poise ?? o.mul * 16) * (crit ? 1.4 : 1) * (f.steady > 0 ? pace.firm : 1);
       const heavy = f.armor || f.boss;
-      if (f.poiseV <= 0) { f.stagger = pace.stagger; f.steady = pace.stagger + pace.steady; f.poiseV = f.poise; f.act = null; this.audio.play('stagger', f); this.text(f.x, f.gy + 3.1, f.z, '破绽', { c: '#ffb13d', big: true }); this.freeze = Math.max(this.freeze, .09); }
+      if (f.poiseV <= 0) { this.school.broken(); f.stagger = pace.stagger; f.steady = pace.stagger + pace.steady; f.poiseV = f.poise; f.act = null; this.audio.play('stagger', f); this.text(f.x, f.gy + 3.1, f.z, '破绽', { c: '#ffb13d', big: true }); this.freeze = Math.max(this.freeze, .09); }
       else if (!heavy || (!f.act && !f.boss)) {
         // 蓄势过半（好手只要起了手）的敌人不会被轻招打断；连续受击后会短暂稳住身形，不能一直压着打
         const late = f.act && f.act.t > f.act.wind * (f.poise >= 70 ? .2 : .5) && o.mul < 1.4; if (this.time - (f.hurtAt ?? -9) > 1.6) f.hurtN = 0;
@@ -41,6 +47,8 @@ export const Combat = {
       const kb = (o.kb ?? 2.2) * (f.boss ? .25 : f.armor ? .5 : 1); if (o.dir !== undefined) { f.kx = Math.cos(o.dir) * kb; f.kz = Math.sin(o.dir) * kb; if (kb > 6 && !heavy) f.vy = 3.4; }
       if (o.stun && !f.boss) f.stun = Math.max(f.stun || 0, o.stun); else if (o.stun) f.stun = Math.max(f.stun || 0, o.stun * .3);
     }
+    if(f.practice) f.hp=f.maxHp;
+    if (f.elite) struck(this,f,o);
     if (f.hp <= 0) { if (o.dir !== undefined && Math.abs(Math.cos(o.dir)) > .25) f.face = Math.cos(o.dir) > 0 ? -1 : 1; this.killFoe(f, o); }   // 顺着劲力方向倒下
     return d;
   },
@@ -55,7 +63,7 @@ export const Combat = {
   applyEl(f, el, o) {
     if (!el) return; const p = this.player, lv = p.inners[p.inner];
     if (el === 'burn') { f.burn = 3 + lv * .3; f.burnD = Math.max(f.burnD || 0, this.stats.atk * (.1 + .02 * lv) * (o.elx || 1)); }
-    else if (el === 'chill') { f.chill = (f.chill || 0) + (o.elx || 1); f.chillT = 4; if (f.chill >= 5) { f.chill = 0; f.frozen = f.boss ? .7 : 1.8 + lv * .1; f.act = null; this.audio.play('freeze', f); this.fx.spawn({ type: T.RING, x: f.x, y: f.gy + .1, z: f.z, w: 1, grow: 3.4, life: .4, color: COL.ice }); this.text(f.x, f.gy + 3, f.z, '冻结', { c: '#a8e4ff' }); } }
+    else if (el === 'chill') { f.chill = (f.chill || 0) + (o.elx || 1); f.chillT = 4; if (f.chill >= 5) { f.chill = 0; f.frozen = f.boss ? .7 : 1.8 + lv * .1; f.act = null; this.school.frozen(f); this.audio.play('freeze', f); this.fx.spawn({ type: T.RING, x: f.x, y: f.gy + .1, z: f.z, w: 1, grow: 3.4, life: .4, color: COL.ice }); this.text(f.x, f.gy + 3, f.z, '冻结', { c: '#a8e4ff' }); } }
     else if (el === 'drain') { this.heal(1 + this.stats.maxHp * .004, true); p.qi = Math.min(this.stats.maxQi, p.qi + 1.2 + lv * .25); }
     else if (el === 'force') { if (!(f.stagger > 0)) f.poiseV -= (3 + lv) * (f.steady > 0 ? PACE[f.boss ? 'boss' : 'foe'].firm : 1); } else if (el === 'poison') { f.poison = 5; f.poisonD = this.stats.atk * .14; }
   },
@@ -63,18 +71,29 @@ export const Combat = {
 
   /** 玩家受击，返回是否真的挨到 */
   hurtPlayer(dmg, from, o = {}) {
-    const p = this.player, st = this.stats; if (p.hp <= 0 || p.inv > 0 || this.cine) { if (p.dashT > 0 && !p.dodged && from) { p.dodged = true; p.qi = Math.min(st.maxQi, p.qi + 6); this.text(p.x, p.gy + 2.8, p.z, '闪', { c: '#bfeee6' }); } return false; }
+    const p = this.player, st = this.stats; if (p.hp <= 0 || p.inv > 0 || this.cine) { if (p.dashT > 0 && !p.dodged && from) { this.school.dodge(); p.dodged = true; p.qi = Math.min(st.maxQi, p.qi + 6); this.text(p.x, p.gy + 2.8, p.z, '闪', { c: '#bfeee6' }); } return false; }
     const dir = from ? Math.atan2(p.z - from.z, p.x - from.x) : 0, front = !from || Math.abs(angDiff(dir + Math.PI, p.aim)) < 1.9;
     if (p.parry > 0 && front && !o.unblock) return this.parried(from, o, dir);
     if (p.guard && front && !o.unblock) { dmg *= .28; const c = 7 * (p.inner === 'taijixin' ? .5 : 1); if (p.qi >= c) { p.qi -= c; this.audio.play('block', p); this.fx.spawn({ type: T.STAR, x: p.x + Math.cos(p.aim) * .5, y: p.gy + 1.4, z: p.z + Math.sin(p.aim) * .5, w: 1.4, life: .18, up: 1, color: COL.white, zb: 3 }); p.kx = Math.cos(dir) * 4; p.kz = Math.sin(dir) * 4; } else { p.guard = false; dmg *= 2.4; } }
-    dmg = Math.max(1, Math.round(dmg * (1 - st.def) * [.6, 1, 1.5][this.ui.set.diff ?? 1]));
+    if(from?.practice) {
+      if(p.guard && front && !o.unblock) this.guide.defend(false);
+      else this.text(p.x,p.gy+2.8,p.z,'再来',{c:'#ffe6a3'});
+      p.qi=st.maxQi;
+      return true;
+    }
+    dmg = Math.max(1, Math.round(dmg * (this.buffs.iron ? 1 - REMEDIES.iron.reduce : 1) * (1 - st.def) * [.6, 1, 1.5][this.ui.set.diff ?? 1]));
     if (p.shield > 0) { const a = Math.min(p.shield, dmg); p.shield -= a; dmg -= a; this.audio.play('bell', p, { v: -7, rate: 1.7 }); this.fx.spawn({ type: T.RING, x: p.x, y: p.gy + 1.2, z: p.z, w: 2.2, up: 1, grow: 1.4, life: .25, color: COL.gold }); if (p.shield <= 0) this.bellBurst(); if (dmg <= 0) return true; }
+    if (this.boss) this.boss.wounded=true;
     p.hp -= dmg; this.taken = (this.taken || 0) + dmg; p.flash = 1; p.inv = .35; p.combo = 0; this.hurtV = Math.min(1, .35 + dmg / st.maxHp * 2.4); this.view.shake = Math.max(this.view.shake, .5); this.audio.play('hurt', p, { v: dmg > st.maxHp * .15 ? 2 : 0 }); this.text(p.x, p.gy + 2.5, p.z, dmg, { c: '#ff6a55', big: dmg > st.maxHp * .15 });
-    p.rage = Math.min(100, p.rage + 5); if (!p.act?.super && !p.guard) { p.hurt = .22; p.act = null; p.kx = Math.cos(dir) * 5; p.kz = Math.sin(dir) * 5; }
-    if (o.el === 'poison') { p.poison = 4; p.poisonD = st.maxHp * .012; } if (o.el === 'chill') p.chill = 2.2; if (o.el === 'burn') { p.burn = 2.5; p.burnD = st.maxHp * .015; }
+    p.rage = Math.min(100, p.rage + 5); if (!this.buffs.iron && !p.act?.super && !p.guard) { p.hurt = .22; p.act = null; p.kx = Math.cos(dir) * 5; p.kz = Math.sin(dir) * 5; }
+    if (!this.buffs.clear) {
+      if (o.el === 'poison') { p.poison = 4; p.poisonD = st.maxHp * .012; } if (o.el === 'chill' || from?.elite==='frost') p.chill = 2.2; if (o.el === 'burn') { p.burn = 2.5; p.burnD = st.maxHp * .015; }
+    }
     this.view.kick(dir, 1.4); this.freeze = Math.max(this.freeze, .05); if (p.hp <= 0) this.playerDown(); return true;
   },
   parried(from, o, dir) {
+    this.school.parry();
+    if(from?.practice) this.guide.defend(true);
     const p = this.player; p.inv = .3; p.qi = Math.min(this.stats.maxQi, p.qi + (p.jade === 'jade_cloud' ? 26 : 14)); p.rage = Math.min(100, p.rage + 12); this.freeze = .11; this.view.shake = .45; this.audio.play('parry', p);
     const x = p.x + Math.cos(p.aim) * .7, z = p.z + Math.sin(p.aim) * .7; this.fx.spawn({ type: T.STAR, x, y: p.gy + 1.5, z, w: 3.2, life: .24, up: 1, color: COL.gold, zb: 5 }); this.fx.spawn({ type: T.RING, x, y: p.gy + 1.4, z, w: 1, grow: 3.2, life: .3, up: 1, color: COL.gold }); this.text(p.x, p.gy + 2.9, p.z, '弹反', { c: '#ffd76a', big: true });
     this.flashLight(x, z, COL.gold, 1.6); p.riposte = 1.6; this.tip?.('parry');
@@ -82,7 +101,7 @@ export const Combat = {
     return 'parry';
   },
   flashLight(x, z, c, k = 1.2, r = 5, life = .25) { this.glows.push({ x, z, c, k, r, t: 0, life }); },
-  bellBurst() { const p = this.player, big = p.inner === 'yijin'; p.shield = 0; const r = big ? 5.4 : 4; this.audio.play('bell', p); this.audio.play('burst', p, { v: -5 }); this.view.shake = .7; this.fx.spawn({ type: T.RING, x: p.x, y: p.gy + .15, z: p.z, w: 2, grow: r, life: .45, color: COL.gold }); this.fx.spawn({ type: T.CRACK, x: p.x, y: p.gy + .06, z: p.z, w: r * 1.8, life: 1.2, color: COL.gold }); this.flashLight(p.x, p.z, COL.gold, 2, 7); this.area(p.x, p.z, r, f => this.hitFoe(f, { mul: this.sk('jinzhong') * 1.6, type: 'fist', kb: 9, dir: Math.atan2(f.z - p.z, f.x - p.x), color: COL.gold, poise: 50 })); },
+  bellBurst() { const p = this.player, big = !!p.bellWide; p.shield = 0; const r = big ? 5.4 : 4; this.audio.play('bell', p); this.audio.play('burst', p, { v: -5 }); this.view.shake = .7; this.fx.spawn({ type: T.RING, x: p.x, y: p.gy + .15, z: p.z, w: 2, grow: r, life: .45, color: COL.gold }); this.fx.spawn({ type: T.CRACK, x: p.x, y: p.gy + .06, z: p.z, w: r * 1.8, life: 1.2, color: COL.gold }); this.flashLight(p.x, p.z, COL.gold, 2, 7); this.area(p.x, p.z, r, f => this.hitFoe(f, { mul: this.sk('jinzhong') * 1.6, type: 'fist', kb: 9, dir: Math.atan2(f.z - p.z, f.x - p.x), color: COL.gold, poise: 50 })); },
   area(x, z, r, fn) { let n = 0; for (const f of [...this.foes]) if (!f.dead && Math.hypot(f.x - x, f.z - z) < r + f.rad) { fn(f); n++; } return n; },
   cone(x, z, dir, r, half, fn) { let n = 0; for (const f of [...this.foes]) { if (f.dead || f.hidden) continue; const dx = f.x - x, dz = f.z - z, d = Math.hypot(dx, dz); if (d < r + f.rad && (d < .9 || Math.abs(angDiff(Math.atan2(dz, dx), dir)) < half)) { fn(f); n++; } } return n; },
   shoot(o) { this.shots.push({ t: 0, life: 1.4, r: .45, y: Y, hit: new Set(), ...o }); },
@@ -92,11 +111,13 @@ export const Combat = {
     const p = this.player, fx = this.fx;
     for (let i = 0; i < this.queue.length;) { const q = this.queue[i]; q.t -= dt; if (q.t <= 0) { this.queue.splice(i, 1); q.fn(); } else i++; }
     for (const s of this.shots) {
+      if (s.dead) continue;
       s.t += dt; if (s.t > s.life) { s.dead = true; s.onEnd?.(s); continue; }
       if (s.homing) { const tg = s.team === 'p' ? (s.target && !s.target.dead ? s.target : (s.target = toFoe(this, s.x, s.z, 13))) : p; if (tg) { const sp = Math.hypot(s.vx, s.vz), a = Math.atan2(s.vz, s.vx), w = angDiff(Math.atan2(tg.z - s.z, tg.x - s.x), a), k = clamp(w, -s.homing * dt, s.homing * dt); s.vx = Math.cos(a + k) * sp; s.vz = Math.sin(a + k) * sp; } }
       s.x += s.vx * dt; s.z += s.vz * dt; s.gy = this.view.ground(s.x, s.z); s.gy0 ??= s.gy; if (s.gy > s.gy0 + .9 || (!s.ghost && this.solidAt(s.x, s.z))) { s.dead = true; s.onEnd?.(s); fx.spawn({ type: T.STAR, x: s.x, y: s.gy0 + s.y, z: s.z, w: 1, life: .15, up: 1, color: s.color }); continue; }
       s.gy0 += clamp(s.gy - s.gy0, -4 * dt, 4 * dt); s.wy = s.gy0 + s.y;
-      if (s.team === 'p') { for (const f of [...this.foes]) if (!f.dead && !f.hidden && !s.hit.has(f) && Math.hypot(f.x - s.x, f.z - s.z) < s.r + f.rad) { s.hit.add(f); this.hitFoe(f, { ...s.o, dir: Math.atan2(s.vz, s.vx) }); s.onHit?.(f, s); if (!s.pierce) { s.dead = true; s.onEnd?.(s); break; } } }
+      s.wake?.(this, s, dt);
+      if (s.team === 'p') { for (const f of [...this.foes]) if (!f.dead && !f.hidden && !s.hit.has(f) && Math.hypot(f.x - s.x, f.z - s.z) < s.r + f.rad) { s.hit.add(f); const dealt = this.hitFoe(f, { ...s.o, dir: Math.atan2(s.vz, s.vx) }); s.onHit?.(f, s, dealt); if (!s.pierce) { s.dead = true; s.onEnd?.(s); break; } } }
       else if (Math.hypot(p.x - s.x, p.z - s.z) < s.r + .38 && (p.air || 0) < 1.2) { const h = this.hurtPlayer(s.dmg, s, { shot: true, el: s.el }); if (h === 'parry') { s.team = 'p'; s.vx *= -1.5; s.vz *= -1.5; s.t = 0; s.o = { mul: 1.4, type: 'finger', color: COL.gold }; s.hit = new Set(); s.color = COL.gold; } else if (h) s.dead = true; }
       s.draw?.(s, fx, dt); if (s.lamp) this.view.lamp(s.x, s.z, s.lamp, s.color, 1);
     }

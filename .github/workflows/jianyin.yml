@@ -1,0 +1,41 @@
+name: 剑隐千山检查
+
+on:
+  pull_request:
+    paths:
+      - 'jianyin-2.5d/**'
+      - '.github/workflows/jianyin.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'jianyin-2.5d/**'
+      - '.github/workflows/jianyin.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jianyin-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: 构建与浏览器检查
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: jianyin-2.5d
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: jianyin-2.5d/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm test

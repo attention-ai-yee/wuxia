@@ -18,3 +18,79 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 .dlg{position:fixed;inset:0;z-index:15;background:linear-gradient(transparent 55%,rgba(20,15,11,.55));cursor:pointer}.dlg .pt{position:absolute;left:7vw;bottom:15vh;height:52vh;pointer-events:none}.dlg .pt canvas{position:static;width:auto;height:100%;filter:drop-shadow(0 6px 18px rgba(0,0,0,.45));-webkit-mask:linear-gradient(#000 78%,transparent)}.dlg.me .pt{left:auto;right:7vw}.dlg .box{position:absolute;left:50%;bottom:5vh;transform:translateX(-50%);width:min(58em,88vw);min-height:9.4em;background:linear-gradient(var(--paper),var(--paper2));border:1px solid #6b5236;outline:4px solid rgba(43,33,26,.82);padding:1.1em 1.8em 1.6em}.dlg b{font:400 1.7em Brush,KaiTi,serif;color:var(--red)}.dlg.narr b{display:none}.dlg p{margin:.25em 0 0;font-size:1.12em;line-height:1.85;min-height:1.9em}.dlg.narr p{text-align:center;font:400 1.6em/2 Brush,KaiTi,serif}.dlg i{position:absolute;right:1.4em;bottom:.7em;font-style:normal;font-size:.82em;color:var(--dim)}.dlg.hasch i{display:none}.dlg .ch{display:flex;flex-wrap:wrap;gap:.6em;margin-top:.8em}
 .scroll{position:fixed;left:50%;top:24vh;transform:translateX(-50%);display:flex;gap:1.4em;align-items:center;background:linear-gradient(var(--paper),var(--paper2));border:solid #6b4a2a;border-width:0 10px;padding:1em 2em;width:min(34em,86vw);box-shadow:0 12px 40px rgba(0,0,0,.45);animation:unroll .45s ease-out;pointer-events:none!important;transition:opacity .45s;z-index:18}.scroll.out{opacity:0}@keyframes unroll{from{clip-path:inset(0 50%)}to{clip-path:inset(0 0)}}.scroll .g{font:400 5em/1 Brush,KaiTi,serif;color:var(--red)}.scroll h3{font-size:2em}.scroll p{margin:.2em 0;line-height:1.6}.scroll small,.scroll .f{color:#8a5a1c}
 @media(max-width:900px){.cols,.help{grid-template-columns:1fr}.cols>div{max-height:none}}
+.journal-main{display:flex;align-items:center;gap:1.2em;padding:.8em 1em;background:#f9f1d9;border-left:.22em solid var(--red)}
+.journal-main h3{color:var(--red);margin:0;flex:none}
+.journal-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:1.8em;margin-top:1.1em;line-height:1.55}
+.journal-grid>div+div{padding-left:1.2em;border-left:1px solid #ad986e}
+.quest-row{padding:.65em .9em;position:relative;border-bottom:1px solid #ba9e6a}
+.quest-row p{margin:.26em 0;font-size:.9em}
+.active .quest-row{padding-right:6.9em}
+.quest-row button{position:absolute;right:.3em;top:50%;transform:translateY(-50%);font-size:.9em;padding:.4em .7em}
+.quest-row.chosen{box-shadow:inset .23em 0 #397463;background:#faf1d995}
+.quest-row.chosen button{background:#34594d}
+.journal>.dim{margin:1.6em 0 .15em;font-size:.9em}
+.supplies .stat dl{grid-template-columns:3.8em 1fr 3.4em 1fr;gap:.3em .45em;margin-bottom:.9em}
+.supplies .stat dd{white-space:nowrap}
+.supplies .card{padding:.4em .55em;gap:.5em}
+.supplies .card .gl{font-size:1.02em}
+@media(max-aspect-ratio:5/4){.supplies .stat dl{grid-template-columns:4em 1fr}}
+.pref-tabs,.pref-bar{display:flex;align-items:center;gap:.6em;margin-bottom:.85em}
+.pref-tabs button{min-width:6.7em}
+.pref-bar span{flex:1;color:var(--red)}
+.pref-cols{display:grid;grid-template-columns:1fr 1fr;gap:2em;margin-bottom:1em}
+.pref-cols label{display:flex;align-items:center;gap:.45em;padding:.78em 0;border-bottom:1px solid #ccb890}
+.pref-cols select,.pref-cols input{margin-left:auto;accent-color:var(--red);width:52%;font:inherit}
+.pref-cols select{padding:.27em;background:var(--paper);border:1px solid #ae9162}
+.pref-cols output{min-width:3em;text-align:right}
+.keys-grid,.pad-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.36em 1em}
+.keys-grid>div,.pad-list>div{display:flex;align-items:center;justify-content:space-between;padding:.28em 0;gap:.33em;border-bottom:1px solid #c4ac7a}
+.keys-grid span{flex:1}
+.keys-grid button{width:32%;font-size:.85em;padding:.39em .2em;overflow:hidden;text-overflow:ellipsis}
+.keys-grid .capturing,.keys-grid .capturing:hover{background:var(--red)!important;color:var(--paper)}
+#ui[data-device=pad] :focus{outline:.18em solid #ba491d;outline-offset:.05em}
+@media(max-aspect-ratio:4/3){.keys-grid{grid-template-columns:1fr 1fr}}
+.help kbd{white-space:normal;overflow-wrap:anywhere;box-decoration-break:clone}
+.help p{overflow-wrap:anywhere}
+.win .body{scrollbar-color:#ae9467 transparent;scrollbar-width:thin}
+.records{display:flex;align-items:center;gap:.7em;flex-wrap:wrap;padding:.6em .75em;background:#d5bb8945;margin-bottom:1em}
+.records p{margin:0;font-size:.9em}
+.record-list>div{display:grid;grid-template-columns:1.25fr 1fr .7fr;gap:.8em;padding:.6em 0;border-bottom:1px solid #bcaa83}
+.record-list{margin-bottom:1.2em}
+.lesson-row{display:grid;grid-template-columns:repeat(3,1fr);gap:.95em}
+.lesson{min-height:13em;white-space:normal;background:linear-gradient(#fffae7,#e7d3a4);color:var(--ink);border:1px solid #aa8855;box-shadow:inset 0 0 0 .28em var(--paper),inset 0 0 0 .34em #ab8d58;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.9em;padding:1.4em}
+.lesson b{font:normal 2.5em Brush,KaiTi,serif;color:var(--red)}
+.lesson:hover:not(:disabled){background:#f6dfaa}
+.lesson small{color:#665131}
+.lesson span{min-height:3em;line-height:1.6}
+.ic{flex:none;display:block;width:2.9em;height:2.9em;background-repeat:no-repeat}
+.ic.none{border:1px dashed #b59c6e;border-radius:.4em;box-sizing:border-box}
+.card .ic{width:3.3em;height:3.3em}
+.card.off .ic{filter:grayscale(1) brightness(.6)}
+.scroll .g .ic{width:1.25em;height:1.25em}
+
+/* 见闻录沿用纸本；两栏各自滚动，长招式不会把目录推出画面。 */
+.note-tabs{display:flex;flex-wrap:wrap;gap:.55em;margin-bottom:1em}
+.note-tabs button,.note-index button{color:var(--ink);background:none;border-color:#b6a27c}
+.note-tabs button[aria-pressed=true],.note-tabs button:hover{background:var(--red);color:var(--paper)}
+.note-spread{display:grid;grid-template-columns:minmax(12em,1fr) minmax(0,2fr);height:min(46vh,27em);border-block:1px solid #baaa89}
+.note-index,.note-body{overflow:auto;scrollbar-color:#b4a384 transparent;scrollbar-width:thin}
+.note-index{padding:.55em .6em .55em 0;display:flex;flex-direction:column;align-items:stretch}
+.note-index button{flex:none;text-align:left;white-space:normal;line-height:1.75;padding:.42em .75em;border:0;border-bottom:1px solid #ad957440;border-left:.22em solid transparent;border-radius:0}
+.note-index button:hover,.note-index button[aria-pressed=true]{background:#ac74231a;color:var(--red);border-left-color:var(--red)}
+.note-body{padding:1.2em 1.4em;border-left:1px solid #b5a382;background:linear-gradient(90deg,#80521f10,transparent 4%,#fff8dd46)}
+.note-body canvas{width:min(32%,10.5em);float:right;mask-image:linear-gradient(black 68%,transparent);margin:.1em 0 .6em 1em}
+.note-caption{color:#765f43;letter-spacing:.075em;font-size:.95em}
+.win .note-body h3{color:#492d1c;font-size:2.15em;margin:.15em 0 .42em}
+.note-body p{line-height:1.85;margin:.68em 0}.note-body b{color:#743123;font-weight:650}
+.note-tip{clear:both;border-top:1px solid #bfa989;padding-top:.65em;color:#34574b}
+.note-seal{font:2.7em Brush,KaiTi,serif;color:var(--red);border:3px double currentColor;float:right;padding:.1em .18em;transform:rotate(4deg);margin:.1em .2em}
+#ui>.practice{position:fixed;left:1.25em;top:max(21vh,8.7em);width:min(23.5em,32vw);pointer-events:none;background:linear-gradient(115deg,#2d2117ed,#30251bda);color:#f9edcf;padding:.75em 1em 1em;border-left:.25em solid #dda967;box-shadow:0 .25em .75em #34221436}
+.practice div{display:flex;align-items:center;justify-content:space-between}
+.practice small{color:#e4cb96;letter-spacing:.12em;font-size:.95em}
+.practice h3{font-size:1.85em;color:#fff1bd;margin:.16em 0}
+.practice p{font-size:1.05em;line-height:1.65;margin:0}
+.practice button{pointer-events:auto;font-size:.95em;background:transparent;border-color:#b29b75;padding:.16em .57em}
+.practice button:hover{background:#873d27}.practice.cue{border-color:#ffe071;background:#623024ed}
+@media(max-height:670px){.note-spread{height:42vh}.note-body{padding:.9em 1em}.note-tabs button{padding:.4em .6em}.practice p{font-size:1em}}
+.note-icon{float:right;margin:.1em .2em .4em 1em}
+.note-icon .ic{width:5em;height:5em}

@@ -1,3 +1,5 @@
+import { seasoned } from './legacy.js';
+import { eliteStep } from './elites.js';
 // 敌人的脑子：巡逻、发觉、包围、轮流出手；首领半血后换招
 import { T } from '../engine/fx.js';
 import { FOES, foeScale } from '../data/foes.js';
@@ -9,6 +11,8 @@ import { FOE_RULE, PACE } from '../data/rules.js';
 
 const WARN = [1, .2, .1];
 const swingOf = f => ({ saber: 'swing_saber', sword: 'swing_sword', dagger: 'swing_sword', staff: 'swing_heavy' }[f.wpn] || 'swing_fist');
+// 离主角这么远才算跟丢。要比发觉距离大，否则刚放弃又发觉，会在原地反复开场
+const LOSE = 14;
 let uid = 1;
 export function makeFoe(kind, x, z, lv, o = {}) {
   const d = FOES[kind], s = foeScale(lv), hp = Math.round(d.hp * PACE[d.boss ? 'boss' : 'foe'].hp * (d.boss ? 1 + Math.max(0, lv - (o.base ?? lv)) * .1 : s.hp));
@@ -20,17 +24,23 @@ export function stepFoe(g, f, dt) {
   for (const k of ['stagger', 'stun', 'frozen', 'hurt', 'burn', 'poison', 'slow', 'sunder', 'steady', 'chillT', 'invul']) if (f[k] > 0) f[k] -= dt; if (!(f.chillT > 0)) f.chill = 0;
   f.dotT = (f.dotT || 0) + dt; if (f.dotT > .5) { f.dotT = 0; if (f.burn > 0) { g.hitFoe(f, { mul: f.burnD * .5 / g.stats.atk, type: 'dot', tc: '#ff9b52' }); g.fx.spawn({ type: T.FLAME, x: f.x, y: f.gy + 1.2, z: f.z, w: 1.1, h: 1.7, life: .4, up: 1, color: COL.fire, zb: 2 }); } if (f.poison > 0) { g.hitFoe(f, { mul: f.poisonD * .5 / g.stats.atk, type: 'dot', tc: '#a4dd62' }); g.fx.spawn({ type: T.SOFT, x: f.x, y: f.gy + 1.6, z: f.z, w: .6, life: .6, up: 1, color: COL.green, v: [0, .8, 0] }); } if (f.dead) return true; }
   if (f.vy !== undefined) { f.air = (f.air || 0) + f.vy * dt; f.vy -= 13 * dt; if (f.air <= 0) { f.air = 0; f.vy = undefined; } }
+  if (f.elite) eliteStep(g,f,dt);
   f.dye2 = f.frozen > 0 ? [.6, .85, 1.2, 0] : null; f.wa = undefined;
   slide(g, f, dt); if (f.frozen > 0) return true;
   if (f.stagger > 0 || f.stun > 0) { f.act = null; f.pose = f.stagger > 0 ? 'hurt' : 'idle'; f.jx = f.stun > 0 ? Math.sin(f.stun * 40) * .02 : 0; if (Math.random() < dt * 5) g.fx.spawn({ type: T.STAR, x: f.x + (Math.random() - .5), y: f.gy + 2.4, z: f.z, w: .6, life: .3, up: 1, color: COL.gold }); return true; } f.jx = 0;
   if (f.hurt > 0) { f.pose = 'hurt'; f.jx = Math.sin(f.hurt * 95) * .14 * f.hurt; return true; }
   const dx = p.x - f.x, dz = p.z - f.z, d = Math.hypot(dx, dz), ang = Math.atan2(dz, dx), up = p.hp > 0;
+  if (f.practice && !f.act) {
+    if(g.guide.ready(f,dt,d,ang)) begin(g,f,f.moves[0],ang);
+    return true;
+  }
   if (f.act) { stepAct(g, f, dt, d, ang); return true; }
   if (!f.aggro) {
-    const sight = f.boss ? 9 : 8.5; if (up && !g.cine && d < sight && !f.asleep) { wake(g, f); }
+    const sight = f.boss ? 9 : 8.5; if (f.boss && f.back != null && !(up && d < sight)) return goHome(g, f, d, dt);
+    if (up && !g.cine && d < sight && !f.asleep) { wake(g, f); }
     else { f.think -= dt; if (f.think < 0) { f.think = 2 + Math.random() * 3; const a = Math.random() * 6.3, r = Math.random() * 2.4; f.tx = f.hx0 + Math.cos(a) * r; f.tz = f.hz0 + Math.sin(a) * r; } if (f.tx !== undefined && !f.boss) go(g, f, f.tx - f.x, f.tz - f.z, f.spd * .3, dt, .3); else f.pose = 'idle'; return true; }
   }
-  f.seen = d < 14 ? 6 : f.seen - dt; if (!up || (f.seen < 0 && !f.leashless) || (!f.leashless && Math.hypot(f.x - f.hx0, f.z - f.hz0) > (f.boss ? 24 : 26))) { f.aggro = false; f.act = null; if (f.boss) { f.hp = f.maxHp; f.phase = 0; } f.tx = f.hx0; f.tz = f.hz0; f.think = 6; return true; }
+  f.seen = d < LOSE ? 6 : f.seen - dt; if (!up || (f.seen < 0 && !f.leashless) || (!f.leashless && d > LOSE && Math.hypot(f.x - f.hx0, f.z - f.hz0) > (f.boss ? 24 : 26))) { f.aggro = false; f.act = null; f.back = 0; if (f.boss) { if(g.boss===f)g.boss=null; f.hp = f.maxHp; f.phase = f.seasoned ? 1 : 0; f.elapsed=0; f.wounded=false; } f.tx = f.hx0; f.tz = f.hz0; f.think = 6; return true; }
   for (const k in f.cds) f.cds[k] -= dt; f.rest = (f.rest || 0) - dt;
   if (f.boss && !f.phase && f.hp < f.maxHp * .55) { f.phase = 1; f.invul = .8; f.poiseV = f.poise; g.text(f.x, f.gy + 3.4, f.z, '怒！', { c: '#ff5a3c', big: true }); g.fx.spawn({ type: T.RING, x: f.x, y: f.gy + .1, z: f.z, w: 1, grow: 9, life: .6, color: COL.red }); g.view.shake = .9; g.audio.play('rage', f); g.flashLight(f.x, f.z, COL.red, 2, 8, .8); f.moves = [...f.moves, ...(f.rage || [])]; f.spd *= 1.12; g.bossLine?.(f); }
   const mv = f.boss ? f.moves : f.moves; if (f.rest <= 0 && (f.boss || g.attackers() < g.maxAttackers())) {
@@ -43,7 +53,14 @@ export function stepFoe(g, f, dt) {
   for (const q of g.foes) if (q !== f && !q.dead) { const ex = f.x - q.x, ez = f.z - q.z, e = Math.hypot(ex, ez); if (e < 1.5 && e > .01) { mx += ex / e * (1.5 - e); mz += ez / e * (1.5 - e); } }
   if (Math.random() < dt * .3) f.orbit *= -1; if (!go(g, f, mx, mz, sp * (d < want + 1.5 ? .55 : 1), dt, .15)) f.orbit *= -1; f.face = dx >= 0 ? 1 : -1; f.dir = 'side'; if (mx * f.face < -.2) f.dist -= 2 * sp * (d < want + 1.5 ? .55 : 1) * dt; return true;
 }
-export function wake(g, f) { f.aggro = true; f.seen = 6; f.rest = .2 + Math.random() * .5; g.text(f.x, f.gy + 2.8, f.z, '！', { c: '#ff7a4d', big: true }); for (const q of g.foes) if (!q.aggro && !q.boss && !q.dead && Math.hypot(q.x - f.x, q.z - f.z) < 6.5) { q.aggro = true; q.seen = 6; q.rest = .4 + Math.random() * .8; } if (f.boss) g.bossStart(f); }
+/** 首领脱战后走回原处；走太久或主角已经走远，就直接回去 */
+function goHome(g, f, d, dt) {
+  f.back += dt;
+  if (Math.hypot(f.hx0 - f.x, f.hz0 - f.z) < 1) { f.back = null; f.pose = 'idle'; return true; }
+  if (f.back > 12 || d > 20) { f.x = f.hx0; f.z = f.hz0; f.back = null; f.pose = 'idle'; return true; }
+  go(g, f, f.hx0 - f.x, f.hz0 - f.z, f.spd, dt, .3); return true;
+}
+export function wake(g, f) { f.aggro = true; f.back = null; f.seen = 6; f.rest = .2 + Math.random() * .5; g.text(f.x, f.gy + 2.8, f.z, '！', { c: '#ff7a4d', big: true }); for (const q of g.foes) if (!q.aggro && !q.boss && !q.dead && Math.hypot(q.x - f.x, q.z - f.z) < 6.5) { q.aggro = true; q.seen = 6; q.rest = .4 + Math.random() * .8; } if (f.boss) g.bossStart(f); }
 function slide(g, f, dt) { if (Math.abs(f.kx) + Math.abs(f.kz) > .05) { g.move(f, f.kx * dt, f.kz * dt); const k = Math.exp(-dt * 7); f.kx *= k; f.kz *= k; } }
 function go(g, f, dx, dz, sp, dt, dead) { const l = Math.hypot(dx, dz); if (l < dead) { f.pose = 'idle'; return true; } const ok = g.move(f, dx / l * sp * dt, dz / l * sp * dt); f.dist += sp * dt; f.pose = sp > 2.6 ? 'run' : 'walk'; if (Math.abs(dx) > .1) f.face = dx > 0 ? 1 : -1; f.dir = Math.abs(dz) > Math.abs(dx) * 1.6 ? (dz > 0 ? 'front' : 'back') : 'side'; return ok; }
 
@@ -70,13 +87,13 @@ function stepAct(g, f, dt, d, ang) {
       const q = a.t - w; if (q < .42) { fx.put(T.CONE, f.x, y, f.z, m.r * 2, m.r * 2, { rot: a.ang, t: q / .42, color: WARN, a: .8, add: .25 }); f.pose = 'wind'; return; } if (a.n === 2) { a.n = 3; f.kx = Math.cos(a.ang) * 6; f.kz = Math.sin(a.ang) * 6; arc(g, f, a.ang, m.r, col); g.audio.play(swingOf(f), f); melee(m.r, 1.1, a.ang); } f.pose = 'strike'; f.wa = 1.9; if (q > .85) end(f); return; }
     case 'rain': { if (a.t < w) return; const q = a.t - w; f.pose = 'wind'; let live = false; for (const c of a.pts) { if (q < c.d) { live = true; continue; } if (c.x === undefined) { const s = Math.random() < .55 ? .6 : 3.6; c.x = p.x + (Math.random() - .5) * s * 2; c.z = p.z + (Math.random() - .5) * s * 1.5; c.y = g.view.ground(c.x, c.z) + .06; } const e = q - c.d, D = .85; if (e < D) { live = true; fx.put(T.CIRCLEFILL, c.x, c.y, c.z, m.r * 2, m.r * 2, { t: e / D, color: WARN, a: .75, add: .3 }); } else if (!c.hit) { c.hit = true; const cc = elc(m.el, f.kind === 'xie' ? COL.cyan : COL.gold); fx.spawn({ type: T.SWORD, x: c.x, y: c.y + 1, z: c.z, w: 3.2, h: .8, up: 1, rot: -1.57, life: .25, color: cc }); fx.spawn({ type: T.CRACK, x: c.x, y: c.y, z: c.z, w: m.r * 2.2, life: .7, color: cc }); fx.spawn({ type: T.FLAME, x: c.x, y: c.y + 1, z: c.z, w: 2, h: 2.8, life: .35, up: 1, color: cc }); g.flashLight(c.x, c.z, cc, 1.3, 4); g.audio.play('sword_rain', c); if (Math.hypot(p.x - c.x, p.z - c.z) < m.r + .2) g.hurtPlayer(dmg, { x: c.x, z: c.z }, { el: m.el, shot: true }); } } if (!live) end(f, .5); return; }
     case 'spin': { if (a.t < w) { fx.put(T.CIRCLEFILL, f.x, y, f.z, m.r * 2, m.r * 2, { t: wt, color: WARN, a: .7, add: .3 }); return; } const q = a.t - w; f.pose = 'strike'; f.face = Math.sin(q * 22) > 0 ? 1 : -1; f.wa = 1.57; g.move(f, Math.cos(ang) * 4.1 * dt, Math.sin(ang) * 4.1 * dt); if (q > a.n * .2) { a.n++; arc(g, f, q * 16, m.r, [1, .35, .2], { life: .24 }); g.audio.play(swingOf(f), f, { v: 1 }); if (Math.hypot(p.x - f.x, p.z - f.z) < m.r) g.hurtPlayer(dmg, f); } if (q > 2.3) { end(f, 1.5); } return; }
-    case 'summon': { if (a.t < w) { f.pose = 'wind'; return; } if (!a.n) { a.n = 1; g.audio.play('rage', f, { v: -4, rate: 1.2 }); for (let i = 0; i < m.n; i++) { const b = Math.random() * 6.3; const q = makeFoe(m.k, f.x + Math.cos(b) * 3, f.z + Math.sin(b) * 3, Math.max(1, f.lv - 1), { minion: true, aggro: true, seen: 9, leashless: true }); g.place(q, q.x, q.z); g.foes.push(q); dust(g, q.x, q.z, 6); } } if (a.t > w + .4) end(f); return; }
+    case 'summon': { if (a.t < w) { f.pose = 'wind'; return; } if (!a.n) { a.n = 1; g.audio.play('rage', f, { v: -4, rate: 1.2 }); for (let i = 0; i < m.n; i++) { const b = Math.random() * 6.3; const q = makeFoe(m.k, f.x + Math.cos(b) * 3, f.z + Math.sin(b) * 3, Math.max(1, f.lv - 1), { minion: true, aggro: true, seen: 9, leashless: true }); seasoned(g.save,q); g.place(q, q.x, q.z); g.foes.push(q); dust(g, q.x, q.z, 6); } } if (a.t > w + .4) end(f); return; }
     case 'heal': { f.pose = 'wind'; fx.put(T.LOTUS, f.x, y, f.z, 3.4, 3.4, { t: wt, color: COL.green }); if (a.t < w) return; f.hp = Math.min(f.maxHp, f.hp + f.maxHp * .1); g.text(f.x, f.gy + 3, f.z, '+' + Math.round(f.maxHp * .1), { c: '#a8ec8f', big: true }); g.audio.play('heal', f); end(f); return; }
   }
 }
 const elc = (el, c) => el === 'poison' ? COL.green : el === 'burn' ? COL.fire : el === 'chill' ? COL.ice : c;
 function shot(g, f, a, sp, dmg, o) {
-  g.shoot({ team: 'e', x: f.x + Math.cos(a) * .8, z: f.z + Math.sin(a) * .8, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, dmg, life: o.arrow ? 1.1 : 1.5, lamp: o.arrow ? 0 : o.big ? 5 : 1.8, ...o, poise: 0,
+  g.shoot({ team: 'e', elite:f.elite, x: f.x + Math.cos(a) * .8, z: f.z + Math.sin(a) * .8, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, dmg, life: o.arrow ? 1.1 : 1.5, lamp: o.arrow ? 0 : o.big ? 5 : 1.8, ...o, poise: 0,
     draw(s, fx) { const d = Math.atan2(s.vz, s.vx); if (o.palm) { fx.put(T.PALM, s.x, s.wy + .2, s.z, 2.9, 2.9, { up: 1, rot: Math.cos(d) < 0 ? Math.PI : 0, color: s.color }); fx.put(T.BEAM, s.x - Math.cos(d) * 1.6, s.wy, s.z - Math.sin(d) * 1.6, 4, 1.5, { rot: d, color: s.color, a: .6 }); } else if (o.arrow) { fx.put(T.ARROW, s.x, s.wy, s.z, 1.3, .3, { rot: scr(Math.cos(d), Math.sin(d)), up: 1, color: s.team === 'p' ? COL.gold : [.42, .3, .2], add: s.team === 'p' ? .8 : 0 }); } else { fx.put(T.BEAM, s.x - Math.cos(d) * .4, s.wy, s.z - Math.sin(d) * .4, 1.5, .42, { rot: d, color: s.color }); fx.put(T.SOFT, s.x, s.wy, s.z, .75, .75, { up: 1, color: s.color }); } } });
 }
 void Y;
