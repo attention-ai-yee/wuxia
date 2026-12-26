@@ -6,14 +6,14 @@
 
 ## 运行
 
-需要 Node.js 20 以上。
+需要 Node.js 22.12 以上。
 
 ```
 npm install
 npm start          # 浏览器打开 http://127.0.0.1:5180
 npm run desktop    # 桌面窗口
 npm run package    # 生成 Windows 版，在 dist/desktop
-npm test           # 数据核对与系统检查（先 npm run build，需另装 playwright）
+npm test           # 数据核对与系统检查（先 npm run build，首次另需 npx playwright install chromium）
 ```
 
 ## 操作
@@ -51,3 +51,5 @@ npm test           # 数据核对与系统检查（先 npm run build，需另装
 开发进度见 [DEVLOG.md](DEVLOG.md)。
 
 新增人物、武学、敌招或地图前先读 [制作规范](docs/规范.md)，做完跑 `npm test`。
+
+接下来的开发任务见 [Codex 任务](docs/Codex任务.md)，编码代理的通用规则见根目录 [AGENTS.md](../AGENTS.md)。

@@ -1,7 +1,7 @@
 {
   "name": "jianyin-25d",
   "productName": "剑隐千山",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "剑隐千山 · 2.5D 即时战斗武侠",
   "main": "desktop.cjs",
   "type": "module",
@@ -19,6 +19,7 @@
   "devDependencies": {
     "@electron/packager": "^20.3.1",
     "electron": "^40.10.6",
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "playwright": "1.63.0"
   }
 }
