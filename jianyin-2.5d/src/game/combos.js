@@ -2,6 +2,7 @@
 import { T } from '../engine/fx.js';
 import { SKILLS, WEAPONS, fits } from '../data/arts.js';
 import { MARKS, MAKE, FINISH, PAYOFF, SPREAD, CHAIN, CLOSER, PAIRS } from '../data/combos.js';
+import { noteFinish, notePair } from './deeds.js';
 
 let casts = 0;
 const live = f => f.mark && f.mark.t > 0 && !f.mark.spent;
@@ -42,6 +43,7 @@ export function finish(g, f, o) {
   g.text(f.x, f.gy + 3.4, f.z, F.name, { c: M.c, big: true });
   g.fx.spawn({ type: T.RING, x: f.x, y: f.gy + 1.2, z: f.z, w: .7, grow: 4.5, life: .32, up: 1, color: M.color, zb: 4 });
   g.audio.play('combo', f);
+  noteFinish(g, src.id);
   // 内力和冷却的好处一招只给一次，不按人头算
   if (!src.paid) {
     src.paid = true;
@@ -96,6 +98,7 @@ function triggerPair(g, f, P, key) {
   g.text(f.x, f.gy + 3.6, f.z, P.name, { c: P.c, big: true });
   g.fx.spawn({ type: T.RING, x: f.x, y: f.gy + 1.1, z: f.z, w: .9, grow: 4.8, life: .36, up: 1, color: P.color, zb: 4 });
   g.audio.play('combo', f);
+  notePair(g, key);
   if (P.effect === 'knock') {
     for (const q of g.foes) {
       if (q === f || q.dead || q.hidden || q.dummy) continue;

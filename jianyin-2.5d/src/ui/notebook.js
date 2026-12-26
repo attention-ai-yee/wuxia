@@ -3,8 +3,10 @@ import { READ, MOVES, WISDOM, PEOPLE } from '../data/fieldnotes.js';
 import { NPC } from '../data/story.js';
 import { FOES } from '../data/foes.js';
 import { RESO, SKILLS, INNER } from '../data/arts.js';
-import { ATLAS } from '../data/maps.js';
+import { ATLAS, MAP_IDS } from '../data/maps.js';
 import { FISH } from '../data/fishing.js';
+import { DEEDS, DEED_CATS, DEED_TIERS, DEED_DYES, MAP_REWARDS } from '../data/deeds.js';
+import { ensureDeeds, mapProgress, syncDeeds } from '../game/deeds.js';
 import { iconHtml } from './icons.js';
 
 const node=(tag,text,cls='')=>{
@@ -19,7 +21,7 @@ const badge=id=>{
   return el;
 };
 const options=[
-  ['foes','对手',FOES],['people','人物',NPC],['skills','武学',SKILLS],['links','共鸣',RESO],['fish','鱼鲜',FISH],
+  ['foes','对手',FOES],['people','人物',NPC],['skills','武学',SKILLS],['links','共鸣',RESO],['fish','鱼鲜',FISH],['deeds','阅历',DEEDS],
 ];
 const nameOf=key=>{
   const [i,k]=key.split('+');
@@ -77,6 +79,8 @@ function show(ui,box,page,key) {
     const f = FISH[key], n = s.fish?.caught?.[key] || 0;
     box.append(node('div', ATLAS[f.map][2] + (f.rare ? ' · 珍稀' : ' · 常见') + '　钓获 ' + n + ' 尾', 'note-caption'));
     box.append(node('h3', f.name), node('p', f.note), node('p', `市价 ${f.price} 两，可在青溪酒肆卖出或烹菜。`, 'dim'));
+  } else if (page === 'deeds') {
+    showDeed(ui, box, key);
   } else {
     box.append(node('div',nameOf(key),'note-caption'));
     if(!b.links[key]) {
@@ -86,7 +90,66 @@ function show(ui,box,page,key) {
   box.scrollTop=0;
 }
 
+function showDeed(ui, box, key) {
+  const g = ui.G, s = g.save, d = ensureDeeds(s);
+  if (key === 'overview') {
+    const doneN = Object.keys(d.done).length;
+    box.append(node('div', `全局事迹 ${doneN} / ${DEEDS.length}　称号不加属性，仅作名号展示`, 'note-caption'));
+    box.append(node('h3', '江湖阅历与衣色'));
+    const tierRow = node('p', '阶段奖赏：' + DEED_TIERS.map(t => `${t.need}条「${t.title}」${d.tiers[t.need] ? '✓' : ''}`).join('　'));
+    box.append(tierRow);
+    const tBox = node('div', '', 'deed-picks');
+    tBox.append(node('span', '佩戴称号：'));
+    const mkTitle = (val, label) => {
+      const b = node('button', label, d.title === val ? 'on' : 'ghost');
+      b.onclick = () => { d.title = val; g.persist(true); showDeed(ui, box, 'overview'); };
+      tBox.append(b);
+    };
+    mkTitle(null, '不佩戴');
+    for (const t of d.titles) mkTitle(t, t);
+    box.append(tBox);
+    const dBox = node('div', '', 'deed-picks');
+    dBox.append(node('span', '衣服颜色：'));
+    const mkDye = (val, label) => {
+      const b = node('button', label, d.dye === val ? 'on' : 'ghost');
+      b.onclick = () => { d.dye = val; g.calc(); g.persist(true); showDeed(ui, box, 'overview'); };
+      dBox.append(b);
+    };
+    mkDye(null, '默认衣色');
+    for (const id of d.dyes) if (DEED_DYES[id]) mkDye(id, DEED_DYES[id].name);
+    box.append(dBox);
+    if (!d.titles.length && !d.dyes.length) box.append(node('p', '走满任一张地图，或每攒够十条事迹，皆可获赠称号、修为与衣服颜色。', 'dim'));
+  } else if (key.startsWith('map:')) {
+    const mapId = key.slice(4), prog = mapProgress(s, mapId), rew = MAP_REWARDS[mapId];
+    box.append(node('div', `完成度 ${prog.pct}%（约 ${(prog.pct / 10).toFixed(1)} 成）`, 'note-caption'));
+    box.append(node('h3', ATLAS[mapId][2]));
+    const list = node('div', '', 'deed-list');
+    for (const r of prog.rows) {
+      const row = node('div', '', 'deed-row' + (r.total > 0 && r.done >= r.total ? ' done' : ''));
+      const pct = r.total ? Math.round(r.done / r.total * 100) : 100;
+      row.append(node('b', r.label), node('span', r.total ? `${r.done} / ${r.total}（${pct}%）` : '此地无此项'));
+      list.append(row);
+    }
+    box.append(list);
+    box.append(node('p', prog.missing.length ? `尚缺：${prog.missing.join('、')}（仅示类别，不标具体位置）。` : `本图六项已全部走满！奖赏：称号「${rew.title}」、衣色「${DEED_DYES[rew.dye].name}」、修为 +${rew.sp}。`, prog.missing.length ? 'dim' : 'note-tip'));
+  } else if (key.startsWith('cat:')) {
+    const cat = key.slice(4), label = DEED_CATS.find(c => c[0] === cat)?.[1] || '';
+    const items = DEEDS.filter(x => x.cat === cat), okN = items.filter(x => d.done[x.id]).length;
+    box.append(node('div', `${label}类事迹　已完成 ${okN} / ${items.length}`, 'note-caption'));
+    box.append(node('h3', `${label}事迹`));
+    const list = node('div', '', 'deed-list');
+    for (const item of items) {
+      const ok = !!d.done[item.id];
+      const row = node('div', '', 'deed-row' + (ok ? ' done' : ''));
+      row.append(node('b', (ok ? '✓ ' : '· ') + item.name), node('span', item.desc));
+      list.append(row);
+    }
+    box.append(list);
+  }
+}
+
 export function notebook(ui) {
+  syncDeeds(ui.G);
   const root=node('div','','notebook'), tabs=node('div','','note-tabs');
   const spread=node('div','','note-spread'), index=node('div','','note-index'), page=node('article','','note-body');
   spread.append(index,page);
@@ -95,6 +158,27 @@ export function notebook(ui) {
   const tab=(button,group,data)=>{
     for(const item of tabs.children) item.setAttribute('aria-pressed',String(item===button));
     index.replaceChildren();page.replaceChildren();
+    if (group === 'deeds') {
+      const entries = [
+        ['overview', '总览与换装'],
+        ...MAP_IDS.map(m => ['map:' + m, `${ATLAS[m][2]}　${mapProgress(s, m).pct}%`]),
+        ...DEED_CATS.map(([c, label]) => ['cat:' + c, `${label}事迹`]),
+      ];
+      for (const [k, label] of entries) {
+        const q = node('button', label);
+        q.dataset.note = k;
+        const open = () => {
+          if (q.getAttribute('aria-pressed') === 'true') return;
+          for (const row of index.children) row.setAttribute('aria-pressed', String(row === q));
+          show(ui, page, 'deeds', k);
+        };
+        q.onclick = q.onfocus = open;
+        index.append(q);
+      }
+      index.scrollTop = 0;
+      index.firstChild.onclick();
+      return;
+    }
     const seen=group==='skills'?s.skills:group==='fish'?(s.fish?.caught || {}):s.book[group];
     const keys=Object.keys(data).filter(k=>group==='links' || seen[k]);
     if(group==='links') keys.sort((a,b)=>Number(!!seen[b])-Number(!!seen[a]));
@@ -116,7 +200,7 @@ export function notebook(ui) {
     } else index.firstChild.onclick();
   };
   for(const [group,title,data] of options) {
-    const owned=group==='skills'?s.skills:group==='fish'?(s.fish?.caught || {}):s.book[group], keys=Object.keys(data);
+    const owned=group==='skills'?s.skills:group==='fish'?(s.fish?.caught || {}):group==='deeds'?ensureDeeds(s).done:s.book[group], keys=group==='deeds'?DEEDS.map(x=>x.id):Object.keys(data);
     const count=keys.filter(k=>!!owned[k]).length;
     const button=node('button',title+'　'+count+' / '+keys.length);
     button.dataset.book=group;

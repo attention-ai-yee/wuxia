@@ -180,3 +180,12 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 .fish-acts{display:flex;flex-wrap:wrap;gap:.55em;align-items:center}
 .fish-kitchen h3{margin-top:.7em}
 .sell-all-fish{margin-bottom:.5em}
+
+/* 江湖阅历 */
+.deed-list{display:grid;gap:.35em;margin-top:.55em}
+.deed-row{display:flex;justify-content:space-between;gap:.8em;padding:.32em .55em;background:rgba(255,250,235,.55);border:1px solid #cdb88a;font-size:.9em}
+.deed-row.done{border-color:#4c8a68;background:#eef6ec}
+.deed-row span{color:var(--dim);text-align:right}
+.deed-picks{display:flex;flex-wrap:wrap;align-items:center;gap:.35em;margin-top:.6em;font-size:.88em}
+.deed-picks button{padding:.18em .6em;font-size:.88em}
+.deed-picks button.on{background:var(--red);color:#fff8e6;border-color:var(--red)}

@@ -2,6 +2,7 @@
 import { FISH, FISH_SPOTS, FISH_DISHES, FISHING_RULE, fishOfMap } from '../data/fishing.js';
 import { COL } from '../data/arts.js';
 import { T } from '../engine/fx.js';
+import { noteStat } from './deeds.js';
 
 export function ensureFish(s) {
   s.fish ??= { bag: {}, caught: {}, meal: null };
@@ -158,6 +159,7 @@ export class FishingSession {
         f.caught[this.fish.id] = (f.caught[this.fish.id] || 0) + 1;
         this.g.audio.play('good');
         this.g.toast(`钓得「${this.fish.name}」`, this.fish.rare ? 'gold' : '');
+        noteStat(this.g, 'fishCaught');
         this.g.persist(true);
       } else if (this.progress <= 0) {
         this.phase = 'escaped';
@@ -223,6 +225,7 @@ export function cookFishDish(g, dishId) {
   g.calc();
   g.audio.play('heal');
   g.toast(`享用「${d.name}」：${d.desc}`, 'gold');
+  noteStat(g, 'meals');
   g.persist(true);
   return true;
 }
