@@ -18,7 +18,7 @@ export const Combat = {
 
   /** 玩家命中敌人。o: mul 倍率, type 武学类别, kb 击退, dir 方向, poise 削韧, stun, crit, el */
   hitFoe(f, o) {
-    if (f.dead || f.invul > 0 || f.hidden) return 0;
+    if (f.dead || f.invul > 0 || f.hidden || (f.duel && !this.quests.allow(o.type))) return 0;
     const p = this.player, st = this.stats, inn = INNER[p.inner];
     if (f.block && !f.stagger && !f.act && Math.random() < f.block && o.type !== 'dot') { this.fx.spawn({ type: T.STAR, x: f.x, y: f.gy + 1.4, z: f.z, w: 1.6, life: .2, up: 1, color: COL.white, zb: 3 }); this.audio.play('block', f); this.text(f.x, f.gy + 2.6, f.z, '格挡', { c: '#cfd8d8' }); f.kx = Math.cos(o.dir || 0) * 3; f.kz = Math.sin(o.dir || 0) * 3; return 0; }
     let d = st.atk * o.mul * (1 + (inn.bonus?.[o.type] || 0) * (1 + .12 * (p.inners[p.inner] - 1))) * st.dmg * (.92 + Math.random() * .16);

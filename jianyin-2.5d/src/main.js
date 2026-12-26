@@ -9,6 +9,7 @@ import { SKILLS, INNER, RESO } from './data/arts.js';
 import * as RULES from './data/rules.js';
 import { SOUNDS, AMBIENT, SOUND_RULE } from './data/sounds.js';
 import { makeMap } from './data/maps.js';
+import { TRACES, SIDE } from './data/side.js';
 import { Game } from './game/game.js';
 import { Hud } from './ui/hud.js';
 import { UI } from './ui/panels.js';
@@ -33,7 +34,7 @@ function main() {
   addEventListener('keydown', e => {
     if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (e.repeat) return;
     if (ui.dlg) { if (['Space', 'Enter', 'KeyF', 'KeyE'].includes(e.code)) { e.preventDefault(); const c = ui.dlg.querySelectorAll('.ch button'); if (c.length) { if (e.code !== 'Space') c[0].click(); } else ui.dlgNext?.(); } const n = /^Digit(\d)$/.exec(e.code); if (n) ui.dlg.querySelectorAll('.ch button')[n[1] - 1]?.click(); return; }
-    if (e.code === 'Escape') { if (ui.win) { if (ui.win.querySelector('.x')) ui.close(); } else ui.open('menu'); return; } const w = { Tab: 'bag', KeyB: 'bag', KeyK: 'arts', KeyM: 'map' }[e.code]; if (w && !ui.title) return ui.open(w); if (ui.busy || ui.title) return;
+    if (e.code === 'Escape') { if (ui.win) { if (ui.win.querySelector('.x')) ui.close(); } else ui.open('menu'); return; } const w = { Tab: 'bag', KeyB: 'bag', KeyK: 'arts', KeyM: 'map', KeyJ: 'journal' }[e.code]; if (w && !ui.title) return ui.open(w); if (ui.busy || ui.title) return;
     game.keys.add(e.code); game.press(e.code);
   });
   addEventListener('keyup', e => game.keys.delete(e.code));
@@ -52,7 +53,7 @@ function main() {
   };
   const tick = dt => { if (!game.map) return; game.update(dt); view.render(); hud.draw(game, dt); if (!game.paused) { auto += dt; if (auto > 60) { auto = 0; if (game.player.hp > 0) game.persist(true); } } };
   if (!location.hash.includes('manual')) requestAnimationFrame(frame);
-  window.__jy = { game, view, ui, hud, tick, A, THREE, HAND, POSE, FOES, SKILLS, INNER, RESO, RULES, SOUNDS, AMBIENT, SOUND_RULE, makeFoe };
+  window.__jy = { game, view, ui, hud, tick, A, THREE, HAND, POSE, FOES, SKILLS, INNER, RESO, TRACES, SIDE, RULES, SOUNDS, AMBIENT, SOUND_RULE, makeFoe };
 }
 function chestTex() {
   const c = document.createElement('canvas'); c.width = 256; c.height = 176; const g = c.getContext('2d'); g.lineJoin = 'round'; g.strokeStyle = '#2c211a'; g.lineWidth = 5; const w = g.createLinearGradient(0, 40, 0, 170); w.addColorStop(0, '#9a6a3c'); w.addColorStop(1, '#5f3c22');

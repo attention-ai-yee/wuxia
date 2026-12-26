@@ -1,4 +1,4 @@
-// 人物、主线、对话。台词与奖励都在这里；流程状态只有 save.main（主线第几步）与 save.flags
+// 人物、主线、对话。台词与奖励都在这里；主线进度在 save.main，支线独立保存
 import { SKILLS, INNER, WEAPONS, JADES } from './arts.js';
 import { FOES } from './foes.js';
 import { MAP_IDS, ATLAS } from './maps.js';
@@ -52,6 +52,11 @@ export function talk(g, id) {
     case 14: return { pages: S('谢孤鸿守在这里，就是不想让人过后山。他和你一样，是陆长风的徒弟。', me('师父……就是血衣楼主？'), '陆长风练功走火，清醒的时候少，发狂的时候多。血衣楼是他发狂时建的，谢孤鸿守山，是他清醒时求的。', '这是「太极心法」。圆转如意，借力打力，正是北冥神功的克星。去吧，后山的路开了。'), done: () => { g.learnInner('taijixin'); go(); } };
     case 16: return { pages: S('回来了？……你师父呢？', me('他让我把这半块玉还给你。他说，欠你的酒钱，下辈子再算。'), '……这个老混账。', '三十年前他说要带我去看寒山的雪。罢了，雪你替我看过了，也一样。', '往后有什么打算？镖局缺人，悬赏榜天天换，武当的论剑台也开了。江湖这么大，慢慢走。'), done: () => { g.give({ silver: 800 }); go(); g.ending(); } };
   }
+  return g.quests.decorate(id, everyday(g, id, leave));
+}
+
+function everyday(g, id, leave) {
+  const s = g.save;
   const shop = (t, list) => [t, () => g.ui.shop(t, list)];
   switch (id) {
     case 'keeper': return { pages: S(s.main >= END ? '老位子给你留着呢。' : '江湖路远，累了就回来坐坐。'), choices: [['歇一晚（回满气血内力，存档）', () => g.rest()], shop('买酒菜', ['pill', 'wine']), leave] };
@@ -59,7 +64,7 @@ export function talk(g, id) {
     case 'escortmaster': return { pages: S(s.main > 4 ? '竹林太平多了。只是药车照旧要有人押，少侠可愿走一趟？' : '竹林不清，镖车不敢动啊。'), choices: s.main > 4 ? [['接镖：护送药车穿过听竹林', () => g.startEscort()], leave] : [leave] };
     case 'smith': return { pages: S('兵器这东西，三分看料，七分看火候。'), choices: [shop('看看兵器', ['wild', 'glove', 'lake', ...(s.main >= 10 ? ['frost'] : []), ...(s.main >= END ? ['dragon'] : [])]), ['锻造兵器', () => g.ui.forge()], leave] };
     case 'scholar': return { pages: S('旧书残卷，真假自辨。若有一本是真的，那便是你的缘分。'), choices: [shop('翻翻书摊', ['book:huayu', 'book:yiyang', 'book:lingbo', 'book:zixia', 'book:jiuyin']), leave] };
-    case 'granny': return !s.flags.granny ? { pages: S('年轻人，眼神好不好使？我这老腰弯不下去啦。', '替我采四株草药来，我把老头子留下的玉佩给你。'), choices: [[s.herbs >= 4 ? '给她四株草药' : `还差几株（${s.herbs}/4）`, () => { if (s.herbs >= 4) { s.herbs -= 4; s.flags.granny = 1; g.give({ item: 'jade_wind', silver: 40 }); } }], leave] } : { pages: S('那玉佩可还合用？老头子年轻时，走路带风哩。') };
+    case 'granny': return !s.flags.granny ? { pages: S('年轻人，眼神好不好使？我这老腰弯不下去啦。', '替我采四株草药来，我把老头子留下的玉佩给你。'), choices: [[s.herbs >= 4 ? '给她四株草药' : `还差几株（${s.herbs}/4）`, () => { if (s.herbs >= 4) { s.herbs -= 4; s.flags.granny = 1; if (s.tracked === 'granny') s.tracked = null; g.give({ item: 'jade_wind', silver: 40 }); g.persist(true); } }], leave] } : { pages: S('那玉佩可还合用？老头子年轻时，走路带风哩。') };
     case 'ferryman': return { pages: S('去哪儿？有水的地方，我都能送。'), choices: [['打开舆图', () => g.ui.open('map')], leave] };
     case 'board': return s.bounty ? { pages: S(`悬赏未销：${bountyText(s.bounty)}（${s.bounty.k}/${s.bounty.n}）`), choices: [...(s.bounty.k >= s.bounty.n ? [['领赏', () => g.claimBounty()]] : [['撕掉这张榜', () => { s.bounty = null; }]]), leave] } : { pages: S(s.main > 3 ? '官府悬赏，按人头结账。' : '等你在听竹林有了名声，再来揭榜。'), choices: s.main > 3 ? [...g.bountyOffers().map(b => [bountyText(b) + `，赏银 ${b.silver} 两`, () => { s.bounty = b; g.toast('已揭榜：' + bountyText(b)); }]), leave] : [leave] };
     case 'doctor': return { pages: S(s.main > 6 ? '毒已经拔干净了。别逞强，伤了就来。' : '先去采药，三株就够。'), choices: [['请她疗伤', () => g.rest(true)], shop('买药', ['pill', 'pill5']), leave] };
