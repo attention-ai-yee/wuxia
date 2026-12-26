@@ -92,7 +92,18 @@ export const tests = {
   },
   弹反与格挡() {
     const bad = [], g = J().game; begin(full({ map: 'grove', main: 4 })); const p = g.player, f = g.foes[0]; g.place(p, f.x - 1.5, f.z); p.aim = 0; p.act = null; p.inv = 0; const h = p.hp;
-    p.parry = .2; if (g.hurtPlayer(30, f) !== 'parry' || p.hp !== h) bad.push('弹反无效'); p.parry = 0; p.inv = 0; p.guard = true; p.qi = 50; g.hurtPlayer(30, f); const a = h - p.hp; p.hp = h; p.inv = 0; p.guard = false; g.hurtPlayer(30, f); if (!(a < h - p.hp)) bad.push('格挡没有减伤'); return bad;
+    p.parry = .2; if (g.hurtPlayer(30, f) !== 'parry' || p.hp !== h) bad.push('弹反无效'); p.parry = 0; p.inv = 0; p.guard = true; p.qi = 50; g.hurtPlayer(30, f); const a = h - p.hp; p.hp = h; p.inv = 0; p.guard = false; g.hurtPlayer(30, f); if (!(a < h - p.hp)) bad.push('格挡没有减伤');
+    // 连按右键不能一直弹；隔开按、弹中之后都能再弹
+    const tap = gap => { let n = 0; p.parryCd = p.parry = 0; g.foes = []; g.mouse.r = false; steps(1); for (let i = 0; i < 300; i++) { g.mouse.r = i % gap < 3; g.update(1 / 60); if (p.parry > 0 && i > 60) n++; } g.mouse.r = false; steps(1); return n / 240; };
+    const mash = tap(10), calm = tap(66); if (mash > .01) bad.push(`连按右键有 ${(mash * 100).toFixed(0)}% 的时间都能弹反`); if (calm < .1) bad.push('隔一秒按一次弹不出来');
+    p.parryCd = .9; g.parried(f, {}, 0); if (p.parryCd > .3) bad.push('弹中之后不能接着弹');
+    return bad;
+  },
+  闪避次数() {
+    const bad = [], g = J().game, count = (over) => { begin(full({ map: 'grove', ...over })); g.foes = []; const p = g.player; let n = 0; steps(5); p.dashN = g.stats.dashes; for (let i = 0; i < 60; i++) { p.dashT = 0; const k = p.dashN; g.dash(); n += p.dashN < k; } return n; };
+    for (const [main, want] of [[0, 1], [8, 1], [9, 2], [15, 3]]) { const n = count({ main }); if (n !== want) bad.push(`主线第 ${main} 步能连闪 ${n} 次，应为 ${want}`); }
+    if (count({ main: 0, cycle: 1 }) !== 3) bad.push('再入江湖没有保留身法');
+    begin(full({ map: 'valley', main: 8 })); g.advance(); if (g.stats.dashes !== 2 || g.player.dashN !== 2) bad.push('学到踏水步后没有马上多一次闪避'); return bad;
   },
   预输入与取消() {
     const bad = [], g = J().game; begin(full({ map: 'town', main: 17 })); const p = g.player; g.cine = false; g.place(p, 6, 3); g.foes = []; g.mouse.l = g.mouse.r = false; g.keys.clear(); steps(5);

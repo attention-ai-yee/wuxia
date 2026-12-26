@@ -39,12 +39,12 @@ export function lessons({J,begin,full,steps}) {
       return near.burn>0;
     },
     snow(f) {g.dash();return f.chill>=2;},
-    feather(f) {p.dashN=0;g.parried(f,{},0);return p.dashN===2;},
+    feather(f) {p.dashN=0;g.parried(f,{},0);return p.dashN===g.stats.dashes;},
     lion(f) {f.poiseV=1;g.hitFoe(f,{type:'fist',mul:1});return p.rage>15;},
     spring(f) {p.qi=0;g.killFoe(f,{});return p.qi>0;},
     recover(f) {p.cds.taiji=9;g.killFoe(f,{});return p.cds.taiji<9;},
     remedy() {p.qi=0;p.hp=10;g.drink();return p.qi>0;},
-    opening() {p.qi=p.dashN=0;g.school.wave();return p.qi>0 && p.dashN===2;},
+    opening() {p.qi=p.dashN=0;g.school.wave();return p.qi>0 && p.dashN===g.stats.dashes;},
     last() {
       p.hp=5;g.hurtPlayer(500,null);
       return p.hp===1 && g.arena.last && !g.school.survive();

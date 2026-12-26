@@ -29,7 +29,7 @@ export class Arena {
     g.calc();
     g.keys.clear();g.mouse.l=g.mouse.r=false;
     Object.assign(g.player,{inv:0,shield:0,act:null,air:0,leap:null,hide:false,poison:0,burn:0,chill:0,
-      kx:0,kz:0,dashT:0,dashN:2,dashCd:0,riposte:0,parry:0,guard:false,gHeld:false,
+      kx:0,kz:0,dashT:0,dashN:g.stats.dashes,dashCd:0,parryCd:0,riposte:0,parry:0,guard:false,gHeld:false,
       step:0,combo:0,comboT:0,rage:0,ghosts:[],hurt:0,bellWarm:false,cds:{},hp:g.stats.maxHp,qi:g.stats.maxQi});
     g.enter('wudang',[8,-3.6]);
     g.persist(true);
@@ -84,7 +84,7 @@ export class Arena {
   wave() {
     const g=this.g,a=g.arena,p=g.player;
     a.wave++; a.rest=A.wavePause; a.last=false;
-    if(this.has('opening')) { qi(g,A.openingQi); p.dashN=2; }
+    if(this.has('opening')) { qi(g,A.openingQi); p.dashN=g.stats.dashes; }
     const boss=a.wave%A.cycle===0;
     g.banner={name:'第 '+a.wave+' 阵',sub:boss?'高手压阵':'论剑台',t:0};
     g.audio.play('rage',null,{v:-3});
@@ -109,7 +109,7 @@ export class Arena {
   parry() {
     const g=this.g;
     if(this.has('borrow')) {g.arena.free=true; g.toast('借力 · 下一招不耗内力');}
-    if(this.has('feather')) g.player.dashN=2;
+    if(this.has('feather')) g.player.dashN=g.stats.dashes;
   }
   spend() { if(this.g.arena) this.g.arena.free=false; }
   frozen(f) {

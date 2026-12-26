@@ -5,7 +5,7 @@ import { T } from '../engine/fx.js';
 import { afterHit, finish, stepMarks } from './combos.js';
 import { COL, INNER, FORCE, ULT_RULE } from '../data/arts.js';
 import { REMEDIES } from '../data/medicine.js';
-import { PACE } from '../data/rules.js';
+import { PACE, PARRY } from '../data/rules.js';
 import { clamp, dist, angDiff, STRETCH, PITCH } from '../engine/common.js';
 
 export const Y = 1.15;                          // 出手高度
@@ -100,7 +100,7 @@ export const Combat = {
   parried(from, o, dir) {
     this.school.parry();
     if(from?.practice) this.guide.defend(true);
-    const p = this.player; p.inv = .3; p.qi = Math.min(this.stats.maxQi, p.qi + (p.jade === 'jade_cloud' ? 26 : 14)); this.gainRage(12); this.freeze = .11; this.view.shake = .45; this.audio.play('parry', p);
+    const p = this.player; p.inv = .3; p.parryCd = PARRY.hit; p.qi = Math.min(this.stats.maxQi, p.qi + (p.jade === 'jade_cloud' ? 26 : 14)); this.gainRage(12); this.freeze = .11; this.view.shake = .45; this.audio.play('parry', p);
     const x = p.x + Math.cos(p.aim) * .7, z = p.z + Math.sin(p.aim) * .7; this.fx.spawn({ type: T.STAR, x, y: p.gy + 1.5, z, w: 3.2, life: .24, up: 1, color: COL.gold, zb: 5 }); this.fx.spawn({ type: T.RING, x, y: p.gy + 1.4, z, w: 1, grow: 3.2, life: .3, up: 1, color: COL.gold }); this.text(p.x, p.gy + 2.9, p.z, '弹反', { c: '#ffd76a', big: true });
     this.flashLight(x, z, COL.gold, 1.6); p.riposte = 1.6; this.tip?.('parry');
     if (from?.poise && !o.shot) { from.poiseV -= from.boss ? 48 : 90; from.act = null; from.hurt = .5; from.kx = Math.cos(dir + Math.PI) * 5; from.kz = Math.sin(dir + Math.PI) * 5; if (from.poiseV <= 0) { const pace = PACE[from.boss ? 'boss' : 'foe']; from.poiseV = from.poise; from.stagger = pace.stagger + .6; from.steady = from.stagger + pace.steady; this.audio.play('stagger', from); this.text(from.x, from.gy + 3.1, from.z, '破绽', { c: '#ffb13d', big: true }); } }
