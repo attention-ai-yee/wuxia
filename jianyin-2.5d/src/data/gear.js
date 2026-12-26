@@ -21,20 +21,20 @@ export const TIERS = [
 
 export const GEAR = {
   head: [
-    { name: '青布头巾', icon: 'gear_scarf', hp: 14 }, { name: '镖师斗笠', icon: 'gear_hat', hp: 24, speed: .01 }, { name: '赤铜抹额', icon: 'gear_scarf', hp: 36, def: .01 },
-    { name: '云纹束冠', icon: 'gear_crown', hp: 48, qi: 20 }, { name: '寒玉冠', icon: 'gear_crown', hp: 66, crit: .03 },
+    { name: '青布头巾', icon: 'gear_head1', hp: 14 }, { name: '镖师斗笠', icon: 'gear_head2', hp: 24, speed: .01 }, { name: '赤铜抹额', icon: 'gear_head3', hp: 36, def: .01 },
+    { name: '云纹束冠', icon: 'gear_head4', hp: 48, qi: 20 }, { name: '寒玉冠', icon: 'gear_head5', hp: 66, crit: .03 },
   ],
   body: [
-    { name: '粗布短褐', icon: 'gear_robe', hp: 22 }, { name: '镖师劲装', icon: 'gear_robe', hp: 42, def: .015 }, { name: '赤沙皮甲', icon: 'gear_armor', hp: 66, def: .03 },
-    { name: '云台道袍', icon: 'gear_robe', hp: 90, def: .035, qi: 20 }, { name: '天蚕软甲', icon: 'gear_armor', hp: 124, def: .055 },
+    { name: '粗布短褐', icon: 'gear_body1', hp: 22 }, { name: '镖师劲装', icon: 'gear_body2', hp: 42, def: .015 }, { name: '赤沙皮甲', icon: 'gear_body3', hp: 66, def: .03 },
+    { name: '云台道袍', icon: 'gear_body4', hp: 90, def: .035, qi: 20 }, { name: '天蚕软甲', icon: 'gear_body5', hp: 124, def: .055 },
   ],
   wrist: [
-    { name: '缠布护腕', icon: 'gear_wrap', atk: 1.5 }, { name: '牛皮护腕', icon: 'gear_bracer', atk: 3.5 }, { name: '铁鳞护腕', icon: 'gear_bracer', atk: 6, crit: .01 },
-    { name: '流云护腕', icon: 'gear_wrap', atk: 9, crit: .015 }, { name: '玄冰护腕', icon: 'gear_bracer', atk: 13, crit: .025 },
+    { name: '缠布护腕', icon: 'gear_wrist1', atk: 1.5 }, { name: '牛皮护腕', icon: 'gear_wrist2', atk: 3.5 }, { name: '铁鳞护腕', icon: 'gear_wrist3', atk: 6, crit: .01 },
+    { name: '流云护腕', icon: 'gear_wrist4', atk: 9, crit: .015 }, { name: '玄冰护腕', icon: 'gear_wrist5', atk: 13, crit: .025 },
   ],
   boots: [
-    { name: '麻履', icon: 'gear_shoe', speed: .01 }, { name: '轻底快靴', icon: 'gear_boot', speed: .025 }, { name: '踏沙靴', icon: 'gear_boot', speed: .03, hp: 18 },
-    { name: '云纹履', icon: 'gear_shoe', speed: .045, dash: .08 }, { name: '踏雪靴', icon: 'gear_boot', speed: .06, dash: .12 },
+    { name: '麻履', icon: 'gear_boot1', speed: .01 }, { name: '轻底快靴', icon: 'gear_boot2', speed: .025 }, { name: '踏沙靴', icon: 'gear_boot3', speed: .03, hp: 18 },
+    { name: '云纹履', icon: 'gear_boot4', speed: .045, dash: .08 }, { name: '踏雪靴', icon: 'gear_boot5', speed: .06, dash: .12 },
   ],
 };
 

@@ -102,8 +102,8 @@ meta = {'cell': [CW, CH], 'base': BASE, 'char': {}, 'world': {}}
 shen, walk, paces, stride = rows('shen', 2), rows('walk', 2), rows('paces', 2), rows('stride', 2)
 # 0 立 1-8 走 9-14 跑 15-17 正面 18-20 背面 21 蓄 22 击 23 受，后面是补的帧：
 # 24-31 正面走 32-39 正面跑 40-47 背面走 48-55 背面跑 56-61 挥兵器（手臂从高到低） 62 备战 63 格挡 64-71 持兵器走
-extra, hands = rig.hero(cell(shen[0]), cell(walk[0]), cell(walk[3]), cell(shen[4]))
-meta['char']['hero'] = sheet('hero', [shen[0]] + paces + stride + walk + shen[3:], 8, more=extra) | {'wcycle': 530, 'rcycle': 764, 'fcycle': 400, 'frcycle': 560, 'acycle': 138, 'hand': {str(i + 24): [round(h[0]), round(h[1]), h[2]] for i, h in enumerate(hands)}}      # 步幅按原画两脚间距量得
+extra, hands = rig.hero([cell(walk[1]), cell(walk[2])], [cell(walk[4]), cell(walk[5])], cell(shen[0]), cell(shen[4]))
+meta['char']['hero'] = sheet('hero', [shen[0]] + paces + stride + walk + shen[3:], 8, more=extra) | {'wcycle': 530, 'rcycle': 764, 'fcycle': 470, 'frcycle': 640, 'acycle': 167, 'hand': {str(i + 24): [round(h[0]), round(h[1]), h[2]] for i, h in enumerate(hands)}}      # 步幅按原画两脚间距量得
 meta['char']['xie'] = rigged('xie', rows('hero', 2), 5, True, 14)   # 0立 1-2疾行 3蓄 4击 5受 6-13走 14-19跑
 act, folk = rows('actors', 2), rows('folk', 2)
 meta['char']['blade'] = rigged('blade', act[:3], 6, True, 14)     # 0立 1跨步 2击 3-10走 11-16跑
