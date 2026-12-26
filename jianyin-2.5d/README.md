@@ -102,9 +102,11 @@ Windows 版入口为 `dist/desktop/剑隐千山-win32-x64/剑隐千山.exe`，�
 
 ## 网站版（Cloudflare）
 
-配置在 `wrangler.jsonc`：静态文件由 Cloudflare 直接发，`/api/*` 交给 `site/worker.js`，存档放 D1 数据库，第一次部署时自动建。
+配置在 `wrangler.jsonc`：静态文件由 Cloudflare 直接发，`/api/*` 交给 `site/worker.js`，存档放 D1 数据库 `jianyin-saves`。
 
-在 Cloudflare 的 Workers 里接上这个 GitHub 仓库，以后合进 main 就会自动更新：
+网址 https://jianyin.myxiaoyiai.com 。Worker 名叫 `jianyin`，域名和路由 `jianyin.myxiaoyiai.com/*` 设在 Cloudflare 后台，不写在配置里。这条路由不能删：同一域名下还有一条通配路由指向别的服务，少了它游戏就打不开。
+
+在 Cloudflare 后台打开 Workers 和 Pages，进 `jianyin`，在“设置”的“构建”里接上这个 GitHub 仓库，分支选 `main`，以后合进 main 就会自动更新：
 
 | 设置 | 值 |
 | --- | --- |
