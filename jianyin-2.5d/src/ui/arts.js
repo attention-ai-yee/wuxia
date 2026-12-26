@@ -1,6 +1,6 @@
 // 武学窗口：所有武学和内功摆成一屏图标。悬停看详情，点一下固定，右侧按钮只作用于固定的那一门
 import { SKILLS, INNER, RESO, INNER_SRC } from '../data/arts.js';
-import { SET_NAMES, switchSet, putArt, stashSet } from '../game/sets.js';
+import { SET_NAMES, switchSet, putArt, stashSet, canChange, SLOT_OPEN } from '../game/sets.js';
 import { MARKS, roleOf } from '../data/combos.js';
 import { pairs, linksOf } from './hotbar.js';
 import { iconHtml } from './icons.js';
@@ -93,7 +93,7 @@ function detail(ui, k, act) {
     s.slots.forEach((_, i) => { const n = el(`<button class="ghost ${i === at ? 'on' : ''}" data-to="${i}">${i + 1}</button>`); n.onclick = () => { putArt(s, k, i); act.done(); }; to.append(n); });
   } else {
     const on = act.running === k, q = el(`<button ${on ? 'disabled' : ''}>${on ? '运转中' : '运转'}</button>`);
-    q.onclick = () => { s.inner = k; G.calc(); ui.audio.play('bell', null, { v: -5 }); if (!G.guide.pair(k)) ui.redo('arts'); };
+    q.onclick = () => { if (!canChange(G)) return; s.inner = k; G.calc(); ui.audio.play('bell', null, { v: -5 }); if (!G.guide.pair(k)) ui.redo('arts'); };
     bs.append(q, ui.up('inner', k, lv));
   }
   return box;
@@ -133,7 +133,7 @@ export function artsPanel(ui) {
     q.onclick = () => { if (switchSet(G, i)) { ui.sel = null; ui.redo('arts'); } };
     row.append(q);
   });
-  row.append(el(`<p class="dim">内功、六格武学和兵器一起存。平时按 <kbd data-hint="set">${G.controls.name('set')}</kbd> 切换。</p>`));
+  row.append(el(`<p class="dim">内功、武学和兵器一起存。内功不同的两套，脱离战斗才能换。平时按 <kbd data-hint="set">${G.controls.name('set')}</kbd> 切换。</p>`));
 
   s.slots.forEach((id, i) => {
     const d = SKILLS[id], q = el(`<button class="sl ${!d && ui.sel === i ? 'on' : ''}" data-i="${i}" ${d ? `data-k="${id}"` : ''}><kbd data-hint="art${i + 1}">${G.controls.name('art' + (i + 1))}</kbd>${d ? iconHtml(id) : '<span class="ic none"></span>'}${d?.name || '空'}</button>`);
@@ -144,6 +144,7 @@ export function artsPanel(ui) {
     if (d) { q.ondblclick = () => act.toggle(id); draggable(q, id, ui, i); }
     bar.append(q);
   });
+  SLOT_OPEN.slice(s.slots.length).forEach(lv => bar.append(el(`<span class="sl lock"><kbd>${lv} 重</kbd><span class="ic none"></span>未开</span>`)));
   bar.append(el(`<p class="dim">${practice ? '点右侧的「运转」，再使一招罗汉拳。' : '悬停看详情，点一下固定。<br>拖动换位，双击放入或卸下。'}<br>修为 <b>${s.sp}</b></p>`));
 
   for (const k in INNER) { const t = tile(k, s, running === k); t.onclick = () => act.pin(k); inners.append(t); }

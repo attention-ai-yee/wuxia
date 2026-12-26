@@ -37,6 +37,12 @@ float shadowAt(vec2 xz, float soft){
   return texture2D(uShadowTex,uv).r*.36+(texture2D(uShadowTex,uv+vec2(d,d*.6)).r+texture2D(uShadowTex,uv+vec2(-d,d)).r
     +texture2D(uShadowTex,uv+vec2(d*.8,-d)).r+texture2D(uShadowTex,uv+vec2(-d,-d*.7)).r)*.16;
 }
+// 只算房屋草木投下的影子（蓝色通道），横向取三处平均。物件用它：人从旁边走过时，整件不会忽明忽暗
+float propShade(vec2 xz, vec2 dir, float w){
+  vec2 p=xz-dir*(.5+w*.3); float s=0.;
+  for(int i=-1;i<=1;i++){ vec2 uv=viewUv(p+vec2(float(i)*w*.3,0.)), d=vec2(5./1024.,0.); s+=texture2D(uShadowTex,uv).b*2.+texture2D(uShadowTex,uv+d.xy).b+texture2D(uShadowTex,uv-d.xy).b+texture2D(uShadowTex,uv+d.yx).b+texture2D(uShadowTex,uv-d.yx).b; }
+  return s/18.;
+}
 // 云影：人物、建筑、地面同时变暗，不会出现地面阴了人还亮着
 float cloudAt(vec2 xz){ return smoothstep(.56,.74,texture2D(uNoise,(xz*.07+vec2(uTime*.012,3.))*.03125).r)*.5; }
 // 脚底与墙根的接触暗部，画在阴影图的绿色通道里

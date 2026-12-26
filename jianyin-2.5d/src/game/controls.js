@@ -24,7 +24,7 @@ export class Controls {
   name(id) {
     if(id==='move') return this.device==='pad'?'左摇杆':['up','left','down','right'].map(k=>this.name(k)).join(' ');
     if(id==='aim') return this.device==='pad'?'右摇杆':'鼠标';
-    if(id==='skills') return [1,2,3,4,5,6].map(n=>this.name('art'+n)).join(' ');
+    if(id==='skills') return this.g.save.slots.map((_,i)=>this.name('art'+(i+1))).join(' ');
     if (this.device==='pad') return ACTIONS[id][2];
     return keyName(this.set.keys[id]?.[0]);
   }
@@ -61,6 +61,8 @@ export class Controls {
     this.g.mouse.l=this.g.mouse.r=false;
     this.padMove=this.padAim=null;
   }
+  /** 这个动作的键是不是正按着 */
+  holding(id) { return [...this.held.values()].includes(id); }
   releasePad() {
     for(const key of [...this.held.keys()]) if(key.startsWith('pad')) this.release(key);
   }

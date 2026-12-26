@@ -9,6 +9,8 @@ const until = async (f, ms = 4000) => { const t = performance.now(); while (!f()
 
 import { resonance } from './case-resonance.js';
 import { bow } from './case-bow.js';
+import { sites, still } from './case-sites.js';
+import { escort } from './case-escort.js';
 import { side } from './case-side.js';
 import { arts, sets, panel } from './case-arts.js';
 import { hard } from './case-hard.js';
@@ -63,6 +65,8 @@ export const tests = {
   武学获取() { return arts({ J, begin, full, steps }); },
   武学窗口() { return panel({ J, begin, full }); },
   套路() { return sets({ J, begin, full, steps }); },
+  野地() { return sites({ J, begin, full, steps }); },
+  物件不闪() { return still({ J, begin, full }); },
   地势() { return terrain({ J }); },
   镇上日常() { return townDaily({ J, begin, full, steps }); },
   敌人配合() { return foePair({ J, begin, full, steps }); },
@@ -139,11 +143,7 @@ export const tests = {
     const bad = [], g = J().game; begin(full({ map: 'wudang', lv: 20 })); g.startArena(); const p = g.player; for (let i = 0; i < 60 * 90 && g.arena?.wave < 7; i++) { if(g.arena.choices.length) J().ui.win.querySelector('[data-lesson]').click(); p.hp = g.stats.maxHp; const f = nearest(); if (f && i % 40 === 0) g.killFoe(f, {}); g.update(1 / 60); if (g.arena?.wave === 5 && g.foes.some(q => q.boss)) bad.boss = 1; }
     if (!(g.arena?.wave >= 7)) bad.push('卡在第 ' + g.arena?.wave + ' 阵'); if (!bad.boss) bad.push('第五阵没有高手'); if (g.save.arenaBest < 6) bad.push('成绩没有记录'); if (g.cine) bad.push('剧情锁没有解除'); return [...bad];
   },
-  async 护镖() {
-    const bad = [], g = J().game; begin(full({ map: 'town' })); const sp = g.save.sp; g.startEscort(); if (!await until(() => g.escort)) return ['没有开始']; const p = g.player; let far = 0;
-    for (let i = 0; i < 60 * 150 && g.escort; i++) { const e = g.escort; p.hp = g.stats.maxHp; p.inv = 1; if (i % 20 === 0) { g.place(p, e.x - 1.5, e.z + 1.2); const f = nearest(); if (f && Math.hypot(f.x - p.x, f.z - p.z) < 14) g.killFoe(f, {}); } far = e.x; g.update(1 / 60); }
-    if (g.escort) bad.push('药车停在 ' + far.toFixed(1)); else if (g.save.sp <= sp) bad.push('没有到达，止于 ' + far.toFixed(1)); return bad;
-  },
+  async 护镖() { return escort({ J, begin, full, until, nearest }); },
   商店与锻造() {
     const bad = [], { game: g, ui } = J(); begin(full()); ui.shop('试', ['wild', 'glove', 'lake', 'frost', 'dragon', 'book:zixia', 'pill', 'pill5', 'wine']); const s = g.save, m = s.silver; const b = [...ui.win.querySelectorAll('button:not(.x):not([disabled])')]; b.find(q => q.textContent.startsWith('380')).click(); if (s.silver !== m - 380 || !('lake' in s.weapons)) bad.push('买剑不对'); ui.forge(); const w = s.weapons.iron; ui.win.querySelector('.list button:not([disabled])').click(); if (s.weapons.iron !== w + 1) bad.push('锻造不对');
     for (const k of ['bag', 'arts', 'map', 'menu']) { ui.close(); ui.open(k); if (!ui.win) bad.push(k + ' 打不开'); } ui.close(); return bad;
@@ -214,13 +214,13 @@ export const tests = {
   },
   打斗节奏() {
     // 固定随机数，让每次检查打的是同一批对局。人物带同境界的良品护具和同档的药
-    const bad = [], { game: g, ui, view, makeFoe, RULES: { PACE: { duel: R } } } = J(), rnd = Math.random; let sd = 7; Math.random = () => { sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-    const N = 16, B = [['grove', 'ghost', 4, 3, ['luohan', 'saotang', 'dianxue', 'chaoshui']], ['valley', 'duniang', 7, 6, ['luohan', 'saotang', 'dianxue', 'chaoshui', 'tieshan']], ['fort', 'chief', 10, 9, ['luohan', 'dianxue', 'chaoshui', 'tieshan', 'qinna']], ['temple', 'luohan', 12, 12, ['luohan', 'dianxue', 'jingang', 'tieshan', 'chaoshui']], ['wudang', 'xie', 15, 14, ['liumai', 'jingang', 'taiji', 'xianglong', 'jinzhong']], ['snow', 'master', 16, 15, ['liumai', 'jingang', 'taiji', 'xianglong', 'jinzhong']]];
+    const bad = [], { game: g, ui, view, makeFoe, RULES: { PACE: { duel: R }, bossLevel } } = J(), rnd = Math.random; let sd = 7; Math.random = () => { sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    const N = 16, B = [['grove', 'ghost', 4, 5, ['luohan', 'saotang', 'dianxue', 'chaoshui']], ['valley', 'duniang', 7, 8, ['luohan', 'saotang', 'dianxue', 'chaoshui', 'tieshan']], ['fort', 'chief', 10, 12, ['luohan', 'dianxue', 'chaoshui', 'tieshan', 'qinna']], ['temple', 'luohan', 12, 15, ['luohan', 'dianxue', 'jingang', 'tieshan', 'chaoshui']], ['wudang', 'xie', 15, 19, ['liumai', 'jingang', 'taiji', 'xianglong', 'jinzhong']], ['snow', 'master', 16, 23, ['liumai', 'jingang', 'taiji', 'xianglong', 'jinzhong']]];
     try {
       B.forEach(([map, kind, main, lv, slots], bi) => {
         let T = 0, held = 0, lose = 0; const k = Math.min(4, 1 + Math.floor(lv / 5)), last = bi === B.length - 1;
         for (let n = 0; n < N; n++) {
-          begin(full({ map, main, lv, gear: null, pill: 3, meds: lv < 6 ? {} : { [lv < 12 ? 'pill2' : 'pill3']: 3 }, slots, skills: Object.fromEntries(slots.map(s => [s, k])), inners: lv > 11 ? { yijin: 1 } : { chunyang: 1 }, inner: lv > 11 ? 'yijin' : 'chunyang', weapons: { fist: 0, iron: k }, jades: [] })); const p = g.player, b = g.map.boss, f = makeFoe(kind, b.x, b.z, g.map.lv, { aggro: true, seen: 99, leashless: true }); g.foes = [f]; g.place(f, b.x, b.z); g.place(p, b.x, b.z + 5); g.boss = f; p.hp = g.stats.maxHp; let t = 0, react = 0, seen = null;
+          begin(full({ map, main, lv, gear: null, pill: 3, meds: lv < 6 ? {} : { [lv < 12 ? 'pill2' : 'pill3']: 3 }, slots, skills: Object.fromEntries(slots.map(s => [s, k])), inners: lv > 11 ? { yijin: 1 } : { chunyang: 1 }, inner: lv > 11 ? 'yijin' : 'chunyang', weapons: { fist: 0, iron: k }, jades: [] })); const p = g.player, b = g.map.boss, f = makeFoe(kind, b.x, b.z, bossLevel(g.map.lv, lv), { base: g.map.lv, aggro: true, seen: 99, leashless: true }); g.foes = [f]; g.place(f, b.x, b.z); g.place(p, b.x, b.z + 5); g.boss = f; p.hp = g.stats.maxHp; let t = 0, react = 0, seen = null;
           while (t < 150 && !f.dead && p.hp > 0) {
             t += 1 / 60; ui.close(); ui.dlg?.remove(); ui.dlg = null; g.cine = g.paused = false; const d = Math.hypot(f.x - p.x, f.z - p.z), q = view.project(f.x, (f.gy || 0) + .6, f.z); g.mouse.x = q.x; g.mouse.y = q.y; g.keys.clear(); g.mouse.l = false; if (f.stagger > 0 || f.stun > 0 || f.hurt > 0 || f.frozen > 0) held += 1 / 60;
             if (f.act && f.act !== seen && d < 4.5) { seen = f.act; react = Math.random() < .5 ? Math.max(.3, f.act.wind - .1) : 0; } if (react > 0 && (react -= 1 / 60) <= 0) { g.keys.add(p.x > f.x ? 'KeyD' : 'KeyA'); g.dash(); }

@@ -34,7 +34,10 @@ export function arts({ J, begin, full, steps }) {
 
 export function sets({ J, begin, full, steps }) {
   const { game: g, ui } = J(), bad = [], check = (ok, m) => { if (!ok) bad.push(m); }, s = () => g.save;
-  begin(full()); check(s().slots.length === 6 && s().sets.list.length === 3, '没有备齐六格三组');
+  for (const [lv, n] of [[1, 6], [9, 6], [10, 7], [17, 7], [18, 8]]) { begin(full({ lv })); check(s().slots.length === n, `第 ${lv} 重应有 ${n} 格，实有 ${s().slots.length}`); }
+  begin(full({ lv: 9, xp: 0 })); g.gainXp(1e4); check(s().slots.length > 6, '升到第 10 重没有多出一格');
+  begin(full({ lv: 18 })); check(s().sets.list.length === 3, '没有备齐三组');
+  for (const [i, k] of [[6, 'KeyZ'], [7, 'KeyV']]) { s().slots[i] = 'luohan'; g.player.cds = {}; g.player.qi = 99; g.player.act = null; g.press(k); steps(2); check(g.player.cds.luohan > 0, `第 ${i + 1} 格按键没有出招`); s().slots[i] = null; steps(60); }
   ui.open('arts');
   const row = i => ui.win.querySelectorAll('.set-tab')[i], slot = i => ui.win.querySelector(`.sl[data-i="${i}"]`);
   const drag = (from, to) => {
@@ -52,6 +55,8 @@ export function sets({ J, begin, full, steps }) {
   check(s().sets.at === 0 && s().inner === inner && s().slots.join() === first.join(), '按 C 没有整套换回');
   steps(30); g.press('KeyC'); steps(2);
   check(s().inner === 'jiuyin' && s().slots[0] === 'liumai' && s().weapon === 'wild', '套路二没有记住内功、武学和兵器');
+  g.map.id !== 'town' || g.enter('grove'); const f = g.foes[0]; g.foes = [f]; f.aggro = true; g.player.act = null; g.press('KeyC'); steps(2);
+  check(s().sets.at === 1 && s().inner === 'jiuyin', '战斗中换得了内功'); g.foes = [];
   g.persist(true); begin(JSON.parse(localStorage.getItem('jianyin25-3')));
   check(s().sets.at === 1 && s().sets.list[0].inner === inner, '读档后套路丢失');
   s().slots[5] = 'luohan'; g.player.cds = {}; g.player.qi = 99; g.player.act = null; g.press('Digit6'); steps(2); check(g.player.cds.luohan > 0, '第六格按键没有出招');

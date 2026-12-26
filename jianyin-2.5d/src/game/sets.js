@@ -1,15 +1,24 @@
-// 套路：内功、六格武学和兵器合成一组。改动总是记在当前这一组里，切换时整组换上
+// 套路：内功、各格武学和兵器合成一组。改动总是记在当前这一组里，切换时整组换上
 import { INNER, SKILLS } from '../data/arts.js';
 
-export const SLOT_COUNT = 6, SET_NAMES = ['套路一', '套路二', '套路三'];
+/** 开局六格，第 10 重、第 18 重各多开一格 */
+export const SLOT_OPEN = [1, 1, 1, 1, 1, 1, 10, 18], SET_NAMES = ['套路一', '套路二', '套路三'];
 
 const snapshot = s => ({ inner: s.inner, slots: [...s.slots], weapon: s.weapon, armed: s.armed });
 
+export const slotCount = lv => SLOT_OPEN.filter(n => lv >= n).length;
+const fit = (s, list) => Array.from({ length: slotCount(s.lv) }, (_, i) => list[i] || null);
+/** 按境界备齐格子，返回新开了几格 */
+export function fitSlots(s) { const n = s.slots.length; s.slots = fit(s, s.slots); return s.slots.length - n; }
+
 export function prepareSets(s) {
-  s.slots = Array.from({ length: SLOT_COUNT }, (_, i) => s.slots[i] || null);
+  fitSlots(s);
   s.sets ??= { at: 0, list: SET_NAMES.map(() => null) };
   stashSet(s);
 }
+/** 换内功要先脱离战斗 */
+export const fighting = g => !g.guide.active && g.foes.some(f => f.aggro && !f.dead);
+export function canChange(g) { if (!fighting(g)) return true; g.toast('战斗中换不了内功，先脱身', 'tip'); g.audio.play('deny'); return false; }
 export function stashSet(s) { s.sets.list[s.sets.at] = snapshot(s); }
 
 /** 换到第 to 组；不写就换到下一组存过的。没存过的组先照抄现在这一组 */
@@ -21,12 +30,13 @@ export function switchSet(g, to) {
     if (!g.canAct()) return false;
   }
   if (to === S.at) return false;
+  if (S.list[to] && S.list[to].inner !== s.inner && !canChange(g)) return false;
   stashSet(s);
   S.at = to;
   const t = S.list[to];
   if (t) {
     if (s.inners[t.inner]) s.inner = t.inner;
-    s.slots = t.slots.map(id => (s.skills[id] ? id : null));
+    s.slots = fit(s, t.slots.map(id => (s.skills[id] ? id : null)));
     if (t.weapon in s.weapons) { s.weapon = t.weapon; s.armed = t.armed; }
   }
   stashSet(s);

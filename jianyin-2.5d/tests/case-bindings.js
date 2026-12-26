@@ -8,10 +8,10 @@ export function bindings({J,begin,full,steps}) {
   g.foes=[];
   const p=g.player;
   g.place(p,32,0);
-  expect(!c.bind('dash',0,'KeyZ'),'改键失败');
-  expect(c.bind('guard',0,'KeyZ').includes('闪避'),'冲突未提示');
+  expect(!c.bind('dash',0,'KeyG'),'改键失败');
+  expect(c.bind('guard',0,'KeyG').includes('闪避'),'冲突未提示');
   tap('Space');expect(!p.dashT,'解绑仍能闪避');tap('Space','keyup');
-  tap('KeyZ');expect(p.dashT>0,'新键未闪避');tap('KeyZ','keyup');
+  tap('KeyG');expect(p.dashT>0,'新键未闪避');tap('KeyG','keyup');
   steps(20);
   c.bind('attack',0,'Mouse1');
   ui.set.hold=false;

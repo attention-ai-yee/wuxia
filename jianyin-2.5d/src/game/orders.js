@@ -1,6 +1,7 @@
 import { TRAITS, ORDERS as R, ELITE } from '../data/contracts.js';
 import { ATLAS, MAP_IDS, makeMap } from '../data/maps.js';
 import { DANGER } from '../data/story.js';
+import { foeLevel } from '../data/rules.js';
 import { FOES } from '../data/foes.js';
 import { promote } from './elites.js';
 
@@ -9,8 +10,8 @@ export function offers(s,unlock) {
   const maps=MAP_IDS.filter(id=>id!=='town' && s.main>=unlock[id] && DANGER[id]<=s.lv+2);
   if (!maps.length) return [];
   return ['hunt','rush','limit'].map(type=>{
-    const map=choose(maps), data=makeMap(map);
-    const b={map,type,k:0, silver:R.base+data.lv*R.pay, xp:36+data.lv*R.xp};
+    const map=choose(maps), data=makeMap(map), lv=foeLevel(data.lv,s.lv);
+    const b={map,type,k:0, silver:R.base+lv*R.pay, xp:36+lv*R.xp};
     if(type==='hunt') {
       b.kind=choose(data.spawns)[0];
       b.trait=choose(Object.keys(TRAITS));

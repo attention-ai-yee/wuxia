@@ -2,6 +2,7 @@
 import { SKILLS, INNER, WEAPONS, JADES, INNER_SRC } from './arts.js';
 import { board, describe as bountyText } from '../game/orders.js';
 import { MAP_IDS } from './maps.js';
+import { cargoList } from './escort.js';
 import { newsFor } from './scenes.js';
 import { takeAny } from '../game/materials.js';
 import { addMedicine } from '../game/medicine.js';
@@ -45,8 +46,8 @@ export const MAIN = [
 export const END = MAIN.length;
 /** 地图一开始就能随意走，只有寒山雪岭要先胜过守山的谢孤鸿（主线第 14 步） */
 export const UNLOCK = { town: 0, grove: 0, valley: 0, fort: 0, temple: 0, wudang: 0, snow: 14 };
-/** 各地敌人大约多少重，去之前给玩家看 */
-export const DANGER = { town: 0, grove: 1, valley: 4, fort: 7, temple: 10, wudang: 14, snow: 18 };
+/** 各地敌人起码多少重。主角练高了他们也跟着长，见 rules.js 的 LEVEL */
+export const DANGER = { town: 0, grove: 1, valley: 5, fort: 9, temple: 13, wudang: 17, snow: 21 };
 
 const S = (...t) => t.map(x => Array.isArray(x) ? { who: x[0], say: x[1] } : { say: x });
 const me = t => ['me', t];
@@ -77,7 +78,7 @@ function everyday(g, id, leave) {
   switch (id) {
     case 'keeper': return { pages: S(s.main >= END ? '老位子给你留着呢。' : '江湖路远，累了就回来坐坐。'), choices: [['歇一晚（回满气血内力，存档）', () => g.rest()], shop('买酒菜', ['pill', 'wine']), leave] };
     case 'elder': return { pages: S('药材都是苏丫头从谷里送来的，放心用。'), choices: [['炼药', () => g.ui.pharmacy()], shop('买药', drugs(s)), ['买药材', () => g.ui.herbShop()], ['卖掉身上的药材', () => g.sellHerbs()], leave] };
-    case 'escortmaster': return { pages: S(s.main > 4 ? '竹林太平多了。只是药车照旧要有人押，少侠可愿走一趟？' : '竹林不清，镖车不敢动啊。'), choices: s.main > 4 ? [['接镖：护送药车穿过听竹林', () => g.startEscort()], leave] : [leave] };
+    case 'escortmaster': return { pages: S(s.main > 4 ? '竹林太平多了。只是镖车照旧要有人押，少侠可愿走一趟？' : '竹林不清，镖车不敢动啊。'), choices: s.main > 4 ? [...cargoList(s).map(([id, c]) => [`${c.tag}：${c.name}${c.time ? '（限时）' : ''}`, () => g.startEscort(id)]), leave] : [leave] };
     case 'smith': return { pages: S('兵器这东西，三分看料，七分看火候。'), choices: [shop('看看兵器', ['hunt', 'wild', 'glove', 'lake', 'horn', ...(s.main >= 10 ? ['frost', 'iron_bow'] : []), ...(s.main >= END ? ['dragon', 'sunset'] : [])]), ['看看护具', () => g.ui.gearShop()], ['锻造', () => g.ui.forge()], leave] };
     case 'scholar': return { pages: S('真本从来不摆在街边卖。我这儿只有前人练功的批注，和一肚子道听途说。'), choices: [['打听武学下落', () => rumour(g)], shop('翻翻批注', ['note1', 'note2', 'note3']), leave] };
     case 'granny': return !s.flags.granny ? { pages: S('年轻人，眼神好不好使？我这老腰弯不下去啦。', '替我采四株草药来，我把老头子留下的玉佩给你，再教你一手扔石子的功夫。'), choices: [[s.herbs >= 4 ? '给她四株草药' : `还差几株（${s.herbs}/4）`, () => { if (s.herbs >= 4) { takeAny(s, 4); s.flags.granny = 1; if (s.tracked === 'granny') s.tracked = null; g.give({ item: 'jade_wind', silver: 40 }); g.learn('feihuang'); g.persist(true); } }], leave] } : { pages: S('那玉佩可还合用？老头子年轻时，走路带风哩。') };

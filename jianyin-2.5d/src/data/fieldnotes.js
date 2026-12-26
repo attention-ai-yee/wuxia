@@ -39,7 +39,7 @@ export const WISDOM = {
 };
 export const PEOPLE = {
   keeper:'酒肆里消息多。买药、沽酒，都能找他。',
-  escortmaster:'威远镖局接镖。记得守住药车，别只顾追人。',
+  escortmaster:'威远镖局接镖。记得守住镖车，别只顾追人。',
   smith:'有了合手的兵器，携银来此锻造。',
   elder:'识百草，也收草药。可请他开炉炼药。',
   scholar:'消息灵通。想知道哪门武学在何处，问他便是。',
