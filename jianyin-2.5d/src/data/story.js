@@ -87,7 +87,7 @@ export const BOSS = {
   master: { open: '行舟……快走……不，既然来了，就把内力留下！', pages: [['master', '行舟？……是你啊。你长高了。'], ['me', '师父。'], ['master', '北冥这门功夫，错不在它。错在我想要的太多。你拿去，替我把它练正了。'], ['master', '还有，那半块玉……替我还给酒肆的掌柜。']], reward: g => { g.learnInner('beiming'); g.give({ item: 'jade_frost' }); } },
 };
 export const GOODS = {
-  pill: { name: '金创药', desc: '按 Q 服用，回复 45% 气血。', price: 22, buy: g => { g.save.pill++; } }, pill5: { name: '金创药 ×5', desc: '一次备齐，划算些。', price: 95, buy: g => { g.save.pill += 5; } },
+  pill: { name: '金创药', desc: '服用后回复四成半气血。', price: 22, buy: g => { g.save.pill++; } }, pill5: { name: '金创药 ×5', desc: '一次备齐，划算些。', price: 95, buy: g => { g.save.pill += 5; } },
   wine: { name: '杏花酒', desc: '立刻回满内力，一刻钟内伤害 +10%。', price: 30, buy: g => { g.player.qi = g.stats.maxQi; g.buff('wine', 180, '杏花酒'); g.calc(); } },
   'book:huayu': { book: 'huayu', price: 180 }, 'book:yiyang': { book: 'yiyang', price: 420 }, 'book:lingbo': { book: 'lingbo', price: 360 }, 'book:zixia': { inner: 'zixia', price: 450 }, 'book:jiuyin': { inner: 'jiuyin', price: 520 },
 };

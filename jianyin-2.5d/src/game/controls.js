@@ -1,0 +1,246 @@
+import { ACTIONS, PAD, defaultKeys, keyName } from '../data/controls.js';
+
+const windows=['bag','arts','map','journal'];
+const dirs=['up','down','left','right'];
+const visible=root=>[...root.querySelectorAll('button:not(:disabled),select,input,[tabindex="0"]')]
+  .filter(el=>el.getClientRects().length && !el.hidden);
+const keyboardCode=e=>e.code || e.key;
+const mouseCode=e=>'Mouse'+e.button;
+const axis=v=>Math.abs(v)>PAD.dead ? Math.sign(v)*(Math.abs(v)-PAD.dead)/(1-PAD.dead) : 0;
+
+export class Controls {
+  constructor(game,ui) {
+    this.g=game;
+    this.ui=ui;
+    this.device='keys';
+    this.held=new Map();
+    this.down=new Set();
+    this.padMove=null;
+    this.padAim=null;
+    this.repeat=0;
+    this.watch();
+  }
+  get set() {return this.ui.set;}
+  name(id) {
+    if(id==='move') return this.device==='pad'?'左摇杆':['up','left','down','right'].map(k=>this.name(k)).join(' ');
+    if(id==='aim') return this.device==='pad'?'右摇杆':'鼠标';
+    if(id==='skills') return [1,2,3,4,5].map(n=>this.name('art'+n)).join(' ');
+    if (this.device==='pad') return ACTIONS[id][2];
+    return keyName(this.set.keys[id]?.[0]);
+  }
+  action(code) {return Object.keys(this.set.keys).find(k=>this.set.keys[k].includes(code));}
+  bind(id,index,code) {
+    if(!ACTIONS[id] || (index!==0 && index!==1)) return '无此操作';
+    if(!code && !index) return '主键不能留空';
+    if(code && !/^\w+$/.test(code)) return '这个键无法使用';
+    const owner=code && this.action(code);
+    if(owner && (id!==owner || code!==this.set.keys[id][index])) return keyName(code)+' 已用于「'+ACTIONS[owner][0]+'」';
+    this.reset();
+    this.set.keys[id][index]=code;
+    this.ui.applySet2();
+    return '';
+  }
+  restore() {
+    this.reset();
+    this.set.keys=defaultKeys();
+    this.ui.applySet2();
+  }
+  deviceIs(device) {
+    if(this.device===device) return;
+    this.device=device;
+    this.ui.root.dataset.device=device;
+    if(device==='keys') {
+      this.padMove=this.padAim=null;
+      this.releasePad();
+    }
+    this.ui.refreshHints();
+  }
+  reset() {
+    this.held.clear();
+    this.g.keys.clear();
+    this.g.mouse.l=this.g.mouse.r=false;
+    this.padMove=this.padAim=null;
+  }
+  releasePad() {
+    for(const key of [...this.held.keys()]) if(key.startsWith('pad')) this.release(key);
+  }
+  release(key) {
+    const id=this.held.get(key);
+    this.held.delete(key);
+    if(!id || [...this.held.values()].includes(id)) return;
+    if(id==='attack') this.g.mouse.l=false;
+    else if(id==='guard') this.g.mouse.r=false;
+    else this.g.keys.delete(ACTIONS[id][1]);
+  }
+  perform(id,key) {
+    const u=this.ui, g=this.g;
+    if (!id) return;
+    if (id==='fullscreen') {
+      const op=document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+      op.catch(()=>g.toast('请用全屏键切换'));
+      return;
+    }
+    if(u.dlg) {
+      const choices=u.dlg.querySelectorAll('.ch button');
+      if (!choices.length && (id==='use'||id==='dash')) u.dlgNext?.();
+      else if(choices.length && id==='use') (u.dlg.contains(document.activeElement) ? document.activeElement : choices[0]).click();
+      return;
+    }
+    if(id==='menu') {
+      if(u.win) { if(u.win.querySelector('.x')) u.close(); }
+      else u.open('menu');
+      return;
+    }
+    if(windows.includes(id) && !u.title) { u.open(id);return; }
+    if(u.busy || u.title || g.paused) return;
+    this.held.set(key,id);
+    if(id==='attack') { g.mouse.l=this.set.hold; g.tap(); }
+    else if(id==='guard') g.mouse.r=true;
+    else {
+      const code=ACTIONS[id][1];
+      g.keys.add(code);
+      g.press(code);
+    }
+  }
+  watch() {
+    const g=this.g, u=this.ui;
+    const mouse=e=>{g.mouse.x=e.clientX;g.mouse.y=e.clientY;this.deviceIs('keys');};
+    addEventListener('mousemove',mouse);
+    addEventListener('contextmenu',e=>e.preventDefault());
+    addEventListener('auxclick',e=>e.preventDefault());
+    addEventListener('mousedown',e=>{
+      mouse(e);
+      if(this.capture) {
+        if(e.target.closest?.('[data-cancel]')) return;
+        e.preventDefault();e.stopPropagation();
+        this.suppress=true;
+        this.capture(mouseCode(e)); return;
+      }
+      if(e.target.closest?.('#ui *') || (g.paused && !u.dlg)) return;
+      const id=this.action(mouseCode(e));
+      if(id) { e.preventDefault();this.perform(id,mouseCode(e)); }
+    },true);
+    addEventListener('click',e=>{
+      if(this.suppress){e.preventDefault();e.stopImmediatePropagation();this.suppress=false;}
+    },true);
+    addEventListener('mouseup',e=>{this.release(mouseCode(e));if(e.button!==0) this.suppress=false;});
+    addEventListener('keydown',e=>{
+      const code=keyboardCode(e);
+      this.deviceIs('keys');
+      if(this.capture) {
+        e.stopPropagation();e.preventDefault();
+        if(!e.repeat)this.capture(code);
+        return;
+      }
+      const id=this.action(code);
+      if(e.altKey && code==='Enter') return;
+      if(e.target.matches?.('select,input') && ['ArrowUp','ArrowDown','ArrowRight','ArrowLeft','Space','Enter'].includes(code)) return;
+      if(e.repeat) { if(id) e.preventDefault(); return; }
+      if(u.dlg) {
+        if(code==='Enter') {e.preventDefault();this.perform('use',code);return;}
+        const n=/^Digit([1-9])$/.exec(code);
+        if(n && u.dlg.querySelector('.ch button')) {
+          u.dlg.querySelectorAll('.ch button')[n[1]-1]?.click();return;
+        }
+      }
+      if(id) {
+        e.preventDefault();
+        this.perform(id,code);
+      } else if(u.win && code==='Escape' && u.win.querySelector('.x')) u.close();
+    });
+    addEventListener('keyup',e=>this.release(keyboardCode(e)));
+    addEventListener('blur',()=>{
+      this.reset();this.down.clear();
+      if (!u.title && !u.busy && g.map && g.player.hp > 0) u.open('menu');
+    });
+  }
+  stick() {
+    const v=this.padMove;
+    if(!v) return null;
+    return {x:v.x,z:v.z,l:v.len,a:Math.atan2(v.z,v.x)};
+  }
+  aim() {
+    if(this.device!=='pad') return;
+    const g=this.g,p=g.player;
+    if(!p || g.paused) return;
+    let dir=this.padAim;
+    if(!dir) {
+      const front=this.padMove || {x:p.face || 1,z:0};
+      let nearest=PAD.reach;
+      for(const f of g.foes) {
+        if(f.dead || f.hidden || f.friendly) continue;
+        const x=f.x-p.x,z=f.z-p.z,d=Math.hypot(x,z);
+        if(d<nearest && x*front.x+z*front.z>0) { nearest=d; dir={x,z}; }
+      }
+      dir ||= {x:front.x*PAD.cursor,z:front.z*PAD.cursor};
+    }
+    const mark=g.view.project(p.x+dir.x,p.gy+.6,p.z+dir.z);
+    g.mouse.x=mark.x;g.mouse.y=mark.y;
+  }
+  focusMenu(root,dir,pressed) {
+    const items=visible(root);
+    let i=items.indexOf(document.activeElement);
+    if(root!==this.lastRoot) {
+      this.lastRoot=root;
+      if(i<0)i=Math.max(0,items.findIndex(el=>!el.classList.contains('x')));
+    }
+    const current=items[i];
+    if(current && (dir==='left' || dir==='right') && current.matches('select,input[type="range"]')) {
+      const step=dir==='left'?-1:1;
+      if(current.tagName==='SELECT') current.selectedIndex=Math.max(0,Math.min(current.length-1,current.selectedIndex+step));
+      else if(step<0) current.stepDown(); else current.stepUp();
+      current.dispatchEvent(new Event('input',{bubbles:true}));
+      current.dispatchEvent(new Event('change',{bubbles:true}));
+    } else if(dir && items.length) {
+      const reverse=dir==='up' || dir==='left';
+      i=(Math.max(0,i)+(reverse?-1:1)+items.length)%items.length;
+    }
+    const focus=items[i] || items[0];
+    if(focus && document.activeElement!==focus) {focus.focus({preventScroll:true});focus.scrollIntoView({block:'nearest'});}
+    if(pressed.has(1) || pressed.has(9)) {
+      if(this.capture) this.capture(null);
+      else if(this.ui.dlg) {
+        const opts=root.querySelectorAll('.ch button');
+        if(opts.length && opts[opts.length-1].textContent==='告辞') opts[opts.length-1].click();
+      } else if(root.querySelector('.x')) this.ui.close();
+    } else if(pressed.has(0)) {
+      if(focus) focus.click();
+      else if(this.ui.dlg) this.ui.dlgNext?.();
+    }
+  }
+  poll(dt,pad=Array.from(navigator.getGamepads?.() || []).find(p=>p?.connected && p.mapping==='standard')) {
+    if(!pad) {
+      if(this.device==='pad') {this.down.clear();this.deviceIs('keys');}
+      return;
+    }
+    const down=new Set();
+    pad.buttons.forEach((b,i)=>{if(b.pressed || b.value>PAD.edge) down.add(i);});
+    const pressed=new Set([...down].filter(i=>!this.down.has(i)));
+    for(const i of this.down)if(!down.has(i))this.release('pad'+i);
+    this.down=down;
+    const [x=0,z=0,r=0,v=0]=pad.axes.map(axis);
+    if(pressed.size || x || z || r || v) this.deviceIs('pad');
+    if(this.device!=='pad') return;
+    const u=this.ui, g=this.g;
+    const root=u.dlg || u.win || u.tEl;
+    if(root) {
+      this.releasePad();
+      this.padMove=this.padAim=null;
+      const dir=dirs.find((d,i)=>down.has(12+i) || [z<-.5,z>.5,x<-.5,x>.5][i]);
+      this.repeat-=dt;
+      const change=!!dir && (dir!==this.padDir || this.repeat<=0);
+      if(change) this.repeat=dir===this.padDir?PAD.repeat:PAD.delay;
+      this.padDir=dir;
+      this.focusMenu(root,change?dir:null,pressed);
+      return;
+    }
+    const len=Math.hypot(x,z), look=Math.hypot(r,v);
+    this.padMove=len ? {x:x/len,z:z/len,len:Math.min(1,len)} : null;
+    this.padAim=look ? {x:r/ look*PAD.cursor,z:v/look*PAD.cursor} : null;
+    this.aim();
+    for(const i of pressed) {
+      const action=(down.has(7) && PAD.arts[i]) || PAD.normal[i];
+      if(action)this.perform(action,'pad'+i);
+    }
+  }
+}

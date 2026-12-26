@@ -22,7 +22,7 @@ else {
     win = new BrowserWindow({ width: 1600, height: 900, minWidth: 1024, minHeight: 600, backgroundColor: '#171310', title: '剑隐千山', show: false, webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false } });
     win.once('ready-to-show', () => { win.maximize(); win.show(); });
     win.webContents.on('before-input-event', (e, k) => {
-      if (k.type === 'keyDown' && (k.key === 'F11' || (k.alt && k.key === 'Enter'))) { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); }
+      if (k.type === 'keyDown' && k.alt && k.key === 'Enter') { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); }
     });
     win.webContents.on('will-navigate', e => e.preventDefault());
     win.webContents.setWindowOpenHandler(({ url }) => { if (url.startsWith('https://')) shell.openExternal(url); return { action: 'deny' }; });

@@ -9,6 +9,7 @@ await mkdir(dir,{recursive:true});
 
 async function photo(page, name) {
   await page.evaluate(async () => {
+    await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
     window.__jy.tick(1/60);
     await document.fonts.ready;
     await Promise.all(document.getAnimations().filter(a=>a.effect.getTiming().iterations===1)
@@ -21,6 +22,11 @@ async function photo(page, name) {
     return [r.x,r.y,innerWidth-r.right,innerHeight-r.bottom,root.clientWidth-root.scrollWidth];
   });
   assert.ok(box.every(n=>n>=-1),name+' 窗口越界 '+box);
+  const ink=await page.evaluate(()=>{
+    const c=document.querySelector('#hud'), g=c.getContext('2d');
+    return g.getImageData(0,0,Math.floor(c.width/3),120).data.some((v,i)=>i%4===3 && v);
+  });
+  assert.ok(ink,name+' 人物栏未绘制');
   await page.screenshot({path:'docs/checks/'+name+'.jpg', quality:86});
 }
 const press = (p,key)=>p.keyboard.press(key);
@@ -87,6 +93,39 @@ cases.elites=async page=>{
   });
   await photo(page,'elite');
 };
+cases.bindings=async page=>{
+  await press(page,'Escape');await button(page,'设置');
+  await button(page,'按键');
+  const key=page.locator('[data-bind="dash-0"]');
+  await key.click(); await press(page,'q');
+  assert.match(await page.getByRole('status').textContent(),/已用于/);
+  await key.click();await press(page,'z');
+  assert.equal(await key.textContent(),'Z');
+  await page.locator('[data-bind="attack-0"]').click();
+  await page.mouse.click(650,325,{button:'middle'});
+  assert.equal(await page.locator('[data-bind="attack-0"]').textContent(),'中键');
+  await photo(page,'keys-1024x600');
+  await button(page,'恢复默认');
+  await page.setViewportSize({width:1920,height:1080});
+  await button(page,'游玩');
+  await page.locator('[data-setting="dim"]').selectOption('true');
+  await page.locator('[data-setting="numbers"]').selectOption('false');
+  await page.locator('[data-setting="hold"]').selectOption('false');
+  await photo(page,'comfort-1920x1080');
+  await page.setViewportSize({width:3440,height:1440});
+  await button(page,'手柄');
+  await photo(page,'pad-3440x1440');
+  await press(page,'Escape');
+  for(const [width,height] of [[1024,600],[1920,1080],[3440,1440]]){
+    await page.setViewportSize({width,height});
+    await page.evaluate(()=>{const {game:g,ui}=window.__jy;ui.set.scale=125;ui.applySet2();g.banner=null;});
+    await photo(page,'hud-'+width+'x'+height);
+  }
+  await page.reload();
+  await page.waitForFunction(()=>window.__jy);
+  assert.ok(await page.evaluate(()=>{const s=window.__jy.ui.set;return s.dim && !s.hold && !s.numbers && s.scale===125;}));
+};
+
 for (const name of process.argv.slice(2)) {
   assert.ok(cases[name],name);
   await withGame(async page=>{

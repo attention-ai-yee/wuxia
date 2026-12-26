@@ -12,7 +12,9 @@ import { side } from './case-side.js';
 import { medicine } from './case-medicine.js';
 import { elites } from './case-elites.js';
 import { contracts } from './case-contracts.js';
+import { bindings } from './case-bindings.js';
 export const tests = {
+  键位() { return bindings({ J, begin, full, steps, until }); },
   悬赏条件() { return contracts({ J, begin, full, steps, until }); },
   精英() { return elites({ J, begin, full, steps, until }); },
   炼药() { return medicine({ J, begin, full, steps, until }); },

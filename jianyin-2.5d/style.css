@@ -34,3 +34,21 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 .supplies .card{padding:.4em .55em;gap:.5em}
 .supplies .card .gl{font-size:1.02em}
 @media(max-aspect-ratio:5/4){.supplies .stat dl{grid-template-columns:4em 1fr}}
+.pref-tabs,.pref-bar{display:flex;align-items:center;gap:.6em;margin-bottom:.85em}
+.pref-tabs button{min-width:6.7em}
+.pref-bar span{flex:1;color:var(--red)}
+.pref-cols{display:grid;grid-template-columns:1fr 1fr;gap:2em;margin-bottom:1em}
+.pref-cols label{display:flex;align-items:center;gap:.45em;padding:.78em 0;border-bottom:1px solid #ccb890}
+.pref-cols select,.pref-cols input{margin-left:auto;accent-color:var(--red);width:52%;font:inherit}
+.pref-cols select{padding:.27em;background:var(--paper);border:1px solid #ae9162}
+.pref-cols output{min-width:3em;text-align:right}
+.keys-grid,.pad-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.36em 1em}
+.keys-grid>div,.pad-list>div{display:flex;align-items:center;justify-content:space-between;padding:.28em 0;gap:.33em;border-bottom:1px solid #c4ac7a}
+.keys-grid span{flex:1}
+.keys-grid button{width:32%;font-size:.85em;padding:.39em .2em;overflow:hidden;text-overflow:ellipsis}
+.keys-grid .capturing,.keys-grid .capturing:hover{background:var(--red)!important;color:var(--paper)}
+#ui[data-device=pad] :focus{outline:.18em solid #ba491d;outline-offset:.05em}
+@media(max-aspect-ratio:4/3){.keys-grid{grid-template-columns:1fr 1fr}}
+.help kbd{white-space:normal;overflow-wrap:anywhere;box-decoration-break:clone}
+.help p{overflow-wrap:anywhere}
+.win .body{scrollbar-color:#ae9467 transparent;scrollbar-width:thin}

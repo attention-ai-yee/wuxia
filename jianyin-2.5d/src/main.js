@@ -10,6 +10,7 @@ import * as RULES from './data/rules.js';
 import { SOUNDS, AMBIENT, SOUND_RULE } from './data/sounds.js';
 import { makeMap } from './data/maps.js';
 import { TRACES, SIDE } from './data/side.js';
+import { Controls } from './game/controls.js';
 import { Game } from './game/game.js';
 import { Hud } from './ui/hud.js';
 import { UI } from './ui/panels.js';
@@ -23,21 +24,10 @@ try {
 
 function main() {
   const view = new View($('gl')), audio = new Audio(), game = new Game(view, audio), hud = new Hud($('hud')), ui = new UI($('ui'), game, audio);
+  game.controls = new Controls(game,ui);
   initWeapons(); chestTex(); hud.resize(); ui.applySet(); view.warm(makeMap('town'), [['hero'], ...Object.keys(WTEX).map(k => ['wpn_' + k, WTEX[k]])]); boot.remove(); ui.showTitle();
-  const M = game.mouse; let last = performance.now();
+  let last=performance.now();
   addEventListener('resize', () => { view.resize(); hud.resize(); });
-  addEventListener('mousemove', e => { M.x = e.clientX; M.y = e.clientY; });
-  addEventListener('mousedown', e => { M.x = e.clientX; M.y = e.clientY; if (e.target.closest?.('#ui *') || game.paused) return; if (e.button === 0) { M.l = true; game.tap(); } if (e.button === 2) M.r = true; });
-  addEventListener('mouseup', e => { if (e.button === 0) M.l = false; if (e.button === 2) M.r = false; });
-  addEventListener('contextmenu', e => e.preventDefault());
-  addEventListener('blur', () => { game.keys.clear(); M.l = M.r = false; if (!ui.title && !ui.busy && game.map && game.player.hp > 0) ui.open('menu'); });
-  addEventListener('keydown', e => {
-    if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (e.repeat) return;
-    if (ui.dlg) { if (['Space', 'Enter', 'KeyF', 'KeyE'].includes(e.code)) { e.preventDefault(); const c = ui.dlg.querySelectorAll('.ch button'); if (c.length) { if (e.code !== 'Space') c[0].click(); } else ui.dlgNext?.(); } const n = /^Digit(\d)$/.exec(e.code); if (n) ui.dlg.querySelectorAll('.ch button')[n[1] - 1]?.click(); return; }
-    if (e.code === 'Escape') { if (ui.win) { if (ui.win.querySelector('.x')) ui.close(); } else ui.open('menu'); return; } const w = { Tab: 'bag', KeyB: 'bag', KeyK: 'arts', KeyM: 'map', KeyJ: 'journal' }[e.code]; if (w && !ui.title) return ui.open(w); if (ui.busy || ui.title) return;
-    game.keys.add(e.code); game.press(e.code);
-  });
-  addEventListener('keyup', e => game.keys.delete(e.code));
   let auto = 0, sm = 1 / 60, debt = 0, avg = 1 / 60, slow = 0, best = null;
   const frame = now => {
     const raw = Math.min(.1, (now - last) / 1000); last = now;
@@ -51,7 +41,7 @@ function main() {
     if (best && avg > best.avg * .93) { view.auto = best.auto; view.fixed = true; view.resize(); return; }
     if (view.auto <= .55) return; best = { avg, auto: view.auto }; view.auto = Math.max(.55, view.auto - .15); view.resize();
   };
-  const tick = dt => { if (!game.map) return; game.update(dt); view.render(); hud.draw(game, dt); if (!game.paused) { auto += dt; if (auto > 60) { auto = 0; if (game.player.hp > 0) game.persist(true); } } };
+  const tick = dt => { game.controls.poll(dt); if (!game.map || ui.title) return; game.update(dt); view.render(); hud.draw(game, dt); if (!game.paused) { auto += dt; if (auto > 60) { auto = 0; if (game.player.hp > 0) game.persist(true); } } };
   if (!location.hash.includes('manual')) requestAnimationFrame(frame);
   window.__jy = { game, view, ui, hud, tick, A, THREE, HAND, POSE, FOES, SKILLS, INNER, RESO, TRACES, SIDE, RULES, SOUNDS, AMBIENT, SOUND_RULE, makeFoe };
 }
