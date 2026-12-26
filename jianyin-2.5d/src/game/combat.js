@@ -127,7 +127,7 @@ export const Combat = {
     for (const s of this.shots) {
       if (s.dead) continue; this.src = s.team === 'p' ? s.src : null;
       s.t += dt; if (s.t > s.life) { s.dead = true; s.onEnd?.(s); continue; }
-      if (s.homing) { const tg = s.team === 'p' ? (s.target && !s.target.dead ? s.target : (s.target = toFoe(this, s.x, s.z, 13))) : p; if (tg) { const sp = Math.hypot(s.vx, s.vz), a = Math.atan2(s.vz, s.vx), w = angDiff(Math.atan2(tg.z - s.z, tg.x - s.x), a), k = clamp(w, -s.homing * dt, s.homing * dt); s.vx = Math.cos(a + k) * sp; s.vz = Math.sin(a + k) * sp; } }
+      if (s.homing) { const tg = s.team === 'p' ? (s.target && !s.target.dead ? s.target : (s.target = s.homing < 5 ? toFoe(this, s.x, s.z, 13, Math.atan2(s.vz, s.vx), 1.0) : toFoe(this, s.x, s.z, 13))) : p; if (tg) { const sp = Math.hypot(s.vx, s.vz), a = Math.atan2(s.vz, s.vx), w = angDiff(Math.atan2(tg.z - s.z, tg.x - s.x), a), k = clamp(w, -s.homing * dt, s.homing * dt); s.vx = Math.cos(a + k) * sp; s.vz = Math.sin(a + k) * sp; } }
       s.x += s.vx * dt; s.z += s.vz * dt; s.gy = this.view.ground(s.x, s.z); s.gy0 ??= s.gy; if (s.gy > s.gy0 + .9 || (!s.ghost && this.solidAt(s.x, s.z))) { s.dead = true; s.onEnd?.(s); fx.spawn({ type: T.STAR, x: s.x, y: s.gy0 + s.y, z: s.z, w: 1, life: .15, up: 1, color: s.color }); continue; }
       s.gy0 += clamp(s.gy - s.gy0, -4 * dt, 4 * dt); s.wy = s.gy0 + s.y;
       s.wake?.(this, s, dt);

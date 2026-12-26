@@ -1,7 +1,9 @@
 // 基础武学：伤害不高，胜在冷却短、内力省，负责铺垫和衔接
 import { T } from '../engine/fx.js';
 import { COL } from '../data/arts.js';
-import { arc, toFoe } from './combat.js';
+import { arc } from './combat.js';
+import { isAutoAim, pickAutoTarget, pickMeleeTarget, pickRangedTarget, resolveRangedAim } from './aim.js';
+import { AIM } from '../data/rules.js';
 import { crackle, slam, stroke } from './flair.js';
 import { clamp } from '../engine/common.js';
 
@@ -12,7 +14,8 @@ const puff = (g, x, z, n, s = 3, w = .8) => { const y = g.view.ground(x, z); g.f
 export const BASICS = {
   /** 扫堂腿：贴地一圈 */
   saotang(g, p) {
-    g.act({ dur: .46, wind: .12, spin: true, super: true });
+    const t = pickMeleeTarget(g, 3.0); if (t) p.aim = Math.atan2(t.z - p.z, t.x - p.x);
+    g.act({ dur: .46, wind: .12, spin: true, super: true, aimLock: true });
     g.after(.12, () => {
       const R = 2.7; g.audio.play('sweep', p); g.fx.spawn({ type: T.SHOCK, x: p.x, y: p.gy + .1, z: p.z, w: 2, grow: R * .95, life: .34, color: [1, .86, .6] });
       arc(g, p, p.aim - 1.2, R, [1, .86, .6], { life: .26, y: .22, a: .8 }); g.after(.07, () => arc(g, p, p.aim + 1.9, R, [1, .86, .6], { life: .26, y: .22, a: .6 }));
@@ -22,8 +25,10 @@ export const BASICS = {
   },
   /** 点穴手：抢身一点 */
   dianxue(g, p) {
-    g.act({ dur: .36, wind: .08 }); const t = toFoe(g, p.x, p.z, 4.6, p.aim, .9);
-    if (t) { p.aim = Math.atan2(t.z - p.z, t.x - p.x); const v = clamp((Math.hypot(t.x - p.x, t.z - p.z) - 1.3) * 9, 0, 22); p.kx = Math.cos(p.aim) * v; p.kz = Math.sin(p.aim) * v; }
+    const t = pickMeleeTarget(g, 4.6, { combo: true });
+    if (t) { p.comboFoe = t; p.aim = Math.atan2(t.z - p.z, t.x - p.x); const v = clamp((Math.hypot(t.x - p.x, t.z - p.z) - 1.3) * 9, 0, 22); p.kx = Math.cos(p.aim) * v; p.kz = Math.sin(p.aim) * v; }
+    else if (isAutoAim(g)) { const far = pickAutoTarget(g, AIM.autoRange); if (far) p.aim = Math.atan2(far.z - p.z, far.x - p.x); }
+    g.act({ dur: .36, wind: .08, aimLock: true, track: t, trackRange: 5.2 });
     g.after(.12, () => {
       const [x, z] = at(p, p.aim, 1.2); g.audio.play('point', p);
       g.fx.spawn({ type: T.BEAM, x, y: p.gy + 1.35, z, w: 1.9, h: .3, rot: p.aim, life: .16, color: VIOLET }); stroke(g, p, p.aim, 2.4, .4, VIOLET, { life: .2, y: 1.35 });
@@ -36,7 +41,8 @@ export const BASICS = {
   },
   /** 燕子抄水：贴地掠过，一路划伤 */
   chaoshui(g, p) {
-    const a = p.aim, L = 4.6, ox = p.x, oz = p.z, hit = new Set(); g.act({ dur: .34, wind: .05, super: true, inv: .22, a0: 2.3, a1: .2 });
+    const a = resolveRangedAim(g, 5.5, .42).angle; p.aim = a;
+    const L = 4.6, ox = p.x, oz = p.z, hit = new Set(); g.act({ dur: .34, wind: .05, super: true, inv: .22, a0: 2.3, a1: .2, aimLock: true });
     let gone = 0;
     g.after(.05, () => { g.audio.play('swallow', p); g.zone({ life: .17, every: 9, follow: p, step(z, dt) {
       const d = Math.min(L - gone, L / .15 * dt); if (d > 0) { gone += d; g.move(p, Math.cos(a) * d, Math.sin(a) * d); p.ghosts.push({ x: p.x, z: p.z, air: 0, face: p.face, pose: 'strike', dir: 'side', dist: p.dist, gait: p.gait, t: 0, tint: [.75, .92, 1.1, 0] }); }
@@ -49,18 +55,21 @@ export const BASICS = {
   },
   /** 飞蝗石：三枚石子 */
   feihuang(g, p) {
+    p.aim = resolveRangedAim(g, 12.5, .42).angle;
     g.act({ dur: .32, wind: .07, walk: .5 });
     for (let i = 0; i < 3; i++) g.after(.08 + i * .07, () => {
-      const [x, z] = at(p, p.aim, .9), a = p.aim + (i - 1) * .07; g.audio.play('pebble', p);
-      g.shoot({ team: 'p', x, z, vx: Math.cos(a) * 21, vz: Math.sin(a) * 21, homing: 2.4, life: .6, r: .35, color: [.86, .82, .72], o: { mul: g.sk('feihuang'), type: 'hidden', color: [.95, .9, .78], kb: 1.4, poise: 10, el: null },
+      const aim = resolveRangedAim(g, 12.5, .42); p.aim = aim.angle;
+      const [x, z] = at(p, aim.angle, .9), a = aim.angle + (i - 1) * .07; g.audio.play('pebble', p);
+      g.shoot({ team: 'p', x, z, vx: Math.cos(a) * 21, vz: Math.sin(a) * 21, homing: 2.4, target: aim.target, life: .6, r: .35, color: [.86, .82, .72], o: { mul: g.sk('feihuang'), type: 'hidden', color: [.95, .9, .78], kb: 1.4, poise: 10, el: null },
         draw(s, fx) { const d = Math.atan2(s.vz, s.vx); fx.put(T.INK, s.x, s.wy, s.z, .34, .3, { up: 1, color: [.3, .28, .25], add: 0, seed: i }); fx.put(T.SPARK, s.x - Math.cos(d) * .5, s.wy, s.z - Math.sin(d) * .5, 1.3, .1, { rot: d, color: [.95, .92, .8], a: .55 }); },
         onEnd(s) { g.fx.burst(4, (k, r) => ({ type: T.SPARK, x: s.x, y: (s.wy ?? 1), z: s.z, w: .24, h: .12, up: 1, life: .25, color: [.8, .76, .66], add: .2, rot: r() * 6, v: [(r() - .5) * 6, r() * 4, (r() - .5) * 4], g: 12 })); } });
     });
   },
   /** 缠丝擒拿：把远处一人扯到身前 */
   qinna(g, p) {
-    g.act({ dur: .46, wind: .1 }); const t = toFoe(g, p.x, p.z, 6.8, p.aim, .8);
+    const t = pickRangedTarget(g, 6.8, .65);
     if (t) p.aim = Math.atan2(t.z - p.z, t.x - p.x);
+    g.act({ dur: .46, wind: .1, aimLock: true });
     g.after(.12, () => {
       const a = p.aim, L = t && !t.dead ? Math.hypot(t.x - p.x, t.z - p.z) : 5, c = [.74, .95, .84]; g.audio.play('grab', p);
       for (let i = 0; i < 3; i++) g.fx.spawn({ type: T.WISP, x: p.x + Math.cos(a) * L / 2, y: p.gy + 1.1 + i * .16, z: p.z + Math.sin(a) * L / 2, w: L, h: 1.1, rot: a, life: .34, color: c, seed: i * 2.1 });
@@ -72,7 +81,10 @@ export const BASICS = {
   },
   /** 铁山靠：沉肩撞出去 */
   tieshan(g, p) {
-    const a = p.aim, hit = new Set(); let gone = 0; g.act({ dur: .5, wind: .17, super: true });
+    const t = pickMeleeTarget(g, 4.0, { combo: true });
+    if (t) { p.comboFoe = t; p.aim = Math.atan2(t.z - p.z, t.x - p.x); }
+    else if (isAutoAim(g)) { const far = pickAutoTarget(g, AIM.autoRange); if (far) p.aim = Math.atan2(far.z - p.z, far.x - p.x); }
+    const a = p.aim, hit = new Set(); let gone = 0; g.act({ dur: .5, wind: .17, super: true, aimLock: true, track: t, trackRange: 5.2 });
     g.after(.16, () => {
       g.audio.play('ram', p); puff(g, p.x, p.z, 7, 3, 1);
       g.zone({ life: .2, every: 9, follow: p, step(z, dt) {

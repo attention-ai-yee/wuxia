@@ -39,6 +39,18 @@ export const DODGE = {
     { main: 9, name: '踏水步', from: '段公子传你踏水步' },
   ],
 };
+/** 瞄准与朝向：hold 收招后保持朝向的秒数；meleePad 近战选人比攻击半径多出的余量；comboStick 连段保持同一目标的距离宽容；prefer 多目标时优先鼠标方向的半角；rangedSpread 远程轻微对准的半角；pointSnap 落点武学吸附半径 */
+export const AIM = {
+  hold: .3,
+  meleePad: .75,
+  comboStick: .55,
+  prefer: .95,
+  rangedSpread: .42,
+  pointSnap: 2.2,
+  rangedRange: 13,
+  autoRange: 14,
+  guardRange: 8,
+};
 /** 三档难度：hurt 主角受伤，dealt 主角造成的伤害，pace 敌人出手的快慢。改了立刻生效 */
 export const MODE = [
   { name: '闲游', hurt: .55, dealt: 1.25, pace: .75, note: '敌人出手慢，伤害减半，适合看剧情' },

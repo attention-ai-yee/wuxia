@@ -19,6 +19,7 @@ export const ACTIONS = {
   art8: ['武学八','KeyV','RT+十字下'],
   close: ['收尾','KeyE','RT+LT'],
   set: ['换套路','KeyC','RT+十字左'],
+  target: ['切换目标','Backquote','RT+R3'],
   pill: ['疗伤药','KeyQ','十字上'],
   second: ['副药','KeyT','十字下'],
   use: ['交互','KeyF','A'],
@@ -33,12 +34,12 @@ export const ACTIONS = {
 export const PAD = {
   normal:{0:'use',1:'bag',2:'arm',3:'arts',4:'guard',5:'attack',6:'dash',8:'fullscreen',9:'menu',
     10:'sprint',11:'ult',12:'pill',13:'second',14:'map',15:'journal'},
-  arts:{2:'art1',3:'art2',0:'art3',1:'art4',5:'art5',4:'art6',12:'art7',13:'art8',14:'set',15:'notebook',6:'close'},
+  arts:{2:'art1',3:'art2',0:'art3',1:'art4',5:'art5',4:'art6',12:'art7',13:'art8',14:'set',15:'notebook',6:'close',11:'target'},
   dead:.22, edge:.56, delay:.36, repeat:.135, reach:12, cursor:9,
 };
 export const DEFAULTS = {
   diff:1, q:2, music:50, sfx:80, amb:70, shake:100, scale:100,
-  numbers:true, dim:false, hold:true,
+  numbers:true, dim:false, hold:true, autoAim:false,
 };
 const names = {
   Mouse0:'左键',Mouse1:'中键',Mouse2:'右键',Mouse3:'侧键一',Mouse4:'侧键二',
@@ -65,7 +66,7 @@ export function readSettings(raw) {
   // 旧设置里没有的新动作：默认键若已被别的动作占用，就换一个空键，保留玩家的旧改键
   // E 从交互的副键改成收尾键
   if(saved && !saved.keys?.close && result.keys.use[1]==='KeyE') result.keys.use[1]='';
-  for(const id of ['notebook','art6','art7','art8','set','close']) if(saved && !saved.keys?.[id]) {
+  for(const id of ['notebook','art6','art7','art8','set','close','target']) if(saved && !saved.keys?.[id]) {
     const used=new Set(Object.entries(result.keys).filter(([k])=>k!==id).flatMap(([,pair])=>pair));
     result.keys[id][0]=[ACTIONS[id][1],...[...'NLOGHPIUYVZ'].map(k=>'Key'+k)].find(k=>!used.has(k)) || '';
   }

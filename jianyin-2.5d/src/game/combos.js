@@ -181,7 +181,7 @@ export function pressCloser(g) {
 export function tryClose(g) {
   const c = g.canAct() && closer(g); if (!c) return;
   // 对准这个敌人，不看鼠标指着哪里
-  const p = g.player, f = c.f; g.want = null; p.lock = { f, t: CLOSER.lock }; p.aim = Math.atan2(f.z - p.z, f.x - p.x); g.aimAt = { x: f.x, z: f.z };
+  const p = g.player, f = c.f; g.want = null; p.lock = { f, t: CLOSER.lock }; p.comboFoe = f; p.aim = Math.atan2(f.z - p.z, f.x - p.x); p.mouseAim = p.aim; g.aimAt = { x: f.x, z: f.z };
   g.cast(c.i);
 }
 /** 等到最后也没收成，说清楚差在哪里 */
