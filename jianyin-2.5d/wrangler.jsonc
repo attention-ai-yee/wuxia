@@ -5,5 +5,8 @@
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "dist/site", "run_worker_first": ["/api/*"] },
   "d1_databases": [{ "binding": "DB", "database_name": "jianyin-saves", "database_id": "f4edcd4b-ea36-48b2-8c64-7e8e393cab90" }],
+  // 只用自己的域名，不另开 workers.dev 地址
+  "workers_dev": false,
+  "preview_urls": false,
   "observability": { "enabled": true }
 }

@@ -26,8 +26,8 @@
 
 网址 https://jianyin.myxiaoyiai.com ，设置见 [README](../README.md)「网站版」一节。
 
-- Ian 在 Cloudflare 后台把这个仓库接上以后，合进 `main` 就会自动更新，你什么都不用做。
-- 没接上之前，合并不会更新网站。你没有 Ian 的 Cloudflare 权限，不要去试，也不要向 Ian 要密钥。在 PR 里写一句“合并后网站还要更新”即可。
+- 已经接好自动更新：合进 `main` 后几分钟，网站自己就更新了，你什么都不用做。只改文档不会触发。
+- 你没有 Ian 的 Cloudflare 权限，也不需要，不要向 Ian 要密钥。
 - 改了 `site/` 或存档接口时，先 `npm run site`，再用 `npx wrangler dev` 在本机试，并跑 `npm test 云存档`。
 
 ## Ian 定过的规矩

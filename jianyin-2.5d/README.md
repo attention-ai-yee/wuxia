@@ -106,7 +106,7 @@ Windows 版入口为 `dist/desktop/剑隐千山-win32-x64/剑隐千山.exe`，�
 
 网址 https://jianyin.myxiaoyiai.com 。Worker 名叫 `jianyin`，域名和路由 `jianyin.myxiaoyiai.com/*` 设在 Cloudflare 后台，不写在配置里。这条路由不能删：同一域名下还有一条通配路由指向别的服务，少了它游戏就打不开。
 
-在 Cloudflare 后台打开 Workers 和 Pages，进 `jianyin`，在“设置”的“构建”里接上这个 GitHub 仓库，分支选 `main`，以后合进 main 就会自动更新：
+已接上这个 GitHub 仓库，合进 `main` 就会自动更新（只改 `docs/` 不触发）。设置在 `jianyin` 的“设置”里的“构建”：
 
 | 设置 | 值 |
 | --- | --- |
