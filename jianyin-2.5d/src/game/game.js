@@ -11,7 +11,7 @@ import { useMedicine, regrow } from './medicine.js';
 import { MEDICINE_RULE } from '../data/medicine.js';
 import { HERBS } from '../data/materials.js';
 import { addHerb, dropOre, herbAt, sellHerbs } from './materials.js';
-import { beginCast, drawMarks } from './combos.js';
+import { beginCast, drawMarks, pressCloser, tryClose, missClose } from './combos.js';
 import { Scenes } from './scenes.js';
 import { Quests } from './quests.js';
 import { SIDE } from '../data/side.js';
@@ -137,7 +137,7 @@ export class Game {
   claimBounty() { const b = this.save.bounty; if (!b || b.failed || b.k<b.n) return; this.save.bounty = null; this.offers = null; this.give({ silver: b.silver }); this.gainXp(b.xp); this.save.sp++; this.toast('修为 +1', 'gold'); this.persist(true); }
   ending() { this.save.flags.end = 1; this.persist(true); setTimeout(() => this.ui.ending(), 900); }
   tip(k) { if(this.guide.active) return; const key=id=>this.controls.name(id);
-    const T2 = { skill: '按 '+key('skills')+' 出招。按 '+key('arts')+' 调整。', weapon: '按 '+key('arm')+' 切换兵器与空手。剑法、刀法会自动拔出对应兵器。', inner: '按 '+key('arts')+' 换内功，按 '+key('notebook')+' 查看共鸣搭配。', level: '按 '+key('arts')+' 用修为提升武学与内功。', parry: '弹反成功后，下一击威力大增。' }; if (this.save.flags['tip_' + k]) return; this.save.flags['tip_' + k] = 1; this.toast(T2[k], 'tip'); }
+    const T2 = { skill: '按 '+key('skills')+' 出招。按 '+key('arts')+' 调整。', weapon: '按 '+key('arm')+' 切换兵器与空手。剑法、刀法会自动拔出对应兵器。', inner: '按 '+key('arts')+' 换内功，按 '+key('notebook')+' 查看共鸣搭配。', level: '按 '+key('arts')+' 用修为提升武学与内功。', parry: '弹反成功后，下一击威力大增。', close: '敌人露出破绽，按 '+key('close')+' 趁机收尾。' }; if (this.save.flags['tip_' + k]) return; this.save.flags['tip_' + k] = 1; this.toast(T2[k], 'tip'); }
   toast(s, c = '') { this.toasts.push({ s, c, t: 0 }); if (this.toasts.length > 6) this.toasts.shift(); }
   // ---------- 护镖 ----------
   startEscort() { this.travel('grove', [-46, 3.6]).then(() => { const pts = this.map.roads[0][0]; this.escort = { x: -44, z: 1.8, hp: 300 + this.save.lv * 40, max: 300 + this.save.lv * 40, i: 1, pts, w: 0, dist: 0 }; this.foes = this.foes.filter(f => f.boss); this.toast('护住药车，靠近它才会前行', 'gold'); }); }
@@ -204,7 +204,7 @@ export class Game {
     this.toast('按 '+this.controls.name('bag')+' 在行囊选一种副药');
   }
   input() { const analog=this.controls?.stick(); if (analog) return analog; const k = this.keys; let x = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0), z = (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) - (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0); const l = Math.hypot(x, z); return { x: l ? x / l : 0, z: l ? z / l : 0, l, a: Math.atan2(z, x) }; }
-  press(c) { if (this.paused || !this.player) return; const n = /^Digit([1-6])$/.exec(c); if (n) return this.cast(+n[1] - 1); switch (c) { case 'Space': return this.dash(); case 'KeyR': return this.ult(); case 'KeyQ': return this.drink(); case 'KeyT': return this.second(); case 'KeyX': return this.toggleArm(); case 'KeyC': return switchSet(this); case 'KeyF': case 'KeyE': return this.interact(); } }
+  press(c) { if (this.paused || !this.player) return; const n = /^Digit([1-6])$/.exec(c); if (n) return this.cast(+n[1] - 1); switch (c) { case 'Space': return this.dash(); case 'KeyR': return this.ult(); case 'KeyQ': return this.drink(); case 'KeyT': return this.second(); case 'KeyX': return this.toggleArm(); case 'KeyC': return switchSet(this); case 'KeyE': return pressCloser(this); case 'KeyF': return this.interact(); } }
   interact() { if (this.guide.active || this.escort || this.arena || this.quests.duel) return; const n = this.near; if (!n || this.cine || this.player.hp <= 0) return; if (n.t === 'npc') { const q = n.o, p = this.player; if (this.foes.some(f => f.aggro && !f.dead && Math.hypot(f.x - p.x, f.z - p.z) < 10)) { this.toast('强敌在侧，无暇闲谈'); return; } q.face = p.x > q.x ? 1 : -1; p.face = -q.face; this.save.book.people[q.talk] ??= this.map.id; const d = talk(this, q.talk); this.audio.play('click'); this.ui.dialogue(d.pages.map(x => ({ who: x.who || q.talk, say: x.say })), d.choices, d.done); } else if (n.t === 'herb') { if (!n.o.on) return; n.o.on = false; n.o.wait = MEDICINE_RULE.regrow; addHerb(this.save, n.o.kind); this.audio.play('pluck', n.o); this.toast(`采得${HERBS[n.o.kind].name}（${this.save.herb[n.o.kind]}）`); this.progress('herb'); } else if (n.t === 'chest') { const c = n.o; c.open = true; this.save.flags['chest_' + c.id] = 1; this.audio.play('chest', c); this.audio.play('good', null, { v: -3 }); this.fx.spawn({ type: T.STAR, x: c.x, y: c.gy + 1, z: c.z, w: 3, life: .5, up: 1, color: COL.gold }); this.give(c.loot); drop(this, 'chest'); this.persist(true); } else if (n.t === 'exit') { this.travel(n.o.to, n.o.at); } }
 
   // ---------- 每帧 ----------
@@ -228,7 +228,7 @@ export class Game {
   /** 镜头略微偏向准星与奔跑方向，多看见一点前方 */
   lead(dt) { const p = this.player, k = 1 - Math.exp(-dt * 3.2), on = p.hp > 0 && !this.paused && this.aimAt, d = on ? Math.hypot(this.aimAt.x - p.x, this.aimAt.z - p.z) || 1 : 1, q = on ? Math.min(1, d / 9) * (p.combatT > 0 ? 1.5 : .7) / d : 0, m = p.vel > 1 && p.hp > 0 ? .13 * p.vel : 0; this.ldx = lerp(this.ldx || 0, (on ? (this.aimAt.x - p.x) * q : 0) + Math.cos(p.ma || 0) * m, k); this.ldz = lerp(this.ldz || 0, (on ? (this.aimAt.z - p.z) * q * .7 : 0) + Math.sin(p.ma || 0) * m * .7, k); }
   stepPlayer(dt) {
-    const p = this.player, st = this.stats, m = this.input(); p.gy = this.view.ground(p.x, p.z); this.controls?.aim(); this.aimAt = this.view.pick(this.mouse.x, this.mouse.y, p.gy + .6);
+    const p = this.player, st = this.stats, m = this.input(); p.gy = this.view.ground(p.x, p.z); this.controls?.aim(); this.aimAt = this.view.pick(this.mouse.x, this.mouse.y, p.gy + .6); if (p.lock && ((p.lock.t -= dt) <= 0 || p.lock.f.dead)) p.lock = null; if (p.lock) this.aimAt = { x: p.lock.f.x, z: p.lock.f.z };
     for (const k of ['inv', 'hurt', 'parry', 'riposte', 'pillCd', 'chill', 'burn', 'poison', 'comboT', 'combatT', 'shieldT']) if (p[k] > 0) p[k] -= dt; for (const k in p.cds) if (p.cds[k] > 0) p.cds[k] -= dt; for (const k in this.buffs) { this.buffs[k].t -= dt; if (this.buffs[k].t <= 0) { delete this.buffs[k]; if (k === 'jinzhong' && p.shield > 0) this.bellBurst(); if (k === 'wine') this.calc(); } }
     p.flash = Math.max(0, (p.flash || 0) - dt * 5); p.comboGap += dt; if (!(p.comboT > 0)) p.combo = 0; for (const h of p.ghosts) h.t += dt; p.ghosts = p.ghosts.filter(h => h.t < .35);
     if (p.hp <= 0) { p.pose = 'dead'; p.deadT += dt; return; }
@@ -263,11 +263,11 @@ export class Game {
   }
   /** 预输入：出招、受击途中按下的键，动作一结束立刻接上 */
   buffered(dt) {
-    const w = this.want; if (!w || (w.t -= dt) <= 0) { this.want = null; return; } if (w.k === 'atk') return;
+    const w = this.want; if (!w || (w.t -= dt) <= 0) { this.want = null; if (w?.k === 'close') missClose(this); return; } if (w.k === 'close') return tryClose(this); if (w.k === 'atk') return;
     if (w.k === 'dash') { const p = this.player; if (p.act?.hide || p.leap || p.hurt > .1) return; this.want = null; this.dash(); } else if (this.canAct()) { this.want = null; if (w.k === 'ult') this.ult(); else this.cast(w.i); }
   }
   /** 快速点一下左键也算数，不会因为松得太快而丢招 */
-  tap() { if (!this.paused && this.player && !this.cine) this.want = { k: 'atk', t: .28 }; }
+  tap() { if (!this.paused && this.player && !this.cine && this.want?.k !== 'close') this.want = { k: 'atk', t: .28 }; }
   stepWorld(dt) {
     const p = this.player; let best = null, bd = 2.1; const test = (t, o, r = 0, label) => { const d = Math.hypot(o.x - p.x, o.z - p.z) - r; if (d < bd) { bd = d; best = { t, o, label }; } };
     for (const n of this.npcs) { const near = Math.hypot(p.x - n.x, p.z - n.z) < 2.6; if (near && Math.abs(p.x - n.x) > .3) n.face = p.x > n.x ? 1 : -1; if (n.talk) test('npc', n, .2, `与${n.name}交谈`); if (n.roam && near) n.pose = 'idle'; else if (n.roam) { n.wait -= dt; if (n.wait < 0) { n.wait = 4 + Math.random() * 6; n.tx = n.hx0 + (Math.random() - .5) * n.roam * 2; n.tz = n.hz0 + (Math.random() - .5) * 3; } const dx = (n.tx ?? n.x) - n.x, dz = (n.tz ?? n.z) - n.z, l = Math.hypot(dx, dz); if (l > .3) { if (!this.move(n, dx / l * 1.25 * dt, dz / l * 1.25 * dt)) n.tx = n.x; n.dist += 1.25 * dt; n.pose = 'walk'; if (Math.abs(dx) > .1) n.face = dx > 0 ? 1 : -1; } else n.pose = 'idle'; } }

@@ -1,7 +1,7 @@
 // 破绽与连环。命中属于哪门武学由 game.src 标明：施展时记下，延时、飞行物和场地都会带着它
 import { T } from '../engine/fx.js';
-import { SKILLS } from '../data/arts.js';
-import { MARKS, MAKE, FINISH, PAYOFF, SPREAD, CHAIN } from '../data/combos.js';
+import { SKILLS, WEAPONS } from '../data/arts.js';
+import { MARKS, MAKE, FINISH, PAYOFF, SPREAD, CHAIN, CLOSER } from '../data/combos.js';
 
 let casts = 0;
 const live = f => f.mark && f.mark.t > 0 && !f.mark.spent;
@@ -23,7 +23,7 @@ export function beginCast(g, id) {
 export function brand(g, f, k, quiet, weak) {
   if (f.dead || f.practice || (weak && live(f) && f.mark.k !== k)) return;
   const M = MARKS[k], fresh = !live(f) || f.mark.k !== k;
-  f.mark = { k, t: M.life * (f.boss ? .8 : 1), tick: .5 };
+  f.mark = { k, t: M.life, life: M.life, tick: .5 }; if (closer(g)) g.tip('close');
   if (fresh && !quiet) g.text(f.x, f.gy + 3.1, f.z, M.name, { c: M.c });
 }
 
@@ -94,8 +94,40 @@ export function drawMarks(g) {
 }
 
 /** 这门武学现在出手能不能收尾：附近有对应破绽的敌人。快捷栏据此提示 */
-export function ripe(g, id) {
-  const F = FINISH[id]; if (!F) return false;
+export function ripe(g, id) { return targets(g, id).length > 0; }
+function targets(g, id) {
+  const F = FINISH[id]; if (!F) return [];
   const p = g.player, r = SKILLS[id].reach || 9;
-  return g.foes.some(f => !f.dead && !f.hidden && live(f) && f.mark.k === F.mark && Math.hypot(f.x - p.x, f.z - p.z) < r);
+  return g.foes.filter(f => !f.dead && !f.hidden && live(f) && f.mark.k === F.mark && Math.hypot(f.x - p.x, f.z - p.z) < r);
+}
+
+const armed = (g, need) => !need || Object.keys(g.save.weapons).some(k => need === 'blade' ? WEAPONS[k].kind !== 'fist' : WEAPONS[k].kind === need);
+/** 眼下最该放的收尾：先挑威力大的，再挑离得近的。没有就返回 null */
+export function closer(g) {
+  const p = g.player; if (!p || g.guide.active) return null;
+  let best = null, top = -1;
+  g.save.slots.forEach((id, i) => {
+    if (!FINISH[id] || p.cds[id] > 0 || (!g.arena?.free && p.qi < SKILLS[id].cost) || !armed(g, SKILLS[id].need)) return;
+    for (const f of targets(g, id)) {
+      const n = FINISH[id].mul - Math.hypot(f.x - p.x, f.z - p.z) * .01;
+      if (n > top) { top = n; best = { i, id, f }; }
+    }
+  });
+  return best;
+}
+
+/** 按下收尾键。没在交手时当交互键用；早按了就等一等 */
+export function pressCloser(g) {
+  if (g.near && !g.foes.some(f => f.aggro && !f.dead)) return g.interact();
+  g.want = { k: 'close', t: CLOSER.wait }; tryClose(g);
+}
+export function tryClose(g) {
+  const c = g.canAct() && closer(g); if (!c) return;
+  const p = g.player; g.want = null; p.lock = { f: c.f, t: CLOSER.lock }; p.aim = Math.atan2(c.f.z - p.z, c.f.x - p.x); g.aimAt = { x: c.f.x, z: c.f.z };
+  g.cast(c.i);
+}
+/** 等到最后也没收成，说清楚差在哪里 */
+export function missClose(g) {
+  const p = g.player, open = g.foes.some(f => !f.dead && live(f) && Math.hypot(f.x - p.x, f.z - p.z) < 9);
+  if (g.foes.some(f => f.aggro && !f.dead)) g.text(p.x, p.gy + 2.6, p.z, open ? '接不上' : '还没有破绽', { c: '#d8ccb4' });
 }

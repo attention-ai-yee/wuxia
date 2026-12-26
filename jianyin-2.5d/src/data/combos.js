@@ -26,6 +26,9 @@ export const SPREAD = { id: 'feihuang', name: '飞石传讯', range: 4.5, n: 2, 
 /** 连环：不同武学接连施展。gap 两招之间最多隔几息；到第 n 招时的回报 */
 export const CHAIN = { gap: 4, qi: [0, 0, 5, 12], trim: 1, max: 3 };
 
+/** 收尾键。wait 早按几息内破绽一露就接上；lock 出手时盯住那个敌人几息，不必先对准 */
+export const CLOSER = { wait: .8, lock: .45 };
+
 export const roleOf = id => MAKE[id] ? { kind: '铺垫', text: `留下「${MARKS[MAKE[id]].name}」。${MARKS[MAKE[id]].desc}`, mark: MAKE[id] }
   : FINISH[id] ? { kind: '收尾', text: `遇「${MARKS[FINISH[id].mark].name}」化为「${FINISH[id].name}」：${FINISH[id].desc}`, mark: FINISH[id].mark }
   : id === SPREAD.id ? { kind: '承接', text: SPREAD.desc } : null;

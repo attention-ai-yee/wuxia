@@ -11,7 +11,7 @@ import { resonance } from './case-resonance.js';
 import { side } from './case-side.js';
 import { arts, sets } from './case-arts.js';
 import { hard } from './case-hard.js';
-import { combos, styles } from './case-combos.js';
+import { combos, styles, closing } from './case-combos.js';
 import { detour, terrain } from './case-maps.js';
 import { hudCheck } from './case-hud.js';
 import { medicine } from './case-medicine.js';
@@ -61,6 +61,7 @@ export const tests = {
   地势() { return terrain({ J }); },
   破绽搭配() { return combos({ J, begin, full, steps }); },
   难度() { return hard({ J, begin, full }); },
+  收尾键() { return closing({ J, begin, full, steps }); },
   两种打法() { return styles({ J, begin, full }); },
   绕路() { return detour({ J, begin, full, steps }); },
   共鸣() { return resonance({ J, begin, full, steps, until }); },

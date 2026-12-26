@@ -81,3 +81,27 @@ export function styles({ J, begin, full }) {
   } finally { Math.random = rnd; g.keys.clear(); g.mouse.l = false; }
   return bad;
 }
+
+/** 收尾键：自动选招、自动对准，早按也接得上；没有破绽时不乱放 */
+export function closing({ J, begin, full, steps }) {
+  const { game: g, makeFoe } = J(), bad = [], P = { x: -28, z: 1 };
+  const setup = (slots, over = {}) => {
+    begin(full({ map: 'fort', slots, skills: Object.fromEntries(slots.filter(Boolean).map(s => [s, 1])), ...over }));
+    const p = g.player, f = makeFoe('thug', P.x + 2.2, P.z, 1, { hp: 1e6, maxHp: 1e6, poiseV: 1e6, poise: 1e6, stun: 9, aggro: true });
+    g.foes = [f]; g.initCombat(); Object.assign(p, P, { act: null, qi: 90, cds: {}, inv: 9, hurt: 0, kx: 0, kz: 0 }); p.gy = g.view.ground(p.x, p.z); f.gy = g.view.ground(f.x, f.z); g.near = null; g.want = null; p.lock = null;
+    // 鼠标故意指着反方向
+    g.view.look(P.x, f.gy, P.z, 0, true); const q = g.view.project(P.x - 4, f.gy + .6, P.z); g.mouse.x = q.x; g.mouse.y = q.y; g.mouse.l = false; g.keys.clear();
+    return [p, f];
+  };
+  const run = n => { for (let i = 0; i < n; i++) { g.freeze = 0; steps(1); } };
+  let [p, f] = setup(['luohan', null, 'saotang', 'tieshan']); f.mark = { k: 'off', t: 4, life: 4, tick: 9 }; g.press('KeyE'); run(40);
+  if (!(p.cds.tieshan > 0) || p.cds.luohan > 0) bad.push('没有挑威力最大的收尾');
+  if (!(f.hp < 1e6 && (!f.mark || f.mark.spent))) bad.push('鼠标没对准时收尾打空了');
+  [p, f] = setup(['tieshan', 'jingang']); f.mark = { k: 'seal', t: 4, life: 4, tick: 9 }; g.press('KeyE'); run(5);
+  if (!(p.cds.jingang > 0) || p.cds.tieshan > 0) bad.push('收尾招和破绽对不上');
+  [p, f] = setup(['saotang', 'tieshan']); g.press('KeyE'); run(70); if (Object.keys(p.cds).some(k => p.cds[k] > 0)) bad.push('没有破绽也放了招');
+  [p, f] = setup(['saotang', 'tieshan']); g.cast(0); run(1); g.press('KeyE'); run(60); if (!(p.cds.tieshan > 0)) bad.push('铺垫之后马上按收尾键接不上');
+  [p, f] = setup(['tieshan']); f.mark = { k: 'off', t: 4, life: 4, tick: 9 }; p.cds.tieshan = 5; g.press('KeyE'); run(5); if (p.cds.tieshan > 5) bad.push('冷却没好也放了收尾');
+  g.foes = []; let used = 0; const real = g.interact; g.interact = () => { used++; }; g.near = { t: 'chest', o: {} }; g.press('KeyE'); g.interact = real; if (!used) bad.push('平时按收尾键不能交互');
+  return bad;
+}
