@@ -47,6 +47,7 @@ import { footwork } from './case-footwork.js';
 import { directions } from './case-directions.js';
 import { zonesAndAggro } from './case-zones.js';
 import { scenery } from './case-scenery.js';
+import { stroke } from './case-stroke.js';
 import { impact } from './case-impact.js';
 import { aim } from './case-aim.js';
 export const tests = {
@@ -93,6 +94,7 @@ export const tests = {
   舆图指路() { return directions({ J, begin, full }); },
   片区与仇恨() { return zonesAndAggro({ J, begin, full, steps }); },
   战斗特效() { return impact({ J, begin, full, steps }); },
+  战斗收势() { return stroke({ J, begin, full, steps }); },
   瞄准() { return aim({ J, begin, full, steps }); },
   奇遇() { return encounters({ J, begin, full, steps }); },
   钓鱼() { return fishing({ J, begin, full, steps }); },

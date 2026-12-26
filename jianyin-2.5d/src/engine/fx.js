@@ -1,11 +1,14 @@
 // 特效：剑气、掌印、墨痕、预警圈、落叶都在一个实例批次里，按类型在着色器中画出笔触
 import { dragonMask } from './dragon.js';
 import { TECHNIQUE } from '../data/effects.js';
+import { ART_GLSL } from './arts.js';
+import { FINISH_GLSL } from './finish.js';
+import { TELEGRAPH_GLSL } from './telegraph.js';
 import { BRUSH_GLSL } from './brush.js';
 import * as THREE from 'three';
 import { G, LIGHT_GLSL, PITCH, rng } from './common.js';
 
-export const T = { SOFT: 0, RING: 1, SLASH: 2, CONE: 3, LINE: 4, YINYANG: 5, CRACK: 6, BEAM: 7, INK: 8, LEAF: 9, SPARK: 10, PALM: 11, SWORD: 12, STAR: 13, LOTUS: 14, FLAME: 15, RAIN: 16, SMOKE: 17, SHELL: 18, DRAGON: 19, ARROW: 20, CIRCLEFILL: 21, WISP: 22, ROCK: 23, BRUSH: 24, SHOCK: 25, FANG: 26, WARD: 27, TRAIL: 28, IMPACT: 29, BURST: 30, WAKE: 31 };
+export const T = { SOFT: 0, RING: 1, SLASH: 2, CONE: 3, LINE: 4, YINYANG: 5, CRACK: 6, BEAM: 7, INK: 8, LEAF: 9, SPARK: 10, PALM: 11, SWORD: 12, STAR: 13, LOTUS: 14, FLAME: 15, RAIN: 16, SMOKE: 17, SHELL: 18, DRAGON: 19, ARROW: 20, CIRCLEFILL: 21, WISP: 22, ROCK: 23, BRUSH: 24, SHOCK: 25, FANG: 26, WARD: 27, TRAIL: 28, IMPACT: 29, BURST: 30, WAKE: 31, CRYSTAL: 32, BEARING: 33, EMBER: 34, NEEDLE: 35, BELL: 36 };
 const CAP = 2600;
 
 export class Fx {
@@ -25,6 +28,9 @@ export class Fx {
       fragmentShader: LIGHT_GLSL + /* glsl */`varying vec2 vP; varying vec4 vC,vS,vE; varying vec3 vW;
       const float PI=3.14159;
       ${BRUSH_GLSL}
+      ${TELEGRAPH_GLSL}
+      ${FINISH_GLSL}
+      ${ART_GLSL}
       void main(){
         int k=int(vS.z+.5); float t=vS.w, r=length(vP), a=atan(vP.y,vP.x), m=0., hot=0.; vec3 c=vC.rgb; float sd=vE.z;
         float aa=max(.002,.55*fwidth(r));
@@ -35,10 +41,8 @@ export class Fx {
           float zone=min(.96-r,(.6-abs(a))*r);
           m=smoothstep(-aa,aa,zone)*(.25+.45*edge(zone,.035,aa));
         }
-        else if(k==3 || k==4 || k==21){ m=warning(k,vP,r,a,t,sd,aa,c); }
-        else if(k==5){ float an=uTime*1.6+sd; vec2 u=mat2(cos(an),-sin(an),sin(an),cos(an))*vP/.9; float R=length(u); float d1=length(u-vec2(0,.5)), d2=length(u+vec2(0,.5));
-          float y=u.x>0.?1.:0.; if(d1<.5) y=1.; if(d2<.5) y=0.; if(d1<.14) y=0.; if(d2<.14) y=1.; float in_=smoothstep(1.,.96,R);
-          m=in_*(.36+.14*fbm(u*5.)); c=mix(vec3(.08,.1,.13),vec3(.95,.97,.94),y); float rim=smoothstep(.05,0.,abs(R-.99)); m=max(m,rim*.95); c=mix(c,vC.rgb,rim); hot=rim*.5; }
+        else if(k==3 || k==4 || k==21){ m=warning(k,vP,vS.xy,r,a,t,sd,aa,c); }
+        else if(k==5){ m=circleInk(vP,r,aa,sd,c,hot); }
         else if(k==6){ m=fissure(vP,a,r,t,sd,aa,hot); }
         else if(k==7){ m=ray(vP,t,sd,aa,hot); }
         else if(k==8){ float n=fbm(vP*2.6+sd*13.); m=smoothstep(.0,.16,.62+n*.55-r-.25)*step(r,1.); m*=.85; }
@@ -47,11 +51,11 @@ export class Fx {
         else if(k==11){ m=palm(vP,sd,t,aa,hot); }
         else if(k==12){ m=sword(vP,aa,hot); }
         else if(k==13){ float s=max(smoothstep(.12,0.,abs(vP.y)*(1.+0.*r))*smoothstep(1.,0.,abs(vP.x)),smoothstep(.12,0.,abs(vP.x))*smoothstep(1.,0.,abs(vP.y))); m=max(s,pow(max(0.,1.-r),3.)); hot=m*m; }
-        else if(k==14){ float p=abs(cos(a*4.+sd)); float edge=.45+.45*p; m=smoothstep(.05,0.,abs(r-edge*(.7+.3*t)))+.18*step(r,edge); float p2=abs(sin(a*4.+sd)); m=max(m,smoothstep(.04,0.,abs(r-.3-.25*p2))*.8); hot=m*.4; }
+        else if(k==14){ m=lotus(r,a,aa,sd,t,hot); }
         else if(k==15){ float n=fbm(vec2(vP.x*2.2+sd,vP.y*1.6-uTime*3.+sd)); float sh=1.-abs(vP.x)*1.4-max(0.,vP.y)*.75-max(0.,-vP.y-.4)*2.; m=smoothstep(.3,.8,sh*.8+n*.65-.1); hot=smoothstep(.62,1.,sh*.8+n*.6-.1); }
         else if(k==16){ m=smoothstep(1.,0.,abs(vP.x))*smoothstep(1.,.0,abs(vP.y))*.8; }
         else if(k==17){ float n=fbm(vP*1.8+sd*7.+vec2(uTime*.12,0.)); m=smoothstep(1.,.2,r)*smoothstep(.25,.75,n+.15); }
-        else if(k==18){ float e=smoothstep(.55,1.,r)*step(r,1.); m=e*.75+.1*step(r,1.); m*=.7+.5*sin(a*8.+uTime*2.)*sin(r*14.-uTime*3.)*.6+.3; hot=smoothstep(.9,.98,r)*step(r,1.); }
+        else if(k==18){ m=shell(r,a,aa,hot); }
         else if(k==19){ m=dragon(vP,t,aa,c,hot); }
         else if(k==20){ float sh=step(abs(vP.y),.09)*step(-.95,vP.x)*step(vP.x,.7); float hd=step(.62,vP.x)*step(abs(vP.y),(1.-vP.x)*1.1); float fl=step(vP.x,-.6)*step(abs(vP.y),.42*(-vP.x-.35)); m=max(sh,max(hd,fl)); c=mix(c,vec3(.75),hd); }
         else if(k==22){ // 绕行的气丝：三股细线拧在一起
@@ -68,6 +72,11 @@ export class Fx {
         else if(k==29){ m=impact(vP,t,sd,aa,hot); }
         else if(k==30){ m=burst(vP,sd,aa,hot); }
         else if(k==31){ m=wake(vP,a,r,t,sd,aa,hot); }
+        else if(k==32){ m=crystal(vP,sd,t,c,hot); }
+        else if(k==33){ m=bearing(vP,t,a,r,aa,c); }
+        else if(k==34){ m=ember(vP,sd,t,c,hot); }
+        else if(k==35){ m=needle(vP,t,sd,aa,c,hot); }
+        else if(k==36){ m=bell(vP,t,sd,aa,c,hot); }
         m=clamp(m,0.,1.)*vC.a; if(m<.004) discard;
         c=mix(c,vec3(1.,.98,.92)*1.12,clamp(hot,0.,1.)*vE.x);
         if(vE.x<.5&&k!=5&&k!=3&&k!=4&&k!=21) c=lit(c,shadowAt(vW.xz,2.)*.6,lampAt(vW.xz)*.6);
@@ -84,13 +93,31 @@ export class Fx {
     if (this.n >= CAP) return; const i = this.n++, c = o.color || [1, 1, 1];
     this.at.iPos.setXYZW(i, x, y, z, o.rot || 0); this.at.iSize.setXYZW(i, w, h, type, o.t || 0);
     const quiet = this.dim && !o.particle && (type === T.DRAGON || type === T.BEAM
-      || type === T.PALM || type === T.SWORD || type === T.TRAIL || type === T.WISP);
+      || type === T.SHELL || type === T.LOTUS || type === T.PALM || type === T.SWORD || type === T.TRAIL || type === T.WISP);
     this.at.iCol.setXYZW(i, c[0], c[1], c[2], (o.a ?? 1) * (quiet ? .61 : 1)); this.at.iEx.setXYZW(i, o.add ?? 1, o.up ? 1 : 0, o.angle ?? o.seed ?? 0, o.z ?? o.zb ?? depth(type));
   }
   /** 有寿命的特效。grow 尺寸倍率终值, v 速度, g 重力, fade 淡出方式 */
   spawn(p) { p.age = -(p.delay || 0); p.life ||= .4; p.seed ??= this.random() * 9; if (this.list.length > 1800) this.list.shift(); this.list.push(p); return p; }
   burst(n, f) { for (let i = 0; i < n; i++) this.spawn(f(i, this.random)); }
   begin() { this.n = 0; }
+  // 平常直接放行。寒山会有五百余片雪花，不能把它们算成战斗碎屑。
+  allowance(n, budget) {
+    if (this.list.length + n <= budget) return n;
+    let left = budget;
+    for (const p of this.list) if (!p.weather && --left <= 0) return 0;
+    return Math.min(n, left);
+  }
+  // 每帧先画预警和飞行中的招式，再画人物、地物和粒子。暂停时保留前一段的实例，
+  // 不重跑出招逻辑。进图或清场会换掉飞矢列表，旧记号随之失效。
+  remember(shots) {
+    this.owner = shots;
+    this.prefix = this.n;
+  }
+  recall(shots) {
+    if (this.owner !== shots) return false;
+    this.n = this.prefix;
+    return true;
+  }
   step(dt) {
     const L = this.list; let w = 0;
     for (const p of L) {

@@ -22,7 +22,8 @@ export const SCHOOLS = {
     short: '劲', max: 3, color: [1, .82, .4], c: '#ffd76a',
     /** heavy 削韧到这个数或倍率到 mul 算重手；fade 脱战几秒后散去 */
     heavy: 30, mul: 1.4, fade: 8, dash: 1.25,
-    open: { power: 2, poise: 3, range: 3.2, self: .5, mul: .9, shock: 24, kb: 7 },
+    // 首领已有单独的击退抵抗。只收住小怪的余波，避免连弓手也被抛到拳路之外。
+    open: { power: 2, poise: 3, range: 3.2, self: .5, mul: .9, shock: 24, kb: 7, mobKb: 5 },
   },
   taijixin: {
     name: '太极', how: '后发先至：弹反或贴身闪过得一重势，下一门武学不耗内力、威力加八成，还能打断自己的动作抢先出手。',

@@ -1,3 +1,4 @@
+import { EMIT } from '../data/effects.js';
 // 地上能捡的和会亮的：药材、木匣、篝火
 import { A } from '../engine/assets.js';
 import { T } from '../engine/fx.js';
@@ -20,12 +21,12 @@ export function drawPickups(g, t) {
 }
 
 /** 石圈里架着柴，火苗从柴堆中间窜起来 */
-export function drawFires(g, t) {
+export function drawFires(g, t, dt) {
   const { fx, view: v, map: m } = g, c = m.snow ? [1, .42, .1] : [1, .5, .15], add = m.snow ? .25 : undefined;
   for (const [x, z] of m.fires || []) {
     const y = v.ground(x, z); put(g, 'p_campfire', { x, z, gy: y });
     for (let i = 0; i < 3; i++) { const k = i === 1 ? 1 : .68; fx.put(T.FLAME, x + (i - 1) * .27, y + .42 + .55 * k, z + .06, .95 * k, (1.35 + Math.sin(t * 5 + i * 2) * .08) * k, { up: 1, color: c, add, seed: i * 2.7 + x }); }
     fx.put(T.SOFT, x, y + .7, z, 2.4, 2.2, { up: 1, color: [1, .5, .2], a: .26 });
-    if (Math.random() < .08) fx.spawn({ type: T.SPARK, x, y: y + 1, z, w: .12, h: .1, up: 1, life: 1.2, color: COL.fire, v: [Math.random() - .5, 2, 0] });
+    if (dt && fx.random() < EMIT.fire * dt) fx.spawn({ type: T.SPARK, x, y: y + 1, z, w: .12, h: .1, up: 1, life: 1.2, color: COL.fire, v: [fx.random() - .5, 2, 0] });
   }
 }

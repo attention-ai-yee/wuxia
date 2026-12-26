@@ -9,7 +9,7 @@ export const REACTION = {
   heavy: { force: .088, time: .29, size: 2.3 },
   block: { force: .024, time: .15, size: 1.35 },
   break: { force: .105, time: .34, size: 2.7 },
-  hard: 1.4, strongHit: .15, armour: .38, minFlash: .32,
+  touch: .16, hard: 1.4, strongHit: .15, armour: .38, minFlash: .32,
   ink: [.105, .085, .075], steel: [.66, .92, 1], flesh: [1, .54, .28],
   parry: [1, .84, .42], ward: [.66, .85, .96],
 };
@@ -31,3 +31,26 @@ export const TECHNIQUE = {
   cue: [1, .64, .32], danger: [.98, .165, .08],
   warningDepth: .48, nextWind: .22, path: .052, trail: .16, budget: 480,
 };
+
+// 收势只动笔墨。暗色勾边用于雪地，亮色留给火星、霜棱的受光面。
+export const FINISH = {
+  chill:  { color: [.34, .78, .97], edge: [.78, .96, 1], count: 10 },
+  burn:   { color: [.92, .25, .042], edge: [1, .72, .24], count: 11 },
+  poison: { color: [.24, .48, .15], edge: [.76, .95, .38], count: 7 },
+  steel:  { color: [.76, .85, .94], edge: [1, .89, .6], count: 7 },
+  palm:   { color: [.38, .27, .16], edge: [.84, .61, .35], count: 6 },
+  ring: .29, trace: .48, quiet: .55, extra: 3,
+};
+
+export const BELL = {
+  center: 1.58, w: 3.62, h: 3.89, ring: .38, wide: 1.08, alpha: .86, dim: .57,
+};
+
+export const BEARING = {
+  width: 3.11, strong: 3.43, light: .27, heavy: .38, block: .19,
+  hit: [1, .27, .11], broken: [1, .47, .1], dim: .64, near: .12,
+};
+
+// 每秒发出的火星、雾气和尘土。暂停不添新粒子。
+export const WEATHER = { rate: 60, limit: .05, snow: 2, leaf: .16, dust: .12, fog: .1, grove: .035 };
+export const EMIT = { rage: 12, fury: 18, fire: 4.8, mist: 42, cart: 18 };
