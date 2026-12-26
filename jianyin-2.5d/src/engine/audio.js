@@ -43,7 +43,7 @@ export class Audio {
   music(name) {
     if (this.name === name) return; this.name = name; const old = this.cur; if (old) { const id = setInterval(() => { old.volume = Math.max(0, old.volume - .04); if (old.volume <= 0) { old.pause(); clearInterval(id); } }, 60); }
     if (!name) { this.cur = null; return; }
-    const a = this.cur = new window.Audio(`assets/audio/${name}.${['valley', 'encounter'].includes(name) ? 'ogg' : 'mp3'}`); a.loop = true; a.volume = 0; this.fading = true; a.play().catch(() => { this.name = null; });
+    const a = this.cur = new window.Audio(`assets/audio/${name}.mp3`); a.loop = true; a.volume = 0; this.fading = true; a.play().catch(() => { this.name = null; });
     const id = setInterval(() => { if (this.cur !== a) return clearInterval(id); a.volume = Math.min(this.level(), a.volume + .025); if (a.volume >= this.level() - .001) { this.fading = false; clearInterval(id); } }, 60);
   }
 }
