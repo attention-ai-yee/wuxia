@@ -63,9 +63,9 @@ export function drawActor(view, a, dt) {
   else f = P.front && a.dir === 'front' ? P.front : P.back && a.dir === 'back' ? P.back : armed ? (a.wa < .8 ? P.guard : P.ready) : P.front && !(a.combatT > 0) && !a.aggro && !a.armed ? P.front : P.idle;   // 平时露正脸，备战时侧身
   if (pose === 'idle') squash += Math.sin(performance.now() * .0021 + a.x) * .006;
   let yy = y; if (pose === 'dead') { rot = -1.45 * clamp((a.deadT || 0) * 4, 0, 1); yy += .1; }
-  // 姿势之间平滑过渡；转身时像纸片一样翻面，不会突然跳变
+  // 姿势之间平滑过渡
   const e = 1 - Math.exp(-(dt || 0) * (pose === 'strike' ? 38 : 24)); lean = a.sLean = lerp(a.sLean ?? lean, lean, e); squash = a.sSq = lerp(a.sSq ?? squash, squash, e); squash += (a.flash || 0) * .07;
-  const to = (a.face || 1) < 0 ? -1 : 1; a.sFace = lerp(a.sFace ?? to, to, 1 - Math.exp(-(dt || 0) * 26)); const face = Math.abs(a.sFace) < .22 ? to * .22 : a.sFace;
+  const face = (a.face || 1) < 0 ? -1 : 1;   // 转身直接换面。压窄再翻面会有几帧薄得像纸片
   const ax = a.x + (a.jx || 0);
   const sp = { x: ax, y: yy - 12 * k * TALL * STRETCH, ground: y0, z: a.z, w: 640 * k, h: 512 * k * TALL, face, uv: [(f % m.cols) / m.cols, 1 - (Math.floor(f / m.cols) + 1) / m.rows, 1 / m.cols, 1 / m.rows], tint: a.dye, flash: a.flash || 0, alpha: a.alpha ?? 1, lean, squash, rot, glow: a.glow || 0 };
   view.sprite(key, sp);

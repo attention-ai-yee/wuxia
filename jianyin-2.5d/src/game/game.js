@@ -9,6 +9,7 @@ import { eliteDraw, ash, promote } from './elites.js';
 // 游戏主体：存档、地图切换、玩家操作、成长、每帧更新
 import { useMedicine, regrow } from './medicine.js';
 import { MEDICINE_RULE } from '../data/medicine.js';
+import { Scenes } from './scenes.js';
 import { Quests } from './quests.js';
 import { SIDE } from '../data/side.js';
 import { T } from '../engine/fx.js';
@@ -35,7 +36,7 @@ const COLLIDE = { pine: .5, ginkgo: .45, bamboo: .75, bamboo2: .75, peach: .42, 
 const FACE = (a, dir) => { const c = Math.cos(dir), s = Math.sin(dir), edge = a.dir === 'side' ? .82 : .72; if (Math.abs(c) > .1) a.face = c > 0 ? 1 : -1; a.dir = s > edge ? 'front' : s < -edge ? 'back' : 'side'; };
 
 export class Game {
-  constructor(view, audio) { this.quests = new Quests(this); this.school = new Arena(this); this.guide = new Guide(this); this.paths = new Paths(this); this.view = view; this.fx = view.fx; this.audio = audio; this.foes = []; this.npcs = []; this.glows = []; this.time = 0; this.hurtV = 0; this.paused = true; this.initCombat(); this.keys = new Set(); this.mouse = { x: 0, y: 0 }; this.toasts = []; this.buffs = {}; this.banner = null; }
+  constructor(view, audio) { this.quests = new Quests(this); this.scenes = new Scenes(this); this.school = new Arena(this); this.guide = new Guide(this); this.paths = new Paths(this); this.view = view; this.fx = view.fx; this.audio = audio; this.foes = []; this.npcs = []; this.glows = []; this.time = 0; this.hurtV = 0; this.paused = true; this.initCombat(); this.keys = new Set(); this.mouse = { x: 0, y: 0 }; this.toasts = []; this.buffs = {}; this.banner = null; }
   // ---------- 开局与存档 ----------
   start(save, slot) {
     this.guide.reset(); this.initCombat(); prepareBook(save); prepareSets(save);
@@ -161,7 +162,7 @@ export class Game {
     this.quests.kill(f);
     const xs = foeScale(f.lv).xp; this.gainXp(f.xp * (f.boss ? 1 : xs)); if (f.silver && !f.minion) { const n = Math.round(f.silver * (.7 + Math.random() * .6) * (f.boss ? 1 : 1 + f.lv * .08)); this.save.silver += n; this.text(f.x, f.gy + 1.6, f.z, `银 +${n}`, { c: '#ecd28a' }); this.audio.play('coins', f, { v: -3 }); }
     if (!f.minion && !this.arena) { dropMedicine(this, f); drop(this, f.boss ? 'boss' : f.elite ? 'elite' : 'foe'); } if (!f.boss) this.progress('kill', f.kind);
-    if (f.boss) { this.slow = 1.1; this.view.shake = 1.2; for (const q of this.foes) if (q.minion && !q.dead) this.killFoe(q, {}); if (this.boss === f) this.boss = null; if (this.arena) return; this.audio.music(this.map.music); const m = MAIN[this.save.main]; if (m?.type === 'boss' && m.to === f.kind) { this.cine = true; setTimeout(() => { const B = BOSS[f.kind]; this.ui.dialogue(B.pages.map(([who, say]) => ({ who, say })), null, () => { this.cine = false; B.reward(this); this.save.sp += 2; this.advance(); }); }, 1900); } }
+    if (f.boss) { this.slow = 1.1; this.view.shake = 1.2; for (const q of this.foes) if (q.minion && !q.dead) this.killFoe(q, {}); if (this.boss === f) this.boss = null; if (this.arena) return; this.audio.music(this.map.music); const m = MAIN[this.save.main]; if (m?.type === 'boss' && m.to === f.kind) { this.cine = true; setTimeout(() => { const B = BOSS[f.kind]; this.ui.dialogue(B.pages.map(([who, say]) => ({ who, say })), null, () => this.scenes.fate(f.kind, () => { this.cine = false; B.reward(this); this.save.sp += 2; this.advance(); })); }, 1900); } }
   }
   playerDown() { if (this.school.survive()) return; breakOrder(this,'alive'); if (this.quests.duel) { this.quests.settle(false); return; } const p = this.player; p.hp = 0; p.act = null; p.deadT = 0; this.slow = .8; this.audio.play('stagger', p, { rate: .75 }); this.audio.play('fall', p); this.audio.music(null); setTimeout(() => this.ui.death(), 1600); }
   revive() { if (this.arena) { this.school.leave(); this.player.inv=2; return; } const p = this.player, s = this.save; const l = Math.round(s.silver * .08); s.silver -= l; if (l) this.toast(`遗失银两 ${l}`); p.hp = this.stats.maxHp; p.qi = this.stats.maxQi; p.rage = 0; p.poison = p.burn = p.shield = 0; this.enter(this.map.id, this.entry); p.inv = 2; }
@@ -201,7 +202,7 @@ export class Game {
   update(real) {
     const v = this.view; let dt = Math.min(real, .05); this.time += dt; v.begin(this.time); if (!this.map) return;
     if (this.freeze > 0) { this.freeze -= real; dt *= .04; } else if (this.slow > 0) { this.slow -= real; dt *= .3; } if (this.paused) dt = 0;
-    const p = this.player; if (dt) { this.save.time += real; timeBoss(this,real); this.stepPlayer(dt); regrow(this.herbs, dt); this.stepWorld(dt); timer(this,dt); this.quests.update(); this.foes = this.foes.filter(f => stepFoe(this, f, dt)); this.stepCombat(dt); this.guide.update(); this.fx.step(dt); if (this.arena) this.stepArena(dt); if (this.escort) this.stepEscort(dt); } else { for (const z of this.zones) z.draw?.(z, this.fx); }
+    const p = this.player; if (dt) { this.save.time += real; timeBoss(this,real); this.stepPlayer(dt); regrow(this.herbs, dt); this.stepWorld(dt); timer(this,dt); this.quests.update(); this.scenes.update(dt); this.foes = this.foes.filter(f => stepFoe(this, f, dt)); this.stepCombat(dt); this.guide.update(); this.fx.step(dt); if (this.arena) this.stepArena(dt); if (this.escort) this.stepEscort(dt); } else { for (const z of this.zones) z.draw?.(z, this.fx); }
     this.drawWorld(real); this.sounds(real, dt); this.lead(real); comfortableLook(this, p.x + this.ldx, p.gy + (p.air || 0) * .3, p.z - 1.6 + this.ldz, real); v.occlude([p, ...this.foes.filter(f => f.aggro && !f.dead && Math.hypot(f.x - p.x, f.z - p.z) < 10)], real);
     this.hurtV = Math.max(0, this.hurtV - real * 1.8); const low = p.hp / this.stats.maxHp; v.grade.uHurt.value = Math.max(this.hurtV * .8, low < .3 && p.hp > 0 ? .3 + Math.sin(this.time * 5) * .12 : 0); if (this.ui.set.dim) v.grade.uHurt.value *= .38; v.grade.uInk.value = lerp(v.grade.uInk.value, p.hp <= 0 ? .95 : this.ultT && this.ultT.t < .45 ? .55 : 0, .12); if (this.ultT) { this.ultT.t += real; if (this.ultT.t > 1.4) this.ultT = null; }
     for (const t of this.toasts) t.t += real; this.toasts = this.toasts.filter(t => t.t < (t.c === 'tip' ? 7 : 3.6)); if (this.banner) { this.banner.t += real; if (this.banner.t > 3.2) this.banner = null; }

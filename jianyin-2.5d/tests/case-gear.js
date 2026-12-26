@@ -50,10 +50,10 @@ export function roam({ J, begin, full, steps }) {
 export function strides({ J }) {
   const { A, HAND, POSE } = J(), bad = [], m = A.meta.char.hero, im = A.tex.hero.image, c = new OffscreenCanvas(im.width, im.height), x = c.getContext('2d', { willReadFrequently: true }); x.translate(0, im.height); x.scale(1, -1); x.drawImage(im, 0, 0);
   const cw = im.width / m.cols, ch = im.height / m.rows, P = POSE.hero;
-  // 两只脚要轮流落在下面：量脚底左右两半谁更低
+  // 一圈要迈两步：脚底一带在第 0、4 帧（两脚着地）张得最开，第 2、6 帧收拢，前后两半圈对称
   for (const k of ['wfront', 'rfront', 'wback', 'rback']) {
-    const side = P[k].map(f => { const d = x.getImageData(f % m.cols * cw, Math.floor(f / m.cols) * ch, cw, ch).data, low = [0, 0]; for (let j = Math.round(ch * .7); j < ch; j++) for (let i = 0; i < cw; i++) if (d[(j * cw + i) * 4 + 3] > 128) low[i < cw / 2 ? 0 : 1] = j; return low[0] - low[1]; });
-    if (!(Math.max(...side) > 2 && Math.min(...side) < -2)) bad.push(`${k} 只有一只脚在迈：${side.map(v => v.toFixed(0))}`);
+    const wide = P[k].map(f => { const d = x.getImageData(f % m.cols * cw, Math.floor(f / m.cols) * ch, cw, ch).data; let a = cw, b = 0; for (let j = Math.round(ch * .84); j < ch; j++) for (let i = 0; i < cw; i++) if (d[(j * cw + i) * 4 + 3] > 128) { a = Math.min(a, i); b = Math.max(b, i); } return b - a; });
+    if (!(wide[0] > wide[2] && wide[4] > wide[6])) bad.push(`${k} 没有迈出两步：${wide}`);
   }
   for (const [k, v] of Object.entries(P)) for (const f of [v].flat()) if (typeof f === 'number' && f < m.n && !(HAND.hero?.[f] || m.hand?.[f])) bad.push(`hero ${k} 第 ${f} 帧没有手位`);
   return bad;

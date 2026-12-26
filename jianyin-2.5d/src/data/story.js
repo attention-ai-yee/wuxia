@@ -2,6 +2,7 @@
 import { SKILLS, INNER, WEAPONS, JADES, INNER_SRC } from './arts.js';
 import { board, describe as bountyText } from '../game/orders.js';
 import { MAP_IDS } from './maps.js';
+import { newsFor } from './scenes.js';
 import { addMedicine } from '../game/medicine.js';
 
 const drugs = s => ['pill', 'pill5', ...(s.lv >= 5 ? ['pill2'] : []), ...(s.lv >= 10 ? ['pill3'] : [])];
@@ -62,9 +63,11 @@ export function talk(g, id) {
     case 10: return { pages: S('施主手里那封信，老僧认得字迹。陆长风，三十年前在藏经阁抄过经。', me('信里说「少室山债未清」，是什么意思？'), '他抄走了一卷不该抄的东西。', '老僧可以都告诉你。但寺里有寺里的规矩，先去前殿，过了圆觉那一关再说。'), done: go };
     case 12: return { pages: S('好。圆觉三十年没输过了。', '陆长风抄走的是「北冥神功」残篇。此功吸人内力，练到深处，便分不清自己是谁。', '他自知有错，所以把你送走，又四处寻压制之法。最后一次有人见他，是在武当。', '这部「易筋经」你带走。它能护住心脉。若真到了那一步，你要比他更清醒。'), done: () => { g.learnInner('yijin'); go(); g.tip('inner'); } };
     case 14: return { pages: S('谢孤鸿守在这里，就是不想让人过后山。他和你一样，是陆长风的徒弟。', me('师父……就是血衣楼主？'), '陆长风练功走火，清醒的时候少，发狂的时候多。血衣楼是他发狂时建的，谢孤鸿守山，是他清醒时求的。', '这是「太极心法」。圆转如意，借力打力，正是北冥神功的克星。去吧，后山的路开了。'), done: () => { g.learnInner('taijixin'); go(); } };
-    case 16: return { pages: S('回来了？……你师父呢？', me('他让我把这半块玉还给你。他说，欠你的酒钱，下辈子再算。'), '……这个老混账。', '三十年前他说要带我去看寒山的雪。罢了，雪你替我看过了，也一样。', '往后有什么打算？镖局缺人，悬赏榜天天换，武当的论剑台也开了。江湖这么大，慢慢走。'), done: () => { g.give({ silver: 800 }); go(); g.ending(); } };
+    case 16: if (s.flags.homeEnd) return { pages: S('回来了？……门外那个，怎么不进来？', me('他说没有脸见你。'), ['master', '……掌柜的，还有酒么？'], '有。先把三十年前的账结了。', ['master', '身上没带钱。只有这半块玉。'], '玉我收着。钱慢慢还，后院正好缺个洗碗的。', '行舟，你也坐。三十年前他说要带我去看寒山的雪。看这样子，雪是他一个人看够了。', '往后有什么打算？镖局缺人，悬赏榜天天换，武当的论剑台也开了。江湖这么大，慢慢走，记得回来吃饭。'), done: () => { g.give({ silver: 800 }); go(); g.ending(); } };
+      return { pages: S('回来了？……你师父呢？', me('他让我把这半块玉还给你。他说，欠你的酒钱，下辈子再算。'), '……这个老混账。', '三十年前他说要带我去看寒山的雪。罢了，雪你替我看过了，也一样。', '往后有什么打算？镖局缺人，悬赏榜天天换，武当的论剑台也开了。江湖这么大，慢慢走。'), done: () => { g.give({ silver: 800 }); go(); g.ending(); } };
   }
-  return g.quests.decorate(id, everyday(g, id, leave));
+  const day = everyday(g, id, leave), news = newsFor(id, s); if (news) day.pages = S(news);
+  return g.quests.decorate(id, day);
 }
 
 function everyday(g, id, leave) {
