@@ -1,6 +1,8 @@
 // 角色的姿势与绘制：序列帧、手部挂点、兵器挥动
 import { STRETCH, clamp, lerp } from '../engine/common.js';
 import { A } from '../engine/assets.js';
+import { recoil } from './impact.js';
+import { REACTION, FALL } from '../data/effects.js';
 import { GAIT } from '../data/rules.js';
 import * as THREE from 'three';
 
@@ -30,10 +32,25 @@ const armFor = wa => { let a = wrap(wa - .7) + .7; if (a > 2.4) a = Math.max(-.9
 const pickArr = (arr, t) => arr[Math.floor(clamp(t || 0, 0, .999) * arr.length)];
 const metaSeq = v => (Array.isArray(v) ? Array.from({ length: v[1] }, (_, i) => v[0] + i) : v !== undefined ? [v] : null);
 export const WTEX = {};
+const heldUV = [0, 0, 1, .5], looseUV = [0, .5, 1, .5];
 const WLEN = { sword: 1.42, saber: 1.35, staff: 2.2, dagger: .72, bow: 1.45 };
 export function initWeapons() {
   // 握在手心里的那一截留空，露出画里的拳头，看上去就是手指包着柄
-  const mk = (n, w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.lineJoin = g.lineCap = 'round'; f(g, w, h); const fist = n === 'bow' ? 0 : .1 / WLEN[n] * h; g.clearRect(0, h * (1 - (GRIP[n] ?? .13)) - fist / 2, w, fist); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; WTEX[n] = t; };
+  const mk = (n, w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.lineJoin = g.lineCap = 'round'; f(g, w, h);
+    // 脱手后露出完整的握柄，不能继续沿用掌心留空的握持图。
+    // 放进同一张图，第一次有人倒下时不必临时编译新材质。
+    const atlas = c.cloneNode();
+    atlas.height = h * 2;
+    const layers = atlas.getContext('2d');
+    layers.drawImage(c, 0, 0);
+    const fist = n === 'bow' ? 0 : .1 / WLEN[n] * h;
+    g.clearRect(0, h * (1 - (GRIP[n] ?? .13)) - fist / 2, w, fist);
+    layers.drawImage(c, 0, h);
+    const t = new THREE.CanvasTexture(atlas);
+    t.colorSpace = THREE.NoColorSpace;
+    t.anisotropy = 4;
+    WTEX[n] = t;
+  };
   const P = (g, pts, fill, w = 3) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); g.fillStyle = fill; g.fill(); if (w) { g.lineWidth = w; g.strokeStyle = '#2c2622'; g.stroke(); } };
   mk('sword', 64, 384, g => { const b = g.createLinearGradient(24, 0, 40, 0); b.addColorStop(0, '#f4f7f6'); b.addColorStop(.5, '#b9c6c8'); b.addColorStop(.52, '#8fa0a4'); b.addColorStop(1, '#e3ebea'); P(g, [[32, 6], [40, 34], [40, 292], [24, 292], [24, 34]], b); P(g, [[12, 290], [52, 290], [46, 304], [18, 304]], '#b08a3c'); P(g, [[26, 304], [38, 304], [38, 360], [26, 360]], '#5a3324'); P(g, [[23, 360], [41, 360], [37, 376], [27, 376]], '#b08a3c'); g.strokeStyle = '#b8322a'; g.lineWidth = 5; g.beginPath(); g.moveTo(32, 372); g.quadraticCurveTo(48, 378, 54, 356); g.stroke(); });
   mk('saber', 96, 384, g => { const b = g.createLinearGradient(20, 0, 76, 0); b.addColorStop(0, '#8f9ba0'); b.addColorStop(.45, '#cfd8d9'); b.addColorStop(1, '#f7faf8'); g.beginPath(); g.moveTo(40, 292); g.bezierCurveTo(34, 190, 26, 90, 14, 14); g.bezierCurveTo(60, 50, 82, 160, 62, 292); g.closePath(); g.fillStyle = b; g.fill(); g.lineWidth = 3; g.strokeStyle = '#2c2622'; g.stroke(); P(g, [[26, 290], [76, 290], [72, 304], [30, 304]], '#8d5a2c'); P(g, [[44, 304], [58, 304], [56, 362], [42, 362]], '#4a2a20'); g.strokeStyle = '#a92b22'; g.lineWidth = 6; g.beginPath(); g.moveTo(49, 366); g.quadraticCurveTo(70, 376, 80, 350); g.stroke(); });
@@ -81,16 +98,41 @@ export function drawActor(view, a, dt) {
   }
   else { f = P.front && a.dir === 'front' ? P.front : P.back && a.dir === 'back' ? P.back : armed ? (a.wa < .8 ? P.low : P.ready) : P.front && !(a.combatT > 0) && !a.aggro && !a.armed ? P.front : P.idle; hem = .012 * Math.sin(a.animT * 2.4 + a.x); }   // 平时露正脸，备战时侧身
   if (pose === 'idle') squash += Math.sin(a.animT * 2.1 + a.x) * .005;
-  let yy = y; if (pose === 'dead') { rot = -1.45 * clamp((a.deadT || 0) * 4, 0, 1); yy += .1; }
+  let yy = y;
+  const fall = pose === 'dead' && a.fall;
+  if (fall) {
+    // 先屈膝，肩背跟着落下。脚边与肩背各有自己的接触阴影。
+    const t = fall.turn || 0;
+    yy += .085 * t * s;
+    drive = -.065 * (1 - t);
+    hem = .058 * (1 - t);
+  } else if (pose === 'dead') {
+    rot = -1.45 * clamp((a.deadT || 0) * 4, 0, 1);
+    yy += .1;
+  }
+  const push = recoil(a), side = push ? Math.cos(a.impact.dir) * (a.face || 1) * push : 0;
+  const depth = push ? Math.sin(a.impact.dir) * push : 0;
+  drive += side;
+  hem -= side * .48;
+  const flash = (a.flash || 0) * (a.impact || fall ? REACTION.minFlash : 1);
   // 姿势之间平滑过渡。出招、受击的姿态全靠动作帧与细微躯干/衣摆惯性，不把整张图歪过去
-  const e = 1 - Math.exp(-(dt || 0) * (pose === 'strike' ? 38 : 24)); squash = a.sSq = lerp(a.sSq ?? squash, squash, e); squash += (a.flash || 0) * .07;
+  const e = 1 - Math.exp(-(dt || 0) * (pose === 'strike' ? 38 : 24)); squash = a.sSq = lerp(a.sSq ?? squash, squash, e); squash += Math.abs(depth) * .32;
   const driveOut = a.sDr = dt ? lerp(a.sDr ?? drive, drive, 1 - Math.exp(-dt * (pose === 'strike' ? 32 : 18))) : drive;
   const hemOut = a.sHm = dt ? lerp(a.sHm ?? hem, hem, 1 - Math.exp(-dt * 14)) : hem;
   const face = (a.face || 1) < 0 ? -1 : 1;   // 转身直接换面。压窄再翻面会有几帧薄得像纸片
   const ax = a.x + (a.jx || 0);
-  const sp = { x: ax, y: yy - 12 * k * TALL * STRETCH, ground: y0, z: a.z, w: 640 * k, h: 512 * k * TALL, face, uv: [(f % m.cols) / m.cols, 1 - (Math.floor(f / m.cols) + 1) / m.rows, 1 / m.cols, 1 / m.rows], tint: a.dye, flash: a.flash || 0, alpha: a.alpha ?? 1, squash, rot, hem: hemOut, drive: driveOut, glow: a.glow || 0 };
+  const sp = { x: ax, y: yy - 12 * k * TALL * STRETCH, ground: y0, z: a.z, w: 640 * k, h: 512 * k * TALL, face, uv: [(f % m.cols) / m.cols, 1 - (Math.floor(f / m.cols) + 1) / m.rows, 1 / m.cols, 1 / m.rows], tint: a.dye, flash, fall, alpha: a.alpha ?? 1, squash, rot, hem: hemOut, drive: driveOut, glow: a.glow || 0 };
   view.sprite(key, sp);
-  if (!a.shade) { const air = clamp(1 - (a.air || 0) * .5, .2, 1) * (a.alpha ?? 1), wide = pose === 'dead' ? 1.1 : pose === 'strike' || pose === 'run' ? .72 : .5; view.contact(ax, a.z - .15, wide * s, .25 * s, .78 * air); if (pose !== 'dead') view.contact(ax, a.z - .13, .3 * s, .15 * s, .95 * air); }
+  if (fall) {
+    if (fall.weapon) drawDrop(view, a, fall, s);
+    const turn = fall.turn || 0;
+    const contact = (a.alpha ?? 1) * clamp(1 - (a.air || 0) * 2, .12, 1);
+    for (let i = 0; i < 3; i++) {
+      const reach = (.2 + i * .61) * s * turn;
+      view.contact(ax + reach * fall.dx, a.z + reach * fall.dz, .47 * s, .34 * s,
+        contact * (i ? turn * .77 : .62));
+    }
+  } else if (!a.shade) { const air = clamp(1 - (a.air || 0) * .5, .2, 1) * (a.alpha ?? 1), wide = pose === 'dead' ? 1.1 : pose === 'strike' || pose === 'run' ? .72 : .5; view.contact(ax, a.z - .15, wide * s, .25 * s, .78 * air); if (pose !== 'dead') view.contact(ax, a.z - .13, .3 * s, .15 * s, .95 * air); }
   a.hx = ax; a.hy = yy + 1.1; a.hz = a.z;
   const w = a.wpn; if (w && pose !== 'dead') {
     const h = HAND[key]?.[f] || m.hand?.[f] || HAND[key]?.[0] || [62, 226], L = WLEN[w] * s, tex = WTEX[w], im = tex.image, arm = BLADED[w] ? h[2] : undefined;
@@ -99,11 +141,35 @@ export function drawActor(view, a, dt) {
     // 举刀、收刀走一段弧，不会一帧跳到位；转身和换兵器时直接到位
     if (a.sWpn !== w || a.sWa === undefined || !dt) a.sWa = to; else a.sWa += (arm === undefined ? to - a.sWa : wrap(to - a.sWa)) * (1 - Math.exp(-dt * (pose === 'strike' ? 70 : 20))); a.sWpn = w;
     const ang = a.sWa;
-    const hx = ax + face * h[0] * k, hy = yy + TALL * h[1] * (1 - squash) * k * STRETCH;
+    const hx = ax + face * (h[0] * k + side * s * 1.4), hy = yy + TALL * h[1] * (1 - squash) * k * STRETCH;
     const grip = GRIP[w] ?? .13;   // 握点在兵器上的位置
     const back = a.wback ? -.06 : .06;
-    view.batch('wpn_' + w, { tex, cap: 32 }).add({ x: hx - (a.face || 1) * Math.sin(ang) * L * grip, y: hy - Math.cos(ang) * L * grip * STRETCH, ground: y0, z: a.z + back, w: L * im.width / im.height, h: L, face: a.face || 1, rot: ang, alpha: a.alpha ?? 1, flash: a.flash || 0, glow: a.wglow || 0 });
+    view.batch('wpn_' + w, { tex, cap: 32 }).add({ x: hx - (a.face || 1) * Math.sin(ang) * L * grip, y: hy - Math.cos(ang) * L * grip * STRETCH, ground: y0, z: a.z + back, w: L * 2 * im.width / im.height, uv: heldUV, h: L, face: a.face || 1, rot: ang, alpha: a.alpha ?? 1, flash, glow: a.wglow || 0 });
     a.hx = hx + (a.face || 1) * Math.sin(ang) * L * .5; a.hy = hy;
   } else { const h = HAND[key]?.[f] || m.hand?.[f]; if (h) { a.hx = ax + (a.face || 1) * h[0] * k; a.hy = yy + h[1] * k * TALL * STRETCH; } }
 }
 export { lerp };
+
+// 兵器脱手后沿自身轨迹抛落，重心在刀身中段。跟随战斗时间，停帧和慢动作一致。
+function drawDrop(view, a, fall, scale) {
+  const w = fall.weapon, spec = FALL.weapon, tex = WTEX[w.id];
+  if (!tex) return;
+  const t = clamp(a.deadT / fall.style.land, 0, 1);
+  const b = clamp((a.deadT - fall.style.land) / FALL.settle, 0, 1);
+  const alpha = (a.alpha ?? 1) * (1 - clamp((a.deadT - spec.fade) / FALL.settle, 0, 1));
+  if (!alpha) return;
+  const k = 1 - (1 - t) ** 2;
+  const x = w.x + (fall.dx * spec.slide + fall.dz * spec.drift) * k;
+  const z = w.z + (fall.dz * spec.slide - fall.dx * spec.drift) * k;
+  const floor = view.ground(x, z);
+  const L = WLEN[w.id] * scale;
+  const rise = spec.lift * 4 * t * (1 - t) + spec.bounce * Math.sin(b * Math.PI);
+  const rot = w.ang + wrap(Math.PI / 2 - w.ang) * k - .09 * Math.sin(b * Math.PI);
+  const ground = floor + .09 * scale;
+  const y = Math.max(ground + Math.abs(Math.cos(rot)) * L * .5 * STRETCH, lerp(w.y, ground, t * t)) + rise;
+  view.batch('wpn_' + w.id, { tex, cap: 32 }).add({
+    x: x - w.face * Math.sin(rot) * L * .5, y: y - Math.cos(rot) * L * STRETCH * .5,
+    z, ground: floor, face: w.face, rot, alpha, w: L * 2 * tex.image.width / tex.image.height, h: L, uv: looseUV,
+  });
+  if (t > .8) view.contact(x, z, L * .43, .12, (t - .8) * 2.6 * alpha);
+}

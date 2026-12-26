@@ -15,6 +15,8 @@ attribute vec4 aSize;  // 宽(负数=朝左) 高 旋转 前后偏移
 attribute vec4 aUv;    // 图集偏移与缩放
 attribute vec4 aFx;    // 摆动 倾斜 受击闪白 不透明度
 attribute vec4 aTint;  // 染色 rgb + 换衣强度
+attribute vec4 aFall;  // 落地的方向、屈膝进度、淡墨消散
+float fallZ; varying float vAsh;
 attribute vec4 aPup;   // 衣摆惯性 发力驱身 压缩 自发光
 uniform float uTime, uWind; varying vec2 vUv; varying vec4 vTint; varying vec4 vFx; varying vec3 vW; varying float vH; varying vec2 vFoot; varying float vGlow; varying float vS; varying float vW2; uniform sampler2D tDeep; uniform float uDeep;
 // 沿着视线往后退这么多米：正对镜头时和原画一样，走到旁边才看出前后。墙脚不许退到地面以下
@@ -33,14 +35,35 @@ vec2 pose(){
   float gust=sin(uTime*1.1+ph)*.6+sin(uTime*2.3+ph*1.7+y*2.)*.4;
   p.x+=gust*aFx.x*uWind*y*y*aSize.y*.045;
   p.y+=sin(uTime*2.9+position.x*7.+ph)*aFx.x*uWind*y*.012*aSize.y;
+  fallZ=0.;
+  if(aFall.z>0.){
+    // 脚、膝、腰依次折下，朝进攻方向转入地平面，投影和倒影沿用同一姿势。
+    vec2 dir=aFall.xy;
+    float t=aFall.z, theta=t*1.51;
+    float knee=sin(t*3.14159);
+    float lower=min(y,.24);
+    float thigh=clamp(y-.24,0.,.25);
+    float torso=max(y-.49,0.);
+    vec3 ang=theta+vec3(-.67,.77,-.16)*knee;
+    vec3 seg=vec3(lower,thigh,torso)*aSize.y;
+    float run=dot(seg,sin(ang));
+    float up=dot(seg,cos(ang));
+    float side=p.x;
+    // 肩宽随倒势转入地面，不能沿着视线折成一条线。
+    vec2 across=mix(vec2(1.,0.),vec2(-dir.y,dir.x*1.42),smoothstep(.35,1.,t));
+    vec2 ground=dir*run+side*across;
+    p.x=ground.x;
+    fallZ=ground.y;
+    p.y=max(.025,up-side*dir.x*sin(theta)*mix(1.,.27,t));
+  }
   float c=cos(aSize.z*s), n=sin(aSize.z*s);
   return vec2(p.x*c+p.y*n, p.y*c-p.x*n);
 }
-void common_(){ vUv=aUv.xy+uv*aUv.zw; vTint=aTint; vFx=aFx; vH=position.y; vFoot=aPos.xz; vGlow=aPup.w; vS=sign(aSize.x); vW2=min(abs(aSize.x),3.); }
+void common_(){ vAsh=aFall.w; vUv=aUv.xy+uv*aUv.zw; vTint=aTint; vFx=aFx; vH=position.y; vFoot=aPos.xz; vGlow=aPup.w; vS=sign(aSize.x); vW2=min(abs(aSize.x),3.); }
 `;
-const VARY = `varying vec2 vUv; varying vec4 vTint; varying vec4 vFx; varying vec3 vW; varying float vH; varying vec2 vFoot; varying float vGlow; varying float vS; varying float vW2; uniform float uKind; uniform sampler2D map;`;
+const VARY = `varying float vAsh; varying vec2 vUv; varying vec4 vTint; varying vec4 vFx; varying vec3 vW; varying float vH; varying vec2 vFoot; varying float vGlow; varying float vS; varying float vW2; uniform float uKind; uniform sampler2D map;`;
 
-const MAIN_V = ATTRS + `void main(){ common_(); vec2 p=pose(); float d=deep(p); vec3 w=vec3(aPos.x+p.x, aPos.y+p.y*${STRETCH.toFixed(5)}-d*${TAN}, aPos.z+aSize.w-d); vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
+const MAIN_V = ATTRS + `void main(){ common_(); vec2 p=pose(); float d=deep(p); vec3 w=vec3(aPos.x+p.x, aPos.y+p.y*${STRETCH.toFixed(5)}-d*${TAN}, aPos.z+aSize.w-d+fallZ); vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
   // 进深只用来分自身的前后，和地面、人物比前后时仍按立面算，免得墙脚被坡地吃掉
   if(uDeep>0.){ vec4 q=projectionMatrix*viewMatrix*vec4(w+vec3(0.,d*${TAN},d)*.97,1.); gl_Position.z=q.z/q.w*gl_Position.w; } }`;
 const RECOLOR = `
@@ -56,6 +79,12 @@ void main(){
   vec4 t=texture2D(map,vUv);
   float fw=max(fwidth(t.a),.0001);
   float a=clamp((t.a-.42)/fw+.5,0.,1.);
+  if(vAsh>0.){
+    float grain=fbm(vUv/uTexel*.048)*.62+fbm(vUv/uTexel*.012)*.38;
+    float edge=grain+.25*vH-vAsh*1.35;
+    a*=smoothstep(.0,.13,edge);
+    t.rgb=mix(t.rgb,vec3(.13,.11,.105),.68*(1.-smoothstep(.0,.26,edge)));
+  }
   if(a<.02) discard;
   vec3 c=dress(t.rgb,vTint); if(vTint.a<.001) c*=vTint.rgb;
   if(uSnow>0.){
@@ -133,8 +162,8 @@ void main(){
 const SHADOW_V = ATTRS + `uniform vec2 uShadowDir; uniform float uLen, uKind;
 void main(){ common_(); vec2 p=pose(); float d=deep(p), h=(aPos.y-aPos.w)/${STRETCH.toFixed(5)}+p.y-d*${SIN};
   // 人物与草木按“正对着光”的剪影投影，影子才有身形，不是一条细线
-  vec2 q=normalize(vec2(uShadowDir.y,-uShadowDir.x)); if(q.x<0.) q=-q; vec2 across=mix(vec2(1.,0.),q,max(uKind,step(.05,aFx.x)*.75)); across*=mix(1.,.8,uKind);
-  vec3 w=vec3(aPos.x+p.x*across.x+h*uShadowDir.x*uLen, 0., aPos.z+aSize.w-d-.17*uKind+p.x*across.y+h*uShadowDir.y*uLen); vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`;
+  vec2 q=normalize(vec2(uShadowDir.y,-uShadowDir.x)); if(q.x<0.) q=-q; vec2 across=mix(vec2(1.,0.),q,max(uKind,step(.05,aFx.x)*.75)); across*=mix(1.,.8,uKind); across=mix(across,vec2(1.,0.),aFall.z);
+  vec3 w=vec3(aPos.x+p.x*across.x+h*uShadowDir.x*uLen, 0., aPos.z+aSize.w+fallZ-d-.17*uKind+p.x*across.y+h*uShadowDir.y*uLen); vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`;
 const SHADOW_F = VARY + `void main(){ float a=smoothstep(.3,.6,texture2D(map,vUv).a)*vFx.w; if(a<.05) discard; float s=a*mix(1.,.72,vH); gl_FragColor=vec4(s,0.,s*(1.-uKind),a); }`;
 // 房屋墙脚的接触暗部：沿着画里墙脚的轮廓落地，斜的墙脚也贴得住。FWD 是暗部往前晕开的米数
 const FWD = .9, DROP = (1 / Math.sin(PITCH)).toFixed(4);
@@ -144,12 +173,12 @@ const BASE_F = VARY + `varying float vH1; float at(float h){ return h<0.?0.:step
 void main(){ float h=vUv.y*vH1-${FWD}/${DROP}; if(h>1.1) discard; float a=at(h)*(1.-at(h-.12)); for(int i=1;i<=6;i++){ float o=float(i)/6.; if(at(h)<.5) a=max(a,at(h+o*${FWD}/${DROP})*(1.-o)*(1.-o*.5)); } gl_FragColor=vec4(0.,a*.85*vFx.w,0.,0.); }`;
 const REFL_V = ATTRS + `uniform float uWater;
 void main(){ common_(); vec2 p=pose(); float y=uWater-(aPos.y-uWater)-p.y*${STRETCH.toFixed(5)}*.8;
-  vec3 w=vec3(aPos.x+p.x+sin(y*5.+uTime*2.2)*.07, y, aPos.z+aSize.w-deep(p)); vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`;
-const REFL_F = LIGHT_GLSL + VARY + RECOLOR + `void main(){ vec4 t=texture2D(map,vUv); if(t.a<.4) discard; gl_FragColor=vec4(fogged(lit(dress(t.rgb,vTint),.25,vec3(0.)),vW),1.); }`;
+  vec3 w=vec3(aPos.x+p.x+sin(y*5.+uTime*2.2)*.07, y, aPos.z+aSize.w+fallZ-deep(p)); vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`;
+const REFL_F = LIGHT_GLSL + VARY + RECOLOR + `void main(){ vec4 t=texture2D(map,vUv); if(t.a*vFx.w<.4) discard; gl_FragColor=vec4(fogged(lit(dress(t.rgb,vTint),.25,vec3(0.)),vW),1.); }`;
 
 /** 地面反光色，换图时更新：人物下半身会沾上脚下土地的颜色 */
 export const BOUNCE = { value: new THREE.Vector3(1, 1, 1) };
-const FIELDS = ['aPos', 'aSize', 'aUv', 'aFx', 'aTint', 'aPup'];
+const FIELDS = ['aPos', 'aSize', 'aUv', 'aFx', 'aTint', 'aPup', 'aFall'];
 
 export class SpriteBatch {
   /** opt: cap 容量, dynamic 每帧更新, shadow 投影长度(0=不投影), reflect 是否倒影, base 墙脚暗部, deep 进深图, kind 1=人物 */
@@ -184,6 +213,8 @@ export class SpriteBatch {
     const u = s.uv; if (u) a.aUv.setXYZW(i, u[0], u[1], u[2], u[3]); else a.aUv.setXYZW(i, 0, 0, 1, 1);
     a.aFx.setXYZW(i, s.sway || 0, s.lean || 0, s.flash || 0, s.alpha ?? 1);
     const t = s.tint; if (t) a.aTint.setXYZW(i, t[0], t[1], t[2], t[3] || 0); else a.aTint.setXYZW(i, 1, 1, 1, 0);
+    const fall = s.fall;
+    a.aFall.setXYZW(i, fall?.dx ?? 0, fall?.dz ?? 0, fall?.turn ?? 0, fall ? 1 - (s.alpha ?? 1) : 0);
     a.aPup.setXYZW(i, s.hem || 0, s.drive || 0, s.squash || 0, s.glow || 0);
     return i;
   }
