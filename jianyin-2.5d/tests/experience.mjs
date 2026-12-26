@@ -1,6 +1,7 @@
 // 单独跑各任务的鼠标键盘验收，不动玩家本机存档。
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
+import { installBot } from './bot.js';
 import { withGame } from './browser.mjs';
 
 const cases = {};
@@ -126,6 +127,44 @@ cases.bindings=async page=>{
   assert.ok(await page.evaluate(()=>{const s=window.__jy.ui.set;return s.dim && !s.hold && !s.numbers && s.scale===125;}));
 };
 
+cases.arena=async page=>{
+  await page.evaluate(installBot);
+  await page.evaluate(()=>{
+    const {game:g}=window.__jy;
+    // 准备一份通关后的练功存档。登台后只靠自动玩家，气血、敌人、计时照常计算。
+    const slots=['luohan','jingang','liumai','xianglong','jinzhong'];
+    Object.assign(g.save,{
+      main:17,lv:36,slots,pill:18,jade:'jade_heart',jades:['jade_heart'],
+      weapon:'heaven',weapons:{fist:0,heaven:9},armed:true,inner:'beiming',
+    });
+    Object.assign(g.save.inners,{beiming:5});
+    for(const k of slots) g.save.skills[k]=5;
+    g.calc();
+    g.player.hp=g.stats.maxHp;g.player.qi=g.stats.maxQi;
+    g.enter('wudang');g.startArena();
+  });
+  for(let i=1;i<=3;i++) {
+    const done=await page.evaluate(()=>{
+      const {game:g}=window.__jy;
+      for(let n=0;n<60*420;n++) {
+        if(!g.arena || g.player.hp<=0 || g.arena.choices.length) break;
+        if(!window.__bot.fight(1/60)) g.keys.clear();
+        g.update(1/60);
+      }
+      return [g.arena?.wave,g.arena?.choices.length,Math.ceil(g.player.hp),g.save.arenaBest];
+    });
+    console.log('论剑阵数、可选心得、剩余气血、最高阵数',done);
+    assert.deepEqual([done[0],done[1],done[3]],[5*i,3,5*i]);
+    assert.ok(done[2]>0);
+    if(i===1) await photo(page,'lessons');
+    await page.locator('[data-lesson]').nth(1).click();
+  }
+  await press(page,'Escape');await button(page,'收剑离台');
+  await press(page,'Tab');await button(page,'再入江湖');
+  await photo(page,'inherit');
+  await button(page,'另存并出发');
+  await page.waitForFunction(()=>window.__jy.game.slot===4);
+};
 for (const name of process.argv.slice(2)) {
   assert.ok(cases[name],name);
   await withGame(async page=>{

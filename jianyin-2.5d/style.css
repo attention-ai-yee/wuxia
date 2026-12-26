@@ -52,3 +52,13 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 .help kbd{white-space:normal;overflow-wrap:anywhere;box-decoration-break:clone}
 .help p{overflow-wrap:anywhere}
 .win .body{scrollbar-color:#ae9467 transparent;scrollbar-width:thin}
+.records{display:flex;align-items:center;gap:.7em;flex-wrap:wrap;padding:.6em .75em;background:#d5bb8945;margin-bottom:1em}
+.records p{margin:0;font-size:.9em}
+.record-list>div{display:grid;grid-template-columns:1.25fr 1fr .7fr;gap:.8em;padding:.6em 0;border-bottom:1px solid #bcaa83}
+.record-list{margin-bottom:1.2em}
+.lesson-row{display:grid;grid-template-columns:repeat(3,1fr);gap:.95em}
+.lesson{min-height:13em;white-space:normal;background:linear-gradient(#fffae7,#e7d3a4);color:var(--ink);border:1px solid #aa8855;box-shadow:inset 0 0 0 .28em var(--paper),inset 0 0 0 .34em #ab8d58;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.9em;padding:1.4em}
+.lesson b{font:normal 2.5em Brush,KaiTi,serif;color:var(--red)}
+.lesson:hover:not(:disabled){background:#f6dfaa}
+.lesson small{color:#665131}
+.lesson span{min-height:3em;line-height:1.6}

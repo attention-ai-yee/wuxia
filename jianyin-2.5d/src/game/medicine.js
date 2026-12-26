@@ -27,6 +27,7 @@ export function useMedicine(g,id='pill') {
   if (id==='pill' && p.hp>=g.stats.maxHp) return false;
   if (m.qi && p.qi>=g.stats.maxQi) return false;
   breakOrder(g,'dry');
+  g.school.drink();
   if (id==='pill') s.pill--;
   else s.meds[id]--;
   p.pillCd=RULE.cooldown;

@@ -2,7 +2,7 @@
 const J = () => window.__jy;
 const hold = ms => new Promise(r => setTimeout(r, ms));
 const steps = (n, cb) => { for (let i = 0; i < n; i++) { cb?.(i); J().game.update(1 / 60); } };
-const full = (over = {}) => ({ v: 1, name: '沈行舟', lv: 12, xp: 0, sp: 9, silver: 5000, pill: 9, herbs: 6, skills: Object.fromEntries(['luohan', 'jingang', 'taiji', 'liumai', 'xianglong', 'dugu', 'podao', 'xuefeng', 'huayu', 'yiyang', 'lingbo', 'jinzhong'].map(k => [k, 2])), inners: { chunyang: 1, yijin: 1, zixia: 1, jiuyin: 1, taijixin: 1, beiming: 1 }, inner: 'yijin', slots: ['luohan', 'jingang', 'taiji', 'liumai', 'xianglong'], weapons: { fist: 0, iron: 2, wild: 1 }, weapon: 'iron', armed: true, jades: ['jade_wind'], jade: null, main: 17, mainN: 0, flags: {}, side: {}, meds: {}, secondary: null, tracked: null, escorts: 0, bounty: null, map: 'town', at: null, seen: ['town'], arenaBest: 0, time: 0, ...over });
+const full = (over = {}) => ({ v: 1, name: '沈行舟', lv: 12, xp: 0, sp: 9, silver: 5000, pill: 9, herbs: 6, skills: Object.fromEntries(['luohan', 'jingang', 'taiji', 'liumai', 'xianglong', 'dugu', 'podao', 'xuefeng', 'huayu', 'yiyang', 'lingbo', 'jinzhong'].map(k => [k, 2])), inners: { chunyang: 1, yijin: 1, zixia: 1, jiuyin: 1, taijixin: 1, beiming: 1 }, inner: 'yijin', slots: ['luohan', 'jingang', 'taiji', 'liumai', 'xianglong'], weapons: { fist: 0, iron: 2, wild: 1 }, weapon: 'iron', armed: true, jades: ['jade_wind'], jade: null, main: 17, mainN: 0, flags: {}, side: {}, meds: {}, secondary: null, tracked: null, escorts: 0, bounty: null, map: 'town', at: null, seen: ['town'], arenaBest: 0, best: {}, cycle: 0, time: 0, ...over });
 function begin(save, slot = 3) { const { game, ui } = J(); ui.close(); ui.dlg?.remove(); ui.dlg = null; ui.tEl?.remove(); ui.tEl = null; ui.title = false; game.start(save, slot); game.cine = false; }
 const nearest = () => { const g = J().game; let b, d = 1e9; for (const f of g.foes) { const e = Math.hypot(f.x - g.player.x, f.z - g.player.z); if (!f.dead && e < d) { d = e; b = f; } } return b; };
 const until = async (f, ms = 4000) => { const t = performance.now(); while (!f()) { if (performance.now() - t > ms) return false; await hold(30); } return true; };
@@ -13,7 +13,10 @@ import { medicine } from './case-medicine.js';
 import { elites } from './case-elites.js';
 import { contracts } from './case-contracts.js';
 import { bindings } from './case-bindings.js';
+import { lessons, rebirth } from './case-lessons.js';
 export const tests = {
+  心得() { return lessons({J, begin, full, steps}); },
+  再入江湖() { return rebirth({J, begin, full, steps, until}); },
   键位() { return bindings({ J, begin, full, steps, until }); },
   悬赏条件() { return contracts({ J, begin, full, steps, until }); },
   精英() { return elites({ J, begin, full, steps, until }); },
@@ -70,7 +73,7 @@ export const tests = {
     const bad = [], g = J().game; begin(full({ map: 'grove' })); const kind = g.foes[0].kind; g.save.bounty = { map: 'grove', kind, n: 1, k: 0, silver: 100, xp: 10 }; g.killFoe(g.foes[0], {}); if (g.save.bounty.k !== 1) bad.push('击败没有计数'); const s = g.save.silver, sp = g.save.sp; g.claimBounty(); if (g.save.silver !== s + 100 || g.save.sp <= sp || g.save.bounty) bad.push('领赏不对'); if (g.bountyOffers().length !== 3) bad.push('没有三张榜'); return bad;
   },
   论剑台() {
-    const bad = [], g = J().game; begin(full({ map: 'wudang', lv: 20 })); g.startArena(); const p = g.player; for (let i = 0; i < 60 * 90 && g.arena?.wave < 7; i++) { p.hp = g.stats.maxHp; const f = nearest(); if (f && i % 40 === 0) g.killFoe(f, {}); g.update(1 / 60); if (g.arena?.wave === 5 && g.foes.some(q => q.boss)) bad.boss = 1; }
+    const bad = [], g = J().game; begin(full({ map: 'wudang', lv: 20 })); g.startArena(); const p = g.player; for (let i = 0; i < 60 * 90 && g.arena?.wave < 7; i++) { if(g.arena.choices.length) J().ui.win.querySelector('[data-lesson]').click(); p.hp = g.stats.maxHp; const f = nearest(); if (f && i % 40 === 0) g.killFoe(f, {}); g.update(1 / 60); if (g.arena?.wave === 5 && g.foes.some(q => q.boss)) bad.boss = 1; }
     if (!(g.arena?.wave >= 7)) bad.push('卡在第 ' + g.arena?.wave + ' 阵'); if (!bad.boss) bad.push('第五阵没有高手'); if (g.save.arenaBest < 6) bad.push('成绩没有记录'); if (g.cine) bad.push('剧情锁没有解除'); return [...bad];
   },
   async 护镖() {

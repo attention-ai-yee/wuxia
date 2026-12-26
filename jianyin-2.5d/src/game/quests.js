@@ -1,3 +1,4 @@
+import { seasoned } from './legacy.js';
 import { SIDE, SIDE_RULE } from '../data/side.js';
 import { WEAPONS } from '../data/arts.js';
 import { makeFoe } from './foe.js';
@@ -115,6 +116,7 @@ export class Quests {
       name:step.name, dye:step.dye, spare:true, aggro:true, seen:99, leashless:true,
       duel:id, xp:0, silver:0, rest:1,
     });
+    seasoned(g.save,rival);
     g.place(rival,rival.x,rival.z);
     rival.maxHp=rival.hp=Math.round(rival.hp*step.hp);
     this.duel={ id, step, reserve:g.foes, hp:p.hp, qi:p.qi };

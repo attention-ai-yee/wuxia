@@ -5,6 +5,21 @@ import { MAIN } from '../src/data/story.js';
 await withGame(async (page, check) => {
   await page.getByRole('button', { name: '新的旅程' }).click();
   await page.waitForFunction(() => window.__jy.game.player && !window.__jy.ui.title);
+  await clearStory(page,check);
+  if (process.argv.includes('--again')) {
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Tab');
+    await page.getByRole('button',{name:'再入江湖'}).click();
+    await page.getByRole('button',{name:'另存并出发'}).click();
+    await page.waitForFunction(()=>window.__jy.game.slot===4);
+    console.log('开始再入江湖');
+    await clearStory(page,check);
+    const main=await page.evaluate(()=>JSON.parse(localStorage.getItem('jianyin25-1')).main);
+    if(main!==MAIN.length) throw new Error('再入江湖改动了原行迹');
+  }
+});
+
+async function clearStory(page,check) {
   await page.evaluate(installBot);
   const started = Date.now();
   console.log('主线试玩    用时为游戏内秒数，倒下次数按每步计算');
@@ -57,4 +72,4 @@ await withGame(async (page, check) => {
       throw new Error('页面长时间未响应，停在第 ' + (batch.index + 1) + ' 步');
     } else if (batch.waiting) await new Promise(r => setTimeout(r, 32));
   }
-});
+}

@@ -31,7 +31,7 @@ export function installBot() {
   // 只换上实际学到的武学。罗汉堂之后的招式不会自动放进已满的快捷栏。
   B.prepare = () => {
     const s = g.save;
-    if (s.skills.jinzhong && s.skills.xianglong) {
+    if (s.skills.jinzhong && s.skills.xianglong && s.skills.liumai && s.skills.jingang) {
       s.slots = ['luohan', 'jingang', 'liumai', 'xianglong', 'jinzhong'];
     }
     if (s.jades.includes('jade_heart')) s.jade = 'jade_heart';
