@@ -24,6 +24,8 @@ export const SOUNDS = {
   qi_light: S('qi_light', 0, -10, { c: 'skill' }), qi_mid: S('qi_mid', 0, -8, { c: 'skill' }), qi_heavy: S('qi_heavy', 0, -6, { c: 'skill' }),
   // 各门武学
   jingang: S('skill_jingang', 0, -3, { c: 'skill', duck: .3 }), liumai: S('skill_liumai', 6, -8, { c: 'skill', seq: true, j: .01, max: 6 }), yiyang: S('skill_yiyang', 0, -5, { c: 'skill', j: .01 }), taiji: S('skill_taiji', 0, -5, { c: 'skill' }), dragon: S('skill_dragon', 0, -1.5, { c: 'skill', duck: .5 }), bell: S('skill_bell', 0, -4, { c: 'skill', j: .01 }), burst: S('skill_break', 0, -2, { c: 'skill', duck: .5, gap: .1 }), flash: S('skill_flash', 0, -6, { c: 'skill' }), lingbo: S('skill_lingbo', 0, -7, { c: 'skill', j: .01 }), palm: S('skill_palm', 0, -4, { c: 'skill' }), fan: S('skill_fan', 2, -7, { c: 'skill' }), sword_rain: S('skill_sword_rain', 3, -8, { c: 'skill' }), freeze: S('freeze', 0, -6, { c: 'skill' }), ult: S('ult', 0, 0, { c: 'skill', duck: .8, gap: .3 }),
+  // 基础武学与收尾
+  sweep: S('skill_sweep', 0, -7, { c: 'skill' }), point: S('skill_point', 0, -7, { c: 'skill' }), swallow: S('skill_swallow', 0, -6, { c: 'skill' }), pebble: S('skill_pebble', 3, -9, { c: 'skill' }), grab: S('skill_grab', 0, -7, { c: 'skill' }), ram: S('skill_ram', 0, -4, { c: 'skill' }), combo: S('combo', 0, -6, { c: 'skill', gap: .12 }),
   heal: S('heal', 0, -9, { c: 'world' }), draw: S('draw', 0, -9, { c: 'world' }), sheath: S('sheath', 0, -11, { c: 'world' }),
   // 脚步：按脚下的地面
   step_soil: S('step_soil', 3, -23, { c: 'step' }), step_tile: S('step_tile', 3, -23, { c: 'step' }), step_wood: S('step_wood', 3, -22, { c: 'step' }), step_snow: S('step_snow', 3, -23, { c: 'step' }), step_water: S('step_water', 3, -22, { c: 'step' }),
