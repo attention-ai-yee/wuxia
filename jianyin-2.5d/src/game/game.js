@@ -84,7 +84,16 @@ export class Game {
   gainXp(n) { const s = this.save; s.xp += Math.round(n); while (s.xp >= xpNeed(s.lv)) { s.xp -= xpNeed(s.lv); s.lv++; s.sp += 2; this.calc(); const p = this.player; p.hp = this.stats.maxHp; p.qi = this.stats.maxQi; this.audio.play('good'); this.fx.spawn({ type: T.LOTUS, x: p.x, y: p.gy + .08, z: p.z, w: 5, grow: 1.4, life: 1.2, color: COL.gold }); this.fx.spawn({ type: T.RING, x: p.x, y: p.gy + .1, z: p.z, w: 1, grow: 7, life: .8, color: COL.gold }); this.toast(`境界提升至第 ${s.lv} 重，修为 +2`, 'gold'); this.tip('level'); } }
   give(o) { const s = this.save; if (o.silver) { s.silver += o.silver; this.toast(`银两 +${o.silver}`); this.audio.play('coins'); } if (o.pill) { s.pill += o.pill; this.toast(`金创药 +${o.pill}`); } if (o.herbs) { s.herbs += o.herbs; this.toast(`草药 +${o.herbs}`); } if (o.item) { if (!s.jades.includes(o.item)) { s.jades.push(o.item); if (!s.jade) s.jade = o.item; this.toast(`得玉佩「${JADES[o.item].name}」`, 'gold'); this.calc(); } else this.give({ silver: 120 }); } if (o.book) this.learn(o.book); }
   learn(id) { const s = this.save; if (s.skills[id]) { s.sp++; this.toast(`重温《${SKILLS[id].name}》，修为 +1`); return; } s.skills[id] = 1; const i = s.slots.indexOf(null); if (i >= 0) s.slots[i] = id; this.audio.play('learn'); this.ui.scroll('习得武学', SKILLS[id].name, SKILLS[id].glyph, SKILLS[id].desc, i >= 0 ? `已放入 ${i + 1} 号位` : '按 '+this.controls.name('arts')+' 打开武学，调整招式栏'); }
-  learnInner(id) { const s = this.save; if (s.inners[id]) { s.sp += 2; return; } s.inners[id] = 1; this.audio.play('learn'); const r = Object.keys(RESO).filter(k => k.startsWith(id + '+')).map(k => `${SKILLS[k.split('+')[1]].name} → ${RESO[k][0]}`).join('　'); this.ui.scroll('习得内功', INNER[id].name, INNER[id].glyph, INNER[id].desc, '共鸣：' + (r || '无')); }
+  learnInner(id) {
+    const s = this.save;
+    if (s.inners[id]) { s.sp += 2; return; }
+    s.inners[id] = 1;
+    this.audio.play('learn');
+    const arts = Object.keys(RESO).filter(k => k.startsWith(id + '+'))
+      .map(k => SKILLS[k.split('+')[1]].name);
+    this.ui.scroll('习得内功', INNER[id].name, INNER[id].glyph, INNER[id].desc,
+      arts.length ? '可搭配「' + arts.join('」「') + '」' : '');
+  }
   giveWeapon(id) { const s = this.save; if (id in s.weapons) { this.give({ silver: 150 }); return; } s.weapons[id] = 0; const w = WEAPONS[id]; this.toast(`得兵器「${w.name}」`, 'gold'); if (w.kind !== 'fist' && (s.weapon === 'fist' || w.kind === WEAPONS[s.weapon].kind && w.atk > WEAPONS[s.weapon].atk)) { s.weapon = id; s.armed = true; } this.calc(); }
   upgrade(kind, id) { const s = this.save, t = kind === 'skill' ? s.skills : s.inners, c = t[id]; if (c >= SKILL_MAX || s.sp < c) return false; s.sp -= c; t[id]++; this.calc(); this.audio.play('learn'); return true; }
   sellHerbs() { const s = this.save; if (!s.herbs) { this.toast('身上没有草药'); return; } const keep = MAIN[s.main]?.type === 'herb' ? 0 : 0, n = s.herbs - keep; s.herbs = keep; this.give({ silver: n * 18 }); }

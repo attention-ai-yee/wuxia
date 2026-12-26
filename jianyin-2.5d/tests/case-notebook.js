@@ -6,6 +6,13 @@ export async function notebook({J,begin,full,steps,until}) {
   ui.begin(legacy,3);
   if(!await until(()=>g.save?.silver===831)) return ['旧档未读入'];
   const b=g.save.book;
+  delete g.save.inners.jiuyin;
+  g.learnInner('jiuyin');
+  const found=ui.root.querySelector('.scroll')?.textContent || '';
+  check(found.includes('九阴真经') && found.includes('罗汉拳'),'习得内功时未提示可以搭配的武学');
+  for(const [id,[name,effect]] of Object.entries(RESO)) {
+    if(id.startsWith('jiuyin+')) check(!found.includes(name) && !found.includes(effect),'习得内功时提前揭开 '+name);
+  }
   check(!g.guide.active && g.save.main===3 && g.save.flags.granny && b.people.keeper && b.people.granny,'旧档进度或已见人物遗漏');
   check(!Object.keys(b.links).length && !Object.keys(b.foes).length,'旧档凭空多出战绩');
   const open=page=>{

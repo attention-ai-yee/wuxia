@@ -14,6 +14,7 @@ npx playwright install chromium
 npm start          # 浏览器打开 http://127.0.0.1:5180
 npm run desktop    # 桌面窗口
 npm run package    # 生成 Windows 版，在 dist/desktop
+npm run package -- --versioned  # 另存到版本号子目录，保留上面的试玩目录
 node tests/windows.mjs --smoke  # 真机启动、声音、全屏与重开读档
 node tests/windows.mjs          # 上述检查加三处各一分钟实测
 node tests/windows.mjs --second-display  # 改在副屏做完整检查
@@ -26,7 +27,7 @@ node tests/experience.mjs arena # 以高阶角色实战十五阵，三次选取�
 
 Windows 版入口为 `dist/desktop/剑隐千山-win32-x64/剑隐千山.exe`，复制游戏时保留同目录的所有文件。加 `--second-display` 在副屏启动，单屏时仍能正常打开。加 `--mute-audio` 只静音本次运行。两项可同时使用。
 
-真机检查须先打包。脚本会打开游戏窗口并切换全屏。使用独立测试目录，外放静音，三个场景都需保持游戏窗口在前台。查看[真机记录](docs/真机记录.md)。
+真机检查须先打包。要检查版本号目录里的包，给检查命令也加上 `--versioned`。脚本会打开游戏窗口并切换全屏。使用独立测试目录，外放静音，三个场景都需保持游戏窗口在前台。查看[真机记录](docs/真机记录.md)。
 
 键鼠复查的截图写入 `dist/qa/screens`。需要更新审阅截图时给 `tests/experience.mjs` 加 `--docs`。
 

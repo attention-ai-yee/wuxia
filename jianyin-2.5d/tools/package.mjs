@@ -5,9 +5,9 @@ import { fileURLToPath } from 'node:url';
 import { packager } from '@electron/packager';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const [platform = 'win32', arch = 'x64'] = process.argv.slice(2);
+const [platform = 'win32', arch = 'x64'] = process.argv.slice(2).filter(a => a !== '--versioned');
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-const stage = path.join(root, 'dist', 'stage'), out = path.join(root, 'dist', 'desktop');
+const stage = path.join(root, 'dist', 'stage'), out = path.join(root, 'dist', 'desktop', process.argv.includes('--versioned') ? pkg.version : '');
 
 // 只带运行需要的文件，不把源码和依赖装进去
 fs.rmSync(stage, { recursive: true, force: true });
