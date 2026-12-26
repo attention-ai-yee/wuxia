@@ -2,9 +2,9 @@ import { seasoned } from './legacy.js';
 import { ATLAS } from '../data/maps.js';
 import { SIDE, SIDE_RULE } from '../data/side.js';
 import { WEAPONS } from '../data/arts.js';
-import { takeAny, herbOf } from './materials.js';
+import { takeAny, herbOf, addOre } from './materials.js';
 import { addMedicine } from './medicine.js';
-import { HERBS } from '../data/materials.js';
+import { HERBS, ORES } from '../data/materials.js';
 import { makeFoe } from './foe.js';
 
 const pages = (who, lines) => lines.map(say => ({ who, say }));
@@ -51,17 +51,24 @@ export class Quests {
       state.done = true;
       if (this.s.tracked === id) this.s.tracked = null;
       const r = q.reward;
-      if (r.silver) this.g.give({ silver:r.silver });
-      if (r.weapon) this.g.giveWeapon(r.weapon);
-      if (r.learn) this.g.learn(r.learn);
-      if (r.inner) this.g.learnInner(r.inner);
-      if (r.sp) { this.s.sp += r.sp; this.g.toast('修为 +' + r.sp, 'gold'); }
-      if (r.meds) for (const [k, n] of Object.entries(r.meds)) addMedicine(this.s, k, n);
-      if (r.recipes) this.g.toast('学会铁骨膏和火油的方子', 'gold');
+      this.grant(r);
       this.g.toast('了结「'+ q.title +'」', 'gold');
       this.g.audio.play('good');
     } else this.g.toast('「'+ q.title +'」' + this.step(id).text);
     this.save();
+  }
+  grant(r) {
+    if (!r) return;
+    if (r.silver) this.g.give({ silver: r.silver });
+    if (r.herbs) this.g.give({ herbs: r.herbs });
+    if (r.item) this.g.give({ item: r.item });
+    if (r.weapon) this.g.giveWeapon(r.weapon);
+    if (r.learn) this.g.learn(r.learn);
+    if (r.inner) this.g.learnInner(r.inner);
+    if (r.sp) { this.s.sp += r.sp; this.g.toast('修为 +' + r.sp, 'gold'); }
+    if (r.ore) for (const [k, n] of Object.entries(r.ore)) { addOre(this.s, k, n); this.g.toast((ORES[k]?.name || k) + ' +' + n); }
+    if (r.meds) for (const [k, n] of Object.entries(r.meds)) addMedicine(this.s, k, n);
+    if (r.recipes) this.g.toast('学会铁骨膏和火油的方子', 'gold');
   }
   kill(f) {
     if (this.blocked || f.minion || f.ambush || f.duel) return;
@@ -133,6 +140,15 @@ export class Quests {
         g.calc(); g.audio.play('forge'); this.advance(id);
       }]);
       g.ui.dialogue(words,[...choices,leave]);
+    } else if (step.pick) {
+      const choices = step.pick.map(opt => [opt.text, () => {
+        if (step !== this.step(id)) return;
+        s.side[id].choice = opt.key;
+        const done = () => { this.grant(opt.bonus); this.advance(id); };
+        if (opt.say?.length) g.ui.dialogue(opt.say.map(say => ({ who: '', say })), null, done);
+        else done();
+      }]);
+      g.ui.dialogue(words, [...choices, leave]);
     } else g.ui.dialogue(words,null,()=>this.advance(id));
   }
   challenge(id) {
