@@ -4,6 +4,7 @@ import { NPC } from '../data/story.js';
 import { FOES } from '../data/foes.js';
 import { RESO, SKILLS, INNER } from '../data/arts.js';
 import { ATLAS } from '../data/maps.js';
+import { FISH } from '../data/fishing.js';
 import { iconHtml } from './icons.js';
 
 const node=(tag,text,cls='')=>{
@@ -18,7 +19,7 @@ const badge=id=>{
   return el;
 };
 const options=[
-  ['foes','对手',FOES],['people','人物',NPC],['skills','武学',SKILLS],['links','共鸣',RESO],
+  ['foes','对手',FOES],['people','人物',NPC],['skills','武学',SKILLS],['links','共鸣',RESO],['fish','鱼鲜',FISH],
 ];
 const nameOf=key=>{
   const [i,k]=key.split('+');
@@ -72,6 +73,10 @@ function show(ui,box,page,key) {
       else p.append(a.name);
       box.append(p);
     }
+  } else if (page === 'fish') {
+    const f = FISH[key], n = s.fish?.caught?.[key] || 0;
+    box.append(node('div', ATLAS[f.map][2] + (f.rare ? ' · 珍稀' : ' · 常见') + '　钓获 ' + n + ' 尾', 'note-caption'));
+    box.append(node('h3', f.name), node('p', f.note), node('p', `市价 ${f.price} 两，可在青溪酒肆卖出或烹菜。`, 'dim'));
   } else {
     box.append(node('div',nameOf(key),'note-caption'));
     if(!b.links[key]) {
@@ -90,7 +95,7 @@ export function notebook(ui) {
   const tab=(button,group,data)=>{
     for(const item of tabs.children) item.setAttribute('aria-pressed',String(item===button));
     index.replaceChildren();page.replaceChildren();
-    const seen=group==='skills'?s.skills:s.book[group];
+    const seen=group==='skills'?s.skills:group==='fish'?(s.fish?.caught || {}):s.book[group];
     const keys=Object.keys(data).filter(k=>group==='links' || seen[k]);
     if(group==='links') keys.sort((a,b)=>Number(!!seen[b])-Number(!!seen[a]));
     for(const k of keys) {
@@ -107,11 +112,11 @@ export function notebook(ui) {
     }
     index.scrollTop=0;
     if(!keys.length) {
-      page.append(node('h3','尚待落笔'),node('p',group==='foes'?'往镇东走，听竹林里时有刀光。':'走访江湖，遇见的人会记在这里。','dim'));
+      page.append(node('h3','尚待落笔'),node('p',group==='foes'?'往镇东走，听竹林里时有刀光。':group==='fish'?'青溪镇、听竹林、回春谷、寒山雪岭水边皆可下竿。':'走访江湖，遇见的人会记在这里。','dim'));
     } else index.firstChild.onclick();
   };
   for(const [group,title,data] of options) {
-    const owned=group==='skills'?s.skills:s.book[group], keys=Object.keys(data);
+    const owned=group==='skills'?s.skills:group==='fish'?(s.fish?.caught || {}):s.book[group], keys=Object.keys(data);
     const count=keys.filter(k=>!!owned[k]).length;
     const button=node('button',title+'　'+count+' / '+keys.length);
     button.dataset.book=group;

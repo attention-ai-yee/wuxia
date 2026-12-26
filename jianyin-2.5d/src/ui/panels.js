@@ -11,6 +11,7 @@ import { herbShop, grocerShop, materialBag, oreRows } from './materials.js';
 import { canForge, payForge } from '../game/materials.js';
 import { artsPanel } from './arts.js';
 import { journal } from './journal.js';
+import { openFishing, openFishKitchen } from './fishing.js';
 import { WEAPONS, JADES, SKILL_MAX, reso } from '../data/arts.js';
 import { NPC, HERO, UNLOCK, DANGER, good, bountyText, MAIN, END } from '../data/story.js';
 import { FOES } from '../data/foes.js';
@@ -64,6 +65,8 @@ export class UI {
 
   // ---------- 行囊 ----------
   pharmacy() { pharmacy(this); }
+  openFishing(spot, ov) { return openFishing(this, spot, ov); }
+  openFishKitchen() { openFishKitchen(this); }
   lessons(ids) { chooseLesson(this,ids); }
   gear() { gearPanel(this); }
   gearShop() { gearShop(this); }

@@ -162,3 +162,21 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 .hg-chip{font-size:.82em;padding:.08em .45em;border-radius:3px;border:1px solid #c5b085;background:#f7edd4}
 .hg-chip.ok{border-color:#598d6c;color:#275a3d;background:#eaf4e8}
 .hg-chip.miss{border-color:#b85848;color:#992e22;background:#fbe9e4;font-weight:600}
+
+/* 钓鱼窗口 */
+.fish-ui{display:grid;gap:.8em}
+.fish-pond{position:relative;height:6.5em;border:1px solid #9db0a8;background:linear-gradient(#cfe0d9,#96b5ae);border-radius:4px;display:grid;place-items:center;overflow:hidden}
+.fish-bob{width:1.1em;height:1.1em;border-radius:50%;background:#c93d2b;border:2px solid #fff6e0;transition:transform .15s}
+.fish-bob.bite{transform:translateY(.8em) scale(1.25);box-shadow:0 0 0 8px rgba(255,245,215,.55)}
+.fish-bob.reel.surge{transform:translateX(.7em) scale(1.1);background:#ff6b35}
+.fish-msg{font-size:.95em;font-weight:600;color:#23322e;background:rgba(247,241,223,.85);padding:.2em .7em;border-radius:3px}
+.fish-meters{display:grid;gap:.45em}
+.fish-meters label{display:grid;grid-template-columns:5.2em 1fr;align-items:center;gap:.6em;font-size:.92em}
+.fbar{height:.85em;background:rgba(36,28,20,.22);border:1px solid #8b7454;border-radius:3px;overflow:hidden}
+.fbar i{display:block;height:100%;width:0;transition:width .06s linear}
+.fbar .fprog{background:linear-gradient(90deg,#4c967a,#2d6d58)}
+.fbar .ftens{background:linear-gradient(90deg,#d8a846,#c6512f)}
+.fbar .ftens.hot{background:#c22d20}
+.fish-acts{display:flex;flex-wrap:wrap;gap:.55em;align-items:center}
+.fish-kitchen h3{margin-top:.7em}
+.sell-all-fish{margin-bottom:.5em}

@@ -75,7 +75,7 @@ function everyday(g, id, leave) {
   const s = g.save;
   const shop = (t, list) => [t, () => g.ui.shop(t, list)];
   switch (id) {
-    case 'keeper': return { pages: S(s.main >= END ? '老位子给你留着呢。' : '江湖路远，累了就回来坐坐。'), choices: [['歇一晚（回满气血内力，存档）', () => g.rest()], shop('买酒菜', ['pill', 'wine']), leave] };
+    case 'keeper': return { pages: S(s.main >= END ? '老位子给你留着呢。' : '江湖路远，累了就回来坐坐。'), choices: [['歇一晚（回满气血内力，存档）', () => g.rest()], shop('买酒菜', ['pill', 'wine']), ['烹鱼与卖鱼', () => g.ui.openFishKitchen()], leave] };
     case 'elder': return { pages: S('药材都是苏丫头从谷里送来的，放心用。'), choices: [['炼药', () => g.ui.pharmacy()], shop('买药', drugs(s)), ['买药材', () => g.ui.herbShop()], ['卖掉身上的药材', () => g.sellHerbs()], leave] };
     case 'escortmaster': return { pages: S(s.main > 4 ? '竹林太平多了。只是药车照旧要有人押，少侠可愿走一趟？' : '竹林不清，镖车不敢动啊。'), choices: s.main > 4 ? [['接镖：护送药车穿过听竹林', () => g.startEscort()], leave] : [leave] };
     case 'smith': return { pages: S('兵器这东西，三分看料，七分看火候。'), choices: [shop('看看兵器', ['hunt', 'wild', 'glove', 'lake', 'horn', ...(s.main >= 10 ? ['frost', 'iron_bow'] : []), ...(s.main >= END ? ['dragon', 'sunset'] : [])]), ['看看护具', () => g.ui.gearShop()], ['锻造', () => g.ui.forge()], leave] };

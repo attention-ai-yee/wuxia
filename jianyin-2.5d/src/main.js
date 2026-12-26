@@ -18,6 +18,8 @@ import * as story from './data/story.js';
 import { TRACES, SIDE } from './data/side.js';
 import * as ENCOUNTERS from './data/encounters.js';
 import * as ENC_SYS from './game/encounters.js';
+import * as FISHING from './data/fishing.js';
+import * as FISH_SYS from './game/fishing.js';
 import { Controls } from './game/controls.js';
 import { Game } from './game/game.js';
 import { Hud } from './ui/hud.js';
@@ -53,5 +55,5 @@ function main() {
   };
   const tick = dt => { game.controls.poll(dt); if (!game.map || ui.title) return; game.update(dt); view.render(); hud.draw(game, dt); if (!game.paused) { auto += dt; if (auto > 60) { auto = 0; if (game.player.hp > 0) game.persist(true); } } };
   if (!location.hash.includes('manual')) requestAnimationFrame(frame);
-  window.__jy = { HERB_KINDS: Object.keys(HERBS), game, view, ui, hud, tick, A, THREE, HAND, POSE, FOES, SKILLS, INNER, RESO, COMBOS, makeMap, cover, TRACES, SIDE, LESSONS, RULES, SOUNDS, AMBIENT, SOUND_RULE, makeFoe, STORY: { ...scenes, ...story }, ENCOUNTERS, ENC_SYS };
+  window.__jy = { HERB_KINDS: Object.keys(HERBS), game, view, ui, hud, tick, A, THREE, HAND, POSE, FOES, SKILLS, INNER, RESO, COMBOS, makeMap, cover, TRACES, SIDE, LESSONS, RULES, SOUNDS, AMBIENT, SOUND_RULE, makeFoe, STORY: { ...scenes, ...story }, ENCOUNTERS, ENC_SYS, FISHING, FISH_SYS };
 }
