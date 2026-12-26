@@ -6,7 +6,7 @@ import { settings, help, refreshHints } from './settings.js';
 // 窗口界面：标题、对话、行囊、武学、舆图、商店、设置
 import { pharmacy, medicineBag } from './apothecary.js';
 import { gearPanel, gearShop, forgeRows, tabs, useText } from './gear.js';
-import { herbShop, materialBag, oreRows } from './materials.js';
+import { herbShop, grocerShop, materialBag, oreRows } from './materials.js';
 import { canForge, payForge } from '../game/materials.js';
 import { artsPanel } from './arts.js';
 import { journal } from './journal.js';
@@ -84,6 +84,7 @@ export class UI {
   shop(title, list) { const G = this.G, s = G.save, b = el('<div class="list"></div>'); b.append(el(`<p class="dim">银两 ${s.silver}</p>`)); for (const id of list) { const d = good(id), own = d.own?.(G), c = this.card(d.kind || (id.startsWith('note') ? 'book' : id === 'wine' ? 'wine' : JADES[id] ? 'jade' : 'med_' + id.replace('5', '')), [.8, .7, .5], d.name, `${d.sub ? d.sub + '　' : ''}${d.desc}`), q = el(`<button ${own || s.silver < d.price ? 'disabled' : ''}>${own ? '已有' : d.price + ' 两'}</button>`); q.onclick = () => { s.silver -= d.price; this.audio.play('coins'); if (!d.own) G.toast('买下 ' + d.name); d.buy(G); this.shop(title, list); }; c.append(q); b.append(c); } this.frame(title, b, 'narrow'); }
   forge() { const G = this.G, s = G.save, b = el('<div class="list"></div>'); b.append(el(`<p class="dim">银两 ${s.silver}　兵器每锻一次攻击提升约一成，护具提升半成，最高 +9。</p>`)); for (const k in s.weapons) { if (k === 'fist') continue; const w = WEAPONS[k], n = s.weapons[k], cost = Math.round((40 + w.atk * 6) * (1 + n * .7)), c = this.card(w.kind, [.9, .6, .4], `${w.name} +${n}`, `攻击 +${weaponAtk(w, n)}${n < 9 ? ` → +${weaponAtk(w, n + 1)}` : ''}${n < 9 ? '<br>用料　' + useText(s, 'weapon', n) : ''}`), q = el(`<button ${n >= 9 || s.silver < cost || !canForge(s, 'weapon', n) ? 'disabled' : ''}>${n >= 9 ? '已至极' : cost + ' 两'}</button>`); q.onclick = () => { if (!payForge(s, 'weapon', n)) return; s.silver -= cost; s.weapons[k]++; G.calc(); this.audio.play('forge'); this.forge(); }; c.append(q); b.append(c); } forgeRows(this, b); if (b.children.length < 2) b.append(el('<p>身上没有可锻的东西。</p>')); oreRows(this, b); this.frame('锻造', b, 'narrow'); }
   herbShop() { herbShop(this); }
+  grocerShop() { grocerShop(this); }
   // ---------- 菜单 ----------
   menu() { const b = el('<div class="menu"></div>'), add = (t, f) => { const q = el(`<button>${t}</button>`); q.onclick = f; b.append(q); }; add('继续', () => this.close()); if(this.G.guide.active) add('跳过练习',()=>{this.close();this.G.guide.finish(false);}); if(this.G.arena) add('收剑离台',()=>{this.close();this.G.school.leave();}); else if(!this.G.escort && !this.G.quests.duel) add('存档', () => { this.G.persist(); this.close(); }); add('任务簿', () => this.open('journal')); add('见闻录', () => this.open('notebook')); add('操作说明', () => this.help()); add('设置', () => this.settings()); add('回到标题', () => { if(this.G.arena)this.G.school.leave(); this.G.persist(true); this.audio.music(null); this.audio.ambient(null); this.showTitle(); }); this.frame('歇脚', b, 'narrow'); }
   settings() { settings(this); }

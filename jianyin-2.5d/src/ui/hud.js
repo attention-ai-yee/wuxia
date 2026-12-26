@@ -6,6 +6,7 @@ import { IconBar } from './icons.js';
 import { SKILLS, INNER, WEAPONS, xpNeed } from '../data/arts.js';
 import { SET_NAMES } from '../game/sets.js';
 import { MAIN } from '../data/story.js';
+import { TOWN_STALLS } from '../data/town.js';
 import { A } from '../engine/assets.js';
 import { STRETCH, clamp } from '../engine/common.js';
 
@@ -21,8 +22,20 @@ export class Hud {
     const g = this.g, W = innerWidth, H = innerHeight; g.setTransform(this.d, 0, 0, this.d, 0, 0); g.clearRect(0, 0, W, H); if (!G.map || G.ui.title) return;
     const u = Math.min(W/1130,H/690,clamp(H / 900, .74, 1.4)*G.ui.set.scale/100), p = G.player, s = G.save, st = G.stats, v = G.view, o = this.o, sh = this.show; this.u = u; g.save();
     // 场景内标注
-    for (const n of G.npcs) if (n.talk) { const d = Math.hypot(n.x - p.x, n.z - p.z); if (d < 15) { v.project(n.x, n.gy + 2.15 * STRETCH, n.z, o); g.globalAlpha = clamp((15 - d) / 4, 0, 1); if (G.quests.offer(n.talk)) this.text('!', o.x, o.y - 28 * u, 21 * u, '#8dfada', { al:'center', w:700 });
-      this.text(n.name, o.x, o.y - 6 * u, 15 * u, '#fbf1d8', { al: 'center', w: 600 }); g.globalAlpha = 1; } }
+    for (const n of G.npcs) {
+      const d = Math.hypot(n.x - p.x, n.z - p.z);
+      if (n.talk && d < 15) { v.project(n.x, n.gy + 2.15 * STRETCH, n.z, o); g.globalAlpha = clamp((15 - d) / 4, 0, 1); if (G.quests.offer(n.talk)) this.text('!', o.x, o.y - 28 * u, 21 * u, '#8dfada', { al:'center', w:700 });
+        this.text(n.name, o.x, o.y - 6 * u, 15 * u, '#fbf1d8', { al: 'center', w: 600 }); g.globalAlpha = 1; }
+      if (n.chat && n.chat.t < 3.6 && d < 18) {
+        v.project(n.x, n.gy + 2.25 * STRETCH, n.z, o);
+        g.font = `${13.5 * u}px ${NO}`; const w = g.measureText(n.chat.s).width + 20 * u;
+        g.globalAlpha = clamp(n.chat.t * 4, 0, 1) * clamp((3.6 - n.chat.t) * 2.5, 0, 1) * clamp((18 - d) / 4, 0, 1);
+        g.fillStyle = 'rgba(248,240,220,.88)'; g.strokeStyle = 'rgba(78,58,38,.7)'; g.lineWidth = 1.2;
+        g.beginPath(); g.roundRect(o.x - w / 2, o.y - 38 * u, w, 26 * u, 4); g.fill(); g.stroke();
+        this.text(n.chat.s, o.x, o.y - 20 * u, 13.5 * u, '#3a2a1e', { al: 'center', st: 0 }); g.globalAlpha = 1;
+      }
+    }
+    if (G.map.id === 'town') for (const st of TOWN_STALLS) { const d = Math.hypot(st.x - p.x, st.z - p.z); if (d < 14) { v.project(st.x, v.ground(st.x, st.z) + 2.05 * STRETCH, st.z, o); g.globalAlpha = clamp((14 - d) / 4, 0, 1); this.text(st.name, o.x, o.y - 4 * u, 14 * u, '#f3dfab', { al: 'center', w: 600 }); g.globalAlpha = 1; } }
     for (const e of G.map.exits) { v.project(e.x, v.ground(e.x, e.z) + 1.9, e.z, o); if (Math.hypot(e.x - p.x, e.z - p.z) < 18) this.text(e.label, o.x, o.y, 21 * u, '#f6ead0', { al: 'center', f: BR, st: 4 }); }
     for (const f of G.foes) { if (f.dead || f.hidden || (f.alpha ?? 1) < .3) continue; const y = f.gy + (2.25 * (f.scale || 1)) * STRETCH + (f.air || 0); v.project(f.x, y, f.z, o); if (f.say && f.say.t < 4.5) { f.say.t += dt; g.font = `${16 * u}px ${NO}`; const w = g.measureText(f.say.s).width + 26 * u; g.globalAlpha = clamp((4.5 - f.say.t) * 2, 0, 1); g.fillStyle = 'rgba(247,237,212,.94)'; g.strokeStyle = 'rgba(70,50,34,.8)'; g.lineWidth = 1.4; g.beginPath(); g.roundRect(o.x - w / 2, o.y - 48 * u, w, 32 * u, 5); g.fill(); g.stroke(); this.text(f.say.s, o.x, o.y - 27 * u, 16 * u, '#3a2a1e', { al: 'center', st: 0 }); g.globalAlpha = 1; } if(f.practice) { this.text(f.cued?'现在弹反':f.name,o.x,o.y-8*u,17*u,f.cued?'#ffdb78':'#fff4dc',{al:'center',w:650});continue; } if (!f.boss && (f.aggro || f.hp < f.maxHp)) { if (f.elite) this.text(f.name,o.x,o.y-11*u,15*u,'#ffe2a0',{al:'center',w:650});
       const w = 58 * u, k = f.hp / f.maxHp; f.hs = f.hs === undefined ? k : Math.max(k, f.hs - dt * .7); g.fillStyle = 'rgba(24,18,14,.75)'; g.fillRect(o.x - w / 2 - 1, o.y - 1, w + 2, 6 * u + 2); g.fillStyle = '#f4dfae'; g.fillRect(o.x - w / 2, o.y, w * f.hs, 6 * u); g.fillStyle = f.spare ? '#c9953a' : '#b8372b'; g.fillRect(o.x - w / 2, o.y, w * k, 6 * u); if (f.poise > 40) { g.fillStyle = '#e8c97a'; g.fillRect(o.x - w / 2, o.y + 7.5 * u, w * clamp(f.poiseV / f.poise, 0, 1), 2 * u); } } }
