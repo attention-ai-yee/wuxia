@@ -1,6 +1,6 @@
 // 驿站：每张图一处，亲自走到才算打通，之后可以在任意驿站找驿夫送去别处。只有步行的路口随时能走
 export const POST = {
-  near: 5, horse: 2.1,
+  near: 5, horse: 2.1, horseHeight: 2.18, horseWidth: 2.67,
   name: { town: '青溪驿', grove: '竹林铺', valley: '回春铺', fort: '赤沙铺', temple: '少室驿', wudang: '云台铺', snow: '寒山铺' },
   say: {
     town: '客官去哪儿？镇外的铺子，得您自己先走到一趟，那边的弟兄认得人了，往后才好接送。',

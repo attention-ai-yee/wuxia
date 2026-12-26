@@ -3,10 +3,11 @@ import { FISH_SPOTS } from './fishing.js';
 import { ALL_ENCOUNTERS } from './encounters.js';
 import { POST } from './post.js';
 import { rng, pathDist, smooth, lerp } from '../engine/common.js';
+import { furnish } from './scenery.js';
 import { WILDS } from './wilds.js';
 
 const step = (a, b, v) => smooth(a, b, v);
-const BUILD = new Set(['tavern', 'apothecary', 'escort', 'cottage', 'fortgate', 'winestreet', 'manor', 'herbshop', 'clothshop', 'smithy']);
+const BUILD = new Set(['tavern', 'apothecary', 'escort', 'cottage', 'fortgate', 'winestreet', 'manor', 'herbshop', 'clothshop', 'smithy', 'temple', 'tao']);
 export const isBuilding = k => BUILD.has(k);
 
 class Maker {
@@ -100,8 +101,8 @@ function town() {
   // 西市：摊子分两排，中间走人
   m.add('stall', -38.4, -2.4).add('teastall', -31.4, -2.6).add('umbrella', -25.4, -2.6).add('stall', -36.6, 5, { f: -1 }).add('herbcart', -40.8, 4.6).add('baskets', -34.6, -2.8).add('jars', -28.2, -3).add('table', -26, 4.2);
   // 酒肆、镖局门前，十字口，河街
-  m.add('jars', -24.6, -7.4).add('table', -12.4, -1.6).add('table', -21, -1.8).add('baskets', 16.4, -7.4).add('cart', 28.6, -2).add('signpost', 17, 4.4).add('signpost', -27.6, 6, { f: -1 }).add('archway', 52.5, 1.8, { h: 6 }).add('archway', -52.5, 1.8, { h: 6 });
-  m.add('cart', -48, -2.6).add('table', 45.5, -2.2).add('shrine', -46, 26.8, { s: 1.0 }).add('willow', -47, 29.5, { s: .8 }).add('ginkgo', 47, 29.2, { s: .78 }).add('maple', 2, 33.8, { s: .75 }).add('table', 27.5, 31.4).add('signpost', 17.5, 31.5);
+  m.add('jars', -24.6, -7.4).add('table', -12.4, -1.6).add('table', -21, -1.8).add('baskets', 24.4, -7.4).add('cart', 27.6, -1.8).add('signpost', 17, 4.4).add('signpost', -27.6, 6, { f: -1 }).add('archway', 52.5, 1.8).add('archway', -52.5, 1.8);
+  m.add('cart', -48, -2.6).add('table', 45.5, -2.2).add('shrine', -46, 26.8, { s: 1.0 }).add('willow', -51.6, 27.8, { s: .8 }).add('ginkgo', 47, 29.2, { s: .78 }).add('maple', 2, 33.8, { s: .75 }).add('table', 27.5, 31.4).add('signpost', 17.5, 31.5);
   m.add('dock', -21, 10.5, { y: -1.2 }).add('baskets', -16.4, 7).add('jars', -23.8, 6.6).add('table', 1.4, 6.4).add('stall', 6.4, 5, { f: -1 });
   m.add('maple', -5, 6.4, { s: .85 }).add('willow', -11.4, 7.4).add('willow', 28, 6.6, { f: -1 }).add('ginkgo', 37, 5.6).add('willow', 9.4, 7.8, { s: .75 }).add('ginkgo', -40, 7.4, { s: .9 });
   // 南岸：几户人家，晾布架、河边洗衣石阶，铁匠铺单独在水边，怕火星子落到街上
@@ -193,7 +194,7 @@ function fort() {
   m.stairs = [{ x: 18, wid: 6, z0: -10.4, z1: -6.8, y0: 1.6, y1: .05 }];
   m.clear = [[-32, 6, 5], [-14, 4, 5], [4, 6, 7], [16, 0, 6], [20, -15, 11], [24, 12, 8], [-26, -10, 6]]; m.wild();
   m.paint = b => { b.fill('dirt'); for (let i = 0; i < 46; i++) b.blob(i % 3 ? 'moss' : 'grass', (m.r() - .5) * 104, (m.r() - .5) * 76, 4 + m.r() * 7, 3 + m.r() * 4, .85, .72); roadsPaint(m, b); b.rect('slab', 9, -20, 31, -11, 1.5); b.blob('slab', 18, -2, 5, 5, .8, .8); };
-  m.add('fortgate', 18, -5.4, { h: 6, pass: 1 }).add('escort', 20, -20, { h: 7, tint: [1, .84, .72, 0] }).add('cottage', -3, -13, { tint: [1, .9, .8, 0] }).add('cottage', 29, 0, { f: -1, tint: [1, .9, .8, 0] }).add('cottage', -27, -14, { tint: [1, .9, .8, 0] });
+  m.add('fortgate', 17.25, -5.4, { pass: 1 }).add('escort', 20, -20, { h: 7, tint: [1, .84, .72, 0] }).add('cottage', -3, -13, { tint: [1, .9, .8, 0] }).add('cottage', 29, 0, { f: -1, tint: [1, .9, .8, 0] }).add('cottage', -27, -14, { tint: [1, .9, .8, 0] });
   m.row('fence', 9.4, 9.4, -5.4, 2.2).add('fence', 26.6, -5.4); m.add('baskets', 1.4, -11).add('lanterns', -21, 7.2).add('jars', -9, 9).add('cart', 25, 9).add('jars', 24, .5).add('table', 26, 14).add('baskets', -24, -11.6).add('cart', 0, 13, { f: -1 }).add('table', -3, 1).add('lion', 13.8, -11.6, { y: 1.6 }).add('lion', 26.4, -11.6, { y: 1.6, f: -1 }).add('lanterns', 9.6, -16.6).add('signpost', -38, 9);
   m.crest(['rock', 'rock', 'bush'], 3, { tint: [.98, .87, .76, 0] }).scatter(['rock'], 16, [-42, -24, 42, 30], 5, { s: 1.1, tint: [.98, .87, .76, 0] }).scatter(['pine', 'maple'], 13, [-42, -22, 42, 28], 6).scatter(['bush'], 14, [-42, -22, 42, 28], 3, { tint: [1.05, .9, .62, 0] }).border(['rock', 'pine', 'rock', 'maple'], { y: 2 });
   m.fires.push([3, 11], [-21, 8.4], [27, 17], [11, -12.2], [29.2, -12.2]); for (const [x, z] of m.fires) m.lamp(x, z, 6, 1);
@@ -214,7 +215,7 @@ function temple() {
   // 台基两侧是没削平的山坡，进香的石板路从中间上去
   m.lift([[[[-25, 14, 9], [-17, 16, 8], [-11, 17.4, 5]], 1.9], [[[27, 14, 8], [18, 16, 8], [11, 17.4, 5]], 1.9]]); m.clear = [[0, 2, 14], [0, -14, 11], [0, 29, 3.6]]; m.wild();
   m.paint = b => { b.fill('grass'); for (let i = 0; i < 24; i++) b.blob(i % 2 ? 'moss' : 'dirt', m.ox + (m.r() - .5) * m.w, m.oz + (m.r() - .5) * m.d, 5 + m.r() * 8, 4 + m.r() * 5, .85, .7); b.rect('slab', -21, -20, 21, -8, 1); b.rect('slab', -19, -6, 19, 11, 1.2); roadsPaint(m, b, 'dirt'); };
-  m.add('escort', 0, -17.6, { h: 7.4 }).add('manor', -20, -17).add('manor', 20, -17, { f: -1 }).add('archway', 0, 17.4, { h: 6.4 }).add('lion', -5.4, 16).add('lion', 5.4, 16, { f: -1 });
+  m.add('temple', 0, -17.6).add('manor', -20, -17).add('manor', 20, -17, { f: -1 }).add('archway', 0, 17.4).add('lion', -5.4, 16).add('lion', 5.4, 16, { f: -1 });
   for (const x of [-15.6, -7.6, 7.6, 15.6]) { m.add('bank', x, 12.5, { h: 2.5, sx: .33 }).add('bank', x, -6.3, { h: 2.5, sx: .33 }); } for (const x of [-26, 26]) m.add('bank', x, 12.5, { h: 2.5, sx: .56 }).add('bank', x, -6.3, { h: 2.5, sx: .56 });
   m.add('ginkgo', -15, 6, { s: 1.15 }).add('ginkgo', 15, 6, { s: 1.1, f: -1 }).add('pine', -13, -10.4).add('pine', 13, -10.4, { f: -1 }).add('jars', -17.6, -3.6).add('well', 16.6, -3).add('ginkgo', -8, 23.4).add('maple', 6, 23.4).add('signpost', 3.4, 31.6);
   m.crest(['bush', 'rock', 'maple', 'bush'], 2.8, { s: .75 });
@@ -235,7 +236,7 @@ function wudang() {
   m.stairs = [{ x: 18, wid: 6, z0: -13, z1: -10.2, y0: 1.2, y1: 0 }];
   m.roads = [[[[-36, 20], [-28, 16], [-17, 11], [-6, 6], [5, 1], [16, -4], [18, -12]], 3.6, 'slab'], [[[20, 0], [22, 8], [24, 18]], 3, 'dirt'], [[[-8, 4], [-9, -5], [-10, -11], [0, -10.6], [8, -8]], 2.6, 'dirt']]; m.clear = [[16, -5, 11], [-6, 6, 7], [24, 18, 5], [18, -16, 6], [-11, -13, 4]]; m.open = [[-34, 22.6, 3.6]]; m.wild();
   m.paint = b => { b.fill('grass'); for (let i = 0; i < 12; i++) b.blob('moss', (m.r() - .5) * 90, (m.r() - .5) * 70, 4 + m.r() * 6, 3 + m.r() * 4, .85, .8); roadsPaint(m, b); b.blob('slab', 16, -5, 11.5, 8, .12); b.blob('slab', -6, 6, 6, 4.5, .15); };
-  m.add('escort', 18, -17.6, { h: 6.6, tint: [.88, .95, 1, 0] }).add('archway', -27, 13.4).add('pine', -17, -15.4).add('rock', -14, -17.6).add('pine', 27, -12.6, { f: -1 }).add('pine', -15, 2).add('pine', 1, 12, { f: -1 }).add('rock', -36, 11).add('rock', 31, 14).add('pine', 30.5, 21).add('pine', -36, 23, { s: .8 }).add('table', 27, 19).add('peach', -22, 20, { s: .9 }).add('bamboo', 30, -3).add('bamboo2', 6, -14.6);
+  m.add('tao', 18, -17.6).add('archway', -27, 13.4).add('pine', -17, -15.4).add('rock', -14, -17.6).add('pine', 27, -12.6, { f: -1 }).add('pine', -15, 2).add('pine', 1, 12, { f: -1 }).add('rock', -36, 11).add('rock', 31, 14).add('pine', 30.5, 21).add('pine', -36, 23, { s: .8 }).add('table', 27, 19).add('peach', -22, 20, { s: .9 }).add('bamboo', 30, -3).add('bamboo2', 6, -14.6);
   m.scatter(['pine', 'bamboo2', 'rock'], 12, [-38, -20, 34, 26], 4.6).scatter(['bush'], 16, [-38, -18, 34, 26], 3); m.props = m.props.filter(p => m.height(p.x, p.z) > -.6);
   for (let i = 0; i < 9; i++) m.add('hills', -56 + i * 15 + (i % 2) * 5, -34 - (i % 3) * 6, { s: .7 + (i % 3) * .25, y: -7, f: i % 2 ? 1 : -1 }); for (const [x, z, s] of [[-30, -14, .36], [38, 30, .3], [6, 26, .28], [-46, -4, .4]]) m.add('hills', x, z, { s, y: -4.6 });
   m.exits = [{ x: -36, z: 20.5, to: 'temple', at: [33.5, -1.6], label: '少室山' }, { x: 27.6, z: 20, to: 'snow', at: [-34, 22], label: '寒山雪岭', need: 'wudang' }];
@@ -254,7 +255,7 @@ function snow() {
   // 山门台基往南拖出一条石脊，把冰湖和山道隔开；其余是雪岭伸进来的坡脚
   m.lift([[[[9.6, -8, 8], [10.4, -2, 7], [12.4, 4.4, 4.4]], 2.4], [[[-52, 13, 16], [-43, 13, 9], [-39, 13, 5]], 2.2], [[[17, 40, 20], [18.4, 27, 11], [19.4, 21, 6]], 2.2], [[[52, 1, 16], [41, 1, 9], [34, .6, 6]], 2.2]]); m.stairs = [{ x: 20, wid: 6.4, z0: -8.2, z1: -4.4, y0: 1.8, y1: .1 }]; m.clear = [[20, -15, 11], [10, 9, 4.5], [-27, 6, 5], [-6, 4, 2.5], [30, 16, 6]]; m.wild();
   m.paint = b => { b.fill('moss'); for (let i = 0; i < 34; i++) b.blob('grass', m.ox + (m.r() - .5) * m.w, m.oz + (m.r() - .5) * m.d, 5 + m.r() * 8, 4 + m.r() * 5, .85, .8); b.rect('slab', 7, -20, 33, -9.2, 1.2); roadsPaint(m, b); };
-  m.add('escort', 20, -20.4, { h: 7.4, tint: [.86, .86, .94, 0] }).add('manor', 3, -20.6, { tint: [.9, .92, 1, 0] }).add('manor', 37, -20.6, { f: -1, tint: [.9, .92, 1, 0] }).add('archway', 20, 2.4, { h: 6.2 }).add('lanterns', 9.4, -13).add('lanterns', 31, -13).add('cottage', 32, 9, { f: -1 }).add('cart', -22, -5).add('signpost', -34, 24);
+  m.add('escort', 20, -20.4, { h: 7.4, tint: [.86, .86, .94, 0] }).add('manor', 3, -20.6, { tint: [.9, .92, 1, 0] }).add('manor', 37, -20.6, { f: -1, tint: [.9, .92, 1, 0] }).add('archway', 20, 2.4).add('lanterns', 9.4, -13).add('lanterns', 31, -13).add('cottage', 32, 9, { f: -1 }).add('cart', -22, -5).add('signpost', -34, 24);
   for (const x of [4, 11, 29.6, 37]) m.add('bank', x, -6.8, { h: 2.6, sx: .36 });
   m.crest(['pine', 'rock', 'bush'], 3).scatter(['pine', 'pine', 'pine', 'camphor'], 36, [-42, -22, 42, 30], 4.6).scatter(['rock'], 16, [-42, -22, 42, 30], 5).scatter(['bush'], 12, [-42, -20, 42, 30], 3).border(['pine', 'pine', 'rock'], { y: 2.5 });
   m.fires.push([11.4, -10.4], [28.6, -10.4], [-22, 9.6]); for (const [x, z] of m.fires) m.lamp(x, z, 5.5, .7); m.lamp(9.4, -12, 4, .4, [1, .4, .25]).lamp(31, -12, 4, .4, [1, .4, .25]);
@@ -304,6 +305,6 @@ function settle(m) {
 const MK = { town, grove, valley, fort, temple, wudang, snow };
 export const MAP_IDS = Object.keys(MK);
 const withPost = (m, id) => { const [x, z] = POST.at[id]; m.npcs.push({ id: 'post', x, z }); m.props.push({ k: 'signpost', x: x + 1.5, z: z - .7 }); return m; };
-export const makeMap = id => finish(settle(withPost(MK[id](), id)));
+export const makeMap = id => finish(furnish(settle(withPost(MK[id](), id))));
 /** 舆图上的位置（百分比）与邻接信息 */
 export const ATLAS = { town: [47, 47, '青溪镇'], grove: [55, 21, '听竹林'], valley: [78, 73, '回春谷'], fort: [90, 14, '赤沙寨'], temple: [21, 49, '少室山'], wudang: [30, 20, '武当云台'], snow: [10, 26, '寒山雪岭'] };

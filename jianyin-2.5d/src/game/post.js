@@ -20,5 +20,5 @@ export function ride(g, id) {
 }
 export function drawPost(g) {
   const at = POST.at[g.map.id]; if (!at) return; const v = g.view, x = at[0] - POST.horse, z = at[1] - .5, y = v.ground(x, z);
-  v.sprite('p_horse8', { x, y, ground: y, z, w: 2.75, h: 2.1, face: 1 });
+  v.sprite('p_packhorse', { x, y, ground: y, z, w: POST.horseWidth, h: POST.horseHeight, face: 1 });
 }

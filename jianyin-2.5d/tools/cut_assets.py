@@ -184,9 +184,61 @@ def portrait(cell_, box, k, path):
     Image.fromarray(np.dstack([f, t * t * (3 - 2 * t) * 255]).astype(np.uint8)).save(f'{OUT}/portrait/{path}.webp', quality=86, alpha_quality=95, method=5, exact=True)
 BUST, WHOLE = (160, 0, 480, 396), (211, 26, 429, 512)
 
+# 新原画和处理脚本都放在当前版本。旧版素材只作为输入。
+SCENES = {
+    'escort_gate': 'b_escort',
+    'manor34': 'b_manor',
+    'fort_gate34': 'b_gate_fort',
+    'archway34': 'b_archway',
+    'temple_hall': 'b_temple',
+    'tao_hall': 'b_tao',
+    'horse_stand': 'p_packhorse',
+    'escort_wagon': 'p_wagon',
+    'tent': 'p_tent',
+    'watchtower': 'p_watchtower',
+    'weapon_rack': 'p_weapon_rack',
+    'cage': 'p_cage',
+    'incense': 'p_incense',
+    'stone_lantern': 'p_stone_lantern',
+    'stele': 'p_stele',
+    'ruin_wall': 'p_ruin_wall',
+    'pavilion': 'p_pavilion',
+    'hay': 'p_hay',
+    'fishing_spot': 'p_fishing_spot',
+    'pagoda': 'p_pagoda',
+    'wudao_stone': 'p_wudao_stone',
+    'wooden_dummy': 'p_dummy',
+    'camp_flag': 'p_camp_flag',
+}
+
+
+def cut_scenes(meta):
+    root = os.path.join(HERE, 'tools', 'art')
+    for name, key in SCENES.items():
+        path = os.path.join(root, name + '.png')
+        if not os.path.isfile(path):
+            raise FileNotFoundError(path)
+        # 牌坊底部连成整条石阶，三个门洞的白底与画面边缘不连通。
+        holes = ((.24, .73), (.5, .64), (.77, .72)) if key == 'b_archway' else ()
+        source = cut_white(path, holes=holes)
+        h, w = source.shape[:2]
+        limit = 1312 if key.startswith('b_') else 768 if key in ('p_watchtower', 'p_pavilion') else 512
+        tile = resize(source, min(1, limit / max(w, h)))
+        save(tile, f'world/{key}')
+        meta['world'][key] = [tile.shape[1], tile.shape[0]]
+        print(f'场景 {key}: {tile.shape[1]}x{tile.shape[0]}')
+
+
+if '--scenes' in sys.argv:
+    meta = json.load(open(f'{OUT}/meta.json', 'r'))
+    cut_scenes(meta)
+    json.dump(meta, open(f'{OUT}/meta.json', 'w'), indent=1)
+    sys.exit(0)
+
 if '--new' in sys.argv:
     meta = json.load(open(f'{OUT}/meta.json', 'r'))
     cut_new_world(meta)
+    cut_scenes(meta)
     json.dump(meta, open(f'{OUT}/meta.json', 'w'), indent=1)
     sys.exit(0)
 
@@ -288,6 +340,7 @@ for n, p in W.items():
     h, w = p.shape[:2]; s = 1 if n.startswith('b') else min(1, 1400 / w)
     r = resize(p, s); save(r, f'world/{n}'); meta['world'][n] = [r.shape[1], r.shape[0]]
 cut_new_world(meta)
+cut_scenes(meta)
 json.dump(meta, open(f'{OUT}/meta.json', 'w'), indent=1)
 
 for n in ['slabs', 'xuan']:

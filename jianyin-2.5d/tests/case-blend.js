@@ -12,7 +12,7 @@ const MAPS = [
 
 const SHADE_PROPS = new Set([
   'pine', 'ginkgo', 'bamboo', 'bamboo2', 'peach', 'willow', 'maple', 'camphor',
-  'tavern', 'manor', 'escort', 'cottage', 'herbshop', 'clothshop', 'fortgate', 'winestreet',
+  'tavern', 'manor', 'escort', 'cottage', 'herbshop', 'clothshop', 'fortgate', 'winestreet', 'temple', 'tao',
 ]);
 
 const lum = (r, g, b) => (0.299 * r + 0.587 * g + 0.114 * b) / 255;
