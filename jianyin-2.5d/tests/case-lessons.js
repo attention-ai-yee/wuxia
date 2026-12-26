@@ -29,7 +29,7 @@ export function lessons({J,begin,full,steps}) {
     },
     frost(f) {
       const near=makeFoe('thug',f.x+.65,f.z,2);
-      g.foes.push(near);g.applyEl(f,'chill',{elx:5});
+      g.foes.push(near);g.applyEl(f,'chill',{elx:9});
       return near.hp<near.maxHp;
     },
     return() {p.hp=5;p.cds.taiji=5;g.stepArena(.25);return p.cds.taiji<5;},

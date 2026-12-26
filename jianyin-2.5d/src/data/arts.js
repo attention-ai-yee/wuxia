@@ -15,7 +15,7 @@ export const SKILLS = {
   xuefeng:  { name: '血刀旋风', tier: 'mid', glyph: '旋', type: 'saber', need: 'saber', cost: 36, cd: 14, mul: .48, color: [1, .25, .2], desc: '人刀合一旋身疾斩，每次命中吸取气血。', src: '支线「血刀残谱」，老陈' },
   xianglong:{ name: '降龙掌', tier: 'heavy', glyph: '龙', type: 'fist', cost: 42, cd: 14, mul: 2.7, color: gold, desc: '亢龙有悔，龙形掌劲横贯而出，沿途之敌尽被掀飞。', src: '击败罗汉堂首座' },
   jinzhong: { name: '金钟罩', tier: 'mid', glyph: '钟', type: 'guard', cost: 40, cd: 28, mul: 1.2, color: gold, desc: '金钟护体六息，替你挡下一小截伤害。破碎或期满时向四周震荡。', src: '支线「前院三问」，知客弟子' },
-  dugu:     { name: '独孤九剑', tier: 'light', glyph: '独', type: 'sword', need: 'sword', cost: 46, cd: 20, mul: .85, color: [.86, .92, 1], desc: '有进无退，身化剑光在众敌之间连闪数剑。', src: '击败谢孤鸿' },
+  dugu:     { name: '独孤九剑', tier: 'light', glyph: '独', type: 'sword', need: 'sword', cost: 46, cd: 20, mul: .6, color: [.86, .92, 1], desc: '有进无退，身化剑光在众敌之间连闪数剑。', src: '击败谢孤鸿' },
 };
 export const SKILL_MAX = 5;
 /** 每精进一层，招式威力加几成 */

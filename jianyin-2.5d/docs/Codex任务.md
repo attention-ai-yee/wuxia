@@ -170,3 +170,9 @@ Claude 可能同时在改画面、动作和手感，为免冲突：
 - 护具：`src/data/gear.js`、`src/game/gear.js`、`src/ui/gear.js`。奖励一件用 `gain(g, makeGear(s, 档, 品质, 部位))`。
 - 疗伤药：加药用 `addMedicine(s, id, n)`，不要直接写 `s.pill`。
 - 地图不再按主线锁。新对白要考虑玩家提前到场，`UNLOCK` 只剩寒山雪岭，敌人强弱看 `DANGER`。
+
+## 0.11.0 之后的新接口（Claude，2026-12-26）
+
+- 武学栏六格，`s.slots` 长度固定为 6。放武学用 `putArt(s, id, i)`，套路在 `src/game/sets.js`。
+- 学武学的支线：奖励写 `learn` 或 `inner`，步骤可用 `place` 找地点。不要在商店里卖武学、内功。
+- 地图坡坎在 `m.lift([[折线, 宽, 高]])`。放人物、木匣、支线地点前先跑 `npm test 地图可达 绕路 布景规范`。

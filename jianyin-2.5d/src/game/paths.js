@@ -15,7 +15,7 @@ export class Paths {
     const k = i * 1000 + j; let v = this.cells.get(k);
     if (v === undefined) {
       const x = i * S, z = j * S, [px, pz] = this.g.tryPos({ rad: .4 }, x, z);
-      v = this.g.walkable(x, z) && Math.hypot(px - x, pz - z) < .3 ? this.g.view.ground(x, z) : null;
+      v = this.g.walkable(x, z) && Math.hypot(px - x, pz - z) < .3 && NEAR.every(([a, b]) => !(this.g.map.rise?.(x + a * .55, z + b * .55) > .4)) ? this.g.view.ground(x, z) : null;
       this.cells.set(k, v);
     }
     return v;

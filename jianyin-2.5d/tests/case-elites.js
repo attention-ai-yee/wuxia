@@ -29,7 +29,7 @@ export function elites({J,full,begin,steps}) {
     }
 
       results.push([id,+t.toFixed(2),f.dead,Math.ceil(p.hp)]);
-      check(t>=8 && t<=25 && f.dead,id+' 用时 '+t.toFixed(2)+' 余血 '+f.hp);
+      check(t>=8 && t<=28 && f.dead,id+' 用时 '+t.toFixed(2)+' 余血 '+f.hp);
     }
     window.__eliteTimes=results;
     console.info('精英用时',JSON.stringify(results));

@@ -118,5 +118,6 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 .arts .sl,.arts .r .card:not(.off){cursor:grab;touch-action:none}.arts .sl{user-select:none}.arts .bar .sl{padding:.4em .5em;min-width:5.9em}
 .dragging,.dragging *{cursor:grabbing!important;user-select:none}
 .bar .sl.drop{border-color:var(--red);background:#ead9ae;box-shadow:0 0 0 2px var(--red) inset}
-.drag{position:fixed;z-index:60;transform:translate(-50%,-50%) scale(1.15);pointer-events:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
+.drag{position:fixed;z-index:60;transform:translate(-50%,-50%) scale(1.15);filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
+.drag,.drag *{pointer-events:none!important}
 .drag .ic{width:3.4em;height:3.4em}

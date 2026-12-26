@@ -22,6 +22,38 @@ export function side({J,begin,full,steps}) {
     if(!f) throw Error('缺少敌人 '+kind);
     g.killFoe(f,{type:'fist'});
   };
+  // 学武学、内功的五条支线，从没学过的存档一步步走完
+  const FAR=['spring','steps','bloodsaber','purple','ninefold'];
+  function far() {
+    for(const id of FAR) expect(!g.quests.available(id),id+' 已学会还能接');
+    const s=full();for(const k of ['yiyang','lingbo','xuefeng']) delete s.skills[k];
+    s.inners={chunyang:1};s.inner='chunyang';begin(s);
+    const home=npc=>['town','valley','wudang'].find(id=>{g.enter(id);return g.npcs.some(n=>n.talk===npc);});
+    for(const id of FAR) {
+      const q=SIDE[id],reward=q.reward.learn ? ['skills',q.reward.learn] : ['inners',q.reward.inner];
+      const main=g.save.main;g.save.main=q.gate-1;
+      expect(!g.quests.available(id),id+' 进度不到就能接');g.save.main=main;
+      home(q.npc);accept(id);
+      expect(!!g.save.side[id],id+' 没接到');
+      for(const step of q.steps) {
+        const now=g.save.side[id].step;
+        if(step.type==='kill') { g.enter(step.map);for(let i=0;i<step.n;i++) { if(!g.foes.some(f=>f.kind===step.kind && !f.dead)) g.enter(step.map);win(step.kind); } }
+        else if(step.type==='place') { g.enter(step.map);g.place(g.player,step.x,step.z);g.quests.update();expect(!!ui.dlg,id+' '+step.title+' 没有触发');option(); }
+        else {
+          if(step.type==='herbs') g.save.herbs=step.n;
+          home(step.npc);talk(step.npc,'续谈 · '+q.title);
+          for(let i=0;ui.dlg && !ui.dlg.querySelector('.ch button') && i<30;i++) ui.dlgNext();
+          ui.dlg?.querySelector('.ch button')?.click();
+          if(step.type==='duel') { g.hitFoe(g.foes[0],{mul:1000,type:'sword'});steps(30);
+            if(g.save.side[id].step===now) { talk(step.npc,'续谈 · '+q.title);option(); } }
+        }
+        while(ui.dlg && !ui.dlg.querySelector('.ch button')) ui.dlgNext();
+        expect(g.save.side[id].step>now || g.save.side[id].done,id+' 停在第 '+(now+1)+' 步');
+      }
+      expect(g.save.side[id].done && g.save[reward[0]][reward[1]]>0,id+' 没学到 '+reward[1]);
+      ui.close();
+    }
+  }
   begin(full({escorts:1,flags:{granny:1}}));
   for(const id of ['letter','blade','dregs','flag']) accept(id);
   ui.open('journal');
@@ -83,7 +115,8 @@ export function side({J,begin,full,steps}) {
     g.quests.update(); expect(!!ui.dlg,'未触发旧迹 '+map);option();
   }
   g.enter('wudang');meet('master','taoist');
-  for(const id of Object.keys(SIDE)) expect(g.save.side[id]?.done,id+' 未了结');
+  for(const id of Object.keys(SIDE)) if(!FAR.includes(id)) expect(g.save.side[id]?.done,id+' 未了结');
+  far();
   begin(full());accept('letter');g.enter('grove');win('archer');g.enter('town');
   meet('letter','scholar','不送');option();
   expect(g.save.side.letter.done && g.save.side.letter.choice==='keep','未验证留信结局');
