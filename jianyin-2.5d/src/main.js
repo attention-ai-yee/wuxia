@@ -1,3 +1,5 @@
+import { preload as preloadPortraits } from './ui/portrait.js';
+import { HERBS } from './data/materials.js';
 import * as THREE from 'three';
 import { loadAssets, A } from './engine/assets.js';
 import { View } from './engine/view.js';
@@ -30,7 +32,7 @@ try {
 function main() {
   const view = new View($('gl')), audio = new Audio(), game = new Game(view, audio), hud = new Hud($('hud')), ui = new UI($('ui'), game, audio);
   game.controls = new Controls(game,ui); game.hotbar = hud.hotbar;
-  initWeapons(); chestTex(); hud.resize(); ui.applySet(); view.warm(makeMap('town'), [['hero'], ...Object.keys(WTEX).map(k => ['wpn_' + k, WTEX[k]])]); boot.remove(); ui.showTitle();
+  initWeapons(); hud.resize(); ui.applySet(); view.warm(makeMap('town'), [['hero'], ...Object.keys(WTEX).map(k => ['wpn_' + k, WTEX[k]])]); boot.remove(); ui.showTitle(); preloadPortraits(Object.keys(A.meta.char));
   let last=performance.now();
   addEventListener('resize', () => { view.resize(); hud.resize(); });
   let auto = 0, sm = 1 / 60, debt = 0, avg = 1 / 60, slow = 0, best = null;
@@ -49,11 +51,5 @@ function main() {
   };
   const tick = dt => { game.controls.poll(dt); if (!game.map || ui.title) return; game.update(dt); view.render(); hud.draw(game, dt); if (!game.paused) { auto += dt; if (auto > 60) { auto = 0; if (game.player.hp > 0) game.persist(true); } } };
   if (!location.hash.includes('manual')) requestAnimationFrame(frame);
-  window.__jy = { game, view, ui, hud, tick, A, THREE, HAND, POSE, FOES, SKILLS, INNER, RESO, COMBOS, makeMap, cover, TRACES, SIDE, LESSONS, RULES, SOUNDS, AMBIENT, SOUND_RULE, makeFoe, STORY: { ...scenes, ...story } };
-}
-function chestTex() {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 176; const g = c.getContext('2d'); g.lineJoin = 'round'; g.strokeStyle = '#2c211a'; g.lineWidth = 5; const w = g.createLinearGradient(0, 40, 0, 170); w.addColorStop(0, '#9a6a3c'); w.addColorStop(1, '#5f3c22');
-  g.fillStyle = '#a97646'; g.beginPath(); g.moveTo(34, 26); g.lineTo(222, 26); g.lineTo(244, 74); g.lineTo(12, 74); g.closePath(); g.fill(); g.stroke(); g.fillStyle = w; g.fillRect(16, 74, 224, 92); g.strokeRect(16, 74, 224, 92); g.strokeStyle = 'rgba(50,30,18,.5)'; g.lineWidth = 2; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(18, 92 + i * 20); g.bezierCurveTo(90, 88 + i * 20, 160, 98 + i * 20, 238, 91 + i * 20); g.stroke(); }
-  g.fillStyle = '#c79a45'; g.strokeStyle = '#2c211a'; g.lineWidth = 3; for (const x of [40, 194]) { g.fillRect(x, 74, 20, 92); g.strokeRect(x, 74, 20, 92); } g.fillRect(108, 66, 40, 42); g.strokeRect(108, 66, 40, 42); g.fillStyle = '#2c211a'; g.beginPath(); g.arc(128, 84, 5, 0, 7); g.fill(); g.fillRect(126, 84, 4, 14);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; A.tex.chest = t;
+  window.__jy = { HERB_KINDS: Object.keys(HERBS), game, view, ui, hud, tick, A, THREE, HAND, POSE, FOES, SKILLS, INNER, RESO, COMBOS, makeMap, cover, TRACES, SIDE, LESSONS, RULES, SOUNDS, AMBIENT, SOUND_RULE, makeFoe, STORY: { ...scenes, ...story } };
 }

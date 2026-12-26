@@ -1,3 +1,4 @@
+import { portrait } from './portrait.js';
 import { notebook } from './notebook.js';
 import { chooseLesson, ledger } from './aftergame.js';
 import { EXTRA_SLOT } from '../game/legacy.js';
@@ -6,7 +7,7 @@ import { settings, help, refreshHints } from './settings.js';
 // 窗口界面：标题、对话、行囊、武学、舆图、商店、设置
 import { pharmacy, medicineBag } from './apothecary.js';
 import { gearPanel, gearShop, forgeRows, tabs, useText } from './gear.js';
-import { herbShop, materialBag, oreRows } from './materials.js';
+import { herbShop, grocerShop, materialBag, oreRows } from './materials.js';
 import { canForge, payForge } from '../game/materials.js';
 import { artsPanel } from './arts.js';
 import { journal } from './journal.js';
@@ -14,6 +15,7 @@ import { WEAPONS, JADES, SKILL_MAX, reso } from '../data/arts.js';
 import { NPC, HERO, UNLOCK, DANGER, good, bountyText, MAIN, END } from '../data/story.js';
 import { FOES } from '../data/foes.js';
 import { ATLAS } from '../data/maps.js';
+import { mapPending } from '../game/atlas_info.js';
 import { NEW, SAVE } from '../game/game.js';
 import { weaponAtk } from '../game/gear.js';
 import { A } from '../engine/assets.js';
@@ -47,7 +49,7 @@ export class UI {
   help() { help(this); }
 
   // ---------- 对话 ----------
-  face(who, enemy=false) { const n = who === 'me' ? { sheet: 'hero', name: HERO } : (!enemy && NPC[who]) || (FOES[who] && { sheet: FOES[who].sheet, dye: FOES[who].dye, name: FOES[who].name.split('·').pop().trim() }); if (!n) return null; const m = A.meta.char[n.sheet], im = A.tex[n.sheet].image, c = document.createElement('canvas'), cw = im.width / m.cols, ch = im.height / m.rows; c.width = 420; c.height = 520; const g = c.getContext('2d'); const fr = who === 'me' ? 15 : 0, col = fr % m.cols, row = Math.floor(fr / m.cols); g.save(); g.translate(0, 520); g.scale(1, -1); const sw = cw * .5, sh = sw * 520 / 420; g.imageSmoothingQuality = 'high'; g.drawImage(im, col * cw + cw * .25, im.height - (row + 1) * ch + ch - sh, sw, sh, 0, 0, 420, 520); g.restore(); if (n.dye) { const d = g.getImageData(0, 0, 420, 520), p = d.data, [r, gg, b, k] = n.dye; for (let i = 0; i < p.length; i += 4) { if (!p[i + 3]) continue; const mx = Math.max(p[i], p[i + 1], p[i + 2]) / 255, mn = Math.min(p[i], p[i + 1], p[i + 2]) / 255; const st = (a, b2, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b2 - a))); return t * t * (3 - 2 * t); }; const w = k ? st(.32, .16, (mx - mn) / Math.max(mx, .01)) * st(.22, .5, mx) * k : 1, q = k ? 1.12 : 1; p[i] *= 1 + (r * q - 1) * w; p[i + 1] *= 1 + (gg * q - 1) * w; p[i + 2] *= 1 + (b * q - 1) * w; } g.putImageData(d, 0, 0); } return { c, n }; }
+  face(who, enemy=false) { const n = who === 'me' ? { sheet: 'hero', name: HERO } : (!enemy && NPC[who]) || (FOES[who] && { sheet: FOES[who].sheet, dye: FOES[who].dye, name: FOES[who].name.split('·').pop().trim() }); if (!n) return null; return { c: portrait(who === 'me' ? 'me' : n.sheet, n.dye), n }; }
   dialogue(pages, choices, done) {
     this.close(); this.dlg?.remove(); this.G.paused = true; const d = this.dlg = el('<div class="dlg"><div class="pt"></div><div class="box"><b></b><p></p><div class="ch"></div><i>继续</i></div></div>'); this.root.append(d); let i = -1, tm, full = ''; const p = d.querySelector('p');
     const fin = () => { clearInterval(tm); d.remove(); this.dlg = null; this.dlgNext = null; this.G.paused = false; done?.(); };
@@ -79,11 +81,25 @@ export class UI {
   arts() { artsPanel(this); }
   up(kind, k, lv) { const G = this.G, max = lv >= SKILL_MAX, q = el(`<button class="ghost" ${max || G.save.sp < lv ? 'disabled' : ''}>${max ? '圆满' : `提升（${lv} 修为）`}</button>`); q.onclick = () => { if (G.upgrade(kind, k)) this.redo('arts'); }; return q; }
   // ---------- 舆图 ----------
-  atlas() { const G = this.G, s = G.save, b = el('<div class="atlas"><img src="assets/ui/map.webp" alt=""></div>'), m = MAIN[s.main], safe = !G.guide.active && !G.foes.some(f => f.aggro && !f.dead) && !G.arena && !G.escort; for (const k in ATLAS) { const [x, y, n] = ATLAS[k], open = s.main >= UNLOCK[k], here = G.map.id === k, q = el(`<button class="pin ${here ? 'here' : ''} ${m?.map === k ? 'goal' : ''}" style="left:${x}%;top:${y}%" ${open && safe && !here ? '' : 'disabled'}>${n}<small>${here ? '身在此处' : !open ? '谢孤鸿把守' : safe ? (DANGER[k] ? `前往　敌人约 ${DANGER[k]} 重` : '前往') : '战中不可行'}</small></button>`); q.onclick = () => { this.close(); const mp = { town: [-11, 2.5], grove: [-46, 2], valley: [-34, 22.5], fort: [-39, 6.5], temple: [0, 30], wudang: [-33, 19], snow: [-36, 22] }; G.travel(k, mp[k]); }; b.append(q); } this.frame('舆图', b, 'map'); }
+  atlas() {
+    const G = this.G, s = G.save, b = el('<div class="atlas"><img src="assets/ui/map.webp" alt=""></div>'), m = MAIN[s.main], safe = !G.guide.active && !G.foes.some(f => f.aggro && !f.dead) && !G.arena && !G.escort;
+    for (const k in ATLAS) {
+      const [x, y, n] = ATLAS[k], open = s.main >= UNLOCK[k], here = G.map.id === k;
+      const pend = mapPending(G, k), tags = [];
+      if (pend.side) tags.push(`支线 ${pend.side}`);
+      if (pend.chest) tags.push(`木匣 ${pend.chest}`);
+      const meta = tags.length ? tags.join(' · ') : '已清';
+      const q = el(`<button class="pin ${here ? 'here' : ''} ${m?.map === k ? 'goal' : ''}" data-map="${k}" style="left:${x}%;top:${y}%" ${open && safe && !here ? '' : 'disabled'}>${n}<small>${here ? '身在此处' : !open ? '谢孤鸿把守' : safe ? (DANGER[k] ? `前往　敌人约 ${DANGER[k]} 重` : '前往') : '战中不可行'}</small><span class="pin-meta">${meta}</span></button>`);
+      q.onclick = () => { this.close(); const mp = { town: [-11, 2.5], grove: [-46, 2], valley: [-34, 22.5], fort: [-39, 6.5], temple: [0, 30], wudang: [-33, 19], snow: [-36, 22] }; G.travel(k, mp[k]); };
+      b.append(q);
+    }
+    this.frame('舆图', b, 'map');
+  }
   // ---------- 商店与锻造 ----------
   shop(title, list) { const G = this.G, s = G.save, b = el('<div class="list"></div>'); b.append(el(`<p class="dim">银两 ${s.silver}</p>`)); for (const id of list) { const d = good(id), own = d.own?.(G), c = this.card(d.kind || (id.startsWith('note') ? 'book' : id === 'wine' ? 'wine' : JADES[id] ? 'jade' : 'med_' + id.replace('5', '')), [.8, .7, .5], d.name, `${d.sub ? d.sub + '　' : ''}${d.desc}`), q = el(`<button ${own || s.silver < d.price ? 'disabled' : ''}>${own ? '已有' : d.price + ' 两'}</button>`); q.onclick = () => { s.silver -= d.price; this.audio.play('coins'); if (!d.own) G.toast('买下 ' + d.name); d.buy(G); this.shop(title, list); }; c.append(q); b.append(c); } this.frame(title, b, 'narrow'); }
   forge() { const G = this.G, s = G.save, b = el('<div class="list"></div>'); b.append(el(`<p class="dim">银两 ${s.silver}　兵器每锻一次攻击提升约一成，护具提升半成，最高 +9。</p>`)); for (const k in s.weapons) { if (k === 'fist') continue; const w = WEAPONS[k], n = s.weapons[k], cost = Math.round((40 + w.atk * 6) * (1 + n * .7)), c = this.card(w.kind, [.9, .6, .4], `${w.name} +${n}`, `攻击 +${weaponAtk(w, n)}${n < 9 ? ` → +${weaponAtk(w, n + 1)}` : ''}${n < 9 ? '<br>用料　' + useText(s, 'weapon', n) : ''}`), q = el(`<button ${n >= 9 || s.silver < cost || !canForge(s, 'weapon', n) ? 'disabled' : ''}>${n >= 9 ? '已至极' : cost + ' 两'}</button>`); q.onclick = () => { if (!payForge(s, 'weapon', n)) return; s.silver -= cost; s.weapons[k]++; G.calc(); this.audio.play('forge'); this.forge(); }; c.append(q); b.append(c); } forgeRows(this, b); if (b.children.length < 2) b.append(el('<p>身上没有可锻的东西。</p>')); oreRows(this, b); this.frame('锻造', b, 'narrow'); }
   herbShop() { herbShop(this); }
+  grocerShop() { grocerShop(this); }
   // ---------- 菜单 ----------
   menu() { const b = el('<div class="menu"></div>'), add = (t, f) => { const q = el(`<button>${t}</button>`); q.onclick = f; b.append(q); }; add('继续', () => this.close()); if(this.G.guide.active) add('跳过练习',()=>{this.close();this.G.guide.finish(false);}); if(this.G.arena) add('收剑离台',()=>{this.close();this.G.school.leave();}); else if(!this.G.escort && !this.G.quests.duel) add('存档', () => { this.G.persist(); this.close(); }); add('任务簿', () => this.open('journal')); add('见闻录', () => this.open('notebook')); add('操作说明', () => this.help()); add('设置', () => this.settings()); add('回到标题', () => { if(this.G.arena)this.G.school.leave(); this.G.persist(true); this.audio.music(null); this.audio.ambient(null); this.showTitle(); }); this.frame('歇脚', b, 'narrow'); }
   settings() { settings(this); }

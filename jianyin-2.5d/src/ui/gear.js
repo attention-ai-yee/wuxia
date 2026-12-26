@@ -1,8 +1,8 @@
 // 装备窗口：左边是人和六个部位，右边是选中部位能换的东西
+import { portrait } from './portrait.js';
 import { SLOTS, TIERS, QUALITY, STAT_NAME, GEAR_RULE } from '../data/gear.js';
 import { weaponAtk, base, gearStats, setBonus, wear, takeOff, wearBest, sellGear, price, forgeCost, forgeGear, makeGear, score } from '../game/gear.js';
 import { WEAPONS, JADES } from '../data/arts.js';
-import { A } from '../engine/assets.js';
 import { ORES, forgeNeed } from '../data/materials.js';
 import { canForge, oreOf } from '../game/materials.js';
 import { iconHtml } from './icons.js';
@@ -26,25 +26,12 @@ export function tabs(ui, on) {
   return bar;
 }
 
-/** 主角正面立像，衣色随衣甲变 */
-function portrait(dye) {
-  const m = A.meta.char.hero, im = A.tex.hero.image, cw = im.width / m.cols, ch = im.height / m.rows, f = 15, c = document.createElement('canvas');
-  const top = Math.round(ch * .05), w = Math.round(cw * .34); c.width = w; c.height = Math.round(ch) - top; const g = c.getContext('2d', { willReadFrequently: true });
-  g.translate(0, c.height); g.scale(1, -1);     // 贴图是上下倒着存的
-  g.drawImage(im, f % m.cols * cw + (cw - w) / 2, im.height - (Math.floor(f / m.cols) + 1) * ch, w, c.height, 0, 0, w, c.height);
-  if (dye) {
-    const d = g.getImageData(0, 0, c.width, c.height), p = d.data, ease = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-    for (let i = 0; i < p.length; i += 4) { const hi = Math.max(p[i], p[i + 1], p[i + 2]) / 255, lo = Math.min(p[i], p[i + 1], p[i + 2]) / 255, k = ease(.32, .16, (hi - lo) / Math.max(hi, .01)) * ease(.22, .5, hi) * dye[3]; for (let j = 0; j < 3; j++) p[i + j] *= 1 + k * (dye[j] * 1.12 - 1); }
-    g.putImageData(d, 0, 0);
-  }
-  return c;
-}
 
 export function gearPanel(ui) {
   const G = ui.G, s = G.save, st = G.stats, slot = ui.gearSlot ??= 'weapon', again = () => ui.redo('gear');
   const b = el('<div><div class="cols gear"><div class="l"></div><div class="r"></div></div></div>'), l = b.querySelector('.l'), r = b.querySelector('.r'); b.prepend(tabs(ui, 'gear'));
   // 左：人像与六个部位
-  const doll = el('<div class="doll"></div>'); doll.append(portrait(G.player.dye));
+  const doll = el('<div class="doll"></div>'); doll.append(portrait('doll', G.player.dye));
   for (const k in ALL) {
     const w = WEAPONS[s.weapon], it = s.gear.on[k], j = JADES[s.jade];
     const [icon, name] = k === 'weapon' ? [w.kind, w.name + (s.weapons[s.weapon] ? ' +' + s.weapons[s.weapon] : '')] : k === 'jade' ? [j && 'jade', j?.name] : [it && base(it).icon, it && title(it)];

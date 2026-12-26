@@ -1,13 +1,119 @@
 """从 jianghu/art 的手绘母版重新切图：按连通域抠出单件，补边色防白边，输出 webp。
 用法：python tools/cut_assets.py（需要 pillow numpy scipy opencv-python-headless）"""
-import json, os
+import json, os, sys
 from PIL import Image
 import numpy as np
 from scipy import ndimage as nd
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ART = os.path.join(os.path.dirname(HERE), 'jianghu', 'art')
+NEW_ART = os.path.join(ART, 'new')
 OUT = os.path.join(HERE, 'assets')
+
+def pockets(mn):
+    """枝叶、支架围起来的纯白空隙。画里的白布、白花都带一点颜色，不会这么白"""
+    lab, n = nd.label(mn >= 248); big = np.flatnonzero(np.r_[0, nd.sum(mn >= 248, lab, range(1, n + 1))] >= 24)
+    return np.isin(lab, big)
+
+def cut_white(path, sat_max=28, lum_min=230, holes=()):
+    """纯白底新图抠图：从四条边缘向外围白底漫水填充，保留内部米白粉墙与白布不被抠穿；holes 可补抠柱间封闭白洞"""
+    im = np.array(Image.open(path).convert('RGBA'))
+    rgb = im[..., :3].astype(np.int16)
+    mx, mn = rgb.max(axis=-1), rgb.min(axis=-1)
+    is_white = (mn >= lum_min) & ((mx - mn) <= sat_max)
+    # 边缘种子
+    seed = np.zeros_like(is_white)
+    seed[0, :] = seed[-1, :] = seed[:, 0] = seed[:, -1] = True
+    H, W = is_white.shape
+    for rx, ry in holes:
+        seed[int(ry * H), int(rx * W)] = True
+    bg = nd.binary_propagation((seed | pockets(mn)) & is_white, mask=is_white)
+    # 对紧邻背景的 2 像素浅灰抗锯齿边按明度做柔滑透明过渡，防白边
+    fringe = nd.binary_dilation(bg, iterations=2) & (~bg)
+    lum = rgb.mean(axis=-1)
+    sat = (mx - mn)
+    soft = np.clip((246 - lum) / 36.0 + sat / 45.0, 0.0, 1.0)
+    alpha = np.where(bg, 0, np.where(fringe & (lum > 210) & (sat < 35), (soft * 255).astype(np.uint8), im[..., 3]))
+    out = im.copy()
+    out[..., 3] = alpha
+    # 只保留主连通域及周边足够大的碎片，清掉孤立白噪点
+    solid = alpha > 24
+    if not solid.any(): return out
+    lab, n = nd.label(nd.binary_dilation(solid, iterations=3))
+    if n > 1:
+        sizes = nd.sum(solid, lab, range(1, n + 1))
+        big = max(sizes)
+        keep = np.zeros_like(solid)
+        for i, sz in enumerate(sizes, 1):
+            if sz >= max(400, big * 0.01): keep |= (lab == i)
+        out[~keep, 3] = 0
+    ys, xs = np.where(out[..., 3] > 20)
+    return out[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+
+def cut_herbs(path):
+    """把五丛彼此隔开的草药图拆为五个独立素材，按先上后下、从左到右排序"""
+    im = np.array(Image.open(path).convert('RGBA'))
+    rgb = im[..., :3].astype(np.int16)
+    mx, mn = rgb.max(axis=-1), rgb.min(axis=-1)
+    is_white = (mn >= 228) & ((mx - mn) <= 28)
+    seed = np.zeros_like(is_white)
+    seed[0, :] = seed[-1, :] = seed[:, 0] = seed[:, -1] = True
+    bg = nd.binary_propagation((seed | pockets(mn)) & is_white, mask=is_white)
+    fringe = nd.binary_dilation(bg, iterations=2) & (~bg)
+    lum = rgb.mean(axis=-1)
+    sat = mx - mn
+    soft = np.clip((244 - lum) / 36.0 + sat / 45.0, 0.0, 1.0)
+    alpha = np.where(bg, 0, np.where(fringe & (lum > 208) & (sat < 35), (soft * 255).astype(np.uint8), im[..., 3]))
+    im[..., 3] = alpha
+    mask = nd.binary_dilation(alpha > 24, iterations=4)
+    lab, _ = nd.label(mask)
+    H = im.shape[0]
+    found = []
+    for i, s in enumerate(nd.find_objects(lab)):
+        own = lab[s] == i + 1
+        if own.sum() < 2500: continue
+        p = im[s].copy(); p[~own] = 0
+        ys, xs = np.where(p[..., 3] > 20)
+        p = p[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+        cy = (s[0].start + s[0].stop) / 2
+        cx = (s[1].start + s[1].stop) / 2
+        found.append((cy, cx, p))
+    # 若分两排，按排再按左到右；单排则直接从左到右
+    found.sort(key=lambda t: (round(t[0] / H * 3), t[1]))
+    return [p for *_, p in found]
+
+NEW_SINGLE = [
+    ('cloth_shop.png', 'b_clothshop', ()),
+    ('smithy.png', 'b_smithy', ((.83, .55),)),
+    ('drying_rack.png', 'p_drying_rack', ()),
+    ('wash_steps.png', 'p_wash_steps', ()),
+    ('millstone.png', 'p_millstone', ()),
+    ('shrine.png', 'p_shrine', ()),
+    ('dummy.png', 'p_dummy', ()),
+]
+HERB_NAMES = ['herb_sanqi', 'herb_rendong', 'herb_xuduan', 'herb_gusuibu', 'herb_huangjing']
+
+def cut_new_world(meta):
+    """切出 jianghu/art/new/ 中已到位的八张新图，写入 assets/world/ 与 meta['world']"""
+    if not os.path.isdir(NEW_ART): return
+    W = {}
+    for fname, key, holes in NEW_SINGLE:
+        p = os.path.join(NEW_ART, fname)
+        if os.path.isfile(p): W[key] = cut_white(p, holes=holes)
+    hp = os.path.join(NEW_ART, 'herbs.png')
+    if os.path.isfile(hp):
+        parts = cut_herbs(hp)
+        if len(parts) == len(HERB_NAMES):
+            W.update(zip(HERB_NAMES, parts))
+        else:
+            print(f'警告：herbs.png 切出 {len(parts)} 丛，应为 {len(HERB_NAMES)} 丛')
+    for n, p in W.items():
+        h, w = p.shape[:2]
+        s = min(1, 1400 / max(w, h)) if n.startswith('b') else min(1, 900 / max(w, h))
+        r = resize(p, s)
+        save(r, f'world/{n}')
+        meta['world'][n] = [r.shape[1], r.shape[0]]
+        print(f'新图切出 {n}: {r.shape[1]}x{r.shape[0]}')
 
 def pieces(name):
     """按从上到下、从左到右的顺序返回每个独立图件（只保留自己的像素，不带邻件碎边）"""
@@ -62,6 +168,28 @@ def resize(a, s):
 def save(a, path, q=88):
     Image.fromarray(bleed(a)).save(f'{OUT}/{path}.webp', quality=q, alpha_quality=95, method=4, exact=True)
 
+def crisp(a, k, n=3, g=9, edge=.35):
+    """放大 k 倍再把线条收紧：沿明暗分界把两侧往外推，不留双线插值的虚边"""
+    import cv2
+    f = cv2.resize(a.astype(np.float32), None, fx=k, fy=k, interpolation=cv2.INTER_LANCZOS4).clip(0, 255); m = np.ones((3, 3))
+    for _ in range(n):
+        y = cv2.GaussianBlur(cv2.cvtColor(f.astype(np.uint8), cv2.COLOR_RGB2GRAY).astype(np.float32), (0, 0), 1.8); L = np.clip(cv2.Laplacian(y, cv2.CV_32F, ksize=3) / g, -1, 1)[..., None]
+        f = f + .16 * np.where(L < 0, (cv2.dilate(f, m) - f) * -L, (cv2.erode(f, m) - f) * L)
+    return (f + edge * (f - cv2.GaussianBlur(f, (0, 0), 2))).clip(0, 255)
+def portrait(cell_, box, k, path):
+    """对话用的大图：直接从原画放大，不经过行走图的缩小"""
+    import cv2
+    x0, y0, x1, y1 = box; f = crisp(bleed(cell_)[y0:y1, x0:x1, :3], k); al = cv2.resize(cell_[y0:y1, x0:x1, 3].astype(np.float32), (f.shape[1], f.shape[0]), interpolation=cv2.INTER_LANCZOS4)
+    t = np.clip((al / 255 - .25) / .5, 0, 1); os.makedirs(f'{OUT}/portrait', exist_ok=True)
+    Image.fromarray(np.dstack([f, t * t * (3 - 2 * t) * 255]).astype(np.uint8)).save(f'{OUT}/portrait/{path}.webp', quality=86, alpha_quality=95, method=5, exact=True)
+BUST, WHOLE = (160, 0, 480, 396), (211, 26, 429, 512)
+
+if '--new' in sys.argv:
+    meta = json.load(open(f'{OUT}/meta.json', 'r'))
+    cut_new_world(meta)
+    json.dump(meta, open(f'{OUT}/meta.json', 'w'), indent=1)
+    sys.exit(0)
+
 # ---------- 角色 ----------
 import rig
 CW, CH, BASE = 640, 512, 500
@@ -101,8 +229,10 @@ def rigged(name, art, cols, fight=False, extra=0):
 meta = {'cell': [CW, CH], 'base': BASE, 'char': {}, 'world': {}}
 shen, walk, paces, stride = rows('shen', 2), rows('walk', 2), rows('paces', 2), rows('stride', 2)
 # 0 立 1-8 走 9-14 跑 15-17 正面 18-20 背面 21 蓄 22 击 23 受，后面是补的帧：
-# 24-31 正面走 32-39 正面跑 40-47 背面走 48-55 背面跑 56-61 挥兵器（手臂从高到低） 62 备战 63 格挡 64-71 持兵器走
+# 24-31 正面走 32-39 正面跑 40-47 背面走 48-55 背面跑 56-61 挥兵器（手臂从高到低） 62 备战 63 格挡 64-71 持兵器走 72 架住 73 挨打后沉 74-77 架着挪步
 extra, hands = rig.hero([cell(walk[1]), cell(walk[2])], [cell(walk[4]), cell(walk[5])], cell(shen[0]), cell(shen[4]))
+import stance
+for f, h in stance.guard(cell(shen[5])): extra.append(f); hands.append(h)
 meta['char']['hero'] = sheet('hero', [shen[0]] + paces + stride + walk + shen[3:], 8, more=extra) | {'wcycle': 530, 'rcycle': 764, 'fcycle': 470, 'frcycle': 640, 'acycle': 167, 'hand': {str(i + 24): [round(h[0]), round(h[1]), h[2]] for i, h in enumerate(hands)}}      # 步幅按原画两脚间距量得
 meta['char']['xie'] = rigged('xie', rows('hero', 2), 5, True, 14)   # 0立 1-2疾行 3蓄 4击 5受 6-13走 14-19跑
 act, folk = rows('actors', 2), rows('folk', 2)
@@ -113,6 +243,10 @@ names = ['keeper', 'porter', 'scholar', 'elder', 'chief', 'scout', 'youth', 'rai
 singles = dict(zip(names, loc), escort=folk[3], herbgirl=folk[4], guard=act[3], doctor=act[4])
 for n, p in singles.items():                                      # 0立 1-8走；能打的再加 9-14跑 15蓄 16击 17受
     f = n in ('chief', 'scout', 'youth', 'raider', 'lady'); meta['char'][n] = rigged(n, [p], 6 if f else 3, f)
+
+faces = {'me': walk[0], 'hero': shen[0], 'xie': rows('hero', 2)[0], 'blade': act[0], 'thug': folk[0]} | singles
+for n, p in faces.items(): portrait(cell(p), BUST, 2.25, n)
+portrait(cell(walk[0]), WHOLE, 2, 'doll')
 
 # ---------- 场景 ----------
 W = {}
@@ -132,7 +266,14 @@ W['p_cart'], W['p_herbcart'] = act[5], folk[5]
 for n, p in W.items():
     h, w = p.shape[:2]; s = 1 if n.startswith('b') else min(1, 1400 / w)
     r = resize(p, s); save(r, f'world/{n}'); meta['world'][n] = [r.shape[1], r.shape[0]]
+cut_new_world(meta)
 json.dump(meta, open(f'{OUT}/meta.json', 'w'), indent=1)
 
-for n in ['slabs', 'earths', 'xuan']:
+for n in ['slabs', 'xuan']:
     Image.open(f'{ART}/{n}.png').convert('RGB').save(f'{OUT}/tile/{n}.webp', quality=90)
+
+# 四合一的地表图拆开，各放大到 1024；四周先接上对边再处理，拼起来没有接缝
+E = np.array(Image.open(f'{ART}/earths.png').convert('RGB')); H = E.shape[0] // 2; P = 16
+for i, n in enumerate(['brick', 'dirt', 'grass', 'moss']):
+    x, y = i % 2 * H + 5, i // 2 * H + 5; t = np.array(Image.fromarray(E[y:y + H - 10, x:x + H - 10]).resize((640, 640), Image.LANCZOS)); t = np.pad(t, ((P, P), (P, P), (0, 0)), 'wrap')
+    q = round(P * 1.6); t = crisp(t, 1.6, 3, 8, .4)[q:q + 1024, q:q + 1024]; Image.fromarray(t.astype(np.uint8)).save(f'{OUT}/tile/{n}.webp', quality=88, method=5)

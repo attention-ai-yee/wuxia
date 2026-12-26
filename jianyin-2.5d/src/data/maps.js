@@ -2,7 +2,7 @@
 import { rng, pathDist, smooth, lerp } from '../engine/common.js';
 
 const step = (a, b, v) => smooth(a, b, v);
-const BUILD = new Set(['tavern', 'apothecary', 'escort', 'cottage', 'fortgate', 'winestreet', 'manor', 'herbshop']);
+const BUILD = new Set(['tavern', 'apothecary', 'escort', 'cottage', 'fortgate', 'winestreet', 'manor', 'herbshop', 'clothshop', 'smithy']);
 export const isBuilding = k => BUILD.has(k);
 
 class Maker {
@@ -84,11 +84,11 @@ function town() {
   m.decks = [{ axis: 'z', c: [14, 13.7], len: 11.4, wid: 4.2, rise: 1.5 }, { axis: 'z', c: [-31, 13.7], len: 11.4, wid: 3, rise: 1, wood: 1 }];
   m.paint = b => { b.fill('grass'); b.rect('slab', -27, -8.8, -7.4, -4.4, 1); b.rect('slab', 14, -9, 40, -4.4, 1); b.rect('dirt', -47, -8.8, -28, -4.6, 1.4); b.path('slab', m.roads[0][0], 7.2); b.path('slab', m.roads[2][0], 6.4); b.rect('slab', -13, -18.4, 16, -11.6, 1.8); b.path('slab', m.roads[4][0], 2.8);
     for (const [x, z, a, c] of [[-17, -1.6, 6, 4], [2, -1, 7, 4], [13, 3, 7, 5.4], [21, -1, 5, 4.4], [-31, 5, 3.4, 4.6], [-20, 7, 5, 2.6]]) b.blob('slab', x, z, a, c, .25); b.blob('dirt', -35, .6, 9, 5, .5, .85); b.path('slab', [[14, 18], [14, 23]], 4.5); b.path('dirt', m.roads[6][0], 3.6); b.path('dirt', [[-31, 17.4], [-31, 21.4]], 3.4); b.blob('dirt', 27, 24.6, 6.5, 2.6, .5, .95); b.blob('dirt', -14, 25, 9, 2.4, .6, .8); };
-  // 主街北侧：民宅、酒肆、镖局、客栈
-  m.add('manor', -37, -8.8).add('winestreet', -17, -9).add('escort', 21, -8.8).add('tavern', 34.4, -8.8);
+  // 主街北侧：民宅、酒肆、布庄、镖局、客栈
+  m.add('manor', -37, -8.8).add('winestreet', -17, -9).add('clothshop', 11.4, -8.8).add('escort', 21, -8.8).add('tavern', 34.4, -8.8);
   // 上街：药铺正对石阶，前面留一片空场，视线不被主街的屋子挡住
   m.add('herbshop', 2, -20.6).add('manor', -23, -21.4).add('manor', 24, -21.4, { f: -1 }).add('apothecary', 40, -20.6).add('cottage', -40, -20.6).add('hills', -30, -44, { s: 1.1 }).add('hills', 5, -46, { s: 1.2, f: -1 }).add('hills', 40, -44, { s: 1.1 });
-  m.add('ginkgo', -8.6, -12.4, { s: 1.05 }).add('well', 11.4, -13).add('umbrella', -7.4, -15.6).add('table', -4.4, -15.4).add('baskets', 7.4, -18).add('jars', -5.2, -18.4).add('willow', 13.6, -9.4, { s: .8 }).add('maple', -5.4, -8.4, { s: .75 }).add('lanterns', -2.6, -6.4, { h: 3 }).add('lanterns', 6.6, -6.4, { h: 3 });
+  m.add('ginkgo', -8.6, -12.4, { s: 1.05 }).add('well', 11.4, -13).add('millstone', 13.2, -16.4).add('umbrella', -7.4, -15.6).add('table', -4.4, -15.4).add('baskets', 7.4, -18).add('jars', -5.2, -18.4).add('willow', 13.6, -9.4, { s: .8 }).add('maple', -5.4, -8.4, { s: .75 }).add('lanterns', -2.6, -6.4, { h: 3 }).add('lanterns', 6.6, -6.4, { h: 3 });
   for (const x of [-41.7, -33.2, -24.7]) m.add('bank', x, -5.05, { h: 2.15, sx: .475 }); for (const x of [-10.6, -4.9]) m.add('bank', x, -5.05, { h: 2.15, sx: .32 });
   for (const x of [8.9, 15.4]) m.add('bank', x, -5.05, { h: 2.15, sx: .34 }); for (const x of [27.3, 35.2, 43.1]) m.add('bank', x, -5.05, { h: 2.15, sx: .44 });
   // 西市：摊子分两排，中间走人
@@ -97,8 +97,8 @@ function town() {
   m.add('jars', -24.6, -7.4).add('table', -12.4, -1.6).add('table', -21, -1.8).add('baskets', 16.4, -7.4).add('lion', 16.8, -7).add('lion', 25.2, -7, { f: -1 }).add('cart', 28.6, -2).add('signpost', 17, 4.4).add('signpost', -27.6, 6, { f: -1 }).add('archway', 43.2, 1.8, { h: 6 }).add('archway', -43.4, 1.8, { h: 6 });
   m.add('dock', -21, 10.5, { y: -1.2 }).add('baskets', -16.4, 7).add('jars', -23.8, 6.6).add('table', 1.4, 6.4).add('stall', 6.4, 5, { f: -1 });
   m.add('maple', -5, 6.4, { s: .85 }).add('willow', -11.4, 7.4).add('willow', 28, 6.6, { f: -1 }).add('ginkgo', 37, 5.6).add('willow', 9.4, 7.8, { s: .75 }).add('ginkgo', -40, 7.4, { s: .9 });
-  // 南岸：几户人家，铁匠铺单独在水边，怕火星子落到街上
-  m.add('cottage', -17.6, 23).add('cottage', -5.6, 23, { f: -1 }).add('fence', -24.2, 22.6).add('fence', .6, 22.4).add('cottage', 28, 22.8, { tint: [1, .93, .86, 0] }).add('jars', 33.4, 23).add('baskets', 22.4, 22.6).add('cart', 36, 22.4, { f: -1 }).add('maple', -36, 25.6, { s: .62 }).add('willow', 8, 25.8, { s: .6 }).add('ginkgo', 40, 25.4, { s: .62 });
+  // 南岸：几户人家，晾布架、河边洗衣石阶，铁匠铺单独在水边，怕火星子落到街上
+  m.add('cottage', -17.6, 23).add('cottage', -5.6, 23, { f: -1 }).add('drying_rack', -11.4, 22.6).add('wash_steps', -11.5, 19.2).add('fence', -24.2, 22.6).add('fence', .6, 22.4).add('smithy', 28, 22.8).add('jars', 33.4, 23).add('baskets', 22.4, 22.6).add('cart', 36, 22.4, { f: -1 }).add('maple', -36, 25.6, { s: .62 }).add('willow', 8, 25.8, { s: .6 }).add('ginkgo', 40, 25.4, { s: .62 });
   m.add('boat', -12.4, 12.4, { float: 1, y: -1.05 }).add('boat2', -3, 14.6, { float: 1, y: -1.05, f: -1 }).add('boat2', 24, 12, { float: 1, y: -1.05 }).add('boat', 38, 15.4, { float: 1, y: -1.05, f: -1 });
   // 栏杆沿驳岸一段接一段，只在两座桥和渡口留口子
   for (const [a, b] of [[-46, -32.8], [-29.2, -25], [-17, 11.6], [16.4, 46]]) { const n = Math.round((b - a) / 7), w = (b - a) / n; for (let i = 0; i < n; i++) m.add('rail', a + w * (i + .5), 9, { h: .95, sx: w / (.95 * RAIL) }); }
@@ -134,7 +134,7 @@ function grove() {
   m.clear = [[-48, 5, 7], [-36, 2, 5], [-10, 19, 6], [-12, 3, 4.5], [1, -.4, 4], [15.4, 0, 5], [16, -14, 4], [24, 20, 5], [42, -4, 7], [28, 8, 4]];
   m.paint = b => { b.fill('moss'); for (let i = 0; i < 26; i++) b.blob(i % 3 ? 'grass' : 'dirt', (m.r() - .5) * 120, (m.r() - .5) * 76, 4 + m.r() * 8, 3 + m.r() * 5, .8, .8); roadsPaint(m, b); for (const c of m.clear) b.blob('dirt', c[0], c[1], c[2] * 1.05, c[2] * .8, .55, .95); };
   m.add('signpost', -45, 4.4).add('cart', -10, -16).add('baskets', -7.4, -16).add('fence', 47, -8).add('table', 44, -7.4);
-  m.crest(['bamboo', 'bamboo2', 'bush'], 2.4).scatter(['bamboo', 'bamboo2', 'bamboo2'], 70, [-50, -30, 50, 31], 3.4).scatter(['rock'], 9, [-48, -28, 48, 28], 6, { s: .8 }).scatter(['bush'], 34, [-50, -30, 50, 31], 2.4).border(['bamboo2', 'bamboo', 'bamboo2', 'camphor'], { y: 1 });
+  m.crest(['bamboo', 'bamboo2', 'bush'], 2.4).scatter(['bamboo', 'bamboo2', 'bamboo2'], 70, [-50, -30, 50, 31], 3.4).scatter(['rock'], 9, [-48, -28, 48, 28], 6, { s: .8 }).scatter(['bush'], 34, [-50, -30, 50, 31], 2.4).border(['bamboo2', 'bamboo', 'bamboo2', 'camphor'], { y: 1 }).add('shrine', -42.6, 4.2);
   m.lamp(-10, 19, 5, .8).lamp(43, -5.4, 5.5, .8); m.fires = [[-10, 19.4], [43.4, -5.6]];
   m.exits = [{ x: -50, z: 2, to: 'town', at: [42, 1.5], label: '青溪镇' }, { x: 50, z: -2, to: 'fort', at: [-40, 6], label: '赤沙寨' }];
   m.spawns = [['thug', -34, 1, 2], ['thug', -20, 7, 3], ['archer', -8, -7, 1], ['thug', -10, 18, 2], ['blade', -8, 20, 1], ['archer', 1, 13, 1], ['blade', 20, 4, 2], ['brute', 28, 10, 1], ['assassin', 24, 20, 2], ['thug', 36, 5, 2], ['archer', 15, -13, 2], ['blade', 41, -2, 2]];

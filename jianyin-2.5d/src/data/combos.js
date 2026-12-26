@@ -28,6 +28,24 @@ export const CHAIN = { gap: 4, qi: [0, 0, 5, 12], trim: 1, max: 3 };
 
 /** 收尾键。wait 早按几息内破绽一露就接上；lock 出手时盯住那个敌人几息，不必先对准 */
 export const CLOSER = { wait: .8, lock: .45 };
+/** 两门武学互相接应的变化：各自带不同的实战效果，不靠单纯加伤害 */
+export const PAIRS = {
+  'qinna+saotang': {
+    first: 'qinna', second: 'saotang', name: '连环绊倒', effect: 'knock', range: 3.4, stun: .9,
+    color: [1, .78, .36], c: '#ffd06e',
+    desc: '撞倒旁人，周围的人失衡、发晕。',
+  },
+  'qinna+dianxue': {
+    first: 'qinna', second: 'dianxue', name: '拿脉破甲', effect: 'sunder', sunder: 3.5, cd: 2,
+    color: [.72, .88, 1], c: '#9fe2ff',
+    desc: '破去重甲，闪避立回一次，点穴手早两息转好。',
+  },
+  'chaoshui+feihuang': {
+    first: 'chaoshui', second: 'feihuang', name: '飞石聚影', effect: 'pull', range: 4.5, slow: 2.5,
+    color: [.95, .42, .34], c: '#ff9682',
+    desc: '把周围的人聚到一处，流血并放慢。',
+  },
+};
 
 export const roleOf = id => MAKE[id] ? { kind: '铺垫', text: `留下「${MARKS[MAKE[id]].name}」。${MARKS[MAKE[id]].desc}`, mark: MAKE[id] }
   : FINISH[id] ? { kind: '收尾', text: `遇「${MARKS[FINISH[id].mark].name}」化为「${FINISH[id].name}」：${FINISH[id].desc}`, mark: FINISH[id].mark }

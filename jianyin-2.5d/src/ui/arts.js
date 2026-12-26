@@ -2,7 +2,7 @@
 import { SKILLS, INNER, RESO, INNER_SRC } from '../data/arts.js';
 import { SET_NAMES, switchSet, putArt, stashSet } from '../game/sets.js';
 import { MARKS, roleOf } from '../data/combos.js';
-import { pairs } from './hotbar.js';
+import { pairs, linksOf } from './hotbar.js';
 import { iconHtml } from './icons.js';
 
 const el = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
@@ -78,6 +78,7 @@ function detail(ui, k, act) {
     for (const q of ids) { const c = el(`<button data-go="${q}" class="${have(q) ? '' : 'off'}" title="${(SKILLS[q] || INNER[q]).name}">${iconHtml(q)}${(SKILLS[q] || INNER[q]).name}</button>`); c.onclick = () => act.pin(q); n.append(c); }
   };
   const echo = Object.keys(RESO).map(q => q.split('+')).filter(q => q[skill ? 1 : 0] === k).map(q => q[skill ? 0 : 1]);
+  if (skill) for (const P of linksOf(k)) add(`<p class="rs link"><b>接应</b>${SKILLS[P.first].name}接${SKILLS[P.second].name}，「${P.name}」：${P.desc}</p>`);
   if (skill) row('能接', pairs(k));
   row('共鸣', echo);
   // 没施展过的共鸣只说能共鸣，不说效果

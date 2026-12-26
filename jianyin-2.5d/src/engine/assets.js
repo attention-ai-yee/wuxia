@@ -8,7 +8,7 @@ async function tex(url, opt = {}) {
   const bmp = await createImageBitmap(await res.blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
   const t = new THREE.Texture(bmp);
   t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
-  t.anisotropy = opt.repeat ? 4 : aniso.v; t.colorSpace = THREE.NoColorSpace;
+  t.anisotropy = opt.repeat ? 8 : aniso.v; t.colorSpace = THREE.NoColorSpace;
   if (opt.repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.needsUpdate = true; return t;
 }
@@ -20,14 +20,7 @@ export async function loadAssets(onProgress) {
   let done = 0; const total = jobs.length + 2;
   const step = () => onProgress?.(++done / total);
   await Promise.all(jobs.map(async ([k, u]) => { A.tex[k] = await tex(u); step(); }));
-  A.tex.slabs = await tex('assets/tile/slabs.webp', { repeat: true }); step();
-  // 四合一地表图拆成独立无缝贴图
-  const r = await fetch('assets/tile/earths.webp'), b = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none' });
-  ['brick', 'dirt', 'grass', 'moss'].forEach((n, i) => {
-    const s = b.width / 2, c = document.createElement('canvas'); c.width = c.height = 512;
-    c.getContext('2d').drawImage(b, (i % 2) * s + 5, (i >> 1) * s + 5, s - 10, s - 10, 0, 0, 512, 512);
-    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.colorSpace = THREE.NoColorSpace; A.tex[n] = t;
-  });
+  await Promise.all(['slabs', 'brick', 'dirt', 'grass', 'moss'].map(async n => { A.tex[n] = await tex(`assets/tile/${n}.webp`, { repeat: true }); })); step();
   A.tex.planks = planks(); step();
 }
 function planks() {

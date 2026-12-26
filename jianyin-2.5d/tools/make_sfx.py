@@ -536,20 +536,45 @@ def _(i):  # 重伤时的心跳
 # ---------- 取自旧版 Demo ----------
 STEPS = {f"step_water_{i + 1}": f"water{s}.wav" for i, s in enumerate(("", "_b", "_c"))}
 KEEP = {"bird_1": "bird.wav", "bird_2": "bird_b.wav", "bird_3": "bird_c.wav", "coins": "coins.wav", "page": "page.wav", "learn": "learn.wav", "good": "good.wav", "heal": "heal.wav", "temple_bell": "temple.wav"}
-LOOPS = {"amb_brook": "brook.ogg", "amb_breeze": "breeze.ogg", "amb_wind": "summit_wind.ogg", "amb_crickets": "crickets.ogg"}
+LOOPS = {"amb_breeze": "breeze.ogg", "amb_wind": "summit_wind.ogg", "amb_crickets": "crickets.ogg"}
 
 
 def loop(name, src):
     """环境循环：统一平均响度，首尾交叠，接缝听不出来"""
     raw = subprocess.check_output(["ffmpeg", "-v", "error", "-i", str(OLD / src), "-ac", "2", "-ar", str(SR), "-f", "f32le", "-"])
     x = np.frombuffer(raw, "<f4").astype(np.float64).reshape(-1, 2)
-    x = x[: min(len(x), 18 * SR)]
+    seam(name, x[: min(len(x), 18 * SR)])
+
+
+def seam(name, x):
     n = round(1.2 * SR)
     k = np.linspace(0, np.pi / 2, n)[:, None]
     head = x[:n] * np.sin(k) + x[-n:] * np.cos(k)
     x = np.concatenate([head, x[n:-n]])
     x *= 10 ** (-26 / 20) / np.sqrt((x**2).mean())
     save(name, np.clip(x, -0.95, 0.95), "2")
+
+
+def brook():
+    """流水。旧版的水泡是两千赫上下一声声往上挑的单音，贴着河走像在“吱吱”叫。
+    这里以低沉的水声为底，水泡放低、放密、放轻，听不出单独一声"""
+    n = 18 * SR
+    r = np.random.default_rng(77)
+    f = np.maximum(np.fft.rfftfreq(n, 1 / SR), 1)
+    shape = np.exp(-(np.log2(f / 420) ** 2) / 2.6) + 0.1 * np.exp(-(np.log2(f / 1500) ** 2) / 1.6)
+    t = np.arange(n) / SR
+    out = np.zeros((n, 2))
+    for ch in range(2):
+        x = np.fft.irfft(np.fft.rfft(r.standard_normal(n)) * shape, n)
+        sway = sum(np.sin(2 * np.pi * k * t / 18 + r.uniform(0, 6.28)) / k**0.5 for k in (2, 5, 9, 17))
+        out[:, ch] = x / x.std() * (1 + 0.13 * sway)
+    for _ in range(18 * 260):
+        hz, at = 260 * 2 ** r.uniform(0, 1.7), r.integers(0, n - SR // 8)
+        k = np.arange(int(SR * r.uniform(0.02, 0.055))) / SR
+        b = np.sin(2 * np.pi * hz * (k + 1.5 * k * k)) * np.hanning(len(k)) * r.uniform(0.2, 1.1) ** 1.5
+        pan = r.uniform(0.25, 0.75)
+        out[at : at + len(k)] += b[:, None] * [1 - pan, pan]
+    return out
 
 
 if __name__ == "__main__":
@@ -561,9 +586,11 @@ if __name__ == "__main__":
             write(n, fn(i))
     for n, f in {**STEPS, **KEEP}.items():
         if ok(n):
-            write(n, old(f))
+            write(n, filt(old(f), hi=1500) if n in STEPS else old(f))  # 踩水声去掉尖的那一截
     for n, f in LOOPS.items():
         if ok(n):
             loop(n, f)
+    if ok("amb_brook"):
+        seam("amb_brook", brook())
     done = list(OUT.glob("*.ogg"))
     print(len(done), "个文件", sum(f.stat().st_size for f in done) // 1024, "KB")

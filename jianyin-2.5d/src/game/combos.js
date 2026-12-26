@@ -1,7 +1,7 @@
 // 破绽与连环。命中属于哪门武学由 game.src 标明：施展时记下，延时、飞行物和场地都会带着它
 import { T } from '../engine/fx.js';
 import { SKILLS, WEAPONS } from '../data/arts.js';
-import { MARKS, MAKE, FINISH, PAYOFF, SPREAD, CHAIN, CLOSER } from '../data/combos.js';
+import { MARKS, MAKE, FINISH, PAYOFF, SPREAD, CHAIN, CLOSER, PAIRS } from '../data/combos.js';
 
 let casts = 0;
 const live = f => f.mark && f.mark.t > 0 && !f.mark.spent;
@@ -10,6 +10,8 @@ const live = f => f.mark && f.mark.t > 0 && !f.mark.spent;
 export function beginCast(g, id) {
   const p = g.player, c = p.chain, on = c && g.time - c.at < CHAIN.gap && !c.ids.includes(id), ids = on ? [...c.ids, id] : [id], n = Math.min(ids.length, CHAIN.max);
   p.chain = { at: g.time, ids: ids.length >= CHAIN.max ? [id] : ids };
+  // 记录最近三招，供收尾打中时在技能栏上方展示连招记录
+  p.recentArts = [...(p.recentArts || []).filter(q => g.time - q.at < 8), { id, at: g.time }].slice(-3);
   if (CHAIN.qi[n]) p.qi = Math.min(g.stats.maxQi, p.qi + CHAIN.qi[n]);
   if (n === CHAIN.max) {
     for (const k in p.cds) if (k !== id) p.cds[k] = Math.max(0, p.cds[k] - CHAIN.trim);
@@ -34,6 +36,9 @@ export function finish(g, f, o) {
   if (m.t <= 0) return 1;
   m.spent = src.n; m.t = 1.2;
   const p = g.player, M = MARKS[m.k];
+  const recent = (p.recentArts || []).map(q => q.id);
+  const trail = recent.at(-1) === src.id ? recent : [...recent, src.id].slice(-3);
+  p.comboTrail = { ids: trail, name: F.name, color: M.c, at: g.time };
   g.text(f.x, f.gy + 3.4, f.z, F.name, { c: M.c, big: true });
   g.fx.spawn({ type: T.RING, x: f.x, y: f.gy + 1.2, z: f.z, w: .7, grow: 4.5, life: .32, up: 1, color: M.color, zb: 4 });
   g.audio.play('combo', f);
@@ -61,7 +66,7 @@ function bowl(g, f, mul, dir) {
   } });
 }
 
-/** 命中之后：铺垫招留破绽，飞蝗石传破绽 */
+/** 命中之后：铺垫招留破绽，飞蝗石传破绽，两门武学互相接应 */
 export function afterHit(g, f, o) {
   const id = g.src?.id; if (!id || o.type === 'dot' || f.dead) return;
   if (f.venom) { if (o.el === 'poison' || o.type === 'hidden') f.poisonD = Math.max(f.poisonD || 0, g.stats.atk * .14 * f.venom); f.venom = 0; }
@@ -70,10 +75,59 @@ export function afterHit(g, f, o) {
     const k = f.mark.k; brand(g, f, k, true);
     g.foes.filter(q => q !== f && !q.dead && !q.hidden && !live(q) && Math.hypot(q.x - f.x, q.z - f.z) < SPREAD.range).sort((a, b) => Math.hypot(a.x - f.x, a.z - f.z) - Math.hypot(b.x - f.x, b.z - f.z)).slice(0, SPREAD.n).forEach(q => brand(g, q, k));
   }
+  const prev = f.lastArt;
+  if (prev && prev.t > 0 && prev.id !== id) {
+    const key = prev.id + '+' + id, P = PAIRS[key];
+    if (P) {
+      f.lastArt = null;
+      triggerPair(g, f, P, key);
+      return;
+    }
+  }
+  f.lastArt = { id, t: 4 };
+}
+
+/** 结算两门武学互相接应的特殊变化 */
+function triggerPair(g, f, P, key) {
+  const p = g.player;
+  f.lastPair = { id: key, t: g.time };
+  const recent = (p.recentArts || []).map(q => q.id);
+  p.comboTrail = { ids: recent.length >= 2 ? recent.slice(-3) : [P.first, P.second], name: P.name, color: P.c, at: g.time };
+  g.text(f.x, f.gy + 3.6, f.z, P.name, { c: P.c, big: true });
+  g.fx.spawn({ type: T.RING, x: f.x, y: f.gy + 1.1, z: f.z, w: .9, grow: 4.8, life: .36, up: 1, color: P.color, zb: 4 });
+  g.audio.play('combo', f);
+  if (P.effect === 'knock') {
+    for (const q of g.foes) {
+      if (q === f || q.dead || q.hidden || q.dummy) continue;
+      const dx = q.x - f.x, dz = q.z - f.z, d = Math.hypot(dx, dz);
+      if (d > P.range) continue;
+      const a = d > .01 ? Math.atan2(dz, dx) : p.aim;
+      q.kx = Math.cos(a) * 6.5; q.kz = Math.sin(a) * 6.5;
+      if (!q.boss) { q.vy = 2.6; q.stun = Math.max(q.stun || 0, P.stun); }
+      brand(g, q, 'off');
+      g.fx.spawn({ type: T.STAR, x: q.x, y: q.gy + 1.4, z: q.z, w: 1.8, life: .22, up: 1, color: P.color, zb: 4 });
+    }
+  } else if (P.effect === 'sunder') {
+    f.sunder = Math.max(f.sunder || 0, P.sunder);
+    p.dashN = Math.min(g.stats.dashes, p.dashN + 1);
+    p.cds[P.second] = Math.max(0, (p.cds[P.second] || 0) - P.cd);
+    g.text(f.x, f.gy + 3.0, f.z, '破甲', { c: P.c });
+  } else if (P.effect === 'pull') {
+    for (const q of g.foes) {
+      if (q === f || q.dead || q.hidden || q.dummy) continue;
+      const dx = f.x - q.x, dz = f.z - q.z, d = Math.hypot(dx, dz);
+      if (d > P.range || d < .4) continue;
+      const pull = Math.min(2.4, Math.max(0, d - 1.1));
+      if (pull > 0 && !q.boss) g.move(q, dx / d * pull, dz / d * pull);
+      q.slow = Math.max(q.slow || 0, P.slow);
+      brand(g, q, 'bleed');
+    }
+  }
 }
 
 export function stepMarks(g, dt) {
   for (const f of g.foes) {
+    if (f.lastArt) { if ((f.lastArt.t -= dt) <= 0) f.lastArt = null; }
     const m = f.mark; if (!m || f.dead) continue;
     if ((m.t -= dt) <= 0) { f.mark = null; continue; }
     if (m.spent) continue;
@@ -122,16 +176,10 @@ export function pressCloser(g) {
   g.want = { k: 'close', t: CLOSER.wait }; tryClose(g);
 }
 export function tryClose(g) {
-  const c = g.canAct() && closer(g); if (c) strike(g, c.i, c.f);
-}
-/** 对准这个敌人放第 i 格武学，不看鼠标指着哪里 */
-function strike(g, i, f) {
-  const p = g.player; g.want = null; p.lock = { f, t: CLOSER.lock }; p.aim = Math.atan2(f.z - p.z, f.x - p.x); g.aimAt = { x: f.x, z: f.z };
-  g.cast(i);
-}
-/** 用鼠标点了能收尾的图标：鼠标在技能栏上瞄不了人，替玩家对准最近的那个 */
-export function clickClose(g, i) {
-  const p = g.player, d = f => Math.hypot(f.x - p.x, f.z - p.z), [f] = targets(g, g.save.slots[i]).sort((a, b) => d(a) - d(b)); strike(g, i, f);
+  const c = g.canAct() && closer(g); if (!c) return;
+  // 对准这个敌人，不看鼠标指着哪里
+  const p = g.player, f = c.f; g.want = null; p.lock = { f, t: CLOSER.lock }; p.aim = Math.atan2(f.z - p.z, f.x - p.x); g.aimAt = { x: f.x, z: f.z };
+  g.cast(c.i);
 }
 /** 等到最后也没收成，说清楚差在哪里 */
 export function missClose(g) {
