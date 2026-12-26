@@ -952,7 +952,7 @@
     "28": [
      166,
      261,
-     2.0
+     2
     ],
     "29": [
      120,
@@ -1247,7 +1247,7 @@
     "15": [
      100,
      211,
-     3.0
+     3
     ],
     "16": [
      128,
@@ -1622,16 +1622,16 @@
    441
   ],
   "b_escort": [
-   733,
-   473
+   1312,
+   945
   ],
   "b_cottage": [
    695,
    437
   ],
   "b_gate_fort": [
-   725,
-   433
+   1312,
+   882
   ],
   "p_bridge": [
    728,
@@ -1702,12 +1702,12 @@
    451
   ],
   "b_archway": [
-   649,
-   487
+   1312,
+   942
   ],
   "b_manor": [
-   1218,
-   453
+   1312,
+   865
   ],
   "b_herbshop": [
    1237,
@@ -1806,8 +1806,8 @@
    900
   ],
   "p_dummy": [
-   486,
-   900
+   270,
+   512
   ],
   "herb_sanqi": [
    223,
@@ -1892,11 +1892,81 @@
   "p_horse8": [
    640,
    560
+  ],
+  "b_temple": [
+   1312,
+   903
+  ],
+  "b_tao": [
+   1312,
+   869
+  ],
+  "p_packhorse": [
+   512,
+   418
+  ],
+  "p_wagon": [
+   512,
+   397
+  ],
+  "p_tent": [
+   512,
+   338
+  ],
+  "p_watchtower": [
+   419,
+   768
+  ],
+  "p_weapon_rack": [
+   512,
+   466
+  ],
+  "p_cage": [
+   478,
+   512
+  ],
+  "p_incense": [
+   423,
+   512
+  ],
+  "p_stone_lantern": [
+   250,
+   512
+  ],
+  "p_stele": [
+   349,
+   512
+  ],
+  "p_ruin_wall": [
+   512,
+   183
+  ],
+  "p_pavilion": [
+   750,
+   768
+  ],
+  "p_hay": [
+   512,
+   422
+  ],
+  "p_fishing_spot": [
+   512,
+   288
+  ],
+  "p_pagoda": [
+   272,
+   512
+  ],
+  "p_wudao_stone": [
+   512,
+   302
+  ],
+  "p_camp_flag": [
+   423,
+   512
   ]
  },
  "depth": [
-  "b_escort",
-  "b_manor",
   "b_tavern",
   "b_apothecary",
   "b_cottage",
@@ -1904,8 +1974,12 @@
   "b_winestreet",
   "b_clothshop",
   "b_smithy",
+  "b_escort",
+  "b_manor",
   "b_gate_fort",
   "b_archway",
+  "b_temple",
+  "b_tao",
   "p_lion",
   "p_well",
   "p_stall",
@@ -1921,6 +1995,22 @@
   "p_millstone",
   "p_shrine",
   "p_dummy",
-  "p_signpost"
+  "p_signpost",
+  "p_packhorse",
+  "p_wagon",
+  "p_tent",
+  "p_watchtower",
+  "p_weapon_rack",
+  "p_cage",
+  "p_incense",
+  "p_stone_lantern",
+  "p_stele",
+  "p_ruin_wall",
+  "p_pavilion",
+  "p_hay",
+  "p_fishing_spot",
+  "p_pagoda",
+  "p_wudao_stone",
+  "p_camp_flag"
  ]
 }

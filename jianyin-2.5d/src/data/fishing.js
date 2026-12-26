@@ -16,13 +16,13 @@ export const FISHING_RULE = {
 
 /** 四张水图各两个钓点（均位于干岸水边，避开桥头、出口与人物） */
 export const FISH_SPOTS = [
-  { id: 'town_1',   map: 'town',   name: '青溪北岸钓台', x: 2.5,  z: 7.6 },
+  { id: 'town_1', face: -1, map: 'town',   name: '青溪北岸钓台', x: 2.5,  z: 7.6 },
   { id: 'town_2',   map: 'town',   name: '南岸柳荫水湾', x: 6.5,  z: 20.6 },
-  { id: 'grove_1',  map: 'grove',  name: '听竹东岸浅滩', x: 14.2, z: 4.6 },
-  { id: 'grove_2',  map: 'grove',  name: '竹林东溪回水', x: 11.2, z: -6.5 },
+  { id: 'grove_1', face: -1,  map: 'grove',  name: '听竹东岸浅滩', x: 14.2, z: 4.6 },
+  { id: 'grove_2', face: -1,  map: 'grove',  name: '竹林东溪回水', x: 11.2, z: -6.5 },
   { id: 'valley_1', map: 'valley', name: '瀑布西潭石畔', x: 11.5, z: -7.5 },
-  { id: 'valley_2', map: 'valley', name: '花溪东岸曲湾', x: 29.2, z: 15.0 },
-  { id: 'snow_1',   map: 'snow',   name: '冰湖北岸冰窟', x: -6.0, z: 4.2 },
+  { id: 'valley_2', face: -1, map: 'valley', name: '花溪东岸曲湾', x: 29.2, z: 15.0 },
+  { id: 'snow_1', face: -1,   map: 'snow',   name: '冰湖北岸冰窟', x: -6.0, z: 4.2 },
   { id: 'snow_2',   map: 'snow',   name: '冰湖南岸雪畔', x: -5.5, z: 17.8 },
 ];
 

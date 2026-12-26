@@ -13,7 +13,7 @@ export const ROADS = {
 export const EVENTS = ['toll', 'axle', 'bolt'];
 /** pace 车速；near 主角离车多近才走；stride 马走一整步多远；lead 马在车前多远 */
 export const ESCORT = {
-  pace: 2.05, near: 8, stride: 1.02, frames: 8, horse: [2.7, 2.36], lead: 2.35, cart: [2.6, 2.03],
+  pace: 2.05, near: 8, stride: 1.02, frames: 8, horse: [2.7, 2.36], lead: 2.35, cart: [3, 2.33],
   hp: { base: 320, lv: 44 }, start: [-48, 2.4], lane: [[-43, 3], [-34, 1.4], [-27, 4], [-19, 7], [-14.6, 5.6]], first: 13,
   waves: { base: 3, grow: 1, kinds: ['thug', 'archer', 'blade', 'brute', 'assassin'] },
   axle: { fix: 6, reach: 2.6, every: 7, foes: 2 },

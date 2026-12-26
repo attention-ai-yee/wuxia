@@ -21,6 +21,7 @@ import { beginCast, drawMarks, pressCloser, tryClose, missClose } from './combos
 import { Scenes } from './scenes.js';
 import { enterTown, stepTown, pickWalkTarget, canStepFolk, testTownStalls, useTownStall } from './town.js';
 import { enterEncounters, stepEncounters, triggerEncounter, drawEncounters } from './encounters.js';
+import { ARCH_POSTS, FORT_OPENING, SMALL_PROP } from '../data/scenery.js';
 import { enterFishing, stepFishing, drawFishing, mealEffect } from './fishing.js';
 import { stepDeeds, syncDeeds, noteHerbPick, noteKill, noteStat, deedDyeOf } from './deeds.js';
 import { Quests } from './quests.js';
@@ -55,7 +56,7 @@ const DASH = .22; // 闪避时长，速度先快后慢
 export const SAVE = 4;
 const ART_KEYS = [1, 2, 3, 4, 5, 6, 7, 8].map(n => ACTIONS['art' + n][1]);
 export const NEW = () => ({ v: SAVE, name: '沈行舟', lv: 1, xp: 0, sp: 1, silver: 20, pill: 2, herbs: 0, herb: {}, ore: { shutie: 2, niupi: 1 }, skills: { luohan: 1, saotang: 1 }, inners: { chunyang: 1 }, inner: 'chunyang', slots: ['luohan', 'saotang', null, null, null, null], sets: null, weapons: { fist: 0 }, weapon: 'fist', armed: false, jades: [], jade: null, main: 0, mainN: 0, flags: {}, side: {}, meds: {}, gear: null, secondary: null, tracked: null, escorts: 0, bounty: null, map: 'town', at: null, seen: ['town'], arenaBest: 0, best: {}, cycle: 0, book: {}, posts: {}, enc: null, fish: null, deeds: null, guide: null, time: 0 });
-const COLLIDE = { pine: .5, ginkgo: .45, bamboo: .75, bamboo2: .75, peach: .42, willow: .5, maple: .55, camphor: .6, lion: .6, well: .95, signpost: .25, table: .8, jars: .7, baskets: .6, millstone: .85, shrine: .5 };
+const COLLIDE = { ...SMALL_PROP, pine: .5, ginkgo: .45, bamboo: .75, bamboo2: .75, peach: .42, willow: .5, maple: .55, camphor: .6, lion: .6, well: .95, signpost: .25, table: .8, jars: .7, baskets: .6, millstone: .85, shrine: .5 };
 // 正上正下时左右不翻面；正面与侧面之间留一点余量，沿着分界走不会来回跳
 // 药丛的颜色：各味药看得出不同
 const FACE = (a, dir) => { const c = Math.cos(dir), s = Math.sin(dir), edge = a.dir === 'side' ? .82 : .72; if (Math.abs(c) > .1) a.face = c > 0 ? 1 : -1; a.dir = s > edge ? 'front' : s < -edge ? 'back' : 'side'; };
@@ -103,7 +104,14 @@ export class Game {
   foeLv() { return foeLevel(this.map.lv || 1, this.save.cycle); }
   spawnBoss() { const m = MAIN[this.save.main]; if (m?.type === 'boss' && m.map === this.map.id && this.map.boss) { const b = this.map.boss, f = makeFoe(b.kind, b.x, b.z, bossLevel(this.map.lv || 1, this.save.cycle), { base: this.map.lv || 1 }); seasoned(this.save, f); this.place(f, f.x, f.z); f.hx0 = f.x; f.hz0 = f.z; f.face = -1; this.foes.push(f); } }
   buildColliders() {
-    this.cols = []; for (const p of this.map.props) { if (p.float || p.k === 'hills' || p.k === 'bush' || p.k === 'bank') continue; const c = { x: p.x, z: p.z }; if (p.pass) { for (const s of [-1, 1]) this.cols.push({ x: p.x + s * p.w * .34, z: p.z - .8, hw: p.w * .16, z0: p.z - 1.6, z1: p.z + .1 }); continue; } if (isBuilding(p.k)) Object.assign(c, { hw: p.w * .46, z0: p.z - 3.6, z1: p.z + .1 }); else if (p.k === 'archway') { for (const s of [-1, 1]) this.cols.push({ x: p.x + s * p.w * .34, z: p.z, r: .5 }); continue; } else if (p.k === 'lanterns') { for (const s of [-1, 1]) this.cols.push({ x: p.x + s * p.w * .43, z: p.z, r: .25 }); continue; } else if (['rail', 'fence', 'quay'].includes(p.k)) Object.assign(c, { hw: p.w * .5, z0: p.z - .15, z1: p.z + .15 }); else if (['stall', 'teastall', 'umbrella', 'cart', 'herbcart', 'dock', 'drying_rack', 'wash_steps'].includes(p.k)) Object.assign(c, { hw: p.w * .42, z0: p.z - 1.1, z1: p.z + .1 }); else if (p.k === 'rock' || p.k === 'rocks') { c.hw = p.w * .4; c.z0 = p.z - .7; c.z1 = p.z + .05; } else c.r = (COLLIDE[p.k] || .5) * (p.s || 1); this.cols.push(c); }
+    this.cols = []; for (const p of this.map.props) { if (p.float || p.k === 'hills' || p.k === 'angling' || p.k === 'bush' || p.k === 'bank') continue; const c = { x: p.x, z: p.z };
+      if (p.pass) {
+        for (const [a, b] of [[0, FORT_OPENING[0]], [FORT_OPENING[1], 1]]) {
+          this.cols.push({ x: p.x + (a + b - 1) * p.w / 2, z: p.z - .8, hw: (b - a) * p.w / 2, z0: p.z - 1.6, z1: p.z + .1 });
+        }
+        continue;
+      }
+      if (isBuilding(p.k)) Object.assign(c, { hw: p.w * .46, z0: p.z - 3.6, z1: p.z + .1 }); else if (p.k === 'archway') { for (const dx of ARCH_POSTS) this.cols.push({ x: p.x + dx * p.w, z: p.z, r: .42 }); continue; } else if (p.k === 'lanterns') { for (const s of [-1, 1]) this.cols.push({ x: p.x + s * p.w * .43, z: p.z, r: .25 }); continue; } else if (['rail', 'fence', 'quay'].includes(p.k)) Object.assign(c, { hw: p.w * .5, z0: p.z - .15, z1: p.z + .15 }); else if (['stall', 'teastall', 'umbrella', 'cart', 'herbcart', 'dock', 'drying_rack', 'wash_steps', 'tent', 'tower', 'weapons', 'cage', 'hay', 'pavilion'].includes(p.k)) Object.assign(c, { hw: p.w * .42, z0: p.z - 1.1, z1: p.z + .1 }); else if (p.k === 'rock' || p.k === 'rocks' || p.k === 'ruin') { c.hw = p.w * .4; c.z0 = p.z - .7; c.z1 = p.z + .05; } else c.r = (COLLIDE[p.k] || .5) * (p.s || 1); this.cols.push(c); }
     this.grid = new Map(); for (const c of this.cols) { const r = (c.hw || c.r) + 1, z0 = (c.z0 ?? c.z - c.r) - 1, z1 = (c.z1 ?? c.z + c.r) + 1; for (let i = Math.floor((c.x - r) / 4); i <= Math.floor((c.x + r) / 4); i++) for (let j = Math.floor(z0 / 4); j <= Math.floor(z1 / 4); j++) { const k = i * 1000 + j; (this.grid.get(k) || this.grid.set(k, []).get(k)).push(c); } }
   }
   nearCols(x, z) { return this.grid.get(Math.floor(x / 4) * 1000 + Math.floor(z / 4)) || []; }

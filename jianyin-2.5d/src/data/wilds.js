@@ -86,10 +86,10 @@ export const WILDS = {
     build(m) {
       camp(m, -70, 22, ROOF.temple);
       camp(m, -102, -12, ROOF.temple);
-      flat(m, 18, 48.6); m.add('cottage', 18, 48.6, { tint: ROOF.temple }).add('table', 21.8, 53.6).add('well', 14.2, 51.4);
+      flat(m, 18, 48.6); m.add('pavilion', 18, 48.6).add('table', 21.8, 53.6).add('well', 14.2, 51.4);
       m.add('shrine', -105.6, 11.4, { s: 1.2 }).add('pine', -100, 14.4);
       // 塔林：高低几座石塔
-      for (const [x, z, s] of [[-73, -13.4, 1.2], [-69.4, -15, 1.3], [-65, -14, 1.1], [-61.6, -11.4, 1.3], [-75.6, -9, 1], [-71.6, -18.6, 1.1], [-64.4, -18.4, 1.25]]) m.add('shrine', x, z, { s });
+      for (const [x, z, s] of [[-73, -13.4, 1.2], [-69.4, -15, 1.3], [-65, -14, 1.1], [-61.6, -11.4, 1.3], [-75.6, -9, 1], [-71.6, -18.6, 1.1], [-64.4, -18.4, 1.25]]) m.add('pagoda', x, z, { s: s * .88 });
       m.add('well', -48, -12).add('table', -45, -9.4).add('jars', -50.8, -11);
       m.scatter(['ginkgo', 'pine', 'maple', 'camphor'], 34, [-80, -24, -42, 33], 5).scatter(['bush'], 24, [-80, -24, -42, 33], 3).scatter(['rock'], 6, [-80, -24, -42, 33], 7, { s: .8 });
       m.scatter(['ginkgo', 'pine', 'maple', 'camphor'], 34, [-112, -24, -80, 34], 5).scatter(['bush'], 22, [-112, -24, -80, 34], 3).scatter(['rock'], 6, [-112, -24, -80, 34], 7, { s: .8 });

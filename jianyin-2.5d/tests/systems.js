@@ -39,6 +39,7 @@ import { heartLore } from './case-lore.js';
 import { blend } from './case-blend.js';
 import { motion } from './case-motion.js';
 import { zonesAndAggro } from './case-zones.js';
+import { scenery } from './case-scenery.js';
 import { impact } from './case-impact.js';
 import { aim } from './case-aim.js';
 export const tests = {
@@ -222,11 +223,12 @@ export const tests = {
     }
     return bad;
   },
+  场景通行() { return scenery({ J, begin, full }); },
   布景规范() {
     const bad = [], { game: g, view, RULES: { PROP_RULE: R } } = J();
     for (const k in J().A.meta.world) if (/^b_/.test(k) && !J().A.tex['deep_' + k]) bad.push(k + ' 没有进深图，会像一块扁贴图：在 tools/relief.py 里登记');
     for (const [id, main] of [['town', 0], ['grove', 4], ['valley', 7], ['fort', 9], ['temple', 11], ['wudang', 13], ['snow', 15]]) {
-      begin(full({ map: id, main })); const m = g.map, house = m.props.filter(p => ['tavern', 'apothecary', 'escort', 'cottage', 'fortgate', 'winestreet', 'manor', 'herbshop', 'clothshop', 'smithy'].includes(p.k)), at = p => `${id} ${p.k}(${p.x}, ${p.z})`;
+      begin(full({ map: id, main })); const m = g.map, house = m.props.filter(p => ['tavern', 'apothecary', 'escort', 'cottage', 'fortgate', 'winestreet', 'manor', 'herbshop', 'clothshop', 'smithy', 'temple', 'tao'].includes(p.k)), at = p => `${id} ${p.k}(${p.x}, ${p.z})`;
       for (const p of m.props) { const d = R.part[p.k]; if (!d) continue; const n = p.H * d[1] / R.man, [a, b] = R[d[0]]; if (n < a || n > b) bad.push(`${at(p)} 的${{ door: '门', gate: '门洞', counter: '台面', fence: '栏杆' }[d[0]]}有 ${n.toFixed(2)} 个人高，应在 ${a} 到 ${b}`); }
       for (const p of house) {
         if (!R.part[p.k]) bad.push(`${p.k} 没有登记比例`);
