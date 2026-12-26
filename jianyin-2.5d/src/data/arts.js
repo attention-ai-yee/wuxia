@@ -40,7 +40,7 @@ export const INNER = {
   chunyang: { name: '纯阳功', glyph: '纯', color: gold, desc: '根基扎实，内力回复 +25%。', el: null, regen: 1.25 },
   zixia:    { name: '紫霞神功', glyph: '霞', color: COL.fire, desc: '真气炽烈，命中灼烧敌人。剑法、箭术威力 +8%。', el: 'burn', bonus: { sword: .08, bow: .08 } },
   jiuyin:   { name: '九阴真经', glyph: '阴', color: COL.ice, desc: '至阴至寒，命中积寒，八重冻结。用重手打碎冰，伤及周围。首领冻不住，改为寒缚，出手变慢。', el: 'chill' },
-  yijin:    { name: '易筋经', glyph: '易', color: [1, .82, .4], desc: '脱胎换骨，气血上限 +12%。挨打、重手打中都攒劲，三重劲满，下一门武学化为开碑，威力加八成，削韧加倍，震开一圈。闪避回得慢。', el: 'force', hp: 1.12 },
+  yijin:    { name: '易筋经', glyph: '易', color: [1, .82, .4], desc: '脱胎换骨，气血上限 +12%。挨打、重手打中都攒劲，三重劲满，下一门武学化为开碑，威力翻倍，削韧加倍，震开一圈。闪避回得慢。', el: 'force', hp: 1.12 },
   taijixin: { name: '太极心法', glyph: '极', color: cyan, desc: '以柔克刚，格挡省力，弹反时机更宽。弹反或贴身闪过得一重势，下一门武学不耗内力、威力加八成，还能打断自己的动作抢先出手。', el: null, regen: 1.15, parry: 1.35 },
   beiming:  { name: '北冥神功', glyph: '冥', color: COL.purple, desc: '海纳百川，命中吸取少许内力与气血。', el: 'drain', regen: 1.05, bonus: { finger: .06, fist: .06 } },
 };

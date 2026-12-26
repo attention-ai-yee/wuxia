@@ -73,7 +73,7 @@ export function power({ J, begin, full }) {
       if (((think -= FPS) <= 0 || rush) && d < 4 && !(smart && school === 'taijixin' && (react > 0 || g.mouse.r) && !rush)) {
         think = .6 + Math.random() * .7; const ready = slots.map((id, i) => id && !(p.cds[id] > 0) ? i : -1).filter(i => i >= 0), big = ready.filter(i => HEAVY.has(slots[i])), small = ready.filter(i => !HEAVY.has(slots[i]));
         let i = ready[Math.random() * ready.length | 0];
-        if (smart && school === 'jiuyin') i = f.frozen > 0 || f.bind > 0 ? big[0] ?? small[0] : f.thawAt - g.time > 6 ? ready[Math.random() * ready.length | 0] : small[0] ?? (f.chill < 5 ? big[0] : undefined);
+        if (smart && school === 'jiuyin') i = f.frozen > 0 || f.bind > 0 ? big[0] ?? small[0] : f.thawAt > g.time + 3 || !(f.chill > 3) ? ready[Math.random() * ready.length | 0] : small[0] ?? big[1];   // 快冻住时留一门重手
         else if (smart && rush) i = big[0] ?? (school === 'yijin' && slots.some(id => HEAVY.has(id) && p.cds[id] < 1.6) ? undefined : small[0]);
         else if (smart && school === 'yijin') i = big[0] ?? small[0];   // 留一门重手等劲满
         if (i !== undefined) g.cast(i);

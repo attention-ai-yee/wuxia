@@ -3,12 +3,12 @@
 /** 心法。how 一句话打法，short 脚边提示的字，max 攒几重 */
 export const SCHOOLS = {
   yijin: {
-    name: '易筋', how: '以硬碰硬：挨打、重手打中都攒劲，有劲在身出招不断。三重劲满，下一门武学化为开碑，威力加八成，震开一圈。',
+    name: '易筋', how: '以硬碰硬：挨打、重手打中都攒劲，有劲在身出招不断。三重劲满，下一门武学化为开碑，威力翻倍，震开一圈。',
     cost: '闪避回得慢两成半。',
     short: '劲', max: 3, color: [1, .82, .4], c: '#ffd76a',
     /** heavy 削韧到这个数或倍率到 mul 算重手；fade 脱战几秒后散去 */
     heavy: 30, mul: 1.4, fade: 8, dash: 1.25,
-    open: { power: 1.8, poise: 3, range: 3.2, self: .3, mul: .9, shock: 24, kb: 7 },
+    open: { power: 2, poise: 3, range: 3.2, self: .5, mul: .9, shock: 24, kb: 7 },
   },
   taijixin: {
     name: '太极', how: '后发先至：弹反或贴身闪过得一重势，下一门武学不耗内力、威力加八成，还能打断自己的动作抢先出手。',
@@ -22,9 +22,9 @@ export const SCHOOLS = {
     name: '九阴', how: '先冻后碎：命中积寒，八重冻住，再用重手打碎，冰片伤及周围。首领冻不住，改为寒缚，出手变慢。',
     cost: '单打一个硬对手时来得慢。',
     short: '寒', max: 0, color: [.62, .86, 1], c: '#a8e4ff',
-    heavy: 22, mul: 1.4, bind: 5, thaw: 9, slow: .62,
+    heavy: 22, mul: 1.4, bind: 5, thaw: 7.5, slow: .62,
     /** boss 打碎首领身上的寒缚，比冻住的杂兵伤得更重 */
-    shatter: { self: 1.2, boss: 5, range: 3.4, mul: .85 },
+    shatter: { self: 1.2, boss: 6, range: 3.4, mul: .85 },
   },
 };
 
