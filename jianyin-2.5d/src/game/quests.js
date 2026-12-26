@@ -2,7 +2,9 @@ import { seasoned } from './legacy.js';
 import { ATLAS } from '../data/maps.js';
 import { SIDE, SIDE_RULE } from '../data/side.js';
 import { WEAPONS } from '../data/arts.js';
-import { takeAny } from './materials.js';
+import { takeAny, herbOf } from './materials.js';
+import { addMedicine } from './medicine.js';
+import { HERBS } from '../data/materials.js';
 import { makeFoe } from './foe.js';
 
 const pages = (who, lines) => lines.map(say => ({ who, say }));
@@ -15,7 +17,12 @@ export class Quests {
     const g = this.g;
     return !!(g.guide.active || g.arena || g.escort || g.moving || this.duel || g.cine || g.player.hp <= 0);
   }
-  step(id) { return SIDE[id]?.steps[this.s.side?.[id]?.step]; }
+  stepsOf(id) {
+    const q = SIDE[id], st = this.s.side?.[id];
+    if (!q) return [];
+    return q.alt && st?.branch === 'spare' ? q.alt : q.steps;
+  }
+  step(id) { return this.stepsOf(id)[this.s.side?.[id]?.step]; }
   available(id) {
     const q = SIDE[id], s = this.s;
     if (q.reward.inner && s.inners[q.reward.inner] || q.reward.learn && !q.reward.sp && s.skills[q.reward.learn]) return false;
@@ -28,17 +35,19 @@ export class Quests {
   save() { this.g.persist(true); }
   accept(id) {
     if (this.blocked || !this.available(id)) return;
-    this.s.side[id] = { step:0, count:0 };
+    const state = { step: 0, count: 0 };
+    if (SIDE[id]?.alt) state.branch = this.s.flags.spare ? 'spare' : 'jail';
+    this.s.side[id] = state;
     this.s.tracked ||= id;
     this.g.toast('接下「' + SIDE[id].title + '」', 'gold');
     this.save();
   }
   advance(id) {
-    const q = SIDE[id], state = this.s.side[id];
+    const q = SIDE[id], state = this.s.side[id], list = this.stepsOf(id);
     if (!state || state.done) return;
     state.step++;
     state.count = 0;
-    if (state.step >= q.steps.length) {
+    if (state.step >= list.length) {
       state.done = true;
       if (this.s.tracked === id) this.s.tracked = null;
       const r = q.reward;
@@ -46,6 +55,7 @@ export class Quests {
       if (r.learn) this.g.learn(r.learn);
       if (r.inner) this.g.learnInner(r.inner);
       if (r.sp) { this.s.sp += r.sp; this.g.toast('修为 +' + r.sp, 'gold'); }
+      if (r.meds) for (const [k, n] of Object.entries(r.meds)) addMedicine(this.s, k, n);
       if (r.recipes) this.g.toast('学会铁骨膏和火油的方子', 'gold');
       this.g.toast('了结「'+ q.title +'」', 'gold');
       this.g.audio.play('good');
@@ -84,12 +94,22 @@ export class Quests {
     if (!step || step.npc!==npc || this.blocked) return;
     const words=pages(npc, step.lines);
     if (step.type==='herbs') {
-      if (s.herbs<step.n) return g.toast('还缺 '+(step.n-s.herbs)+' 株草药');
-      g.ui.dialogue(words,[['交出五株草药',()=>{
-        if (s.herbs<step.n || step!==this.step(id)) return;
-        takeAny(s,step.n);
-        this.advance(id);
-      }],leave]);
+      if (step.need) {
+        const miss = Object.entries(step.need).filter(([k, n]) => herbOf(s, k) < n).map(([k]) => HERBS[k].name);
+        if (miss.length) return g.toast('还缺真药材：' + miss.join('、'));
+        g.ui.dialogue(words, [['交出三味真药材', () => {
+          if (step !== this.step(id) || Object.entries(step.need).some(([k, n]) => herbOf(s, k) < n)) return;
+          for (const [k, n] of Object.entries(step.need)) { s.herb[k] -= n; s.herbs = Math.max(0, s.herbs - n); }
+          this.advance(id);
+        }], leave]);
+      } else {
+        if (s.herbs<step.n) return g.toast('还缺 '+(step.n-s.herbs)+' 株草药');
+        g.ui.dialogue(words,[['交出草药',()=>{
+          if (s.herbs<step.n || step!==this.step(id)) return;
+          takeAny(s,step.n);
+          this.advance(id);
+        }],leave]);
+      }
     } else if (step.type==='duel') {
       g.ui.dialogue(words,[['与'+step.name+'过招',()=>this.challenge(id)],leave]);
     } else if (step.choice==='letter') {
@@ -167,7 +187,7 @@ export class Quests {
     return this.step(id);
   }
   destination(step) {
-    return step.map || ({doctor:'valley',duan:'valley',monk:'temple',taoist:'wudang'}[step.npc] || 'town');
+    return step.map || ({doctor:'valley',duan:'valley',monk:'temple',abbot:'temple',taoist:'wudang'}[step.npc] || 'town');
   }
   target() {
     const g=this.g, step=this.objective();
@@ -190,7 +210,9 @@ export class Quests {
   detail(id=this.s.tracked) {
     const step=this.objective(id);
     if (!step) return '';
-    const count=step.type==='herbs'?this.s.herbs:(this.s.side[id]?.count ?? 0);
+    const count = step.type === 'herbs'
+      ? (step.need ? Object.entries(step.need).filter(([k, n]) => herbOf(this.s, k) >= n).length : this.s.herbs)
+      : (this.s.side[id]?.count ?? 0);
     const map=this.destination(step), where=ATLAS[map][2];
     const route=map!==this.g.map.id && !step.text.includes(where) ? where+' · ' : '';
     return route+step.text+(step.n?'（'+count+'/'+step.n+'）':'');

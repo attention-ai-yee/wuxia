@@ -24,6 +24,7 @@ export function side({J,begin,full,steps}) {
   };
   // 学武学、内功的五条支线，从没学过的存档一步步走完
   const FAR=['spring','steps','bloodsaber','purple','ninefold'];
+  const STORIES=['sugar','forty8','badges','stair'];
   function far() {
     for(const id of FAR) expect(!g.quests.available(id),id+' 已学会还能接');
     const s=full();for(const k of ['yiyang','lingbo','xuefeng']) delete s.skills[k];
@@ -116,8 +117,69 @@ export function side({J,begin,full,steps}) {
     g.quests.update(); expect(!!ui.dlg,'未触发旧迹 '+map);option();
   }
   g.enter('wudang');meet('master','taoist');
-  for(const id of Object.keys(SIDE)) if(!FAR.includes(id)) expect(g.save.side[id]?.done,id+' 未了结');
+  for(const id of Object.keys(SIDE)) if(!FAR.includes(id) && !STORIES.includes(id)) expect(g.save.side[id]?.done,id+' 未了结');
   far();
+  // 0.13.1 四条支线从头走到尾（含中途读档，以及六十二块腰牌的见官与放走两条线）
+  {
+    const home = npc => ['town', 'valley', 'temple', 'wudang'].find(id => {
+      g.enter(id);
+      const n = g.npcs.find(q => q.talk === npc);
+      if (n) { g.foes = []; g.place(g.player, n.x + 1.2, n.z + .6); }
+      return !!n;
+    });
+    const runStory = (id, opts = {}) => {
+      const q = SIDE[id];
+      begin(full({ main: q.gate - 1, flags: opts.flags || {}, herbs: 0, herb: {} }));
+      expect(!g.quests.available(id), id + ' 进度不到就能接');
+      begin(full({ main: q.gate, flags: opts.flags || {}, herbs: 0, herb: {} }));
+      home(q.npc);
+      accept(id);
+      expect(!!g.save.side[id], id + ' 没接到');
+      const list = q.alt && g.save.side[id].branch === 'spare' ? q.alt : q.steps;
+      for (let i = 0; i < list.length; i++) {
+        // 中途存读档一次，确认步骤与分支不丢失
+        if (i === 1) {
+          g.persist(true);
+          begin(save());
+          expect(g.save.side[id]?.step === 1, id + ' 中途读档后步骤丢失');
+        }
+        const step = g.quests.step(id), now = g.save.side[id].step;
+        if (step.type === 'place') {
+          g.enter(step.map);
+          g.foes = [];
+          if (!g.walkable(step.x, step.z)) bad.push(`${id} ${step.title} 不可达`);
+          g.place(g.player, step.x, step.z);
+          g.quests.update();
+          expect(!!ui.dlg, `${id} ${step.title} 没有触发`);
+          option();
+        } else if (step.type === 'herbs') {
+          home(step.npc);
+          // 寻常草药不够真药材时，不能交差
+          g.save.herbs = 5; g.save.herb = {};
+          meet(id, step.npc);
+          expect(g.save.side[id].step === now, id + ' 没有真药材也能交差');
+          g.save.herb = { ...step.need };
+          g.save.herbs = Object.values(step.need).reduce((a, b) => a + b, 0);
+          meet(id, step.npc, '交出');
+        } else {
+          home(step.npc);
+          meet(id, step.npc);
+          option();
+        }
+        while (ui.dlg && !ui.dlg.querySelector('.ch button')) ui.dlgNext();
+        expect(g.save.side[id].step > now || g.save.side[id].done, `${id} 停在第 ${now + 1} 步`);
+      }
+      expect(g.save.side[id].done, id + ' 未了结');
+      if (id === 'forty8') expect((g.save.meds.pill2 || 0) >= 2, '第四十八次未发续断膏');
+    };
+    runStory('sugar');
+    runStory('forty8');
+    runStory('badges', { flags: { jail: 1 } });
+    expect(g.save.side.badges.branch === 'jail', '见官结局未走陪葬线');
+    runStory('badges', { flags: { spare: 1 } });
+    expect(g.save.side.badges.branch === 'spare', '放走结局未走送还线');
+    runStory('stair');
+  }
   begin(full());accept('letter');g.enter('grove');win('archer');g.enter('town');
   meet('letter','scholar','不送');option();
   expect(g.save.side.letter.done && g.save.side.letter.choice==='keep','未验证留信结局');

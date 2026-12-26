@@ -15,6 +15,9 @@ const endText = {
   bloodsaber:'老陈补全了收势，血刀不再伤己。',
   purple:'看过三处日出，得传紫霞神功。',
   ninefold:'残卷合一，九阴真经归你保管。',
+  sugar:'桂花糖放在了竹林口小碑前，旧镖师替孩子留着念想。',
+  forty8:'第四十八次试药由紫转清，花想容的方子终究成了。',
+  stair:'当年那扇没上闩的窗，原是白老郎中一念慈悲。',
   granny:'采药阿婆赠你一枚追风佩。',
 };
 
@@ -39,7 +42,11 @@ export function journal(ui) {
     name.textContent=title(id)+'　·　'+source(id);
     row.append(name,text);
     if (done) {
-      text.textContent=id==='letter' ? (state.choice==='deliver' ? '迟了三年的信，终于到了苏女医手里。' : '书生亲手焚了旧信。') : endText[id];
+      text.textContent=id==='letter'
+        ? (state.choice==='deliver' ? '迟了三年的信，终于到了苏女医手里。' : '书生亲手焚了旧信。')
+        : id==='badges'
+          ? (state.branch==='spare' ? '腰牌送还了朔北旧卒，城墙上不缺人守。' : '遗落的腰牌封进熟铁匣，陪葬在赤沙寨高坡下。')
+          : endText[id];
       completed.append(row);
     } else {
       const button=document.createElement('button');
