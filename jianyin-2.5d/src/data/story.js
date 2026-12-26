@@ -1,7 +1,7 @@
 // 人物、主线、对话。台词与奖励都在这里；主线进度在 save.main，支线独立保存
 import { SKILLS, INNER, WEAPONS, JADES } from './arts.js';
-import { FOES } from './foes.js';
-import { MAP_IDS, ATLAS } from './maps.js';
+import { board, describe as bountyText } from '../game/orders.js';
+import { MAP_IDS } from './maps.js';
 
 export const NPC = {
   keeper: { name: '顾掌柜', sheet: 'keeper', role: '青溪酒肆' }, escortmaster: { name: '沈镖头', sheet: 'escort', role: '威远镖局' }, smith: { name: '老陈', sheet: 'guard', role: '铁匠铺' }, elder: { name: '白老郎中', sheet: 'elder', role: '药铺' },
@@ -66,7 +66,7 @@ function everyday(g, id, leave) {
     case 'scholar': return { pages: S('旧书残卷，真假自辨。若有一本是真的，那便是你的缘分。'), choices: [shop('翻翻书摊', ['book:huayu', 'book:yiyang', 'book:lingbo', 'book:zixia', 'book:jiuyin']), leave] };
     case 'granny': return !s.flags.granny ? { pages: S('年轻人，眼神好不好使？我这老腰弯不下去啦。', '替我采四株草药来，我把老头子留下的玉佩给你。'), choices: [[s.herbs >= 4 ? '给她四株草药' : `还差几株（${s.herbs}/4）`, () => { if (s.herbs >= 4) { s.herbs -= 4; s.flags.granny = 1; if (s.tracked === 'granny') s.tracked = null; g.give({ item: 'jade_wind', silver: 40 }); g.persist(true); } }], leave] } : { pages: S('那玉佩可还合用？老头子年轻时，走路带风哩。') };
     case 'ferryman': return { pages: S('去哪儿？有水的地方，我都能送。'), choices: [['打开舆图', () => g.ui.open('map')], leave] };
-    case 'board': return s.bounty ? { pages: S(`悬赏未销：${bountyText(s.bounty)}（${s.bounty.k}/${s.bounty.n}）`), choices: [...(s.bounty.k >= s.bounty.n ? [['领赏', () => g.claimBounty()]] : [['撕掉这张榜', () => { s.bounty = null; }]]), leave] } : { pages: S(s.main > 3 ? '官府悬赏，按人头结账。' : '等你在听竹林有了名声，再来揭榜。'), choices: s.main > 3 ? [...g.bountyOffers().map(b => [bountyText(b) + `，赏银 ${b.silver} 两`, () => { s.bounty = b; g.toast('已揭榜：' + bountyText(b)); }]), leave] : [leave] };
+    case 'board': return board(g);
     case 'doctor': return { pages: S(s.main > 6 ? '毒已经拔干净了。别逞强，伤了就来。' : '先去采药，三株就够。'), choices: [['请她疗伤', () => g.rest(true)], ['炼药', () => g.ui.pharmacy()], shop('买药', ['pill', 'pill5']), leave] };
     case 'duan': return { pages: S(s.main >= END ? '听说你把天捅了个窟窿？来，喝酒。' : s.main > 8 ? '剑气练得如何？配上寒性或者吸力的内功，另有一番味道。' : '花好，酒好，人嘛……还没到时候。') };
     case 'abbot': return { pages: S(s.main > 12 ? '内功是根，武学是叶。根换了，叶子的样子也会变。' : s.main > 10 ? '圆觉在前殿等你。' : '扫地，扫心地。') };
@@ -76,7 +76,7 @@ function everyday(g, id, leave) {
   }
   return { pages: S('……') };
 }
-export const bountyText = b => `在${ATLAS[b.map][2]}击败 ${b.n} 名${FOES[b.kind].name}`;
+export { bountyText };
 /** 首领败后：台词与奖励 */
 export const BOSS = {
   ghost: { open: '又来一个送死的。令牌在我手里，有本事来拿。', pages: [['ghost', '咳……令牌……血衣楼不会放过你……'], ['me', '血衣楼？']], reward: g => { g.give({ silver: 60 }); g.learn('huayu'); g.save.flags.token = 1; } },

@@ -1,3 +1,4 @@
+import { eliteStep } from './elites.js';
 // 敌人的脑子：巡逻、发觉、包围、轮流出手；首领半血后换招
 import { T } from '../engine/fx.js';
 import { FOES, foeScale } from '../data/foes.js';
@@ -20,6 +21,7 @@ export function stepFoe(g, f, dt) {
   for (const k of ['stagger', 'stun', 'frozen', 'hurt', 'burn', 'poison', 'slow', 'sunder', 'steady', 'chillT', 'invul']) if (f[k] > 0) f[k] -= dt; if (!(f.chillT > 0)) f.chill = 0;
   f.dotT = (f.dotT || 0) + dt; if (f.dotT > .5) { f.dotT = 0; if (f.burn > 0) { g.hitFoe(f, { mul: f.burnD * .5 / g.stats.atk, type: 'dot', tc: '#ff9b52' }); g.fx.spawn({ type: T.FLAME, x: f.x, y: f.gy + 1.2, z: f.z, w: 1.1, h: 1.7, life: .4, up: 1, color: COL.fire, zb: 2 }); } if (f.poison > 0) { g.hitFoe(f, { mul: f.poisonD * .5 / g.stats.atk, type: 'dot', tc: '#a4dd62' }); g.fx.spawn({ type: T.SOFT, x: f.x, y: f.gy + 1.6, z: f.z, w: .6, life: .6, up: 1, color: COL.green, v: [0, .8, 0] }); } if (f.dead) return true; }
   if (f.vy !== undefined) { f.air = (f.air || 0) + f.vy * dt; f.vy -= 13 * dt; if (f.air <= 0) { f.air = 0; f.vy = undefined; } }
+  if (f.elite) eliteStep(g,f,dt);
   f.dye2 = f.frozen > 0 ? [.6, .85, 1.2, 0] : null; f.wa = undefined;
   slide(g, f, dt); if (f.frozen > 0) return true;
   if (f.stagger > 0 || f.stun > 0) { f.act = null; f.pose = f.stagger > 0 ? 'hurt' : 'idle'; f.jx = f.stun > 0 ? Math.sin(f.stun * 40) * .02 : 0; if (Math.random() < dt * 5) g.fx.spawn({ type: T.STAR, x: f.x + (Math.random() - .5), y: f.gy + 2.4, z: f.z, w: .6, life: .3, up: 1, color: COL.gold }); return true; } f.jx = 0;
@@ -76,7 +78,7 @@ function stepAct(g, f, dt, d, ang) {
 }
 const elc = (el, c) => el === 'poison' ? COL.green : el === 'burn' ? COL.fire : el === 'chill' ? COL.ice : c;
 function shot(g, f, a, sp, dmg, o) {
-  g.shoot({ team: 'e', x: f.x + Math.cos(a) * .8, z: f.z + Math.sin(a) * .8, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, dmg, life: o.arrow ? 1.1 : 1.5, lamp: o.arrow ? 0 : o.big ? 5 : 1.8, ...o, poise: 0,
+  g.shoot({ team: 'e', elite:f.elite, x: f.x + Math.cos(a) * .8, z: f.z + Math.sin(a) * .8, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, dmg, life: o.arrow ? 1.1 : 1.5, lamp: o.arrow ? 0 : o.big ? 5 : 1.8, ...o, poise: 0,
     draw(s, fx) { const d = Math.atan2(s.vz, s.vx); if (o.palm) { fx.put(T.PALM, s.x, s.wy + .2, s.z, 2.9, 2.9, { up: 1, rot: Math.cos(d) < 0 ? Math.PI : 0, color: s.color }); fx.put(T.BEAM, s.x - Math.cos(d) * 1.6, s.wy, s.z - Math.sin(d) * 1.6, 4, 1.5, { rot: d, color: s.color, a: .6 }); } else if (o.arrow) { fx.put(T.ARROW, s.x, s.wy, s.z, 1.3, .3, { rot: scr(Math.cos(d), Math.sin(d)), up: 1, color: s.team === 'p' ? COL.gold : [.42, .3, .2], add: s.team === 'p' ? .8 : 0 }); } else { fx.put(T.BEAM, s.x - Math.cos(d) * .4, s.wy, s.z - Math.sin(d) * .4, 1.5, .42, { rot: d, color: s.color }); fx.put(T.SOFT, s.x, s.wy, s.z, .75, .75, { up: 1, color: s.color }); } } });
 }
 void Y;

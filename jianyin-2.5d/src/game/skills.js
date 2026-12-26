@@ -149,6 +149,7 @@ const NORMAL = {
 };
 export function normalAttack(g, p) {
   const kind = WEAPONS[p.armed ? p.weapon : 'fist'].kind, N = NORMAL[kind]; if (p.comboGap > N.reset) p.step = 0; const i = p.step % N.steps.length, [mul, R, half, kb, dur, wind, a0, a1] = N.steps[i], last = i === N.steps.length - 1; p.step++; p.comboGap = 0;
+  g.orderAction(kind);
   const near = toFoe(g, p.x, p.z, R + 2.6, p.aim, .8); if (near) p.aim = Math.atan2(near.z - p.z, near.x - p.x); const a = p.aim, gap = near ? Math.hypot(near.x - p.x, near.z - p.z) : 2.4;
   const lunge = near ? clamp((gap - 1.3) * 9, 0, 13) : 4.5; p.kx = Math.cos(a) * lunge; p.kz = Math.sin(a) * lunge; g.act({ dur, wind, a0, a1, normal: true });
   const rip = p.riposte > 0 ? 1.8 : 1; if (rip > 1) p.riposte = 0;

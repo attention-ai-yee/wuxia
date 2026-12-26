@@ -10,7 +10,11 @@ const until = async (f, ms = 4000) => { const t = performance.now(); while (!f()
 import { resonance } from './case-resonance.js';
 import { side } from './case-side.js';
 import { medicine } from './case-medicine.js';
+import { elites } from './case-elites.js';
+import { contracts } from './case-contracts.js';
 export const tests = {
+  悬赏条件() { return contracts({ J, begin, full, steps, until }); },
+  精英() { return elites({ J, begin, full, steps, until }); },
   炼药() { return medicine({ J, begin, full, steps, until }); },
   支线() { return side({ J, begin, full, steps, until }); },
   共鸣() { return resonance({ J, begin, full, steps, until }); },

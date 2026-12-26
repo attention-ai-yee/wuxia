@@ -1,3 +1,4 @@
+import { breakOrder } from './orders.js';
 import { T } from '../engine/fx.js';
 import { MEDICINE_RULE as RULE, REMEDIES, readyRecipe, stock } from '../data/medicine.js';
 
@@ -25,6 +26,7 @@ export function useMedicine(g,id='pill') {
   }
   if (id==='pill' && p.hp>=g.stats.maxHp) return false;
   if (m.qi && p.qi>=g.stats.maxQi) return false;
+  breakOrder(g,'dry');
   if (id==='pill') s.pill--;
   else s.meds[id]--;
   p.pillCd=RULE.cooldown;

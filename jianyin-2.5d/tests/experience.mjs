@@ -70,6 +70,23 @@ cases.medicine=async page=>{
   assert.equal(await page.evaluate(()=>window.__jy.game.save.meds.clear),0);
 };
 
+cases.elites=async page=>{
+  await page.evaluate(()=>{window.__jy.game.save.main=17;});
+  await toNPC(page,'board');await speak(page);
+  await photo(page,'orders');
+  await page.locator('.ch button').filter({hasText:'缉拿'}).click();
+  await page.evaluate(()=>{
+    const {game:g,tick}=window.__jy;
+    g.enter(g.save.bounty.map);
+    const enemy=g.foes.find(f=>f.wanted);
+    g.place(g.player,enemy.x-3,enemy.z+.25);
+    g.view.look(g.player.x,g.player.gy,g.player.z-1.6,0,true);
+    g.banner=null;
+    for(let i=0;i<15;i++)g.update(1/60);
+    tick(1/60);
+  });
+  await photo(page,'elite');
+};
 for (const name of process.argv.slice(2)) {
   assert.ok(cases[name],name);
   await withGame(async page=>{
