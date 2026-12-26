@@ -102,3 +102,6 @@ export function prepareGear(s) {
   let tier = 0; TIERS.forEach((t, i) => { if (s.lv >= t.lv) tier = i; });
   for (const slot in SLOTS) s.gear.on[slot] = makeGear(s, tier, s.lv > 1 ? 1 : 0, slot);
 }
+
+/** 兵器锻过 n 次后的攻击，和 game.calc 里的算法一致，窗口上照实显示 */
+export const weaponAtk = (w, n) => +(w.atk * (1 + n * .12) + n * 1.5).toFixed(1);

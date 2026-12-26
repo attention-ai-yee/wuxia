@@ -219,6 +219,7 @@ export const tests = {
       if (id !== 'fall') for (const f of s.f) {   // fall 先有衣风再落地，开头本来就轻
         const res = await fetch(`assets/audio/sfx/${f}.ogg`); if (!res.ok) { bad.push(`缺文件 ${f}`); continue; } const raw = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await res.arrayBuffer());
         const o = new OfflineAudioContext(1, raw.length + 4410, 44100), n = o.createBufferSource(), h = o.createBiquadFilter(); n.buffer = raw; h.type = 'highpass'; h.frequency.value = 150; h.Q.value = -3; n.connect(h).connect(o.destination); n.start(); const x = (await o.startRendering()).getChannelData(0), y = raw.getChannelData(0);
+        if (s.c === 'step') { const p = a => { let q = 0; for (const v of a) q += v * v; return q; }, low = 1 - p(x) / p(y); if (low > .4) bad.push(`${f} 低音占 ${(low * 100).toFixed(0)}%，脚步会咚咚响`); }
         let e = 0, m = 0, pk = 0; for (let i = 0; i < x.length; i++) { e += x[i] ** 2 - (i >= 2205 ? x[i - 2205] ** 2 : 0); m = Math.max(m, e); } for (const v of y) pk = Math.max(pk, Math.abs(v)); const lead = y.findIndex(v => Math.abs(v) > pk * .1) / 44100, db = 10 * Math.log10(m / 2205);
         if (Math.abs(db + 12) > 2.5) bad.push(`${f} 响度 ${db.toFixed(1)} dB，应在 -12 左右`); if (pk > 1.12) bad.push(`${f} 爆音`); if (lead > (s.c === 'skill' && f.startsWith('qi_') ? .15 : R.delay + .015)) bad.push(`${f} 按下 ${(lead * 1000) | 0} 毫秒后才出声`);
       }

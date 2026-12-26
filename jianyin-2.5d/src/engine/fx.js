@@ -57,8 +57,8 @@ export class Fx {
           for(int i=0;i<3;i++){ float q=float(i)*2.09+sd; float y=sin(vP.x*7.+q-uTime*14.)*.34*(1.-vP.x*vP.x*.7); float w=.05+.05*fbm(vec2(vP.x*4.+q,uTime*3.)); m=max(m,smoothstep(w,0.,abs(vP.y-y))); } m*=smoothstep(1.,.75,abs(vP.x))*smoothstep(-1.,-1.+t*6.,vP.x+.01); hot=m*m*.7; }
         else if(k==23){ // 飞石：不规则的块，受光面亮
           float e=.68+.24*fbm(vec2(a*1.3+sd,sd)); m=smoothstep(.04,-.04,r-e); float f=fbm(vP*3.+sd*5.); c*=.55+.5*smoothstep(-.6,.7,vP.y-vP.x*.5+f*.5); c*=1.-.6*smoothstep(e-.16,e,r); }
-        else if(k==24){ // 毛笔横扫：入笔重、出笔飞白
-          float x=vP.x*.5+.5, w=(.2+.8*smoothstep(0.,.25,x))*(1.-x*.35); float y=vP.y-(.22*sin(x*3.1)-.1); float streak=fbm(vec2(x*2.2+sd,vP.y*13.+sd*3.)); float dry=smoothstep(x*.95-.25,x*.95+.12,streak+.32); float edge=smoothstep(w,w*.72,abs(y)); m=edge*dry*smoothstep(0.,.05,x)*smoothstep(1.,.92,x)*smoothstep(1.25*t*1.5-.55,1.25*t*1.5-.25,x+.02); hot=smoothstep(.3,0.,abs(y))*dry*(1.-t)*.8; }
+        else if(k==24){ // 毛笔横扫：两头尖，中间饱，顺着笔势一丝一丝飞白，末尾先散
+          float x=vP.x*.5+.5, w=.62*pow(smoothstep(0.,.5,x),.7)*pow(smoothstep(1.,.5,x),.55); float y=vP.y-.3*(1.-4.*(x-.5)*(x-.5))+.12; float v=y/max(w,.02); float hair=noise(vec2(x*2.6+sd*7.,v*9.+sd*3.))*.6+noise(vec2(x*5.+sd,v*23.))*.4; float dry=smoothstep(.1,.75,hair+.55-x*.55-abs(v)*.35-t*.5); float gone=smoothstep(t*1.5-.55,t*1.5-.1,x+.05); m=smoothstep(1.,.75,abs(v))*dry*gone*.85; hot=smoothstep(.28,.0,abs(v+.35))*dry*(1.-t)*.7; }
         else if(k==25){ // 贴地冲击：外沿推起的尘与碎线
           float n=fbm(vec2(a*5.+sd,r*6.-t*3.)); float q=.9-r; m=smoothstep(0.,.05,q)*smoothstep(.55,.05,q)*(.35+.9*n); float ray=smoothstep(.6,.95,fbm(vec2(a*13.+sd,1.)))*smoothstep(.8,.1,q)*step(0.,q); m=max(m,ray*.8); hot=smoothstep(.06,.0,abs(q-.03))*(.5+.6*n); m*=1.-t*.5; }
         else if(k==26){ // 尖锐的裂光：几道长短不一的棱

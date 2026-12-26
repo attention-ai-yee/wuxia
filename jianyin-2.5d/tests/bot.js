@@ -32,9 +32,10 @@ export function installBot() {
   // 只换上实际学到的武学。罗汉堂之后的招式不会自动放进已满的快捷栏。
   B.prepare = () => {
     const s = g.save;
-    if (s.skills.xianglong && s.skills.liumai && s.skills.jingang) {
-      s.slots = ['luohan', 'jingang', 'liumai', 'xianglong', 'taiji', s.skills.dugu ? 'dugu' : 'huayu'];
-    }
+    // 有铺垫有收尾地配满六格，兵器不合手的不带
+    const kind = s.armed ? s.weapon === 'wild' || s.weapon === 'dragon' ? 'saber' : 'sword' : 'fist', fit = k => { const n = window.__jy.SKILLS[k].need; return !n || n === kind || (n === 'blade' && kind !== 'fist'); };
+    s.slots = ['liumai', 'jingang', 'dianxue', 'xianglong', 'tieshan', 'luohan', 'qinna', 'chaoshui', 'taiji', 'saotang', 'dugu', 'huayu'].filter(k => s.skills[k] && fit(k)).slice(0, 6);
+    while (s.slots.length < 6) s.slots.push(null);
     // 拣到好护具就换上，走的是装备窗口里的同一个按钮
     if (s.gear.bag.length) { ui.close(); ui.open('bag'); [...ui.win.querySelectorAll('button')].find(b => b.textContent === '换上最好的').click(); ui.close(); }
     // 像玩家一样花钱：先补药，剩下的锻兵器。按的是商店和铁匠铺里的按钮
