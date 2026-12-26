@@ -16,6 +16,18 @@ export function directions({ J, begin, full }) {
     for (const q of line) {
       const d = dist(q, foot);
       if (d > 2.5) { bad.push(name + ' 路线中断'); break; }
+      if (advance && (point.talk || point.type === 'place') && dist(point, foot) > 2.4 && dist(point, q) <= 2.4) {
+        // 最后一格分成小步，免得一次走过收线与交谈之间的空隙。
+        const dx = (q.x - foot.x) / 16, dz = (q.z - foot.z) / 16;
+        for (let i = 0; i < 16; i++) {
+          g.move(foot, dx, dz);
+          g.stepWorld(1 / 60);
+          if (dist(point, foot) > 2.3 && !g.trail) {
+            bad.push(name + ' 走到交谈或调查范围前就收起路线');
+            break;
+          }
+        }
+      }
       g.move(foot, q.x - foot.x, q.z - foot.z);
       if (dist(q, foot) > .08) { bad.push(name + ' 路标穿墙或踏空'); break; }
     }
@@ -53,6 +65,8 @@ export function directions({ J, begin, full }) {
       }
       const npc = g.npcs.find(n => n.talk === z.guide);
       if (g.pin || !npc || dist(npc, p) > 2.5) bad.push(z.name + ' 没有走到引路人身边');
+      g.stepWorld(1 / 60);
+      if (!npc || g.near?.o !== npc) bad.push(z.name + ' 收起路标后不能交谈');
       const id = 'road_' + map;
       g.save.tracked = id;
       const list = SIDE[id].steps;

@@ -112,7 +112,8 @@ export function artsPanel(ui) {
   const b = el('<div class="arts"><div class="sets-row"></div><div class="bar"></div><div class="cols"><div class="pool"><h3>内功</h3><div class="tiles inners"></div><h3>武学</h3><div class="picks"></div><div class="tiles skills"></div></div><div class="info"></div></div></div>');
   const row = b.querySelector('.sets-row'), bar = b.querySelector('.bar'), info = b.querySelector('.info'), inners = b.querySelector('.inners'), skills = b.querySelector('.skills'), picks = b.querySelector('.picks');
   stashSet(s);
-  if (practice) ui.art = 'chunyang';
+  const lesson = G.guide.lessonArt;
+  if (lesson) ui.art = lesson;
   if (!SKILLS[ui.art] && !INNER[ui.art]) ui.art = s.slots.find(Boolean) || s.inner;
   if (s.slots[ui.sel]) ui.sel = null;
 
@@ -120,6 +121,7 @@ export function artsPanel(ui) {
   const show = k => {
     clearTimeout(back);
     if (info.firstChild?.dataset.show !== k) info.replaceChildren(detail(ui, k, act));
+    if (lesson === k) info.querySelector('.bs button')?.classList.add('lesson-action');
     const mates = matesOf(k);
     b.querySelectorAll('.tile, .sl').forEach(t => { t.classList.toggle('mate', mates.includes(t.dataset.k)); t.classList.toggle('held', t.dataset.k === ui.art); });
   };
@@ -153,7 +155,9 @@ export function artsPanel(ui) {
     bar.append(q);
   });
   SLOT_OPEN.slice(s.slots.length).forEach(lv => bar.append(el(`<span class="sl lock"><kbd>${lv} 重</kbd><span class="ic none"></span>未开</span>`)));
-  bar.append(el(`<p class="dim">${practice ? '点右侧的「运转」，再使一招罗汉拳。' : '悬停看详情，点一下固定。<br>拖动换位，双击放入或卸下。'}<br>修为 <b>${s.sp}</b></p>`));
+  const tip = lesson === 'luohan' ? '点罗汉拳，再点右侧的「放入」。'
+    : practice ? '点纯阳功，再点右侧的「运转」。' : '悬停看详情，点一下固定。<br>拖动换位，双击放入或卸下。';
+  bar.append(el(`<p class="dim">${tip}<br>修为 <b>${s.sp}</b></p>`));
 
   for (const k in INNER) { const t = tile(k, s, running === k); t.onclick = () => act.pin(k); inners.append(t); }
   for (const k in SKILLS) {
@@ -170,7 +174,8 @@ export function artsPanel(ui) {
   sift();
 
   const peek = e => {
-    if (ui.win?.classList.contains('dragging')) return;
+    // 瞄准陪练后开窗，指针常停在另一门武学上。教学这一步只在点选后换详情。
+    if (lesson || ui.win?.classList.contains('dragging')) return;
     const t = e.target.closest('[data-k]');
     if (t) show(t.dataset.k);
     else if (info.contains(e.target)) show(ui.art);
@@ -180,4 +185,5 @@ export function artsPanel(ui) {
   b.addEventListener('pointerleave', () => { clearTimeout(back); show(ui.art); });
   show(ui.art);
   ui.frame('武学', b, 'wide');
+  if (lesson && G.controls.device === 'pad') info.querySelector('.lesson-action')?.focus();
 }

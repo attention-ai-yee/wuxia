@@ -31,7 +31,9 @@ export function lessonStrip(ui) {
         pair:['气随拳走','按 '+key('arts')+' 打开武学，点右侧的「运转」启用纯阳功。'],
         echo:['再递一拳','按 '+slot+'，用纯阳功催动罗汉拳。打中我，留意内力。'],
       };
-      const [title,body]=texts[stage];
+      const [title,body] = g.guide.lessonArt === 'luohan'
+        ? ['罗汉拳', '按 ' + key('arts') + ' 打开武学，点「放入」把罗汉拳放回招式栏。']
+        : texts[stage];
       box.dataset.stage=stage;
       box.classList.toggle('cue',cue);
       count.textContent='沈镖头　·　'+(P.stages.indexOf(stage)+1)+' / '+P.stages.length;

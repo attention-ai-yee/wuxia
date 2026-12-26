@@ -42,6 +42,26 @@ export async function guide({J,begin,full,steps,until}) {
   ui.open('arts');
   const button=()=>[...ui.win.querySelectorAll('button')].find(b=>b.textContent==='运转');
   if(!button()) return [...bad,'找不到运转纯阳功'];
+  const tile=id=>ui.win.querySelector('.tile[data-k="'+id+'"]');
+  const brush=id=>{
+    tile(id).dispatchEvent(new PointerEvent('pointerover',{bubbles:true}));
+    tile(id).focus();
+  };
+  const action=()=>ui.win.querySelector('.info .bs button');
+  const run=button();
+  brush('liumai');
+  check(button()===run && action()===run,'指针或焦点经过别的武学后运转按钮消失');
+  tile('luohan').click();
+  if(action()?.textContent!=='卸下') return [...bad,'教学时不能主动查看已学武学'];
+  action().click();
+  g.guide.render();
+  check(document.querySelector('.practice p').textContent.includes('放入'),'卸下罗汉拳后没有指路');
+  ui.close();
+  ui.open('arts');
+  brush('chunyang');
+  if(action()?.textContent!=='放入') return [...bad,'不能放回罗汉拳'];
+  action().click();
+  if(!button() || !g.save.slots.includes('luohan')) return [...bad,'放回罗汉拳后不能继续运转'];
   button().click();
   check(at('echo') && !g.paused,'未接上最后一拳');
   steps(70,point);g.press('Digit1');steps(150,point);

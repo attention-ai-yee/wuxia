@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { installBot } from './bot.js';
+import { installDuelist } from './arena-player.js';
 import { withGame } from './browser.mjs';
 
 const cases = {};
@@ -102,12 +102,20 @@ cases.bindings=async page=>{
   await key.click(); await press(page,'q');
   assert.match(await page.getByRole('status').textContent(),/已用于/);
   await key.click();await press(page,'z');
+  assert.match(await page.getByRole('status').textContent(),/已用于.*武学七/);
+  assert.equal(await key.textContent(),'空格');
+  const seventh=page.locator('[data-bind="art7-0"]');
+  await seventh.click();await press(page,'g');
+  assert.equal(await seventh.textContent(),'G');
+  await key.click();await press(page,'z');
   assert.equal(await key.textContent(),'Z');
   await page.locator('[data-bind="attack-0"]').click();
   await page.mouse.click(650,325,{button:'middle'});
   assert.equal(await page.locator('[data-bind="attack-0"]').textContent(),'中键');
   await photo(page,'keys-1024x600');
   await button(page,'恢复默认');
+  assert.equal(await key.textContent(),'空格');
+  assert.equal(await seventh.textContent(),'Z');
   await page.setViewportSize({width:1920,height:1080});
   await button(page,'游玩');
   await page.locator('[data-setting="dim"]').selectOption('true');
@@ -128,8 +136,43 @@ cases.bindings=async page=>{
   assert.ok(await page.evaluate(()=>{const s=window.__jy.ui.set;return s.dim && !s.hold && !s.numbers && s.scale===125;}));
 };
 
+// 先在台上选北冥，开场与二、四阵后都要选心诀。点选界面时不重置计时。
+async function toLesson(page) {
+  const limit = 60 * 420;
+  let frames = 0;
+  while (frames < limit) {
+    const state = await page.evaluate(left => {
+      const { game: g } = window.__jy;
+      let n = 0;
+      while (n < left && g.arena && g.player.hp > 0 && !g.arena.choices.length) {
+        if (g.arena.ask && g.paused) break;
+        if (!g.arena.ask) window.__duel(1 / 60);
+        g.update(1 / 60);
+        n++;
+      }
+      return {
+        frames: n, ask: g.arena?.ask, picked: g.arena?.hearts.length,
+        result: [g.arena?.wave, g.arena?.choices.length, Math.ceil(g.player.hp), g.save.arenaBest],
+      };
+    }, limit - frames);
+    frames += state.frames;
+    if (!state.ask) {
+      assert.equal(state.picked, 3);
+      return state.result;
+    }
+    assert.equal(state.ask, 'heart');
+    const cards = page.locator('button[data-heart]');
+    const ids = await cards.evaluateAll(list => list.map(n => n.dataset.heart));
+    assert.equal(new Set(ids).size, 3);
+    const k = ['huajin', 'tiegu', 'daoliu', 'tonggui', 'jingtun', 'nimai'].find(id => ids.includes(id));
+    await page.locator('[data-heart="' + k + '"]').click();
+    assert.ok(await page.evaluate(() => !window.__jy.game.paused && !window.__jy.game.arena.ask));
+  }
+  assert.fail('未在七分钟内取得论剑心得');
+}
+
 cases.arena=async page=>{
-  await page.evaluate(installBot);
+  await page.evaluate(installDuelist);
   await page.evaluate(()=>{
     const {game:g}=window.__jy;
     // 准备一份通关后的练功存档。登台后只靠自动玩家，气血、敌人、计时照常计算。
@@ -142,29 +185,32 @@ cases.arena=async page=>{
     for(const k of slots) g.save.skills[k]=5;
     g.calc();
     g.player.hp=g.stats.maxHp;g.player.qi=g.stats.maxQi;
-    g.enter('wudang');g.startArena();
+    g.enter('wudang');g.startArena();g.update(1/60);
   });
+  await page.locator('[data-school="beiming"]').click();
   for(let i=1;i<=3;i++) {
-    const done=await page.evaluate(()=>{
-      const {game:g}=window.__jy;
-      for(let n=0;n<60*420;n++) {
-        if(!g.arena || g.player.hp<=0 || g.arena.choices.length) break;
-        if(!window.__bot.fight(1/60)) g.keys.clear();
-        g.update(1/60);
-      }
-      return [g.arena?.wave,g.arena?.choices.length,Math.ceil(g.player.hp),g.save.arenaBest];
-    });
+    const done=await toLesson(page);
     console.log('论剑阵数、可选心得、剩余气血、最高阵数',done);
     assert.deepEqual([done[0],done[1],done[3]],[5*i,3,5*i]);
     assert.ok(done[2]>0);
     if(i===1) await photo(page,'lessons');
-    await page.locator('[data-lesson]').nth(1).click();
+    const ids = await page.locator('[data-lesson]').evaluateAll(list => list.map(n => n.dataset.lesson));
+    assert.equal(new Set(ids).size, 3);
+    const chosen = ['last','lion','storm','recover','opening','spring','cleanse','return','remedy']
+      .find(k => ids.includes(k)) || ids[1];
+    await page.locator('[data-lesson="' + chosen + '"]').click();
   }
   await press(page,'Escape');await button(page,'收剑离台');
-  await press(page,'Tab');await button(page,'再入江湖');
+  await press(page,'Tab');
+  await button(page,'药品与材料');
+  await button(page,'再入江湖');
   await photo(page,'inherit');
   await button(page,'另存并出发');
-  await page.waitForFunction(()=>window.__jy.game.slot===4);
+  await page.waitForFunction(()=>window.__jy.game.slot===4 && !window.__jy.ui.title);
+  assert.deepEqual(await page.evaluate(()=>{
+    const g=window.__jy.game;
+    return [g.save.cycle,g.save.main,g.map.id,g.save.inner,g.save.arenaBest];
+  }),[1,0,'town','beiming',15]);
 };
 async function practice(page,n,expect) {
   const result=await page.evaluate(({n,expect})=>{
@@ -201,7 +247,10 @@ cases.guide=async page=>{
   await page.mouse.down({button:'right'});await practice(page,120,'skill');await page.mouse.up({button:'right'});
   await practice(page,100);await point(page);
   await press(page,'1');await practice(page,160,'pair');
-  await press(page,'k');await button(page,'运转');
+  await press(page,'k');
+  await page.locator('.tile[data-k="liumai"]').hover();
+  await photo(page,'guide-pair');
+  await button(page,'运转');
   await practice(page,100);await point(page);
   await press(page,'1');await practice(page,200,'done');
   assert.equal(await page.locator('.practice').count(),0);

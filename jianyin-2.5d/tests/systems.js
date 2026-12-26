@@ -48,6 +48,7 @@ import { directions } from './case-directions.js';
 import { zonesAndAggro } from './case-zones.js';
 import { scenery } from './case-scenery.js';
 import { stroke } from './case-stroke.js';
+import { soundChoice } from './case-sound-choice.js';
 import { impact } from './case-impact.js';
 import { aim } from './case-aim.js';
 export const tests = {
@@ -287,6 +288,7 @@ export const tests = {
     } finally { Math.random = rnd; g.keys.clear(); g.mouse.l = false; }
     return bad;
   },
+  声音随机() { return soundChoice({ J }); },
   async 声音规范() {
     const bad = [], { game: g, SOUNDS, AMBIENT, SOUND_RULE: R, SKILLS, FOES, makeFoe } = J(), code = await (await fetch('game.js')).text(), A = g.audio;
     for (const [, id] of code.matchAll(/audio\.play\("(\w+)"(?!\+)/g)) if (!SOUNDS[id]) bad.push(`代码里用了没登记的声音 ${id}`);
