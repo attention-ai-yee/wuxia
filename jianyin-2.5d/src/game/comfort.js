@@ -13,7 +13,7 @@ export function comfortableLook(g, x,y,z,dt) {
     // 只压低角色点光和高亮粒子，保留敌招范围与兵器预兆。
     for(let i=0;i<view.ln*3;i++) view.lc.array[i]*=.34;
     for(const effect of view.fx.list) {
-      if (effect.dimmed || effect.add===0 || (effect.a ?? 1)<.6) continue;
+      if (effect.cue || effect.dimmed || effect.add===0 || (effect.a ?? 1)<.6) continue;
       effect.a=(effect.a ?? 1)*.55;
       effect.dimmed=true;
     }

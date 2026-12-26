@@ -31,7 +31,7 @@ import { makeMap, isBuilding, ATLAS, MAP_IDS } from '../data/maps.js';
 import { SKILLS, INNER, WEAPONS, JADES, RESO, RESONANCE, COL, SKILL_MAX, SKILL_GROW, ART_RULE, xpNeed, reso, fits as suits } from '../data/arts.js';
 import { FOES, foeScale } from '../data/foes.js';
 import { MAIN, NPC, UNLOCK, BOSS, END, talk } from '../data/story.js';
-import { Combat } from './combat.js';
+import { Combat, scr } from './combat.js';
 import { drawNock } from './archery.js';
 import { CAST, ULT, normalAttack, dust } from './skills.js';
 import { makeFoe, stepFoe, stepFoeCoord } from './foe.js';
@@ -41,6 +41,7 @@ import { prepareGear, worn, drop, weaponAtk } from './gear.js';
 import { TIERS, GEAR_RULE } from '../data/gear.js';
 import { dropMedicine } from './medicine.js';
 import { prepareSets, stashSet, switchSet, fitSlots } from './sets.js';
+import { fall, stepImpact } from './impact.js';
 import { Paths } from './paths.js';
 import { TIER, PACE, MODE, PARRY, DODGE, AIM, LEVEL, foeLevel, bossLevel, xpFade } from '../data/rules.js';
 import { isAutoAim, pickAutoTarget, pickGuardTarget, stepAim, cycleTarget, drawAimTarget } from './aim.js';
@@ -87,7 +88,7 @@ export class Game {
     this.quests.duel = null;
     const m = this.map = makeMap(id), s = this.save; this.view.load(m); s.map = id; if (!s.seen.includes(id)) s.seen.push(id);
     this.shots = []; this.zones = []; this.queue = []; this.boss = null; this.arena = null; this.mapZone = null; this.zoneBanner = null; endEscort(this); this.cine = false; this.foePair = null; this.flow.reset(); this.pairCd = 1.5; this.pairLog = []; this.buildColliders(); this.paths.reset();
-    const p = this.player, a = at || m.start || m.exits[0].at0 || [m.exits[0].x, m.exits[0].z]; this.place(p, a[0], a[1]); p.gy = this.view.ground(p.x, p.z); p.act = null; p.hide = false; p.faceHold = 0; p.comboFoe = null; p.autoTarget = null; this.entry = [p.x, p.z];
+    const p = this.player, a = at || m.start || m.exits[0].at0 || [m.exits[0].x, m.exits[0].z]; this.place(p, a[0], a[1]); p.gy = this.view.ground(p.x, p.z); p.act = null; p.hide = false; p.faceHold = 0; p.comboFoe = null; p.autoTarget = null; p.impact = null; p.lock = null; this.entry = [p.x, p.z];
     this.foes = []; const deep = depth(m); for (const [k, x, z, n] of m.spawns) { const lv = this.foeLv() + Math.round(deep(x, z) * LEVEL.deep); for (let i = 0; i < n; i++) { const f = makeFoe(k, x + (i - (n - 1) / 2) * 1.6, z + (i % 2) * 1.2, lv); seasoned(this.save, f); this.place(f, f.x, f.z); f.hx0 = f.x; f.hz0 = f.z; this.foes.push(f); } }
     this.spawnBoss();
     enterOrder(this); enterSites(this);
@@ -172,8 +173,8 @@ export class Game {
   get mode() { return MODE[this.ui.set.diff] || MODE[1]; }
   bossStart(f) { this.boss = f; f.kit = { pill: this.save.pill, meds: { ...this.save.meds } }; f.elapsed = 0; f.wounded = false; this.banner = { name: f.name.split('·').pop().trim(), sub: f.title, t: 0, boss: true }; this.audio.music(['xie', 'master'].includes(f.kind) ? 'summit' : 'encounter'); this.audio.play('rage', f); f.say = { s: BOSS[f.kind]?.open || '', t: 0 }; f.rest = 1.8; }
   killFoe(f, o) {
-    if (f.dead) return; if (o.type !== 'dot') this.freeze = Math.max(this.freeze, .085); f.dead = true; f.hp = 0; f.deadT = 0; f.act = null; f.hidden = false; f.kx = Math.cos(o.dir || 0) * 6; f.kz = Math.sin(o.dir || 0) * 6; this.audio.play('fall', f); if (f.boss) this.audio.play('ult', f, { v: -3, rate: .85 });
-    this.fx.burst(4, (i, r) => ({ type: T.INK, x: f.x + (r() - .5) * 1.4, y: f.gy + .05, z: f.z + (r() - .5), w: .6 + r() * 1.1, life: 5, color: f.spare ? [.2, .18, .15] : [.24, .06, .05], a: .42, add: 0 }));
+    if (f.dead) return; if (o.type !== 'dot') this.freeze = Math.max(this.freeze, .085); f.dead = true; f.hp = 0; f.deadT = 0; f.act = null; f.hidden = false; this.audio.play('fall', f); if (f.boss) this.audio.play('ult', f, { v: -3, rate: .85 });
+    fall(this, f, o);
     notice(this,f,true);
     recordBoss(this,f);
     noteKill(this,f);
@@ -205,8 +206,8 @@ export class Game {
     if (d.tier !== 'move') this.audio.play('qi_' + d.tier, this.player);
     const p = this.player, t = TIER[d.tier], w = Math.max(.06, wind), hx = () => Math.cos(p.aim) * .62, hz = () => Math.sin(p.aim) * .62;
     if (t.cue) this.fx.spawn({ type: T.SOFT, x: p.x, y: p.gy, z: p.z, w: t.cue * .5, grow: 2, life: w + .05, fade: 'in', up: 1, color: d.color, follow: p, ox: hx(), oy: 1.35, oz: hz(), zb: 3 });
-    if (t.ring) this.fx.spawn({ type: T.RING, x: p.x, y: p.gy + .08, z: p.z, w: t.ring, grow: d.tier === 'move' ? 1.8 : .35, life: Math.max(.22, w + .04), color: d.color, a: .8 });
-    this.after(w, () => { if (p.hp <= 0) return; if (t.star) this.fx.spawn({ type: T.STAR, x: p.x + hx(), y: p.gy + 1.35, z: p.z + hz(), w: t.star, life: .15, up: 1, color: d.color, zb: 4 }); if (t.shake) this.view.shake = Math.max(this.view.shake, t.shake); if (extra) this.fx.spawn({ type: T.RING, x: p.x, y: p.gy + .1, z: p.z, w: 1, grow: 3.6, life: .36, color: extra }); });
+    if (t.ring) this.fx.spawn({ type: T.WAKE, x: p.x, y: p.gy + .08, z: p.z, w: t.ring, grow: d.tier === 'move' ? 1.8 : .35, life: Math.max(.22, w + .04), color: d.color, a: .8 });
+    this.after(w, () => { if (p.hp <= 0) return; if (t.star) this.fx.spawn({ type: T.IMPACT, rot: scr(Math.cos(p.aim), Math.sin(p.aim)), x: p.x + hx(), y: p.gy + 1.35, z: p.z + hz(), w: t.star, life: .15, up: 1, color: d.color, zb: 4 }); if (t.shake) this.view.shake = Math.max(this.view.shake, t.shake); if (extra) this.fx.spawn({ type: T.RING, x: p.x, y: p.gy + .1, z: p.z, w: 1, grow: 3.6, life: .36, color: extra }); });
   }
   ult() { const p = this.player; if (!this.hasUlt() || p.rage < 100) return; if (!this.canAct()) { this.want = { k: 'ult', t: .3 }; return; } this.school.ultimate(); this.orderAction(this.kind()); p.rage = 0; const u = ULT[this.kind()]; this.audio.play('rage', p); this.slow = .35; this.view.shake = .5; this.ultT = { name: u.name, t: 0 }; p.combatT = 5; u.run(this, p); }
   dash() { const p = this.player; if (p.hp <= 0 || this.cine) return; if (p.dashT > 0 || p.act?.hide || p.leap || p.hurt > .1) { this.want = { k: 'dash', t: .25 }; return; } const free = !!this.buffs.lingbo; if (free) { if (this.time < (p.glideAt || 0)) return; p.glideAt = this.time + ART_RULE.glide; } else { if (p.dashN < 1) return; p.dashN--; } breakSnare(this, '脱身'); p.act = null; this.queueCancel(); const m = this.input(), a = m.l ? m.a : p.aim; p.dashA = a; this.school.dash(); this.flow.dash(); p.dashT = DASH; p.inv = Math.max(p.inv || 0, DODGE.inv); p.dodged = false; p.hurt = 0; p.facing = a; p.faceHold = 0; FACE(p, a); p.dir = 'side'; this.audio.play('dash', p); dust(this, p.x, p.z, 4); }
@@ -224,6 +225,7 @@ export class Game {
   // ---------- 每帧 ----------
   update(real) {
     const v = this.view; let dt = Math.min(real, .05); this.time += dt; v.begin(this.time); if (!this.map) return;
+    this.fx.dim = this.ui.set.dim;
     if (this.freeze > 0) { this.freeze -= real; dt *= .04; } else if (this.slow > 0) { this.slow -= real; dt *= .3; } if (this.paused) dt = 0;
     const p = this.player; if (dt) { this.save.time += real; timeBoss(this,real); this.stepPlayer(dt); regrow(this.herbs, dt); this.stepWorld(dt); timer(this,dt); stepSites(this); stepPost(this); this.quests.update(); this.scenes.update(dt); stepFoeCoord(this, dt); this.foes = this.foes.filter(f => stepFoe(this, f, dt)); this.stepCombat(dt); this.guide.update(); this.fx.step(dt); if (this.arena) this.stepArena(dt); if (this.escort) this.stepEscort(dt); } else { for (const z of this.zones) z.draw?.(z, this.fx); }
     this.drawWorld(real); this.sounds(real, dt); this.lead(real); comfortableLook(this, p.x + this.ldx, p.gy + (p.air || 0) * .3, p.z - 1.6 + this.ldz, real); v.occlude([p, ...this.foes.filter(f => f.aggro && !f.dead && Math.hypot(f.x - p.x, f.z - p.z) < 10)], real);
@@ -247,6 +249,7 @@ export class Game {
     else p.look = { x: this.aimAt.x - p.x, z: this.aimAt.z - p.z };
     for (const k of ['inv', 'hurt', 'parry', 'riposte', 'pillCd', 'chill', 'burn', 'poison', 'comboT', 'combatT', 'shieldT']) if (p[k] > 0) p[k] -= dt; for (const k in p.cds) if (p.cds[k] > 0) p.cds[k] -= dt; for (const k in this.buffs) { this.buffs[k].t -= dt; if (this.buffs[k].t <= 0) { delete this.buffs[k]; if (k === 'jinzhong' && p.shield > 0) this.bellBurst(); if (k === 'wine' || k === 'meal') this.calc(); } }
     this.flow.step(dt);
+    stepImpact(p, dt);
     p.flash = Math.max(0, (p.flash || 0) - dt * 5); p.comboGap += dt; if (!(p.comboT > 0)) p.combo = 0; for (const h of p.ghosts) h.t += dt; p.ghosts = p.ghosts.filter(h => h.t < .35);
     if (p.hp <= 0) { p.pose = 'dead'; p.deadT += dt; return; }
     if (this.save.jade === 'jade_blood') { const low = p.hp < st.maxHp * .4; if (low !== this._low) { this._low = low; this.calc(); } }
@@ -295,7 +298,7 @@ export class Game {
     if ((this.mouse.l || tap) && !this.cine && !p.guard) { normalAttack(this, p); return; }
     const slow = (p.snare > 0 ? .15 : 1) * (p.guard ? .4 : p.chill > 0 ? .65 : 1), boost = this.buffs.lingbo ? 1.55 : 1, sprint = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') ? 1.4 : 1, sp = st.speed * slow * boost * (p.guard ? 1 : sprint) * Math.min(1,m.l || 1);
     p.vel = lerp(p.vel || 0, m.l && !this.cine ? sp : 0, 1 - Math.exp(-dt * (m.l ? 20 : 26))); if (m.l && !this.cine) { p.ma = p.ma === undefined ? m.a : p.ma + angDiff(m.a, p.ma) * (1 - Math.exp(-dt * 28)); }
-    if (p.vel > .3) { this.move(p, Math.cos(p.ma) * p.vel * dt, Math.sin(p.ma) * p.vel * dt); p.dist += p.vel * dt; p.pose = p.vel > 3.6 ? 'run' : 'walk'; if (sprint > 1 && Math.random() < dt * 3) dust(this, p.x, p.z, 1); } else { p.pose = 'idle'; }
+    if (p.vel > .3) { this.move(p, Math.cos(p.ma) * p.vel * dt, Math.sin(p.ma) * p.vel * dt); p.dist += p.vel * dt; p.pose = p.vel > 3.6 ? 'run' : 'walk'; if (sprint > 1 && this.fx.random() < dt * 3) dust(this, p.x, p.z, 1); } else { p.pose = 'idle'; }
     if (p.guard) {
       const gt = !p.lock && isAutoAim(this) ? pickGuardTarget(this) : null;
       if (gt) p.aim = Math.atan2(gt.z - p.z, gt.x - p.x);
@@ -338,16 +341,16 @@ export class Game {
     for (const h of p.ghosts) { drawActor(v, { ...h, shade: 1, sheet: 'hero', alpha: (1 - h.t / .35) * .4, dye: h.tint, glow: .25 }, dt); }
     if (p.combatT > 0) fx.put(T.RING, p.x, p.gy + .06, p.z, 1.9, 1.9, { color: inner, a: .4, t: .4 });
     p.wpn = this.save.armed && (p.combatT > 0 || p.guard || p.act) ? ({ sword: 'sword', saber: 'saber', bow: 'bow' })[this.kind()] || null : null; if (!p.hide) { drawActor(v, p, dt); drawNock(this, p); }
-    if (p.shield > 0) { fx.put(T.SHELL, p.x, p.gy + 1.35, p.z, 3.1, 3.3, { up: 1, color: COL.gold, a: .75, z: 1 }); v.lamp(p.x, p.z, 4, COL.gold, .5); } if (p.guard) drawGuard(this, p); if (p.rage >= 100 && this.hasUlt() && Math.random() < .2) fx.spawn({ type: T.SPARK, x: p.x + (Math.random() - .5) * 1.1, y: p.gy + .2, z: p.z - .1, w: .5, h: .07, rot: 1.57, life: .6, up: 1, color: inner, v: [0, 2.6, 0], a: .8 });
+    if (p.shield > 0) { fx.put(T.SHELL, p.x, p.gy + 1.35, p.z, 3.1, 3.3, { up: 1, color: COL.gold, a: .75, z: 1 }); v.lamp(p.x, p.z, 4, COL.gold, .5); } if (p.guard && p.hp > 0) drawGuard(this, p); if (p.rage >= 100 && this.hasUlt() && this.fx.random() < .2) fx.spawn({ type: T.SPARK, x: p.x + (this.fx.random() - .5) * 1.1, y: p.gy + .2, z: p.z - .1, w: .5, h: .07, rot: 1.57, life: .6, up: 1, color: inner, v: [0, 2.6, 0], a: .8 });
     if (p.hp > 0) v.lamp(p.x, p.z, 3.4, [.5, .48, .42], .22);
     for (const n of this.npcs) { drawActor(v, n, dt); }
     drawTransits(this); drawEncounters(this, dt); drawFishing(this); drawPost(this); drawMarks(this); drawAimTarget(this);
-    for (const f of this.foes) { if (f.alpha !== undefined && f.alpha < .03) continue; if (f.dummy) { const key = A.tex.p_dummy ? 'p_dummy' : 'p_table', dm = A.meta.world[key], dh = key === 'p_dummy' ? 1.85 : 1.4, dw = dm ? dh * dm[0] / dm[1] : 1.35; v.sprite(key, { x: f.x + (f.jx || 0), y: f.gy, ground: f.gy, z: f.z, w: dw, h: dh, tint: key === 'p_dummy' ? undefined : [.92, .82, .64, 0], flash: f.flash }); if (f.frozen > 0) fx.put(T.SHELL, f.x, f.gy + 1.1, f.z, 2.2, 2.5, { up: 1, color: COL.ice, a: .8, z: 1 }); continue; } if (f.elite) eliteDraw(this,f); if (f.boss && f.phase && !f.dead) { fx.put(T.RING, f.x, f.gy + .07, f.z, 2.8, 2.8, { color: COL.red, a: .5, t: .5 }); if (Math.random() < .3) fx.spawn({ type: T.FLAME, x: f.x + (Math.random() - .5), y: f.gy + .6, z: f.z, w: 1, h: 1.6, life: .5, up: 1, color: COL.red, v: [0, 1.6, 0], a: .55 }); } const d = f.dye; if (f.dye2) { f.dye = f.dye2; f.glow = .15; } drawActor(v, f, dt); f.dye = d; if (f.frozen > 0) fx.put(T.SHELL, f.x, f.gy + 1.2, f.z, 2.4, 2.8, { up: 1, color: COL.ice, a: .8, z: 1 }); }
+    for (const f of this.foes) { if (f.alpha !== undefined && f.alpha < .03) continue; if (f.dummy) { const key = A.tex.p_dummy ? 'p_dummy' : 'p_table', dm = A.meta.world[key], dh = key === 'p_dummy' ? 1.85 : 1.4, dw = dm ? dh * dm[0] / dm[1] : 1.35; v.sprite(key, { x: f.x + (f.jx || 0), y: f.gy, ground: f.gy, z: f.z, w: dw, h: dh, tint: key === 'p_dummy' ? undefined : [.92, .82, .64, 0], flash: f.flash }); if (f.frozen > 0) fx.put(T.SHELL, f.x, f.gy + 1.1, f.z, 2.2, 2.5, { up: 1, color: COL.ice, a: .8, z: 1 }); continue; } if (f.elite) eliteDraw(this,f); if (f.boss && f.phase && !f.dead) { fx.put(T.RING, f.x, f.gy + .07, f.z, 2.8, 2.8, { color: COL.red, a: .5, t: .5 }); if (this.fx.random() < .3) fx.spawn({ type: T.FLAME, x: f.x + (this.fx.random() - .5), y: f.gy + .6, z: f.z, w: 1, h: 1.6, life: .5, up: 1, color: COL.red, v: [0, 1.6, 0], a: .55 }); } const d = f.dye; if (f.dye2) { f.dye = f.dye2; f.glow = .15; } drawActor(v, f, dt); f.dye = d; if (f.frozen > 0) fx.put(T.SHELL, f.x, f.gy + 1.2, f.z, 2.4, 2.8, { up: 1, color: COL.ice, a: .8, z: 1 }); }
     const t = this.time, m = this.map; drawPickups(this, t); drawFires(this, t);
     drawEscort(this, dt);
-    if (m.falls) { const w = m.falls, y = w.y; for (let i = 0; i < 7; i++) fx.put(T.BEAM, w.x + (i - 3) * w.w / 7, y + w.h * .62, w.z + .4 + i * .01, w.h * 1.35, w.w * .42, { up: 1, rot: -1.571 + (i - 3) * .012, color: [.72, .86, .9], a: .44, seed: i * 1.7, add: .12 }); if (Math.random() < .7) fx.spawn({ type: T.SMOKE, x: w.x + (Math.random() - .5) * w.w, y: y + .4, z: w.z + 1.4, w: 1.1, grow: 1.6, up: 1, life: 1, color: [.82, .91, .92], a: .16, add: 0, v: [0, .7, .3] }); }
+    if (m.falls) { const w = m.falls, y = w.y; for (let i = 0; i < 7; i++) fx.put(T.BEAM, w.x + (i - 3) * w.w / 7, y + w.h * .62, w.z + .4 + i * .01, w.h * 1.35, w.w * .42, { up: 1, rot: -1.571 + (i - 3) * .012, color: [.72, .86, .9], a: .44, seed: i * 1.7, add: .12 }); if (this.fx.random() < .7) fx.spawn({ type: T.SMOKE, x: w.x + (this.fx.random() - .5) * w.w, y: y + .4, z: w.z + 1.4, w: 1.1, grow: 1.6, up: 1, life: 1, color: [.82, .91, .92], a: .16, add: 0, v: [0, .7, .3] }); }
     // 节气：落叶、飞花、风沙、飘雪、山岚
-    const F = v.focus, r = Math.random, wind = v.map.light?.wind ?? 1; if (dt && !this.paused) { if (m.snow) for (let i = 0; i < 2; i++) fx.spawn({ type: T.SOFT, x: F.x + (r() - .5) * 38, y: F.y + 9, z: F.z + (r() - .75) * 24, w: .1 + r() * .14, up: 1, life: 4.2, color: [1, 1, 1], a: .95, add: .3, v: [1.4 + r(), -2.3 - r(), .3], fade: 'in' }); else if (m.leaf?.length && r() < .16 * wind) { const c = m.leaf[(r() * m.leaf.length) | 0]; fx.spawn({ type: T.LEAF, x: F.x + (r() - .5) * 34 - 4, y: F.y + 5 + r() * 4, z: F.z + (r() - .7) * 22, w: .2 + r() * .12, up: 1, life: 6, color: c, add: 0, v: [.9 + r(), -.9 - r() * .5, .2], spin: (r() - .5) * 5, rot: r() * 6, floor: F.y + .05, fade: 'in' }); }
+    const F = v.focus, r = this.fx.random, wind = v.map.light?.wind ?? 1; if (dt && !this.paused) { if (m.snow) for (let i = 0; i < 2; i++) fx.spawn({ type: T.SOFT, x: F.x + (r() - .5) * 38, y: F.y + 9, z: F.z + (r() - .75) * 24, w: .1 + r() * .14, up: 1, life: 4.2, color: [1, 1, 1], a: .95, add: .3, v: [1.4 + r(), -2.3 - r(), .3], fade: 'in' }); else if (m.leaf?.length && r() < .16 * wind) { const c = m.leaf[(r() * m.leaf.length) | 0]; fx.spawn({ type: T.LEAF, x: F.x + (r() - .5) * 34 - 4, y: F.y + 5 + r() * 4, z: F.z + (r() - .7) * 22, w: .2 + r() * .12, up: 1, life: 6, color: c, add: 0, v: [.9 + r(), -.9 - r() * .5, .2], spin: (r() - .5) * 5, rot: r() * 6, floor: F.y + .05, fade: 'in' }); }
       if (m.dust && r() < .12) fx.spawn({ type: T.SMOKE, x: F.x - 16 + r() * 20, y: F.y + .8, z: F.z + (r() - .7) * 22, w: 4 + r() * 4, h: 2, up: 1, life: 3.2, color: [.86, .7, .52], a: .16, add: 0, v: [4, .1, 0], fade: 'in' }); if ((m.mist || m.id === 'grove') && r() < (m.mist ? .1 : .035)) fx.spawn({ type: T.SMOKE, x: F.x + (r() - .5) * 40, y: m.mist ? -1.4 + r() : F.y + .5, z: F.z + (r() - .8) * 28, w: 9 + r() * 7, h: 3.4, up: 1, life: 7, color: m.light.fog, a: m.mist ? .5 : .22, add: 0, v: [.5, .03, 0], fade: 'in' }); }
     const mk = this.marker(); if (mk && !this.paused && !this.boss) { const y = v.ground(mk.x, mk.z); fx.put(T.LOTUS, mk.x, y + .07, mk.z, 2.2, 2.2, { color: COL.gold, a: .55 + .25 * Math.sin(t * 3), t: .5 + .5 * Math.sin(t * 2) }); }
     for (const e of m.exits) { const y = v.ground(e.x, e.z), ok = this.save.main >= UNLOCK[e.to]; fx.put(T.RING, e.x, y + .06, e.z, 2.6, 2.6, { color: ok ? COL.jade : [.5, .5, .5], a: .45 + .15 * Math.sin(t * 2), t: .5 }); }

@@ -13,7 +13,7 @@ export function slam(g, x, z, color, k = 1) {
 }
 export function rocks(g, x, z, n, up = 3.4, dir) {
   const y = g.view.ground(x, z), c = g.map?.snow ? [.86, .9, .96] : EARTH;
-  g.fx.burst(n, (i, r) => { const a = dir === undefined ? r() * 6.3 : dir + (r() - .5) * 1.5, s = 1.2 + r() * 3; return { type: T.ROCK, x: x + Math.cos(a) * .4, y: y + .15, z: z + Math.sin(a) * .4, w: .14 + r() * .24, up: 1, life: .7 + r() * .35, color: c, add: 0, rot: r() * 6, spin: (r() - .5) * 14, v: [Math.cos(a) * s, up * (.55 + r() * .7), Math.sin(a) * s], g: 11, floor: y + .06 }; });
+  g.fx.burst(n, (i, r) => { const a = dir === undefined ? r() * 6.3 : dir + (r() - .5) * 1.5, s = 1.2 + r() * 3; return { type: T.ROCK, x: x + Math.cos(a) * .4, y: y + .15, z: z + Math.sin(a) * .4, w: .1 + r() * .19, h: .08 + r() * .12, up: 1, life: .44 + r() * .32, color: c, add: 0, rot: r() * 6, spin: (r() - .5) * 14, v: [Math.cos(a) * s, up * (.55 + r() * .7), Math.sin(a) * s], g: 11, floor: y + .06 }; });
 }
 /** 毛笔一扫：贴着出手方向，先重后飞白。墨色衬底，亮色在上 */
 export function stroke(g, a, dir, L, h, color, o = {}) {
@@ -22,10 +22,10 @@ export function stroke(g, a, dir, L, h, color, o = {}) {
   g.fx.spawn({ type: T.BRUSH, x, y, z, w: L, h: h * flip, up: 1, rot, life, color, fade: 'none', seed: o.seed ?? 3, zb: 2 });
 }
 /** 裂光：打实的那一下 */
-export const crackle = (g, x, y, z, w, color, life = .16) => g.fx.spawn({ type: T.FANG, x, y, z, w, up: 1, life, rot: Math.random() * 6, color, zb: 5 });
+export const crackle = (g, x, y, z, w, color, life = .16) => g.fx.spawn({ type: T.FANG, x, y, z, w, up: 1, life, rot: g.fx.random() * 6, color, zb: 5 });
 /** 聚过来的气：细尘从四周收进手里 */
 export function gather(g, p, color, n, t) {
-  for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, r = 1.2 + Math.random() * 1.1, x = p.x + Math.cos(a) * r, y = p.gy + .5 + Math.random() * 1.6, z = p.z + Math.sin(a) * r * .6; g.fx.spawn({ type: T.SPARK, x, y, z, w: .5, h: .07, up: 1, rot: Math.atan2(p.gy + 1.3 - y, p.x - x), life: t, color, v: [(p.x - x) / t * .85, (p.gy + 1.3 - y) / t * .85, (p.z - z) / t * .85], fade: 'in' }); }
+  for (let i = 0; i < n; i++) { const a = g.fx.random() * 6.3, r = 1.2 + g.fx.random() * 1.1, x = p.x + Math.cos(a) * r, y = p.gy + .5 + g.fx.random() * 1.6, z = p.z + Math.sin(a) * r * .6; g.fx.spawn({ type: T.SPARK, x, y, z, w: .5, h: .07, up: 1, rot: Math.atan2(p.gy + 1.3 - y, p.x - x), life: t, color, v: [(p.x - x) / t * .85, (p.gy + 1.3 - y) / t * .85, (p.z - z) / t * .85], fade: 'in' }); }
 }
 /** 花瓣、竹叶 */
 export function petals(g, x, z, n, color, s = 3) {

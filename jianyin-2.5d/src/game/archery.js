@@ -21,7 +21,7 @@ function loose(g, p, a, o) {
     o: { type: 'bow', dir: a, color, ...o.hit },
     draw(s, fx) {
       const d = Math.atan2(s.vz, s.vx), r = scr(Math.cos(d), Math.sin(d)), k = big ? 1.7 : 1;
-      fx.put(T.BEAM, s.x - Math.cos(d) * 1.1 * k, s.wy, s.z - Math.sin(d) * 1.1 * k, 2.4 * k, .2 * k, { up: 1, rot: r, color, a: big ? .9 : .45 });
+      fx.put(T.TRAIL, s.x - Math.cos(d) * 1.1 * k, s.wy, s.z - Math.sin(d) * 1.1 * k, 2.4 * k, .41 * k, { up: 1, rot: r, t: s.t, color, a: big ? .93 : .71 });
       if (big) fx.put(T.WISP, s.x - Math.cos(d) * 2.4, s.wy, s.z - Math.sin(d) * 2.4, 5.4, 1.1, { up: 1, rot: r, color, a: .7, t: .5 });
       fx.put(T.ARROW, s.x, s.wy, s.z, 1.35 * k, .3 * k, { up: 1, rot: r, color: [.5, .34, .2], add: 0 });
     } });
@@ -64,7 +64,7 @@ export const SHOTS = {
     g.after(.44, () => {
       if (p.hp <= 0) return; const a = resolveRangedAim(g, 15, .35).angle; p.aim = a; p.facing = a; p.holdAim = a; p.faceHold = AIM.hold; p.face = Math.cos(a) >= 0 ? 1 : -1; const [x, z] = nock(p, a); g.audio.play('bow', p, { rate: .72, v: 3 }); g.audio.play('flash', p, { v: -3, rate: .8 });
       g.view.shake = Math.max(g.view.shake, .5); p.kx = -Math.cos(a) * 6; p.kz = -Math.sin(a) * 6; stroke(g, p, a, 5, .8, EDGE, { life: .3 }); crackle(g, x, p.gy + Y, z, 2.4, EDGE, .16);
-      for (let i = 1; i < 4; i++) g.fx.spawn({ type: T.RING, x: x + Math.cos(a) * i * 1.8, y: p.gy + Y, z: z + Math.sin(a) * i * 1.8, w: .5, h: 1.1, up: 1, grow: 2.4 - i * .3, life: .2 + i * .05, color: EDGE, zb: 2 });
+      for (let i = 1; i < 4; i++) g.fx.spawn({ type: T.WAKE, x: x + Math.cos(a) * i * 1.8, y: p.gy + Y, z: z + Math.sin(a) * i * 1.8, w: .5, h: 1.1, up: 1, grow: 2.4 - i * .3, life: .2 + i * .05, color: EDGE, zb: 2 });
       loose(g, p, a, { big: true, speed: 32, range: 15, color: EDGE, hit: { mul: g.sk('chuanyun'), kb: 9, poise: 50, pierce: true } });
     });
   },

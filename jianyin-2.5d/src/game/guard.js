@@ -14,6 +14,6 @@ export function blocked(g, p, dir) {
   const { fx } = g, x = p.x + Math.cos(p.aim) * .6, y = p.gy + 1.4, z = p.z + Math.sin(p.aim) * .5;
   p.jolt = .2; p.kx = Math.cos(dir) * 5; p.kz = Math.sin(dir) * 5; g.audio.play('block', p); g.view.shake = Math.max(g.view.shake, .22);
   fx.spawn({ type: T.STAR, x, y, z, w: 2, life: .2, up: 1, color: COL.white, zb: 3 }); fx.spawn({ type: T.RING, x, y, z, w: .6, grow: 1.8, life: .22, up: 1, color: [.72, .9, 1], zb: 3 });
-  for (let i = 0; i < 6; i++) { const a = dir + Math.PI + (Math.random() - .5) * 2; fx.spawn({ type: T.SPARK, x, y, z, w: .3, h: .07, up: 1, life: .25 + Math.random() * .15, color: [1, .86, .5], v: [Math.cos(a) * 5, 1 + Math.random() * 3, Math.sin(a) * 3], zb: 3 }); }
+  for (let i = 0; i < 6; i++) { const a = dir + Math.PI + (fx.random() - .5) * 2; fx.spawn({ type: T.SPARK, x, y, z, w: .3, h: .07, up: 1, life: .25 + fx.random() * .15, color: [1, .86, .5], v: [Math.cos(a) * 5, 1 + fx.random() * 3, Math.sin(a) * 3], zb: 3 }); }
   g.text(p.x, p.gy + 2.8, p.z, '挡', { c: '#cfe6f2' });
 }
