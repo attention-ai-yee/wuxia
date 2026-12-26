@@ -1,4 +1,5 @@
 // 余劲和长虹只跟着真正打中的一招。不能靠它们自己再触发满劲、吸取或收尾。
+import { joint } from './joint.js';
 import { HEARTS as H, SCHOOLS } from '../data/schools.js';
 import { PRACTICE } from '../data/pilgrimage.js';
 import { T } from '../engine/fx.js';
@@ -14,7 +15,7 @@ export function sunCast(flow, src, cost) {
   src.paidQi = cost;
   if (flow.is('chunyang')) src.reach = sun.reach;
   g.fx.spawn({ type: T.RING, x: p.x, y: p.gy + .14, z: p.z, w: 3.5,
-    grow: -2.8, color: sun.color, life: .23, a: .86 });
+    grow: .2, color: sun.color, life: .23, a: .86 });
   g.text(p.x, p.gy + 3.65, p.z, '满劲', { c: sun.c });
 }
 
@@ -117,7 +118,9 @@ function tide(flow, f) {
     g.fx.spawn({ type: T.PALM, x: f.x, y: f.gy + 1.3, z: f.z, w: 2.3, h: 2.5,
       up: 1, life: .25, color: sea.color, rot: Math.cos(a) * -.36, a: .78 });
     g.audio.play('qi_mid', f, { v: -6, rate: .8 });
-    g.hitFoe(f, { mul: q.mul, dir: a, type: 'fist', el: null, echo: true, kb: 0, poise: q.poise, tc: sea.c });
+    if (g.hitFoe(f, { mul: q.mul, dir: a, type: 'fist', el: null, echo: true, kb: 0, poise: q.poise, tc: sea.c })) {
+      joint(g, 'beiming', f);
+    }
   });
 }
 

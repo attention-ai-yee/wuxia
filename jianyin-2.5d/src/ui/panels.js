@@ -4,6 +4,9 @@ import { posted, postBlock, ride as rideTo } from '../game/post.js';
 import { pinZone } from '../game/directions.js';
 import { ZONES, TRANSITS } from '../data/zones.js';
 import { transitOpen, transitBlocked, transitTo } from '../game/zones.js';
+import { REVIEW } from '../data/summit.js';
+import { endReprise, reprisePoint } from '../game/reprise.js';
+import { showReprise } from './reprise.js';
 import { chooseHeart, chooseSchool } from './flow.js';
 import { portrait } from './portrait.js';
 import { notebook } from './notebook.js';
@@ -56,7 +59,8 @@ export class UI {
   }
   frame(title, body, cls = '') { if (this.refill(title, body, cls)) return this.win; this.close(); this.G.paused = true; const w = this.win = el(`<div class="shade"><section class="win ${cls}"><header><h2>${title}</h2><button class="x" aria-label="关闭">✕</button></header><div class="body"></div></section></div>`); w.querySelector('.body').append(...[].concat(body)); w.querySelector('.x').onclick = () => this.close(); w.onpointerdown = e => { if (e.target === w) this.close(); }; this.root.append(w); return w; }
   hearts(id, school) { notebook(this, id, school); }
-  open(k) { if (this.G.arena?.choices.length || this.G.arena?.ask || this.dlg || this.title || this.G.player.hp <= 0) return; if (this.kind === k || k === 'bag' && (this.kind === 'gear' || this.kind === 'fishBag')) return this.close(); this.audio.play('page'); ({ notebook: () => notebook(this), journal: () => journal(this), bag: () => { this.gearSlot = 'weapon'; this.gear(); }, arts: () => this.arts(), map: () => this.atlas(), menu: () => this.menu() })[k](); this.kind = k; }
+  reprise() { showReprise(this); }
+  open(k) { if (this.G.rematch && k !== 'menu') return; if (this.G.arena?.choices.length || this.G.arena?.ask || this.dlg || this.title || this.G.player.hp <= 0) return; if (this.kind === k || k === 'bag' && (this.kind === 'gear' || this.kind === 'fishBag')) return this.close(); this.audio.play('page'); ({ notebook: () => notebook(this), journal: () => journal(this), bag: () => { this.gearSlot = 'weapon'; this.gear(); }, arts: () => this.arts(), map: () => this.atlas(), menu: () => this.menu() })[k](); this.kind = k; }
 
   // ---------- 标题 ----------
   showTitle() {
@@ -80,7 +84,20 @@ export class UI {
   }
   scroll(kind, name, glyph, desc, foot) { this.sq ||= []; this.sq.push([kind, name, glyph, desc, foot]); if (this.sq.length === 1) this._scroll(); }
   _scroll() { const a = this.sq[0]; if (!a) return; const s = el(`<div class="scroll"><div class="g">${hasIcon(a[2]) ? iconHtml(a[2]) : a[2]}</div><div><small>${a[0]}</small><h3>${a[1]}</h3><p>${a[3]}</p><p class="f">${a[4] || ''}</p></div></div>`); this.root.append(s); setTimeout(() => s.classList.add('out'), 4200); setTimeout(() => { s.remove(); this.sq.shift(); this._scroll(); }, 4700); }
-  death() { this.dlg?.remove(); this.dlg = null; this.frame('力竭', el('<div class="center"><p>江湖路远，胜负寻常。</p><p class="dim">'+(this.G.arena?'本次心得散去。回到台下，保留战绩。':'会从本处入口醒来，遗失少许银两。')+'</p></div>'), 'narrow'); this.win.querySelector('.x').remove(); this.win.onpointerdown = null; const b = el('<button class="big">再起</button>'); b.onclick = () => { this.close(); this.fade(true); setTimeout(() => { this.G.revive(); this.fade(false); }, 420); }; this.win.querySelector('.center').append(b); }
+  death() { this.dlg?.remove(); this.dlg = null; this.frame('力竭', el('<div class="center"><p>江湖路远，胜负寻常。</p><p class="dim">'+(this.G.arena?'本次心得散去。回到台下，保留战绩。':'会从本处入口醒来，遗失少许银两。')+'</p></div>'), 'narrow'); this.win.querySelector('.x').remove(); this.win.onpointerdown = null; const b = el('<button class="big">再起</button>'); b.onclick = () => { this.close(); this.fade(true); setTimeout(() => { this.G.revive(); this.fade(false); }, 420); }; const center = this.win.querySelector('.center');
+    const q = this.G.kit?.review;
+    if (q && !this.G.arena) {
+      const detail = document.createElement('div');
+      detail.className = 'review-notes';
+      const title = document.createElement('b'), line = document.createElement('p');
+      title.textContent = q.name + '　' + q.level + ' 重';
+      line.textContent = '气血最低剩 ' + q.hp + '%　拆招 ' + q.n + ' / ' + REVIEW.points.length +
+        (q.xp ? '　历练 +' + q.xp : '');
+      detail.append(title, line, document.createTextNode(REVIEW.notes[q.kind]));
+      center.append(detail);
+    }
+    center.append(b);
+  }
   ending() { const s = this.G.save; this.frame('剑隐千山', el(`<div class="center end"><p>寒山的雪停了。</p><p>${s.flags.homeEnd ? '酒肆后院多了个洗碗的老头，总把碟子打碎。沈行舟背剑出门时，他在门口站了很久。' : '沈行舟在酒肆坐到天亮，把半块玉放回柜上，背剑出门。'}</p><p>${s.flags.spare ? '朔北的城墙上，重新挂起了六十三块腰牌。' : '赤沙寨的腰牌收进了县衙的库房，少了一块。'}</p><p class="dim">第 ${s.lv} 重　习得武学 ${Object.keys(s.skills).length} 门、内功 ${Object.keys(s.inners).length} 门　历时 ${Math.floor(s.time / 60)} 分钟</p><p class="dim">江湖仍可行走。行囊中可查战绩，另存新程，再入江湖。</p></div>`), 'narrow'); this.G.audio.music('valley'); }
 
   // ---------- 行囊 ----------
@@ -108,7 +125,7 @@ export class UI {
   // ---------- 舆图 ----------
   /** ride 为真时是在驿站选去处；平时按键打开只能看 */
   atlas(ride = false) {
-    const G = this.G, s = G.save, b = el(`<div class="atlas"><img src="${at('assets/ui/map.webp')}" alt=""></div>`), m = MAIN[s.main], safe = !G.guide.active && !G.foes.some(f => f.aggro && !f.dead) && !G.arena && !G.escort;
+    const G = this.G, s = G.save, b = el(`<div class="atlas"><img src="${at('assets/ui/map.webp')}" alt=""></div>`), m = MAIN[s.main], safe = !G.guide.active && !G.foes.some(f => f.aggro && !f.dead) && !G.arena && !G.escort && !G.rematch;
     for (const k in ATLAS) {
       const [x, y, n] = ATLAS[k], open = s.main >= UNLOCK[k], here = G.map.id === k;
       const pend = mapPending(G, k), tags = [];
@@ -125,7 +142,8 @@ export class UI {
     if (zones.length || trs.length) {
       const bar = el('<div class="atlas-local"></div>');
       const zBox = el('<div class="al-zones"><span class="al-lbl">本图片区 · 点选指路</span></div>');
-      for (const z of zones) {
+      const point = reprisePoint(G);
+      for (const z of point ? [...zones, point] : zones) {
         const here = G.mapZone?.id === z.id, pinned = G.pin?.id === z.id;
         const person = z.guide && G.npcs.find(n => n.talk === z.guide);
         const title = person ? '引路人 · ' + person.name : (here ? '身在此处' : '在小地图标出路线');
@@ -153,7 +171,7 @@ export class UI {
   herbShop() { herbShop(this); }
   grocerShop() { grocerShop(this); }
   // ---------- 菜单 ----------
-  menu() { const b = el('<div class="menu"></div>'), add = (t, f) => { const q = el(`<button>${t}</button>`); q.onclick = f; b.append(q); }; add('继续', () => this.close()); if(this.G.guide.active) add('跳过练习',()=>{this.close();this.G.guide.finish(false);}); if(this.G.arena) add('收剑离台',()=>{this.close();this.G.school.leave();}); else if(!this.G.escort && !this.G.quests.duel) add('存档', () => { this.G.persist(); this.close(); }); add('任务簿', () => this.open('journal')); add('见闻录', () => this.open('notebook')); add('操作说明', () => this.help()); add('设置', () => this.settings()); add('回到标题', () => { if(this.G.arena)this.G.school.leave(); this.G.persist(true); this.audio.music(null); this.audio.ambient(null); this.showTitle(); }); this.frame('歇脚', b, 'narrow'); }
+  menu() { const b = el('<div class="menu"></div>'), add = (t, f) => { const q = el(`<button>${t}</button>`); q.onclick = f; b.append(q); }; add('继续', () => this.close()); if(this.G.guide.active) add('跳过练习',()=>{this.close();this.G.guide.finish(false);}); if(this.G.rematch) add('收招回身',()=>{ this.close(); endReprise(this.G); }); else if(this.G.arena) add('收剑离台',()=>{this.close();this.G.school.leave();}); else if(!this.G.escort && !this.G.quests.duel) add('存档', () => { this.G.persist(); this.close(); }); if (!this.G.rematch) { add('任务簿', () => this.open('journal')); add('见闻录', () => this.open('notebook')); } add('操作说明', () => this.help()); add('设置', () => this.settings()); add('回到标题', () => { if(this.G.arena)this.G.school.leave(); if(this.G.rematch)endReprise(this.G); this.G.persist(true); this.audio.music(null); this.audio.ambient(null); this.showTitle(); }); this.frame('歇脚', b, 'narrow'); }
   settings() { settings(this); }
   applySet2() { this.size(); this.refreshHints(); const s = this.set; this.audio.vol = { music: s.music / 100, sfx: s.sfx / 100, amb: s.amb / 100 }; this.audio.setVol(); store.set('jianyin25-set', JSON.stringify(s)); }
 }

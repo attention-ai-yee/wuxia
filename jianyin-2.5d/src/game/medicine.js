@@ -1,3 +1,4 @@
+import { forbidden } from './challenge.js';
 import { breakOrder } from './orders.js';
 import { lacking, useHerbs } from './materials.js';
 import { T } from '../engine/fx.js';
@@ -31,6 +32,7 @@ export function dropMedicine(g,f) {
 }
 
 export function useMedicine(g,id) {
+  if (forbidden(g)) { g.toast('此战不能服药'); return false; }
   const p=g.player,s=g.save;
   id ??= pickHeal(s,g.stats.maxHp-p.hp);
   const m=REMEDIES[id];

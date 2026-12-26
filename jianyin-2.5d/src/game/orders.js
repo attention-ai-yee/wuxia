@@ -63,7 +63,7 @@ export function enterOrder(g) {
 
 function active(g) {
   const b=g.save.bounty;
-  if (!b || b.map!==g.map.id || b.failed || b.k>=b.n || g.escort || g.arena || g.quests.duel || g.moving) return;
+  if (!b || b.map!==g.map.id || b.failed || b.k>=b.n || g.escort || g.rematch || g.arena || g.quests.duel || g.moving) return;
   return b;
 }
 

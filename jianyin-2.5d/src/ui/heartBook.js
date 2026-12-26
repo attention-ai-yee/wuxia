@@ -4,6 +4,9 @@ import { ATLAS } from '../data/maps.js';
 import { STONES, GUARD_HEARTS, LESSONS, RANK, PRACTICE } from '../data/pilgrimage.js';
 import { slots, rank, wear, wornHearts, heartLock } from '../game/heartRoad.js';
 import { pinZone } from '../game/directions.js';
+import { available } from '../game/challenge.js';
+import { JOINT } from '../data/summit.js';
+import { jointLock } from '../game/joint.js';
 import { iconHtml } from './icons.js';
 
 const node = (tag, text, cls = '') => {
@@ -23,7 +26,7 @@ function origin(g, id) {
 
 export function fillHearts(ui, index, page, target, manual) {
   const g = ui.G, s = g.save, own = s.hearts.own;
-  const temporary = g.arena || g.escort || g.quests.duel || g.guide.active;
+  const temporary = g.arena || g.rematch || g.escort || g.quests.duel || g.guide.active;
   const plan = manual || (g.arena?.back.inner ?? s.inner);
   let school = HEARTS[target]?.school || plan;
   let chosen = target || null, at = 0;
@@ -78,6 +81,19 @@ export function fillHearts(ui, index, page, target, manual) {
 
     if (!chosen) {
       const record = s.arenaRecords[school];
+      if (available(s)) {
+        const q = JOINT[school], link = HEARTS[q.id], need = jointLock(s, school);
+        const row = node('div', null, 'heart-detail'), side = node('div');
+        side.append(node('b', '合招 · ' + q.name + (s.flags['joint_' + school] ? '　已使出' : '')),
+          node('small', q.how + '　间隔 ' + q.wait + ' 息'),
+          node('small', def.name + '大成，兼修' + SCHOOLS[link.school].name + '「' + link.name + '」　' +
+            (need || (temporary ? '江湖交手时可用' : '已配好')), need ? 'red' : ''));
+        const find = node('button', '看' + link.name);
+        find.dataset.joint = school;
+        find.onclick = () => { chosen = q.id; school = link.school; draw(); };
+        row.append(side, find);
+        page.append(row);
+      }
       page.append(node('p', def.how), node('p', def.cost, 'dim'),
         node('p', record ? '此派论剑最好成绩　' + record + ' 阵' : '此派尚无论剑战绩。'),
         node('p', '点心诀看出处。小成以后，可把这一派的心诀带到别派。各派共用内功层数。', 'dim'));

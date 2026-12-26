@@ -17,7 +17,7 @@ export class Quests {
   get s() { return this.g.save; }
   get blocked() {
     const g = this.g;
-    return !!(g.guide.active || g.arena || g.escort || g.moving || this.duel || g.cine || g.player.hp <= 0);
+    return !!(g.guide.active || g.rematch || g.arena || g.escort || g.moving || this.duel || g.cine || g.player.hp <= 0);
   }
   stepsOf(id) {
     const q = SIDE[id], st = this.s.side?.[id];

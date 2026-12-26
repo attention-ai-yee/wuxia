@@ -58,8 +58,24 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 .win .body{scrollbar-color:#ae9467 transparent;scrollbar-width:thin}
 .records{display:flex;align-items:center;gap:.7em;flex-wrap:wrap;padding:.6em .75em;background:#d5bb8945;margin-bottom:1em}
 .records p{margin:0;font-size:.9em}
-.record-list>div{display:grid;grid-template-columns:1.25fr 1fr .7fr;gap:.8em;padding:.6em 0;border-bottom:1px solid #bcaa83}
+.record-list>div{display:grid;grid-template-columns:1.2fr 1.15fr .72fr;gap:.8em;padding:.6em 0;border-bottom:1px solid #bcaa83}
 .record-list{margin-bottom:1.2em}
+.review-notes{margin:1em auto;padding:1em;border-block:1px solid #bda477;text-align:left;line-height:1.6}
+.review-notes b{color:var(--red)}
+.review-notes p{margin:.4em 0}
+.old-fight{display:grid;gap:.55em}
+.old-fight-lead{display:flex;flex-wrap:wrap;gap:.5em 1em;align-items:center;padding:.6em 0}
+.old-fight-lead b{color:var(--red)}
+.old-fight button{display:grid;grid-template-columns:3.5em 1fr 6.2em;align-items:center;gap:.7em;padding:.72em 1em;text-align:left}
+.old-fight button b{font:normal 1.7em Brush,KaiTi,serif;color:var(--red)}
+.old-fight button span{display:grid;gap:.2em;line-height:1.4}
+.old-fight button small{font-size:.88em;color:#795336}
+.old-fight button strong{text-align:right;color:var(--red)}
+.old-fight p{margin:.3em 0}
+@media(max-height:710px){
+  .old-fight{gap:.38em}
+  .old-fight button{padding:.44em .68em}
+}
 .lesson-row{display:grid;grid-template-columns:repeat(3,1fr);gap:.95em}
 .lesson{min-height:13em;white-space:normal;background:linear-gradient(#fffae7,#e7d3a4);color:var(--ink);border:1px solid #aa8855;box-shadow:inset 0 0 0 .28em var(--paper),inset 0 0 0 .34em #ab8d58;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.9em;padding:1.4em}
 .lesson-row:has([data-school]:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -268,6 +284,12 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 .heart-top button{flex:1;white-space:nowrap}
 .heart-lesson{line-height:1.6;padding:.65em 0}
 .heart-lesson b,.heart-detail button{flex:none}
+.trial-controls{margin:.72em 0 0;gap:.52em}
+.trial-controls [data-challenge]{padding:.5em .84em}
+.trial-controls [aria-pressed=true]{background:var(--red);color:#fff5d5}
+.trial-controls [data-school]{margin-right:auto}
+.trial-score{min-width:11.5em;text-align:right;color:#794326}
+.trial-hint{min-height:1.5em}
 .heart-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.48em}
 .heart-list button{display:flex;justify-content:space-between;gap:.2em;align-items:center}
 .heart-list button small{opacity:.82;font-size:.8em}

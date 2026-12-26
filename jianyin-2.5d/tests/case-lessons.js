@@ -87,6 +87,11 @@ export async function rebirth({J,begin,full,steps,until}) {
   const boss=g.foes.find(f=>f.boss);
   check(boss.phase===1 && boss.moves.length===FOES.ghost.moves.length+FOES.ghost.rage.length,'首领未开放整套武学');
   check(g.foes.every(f=>f.seasoned),'进阶杂兵缺失');
+  const { RULES: { PACE, LEVEL, bossLevel }, ARENA } = J();
+  const lv = bossLevel(g.map.lv, g.save.cycle), d = FOES.ghost;
+  const expected = key => d[key] * PACE.boss[key] * (1 + LEVEL.boss * PACE.boss.grow[key]) * (1 + lv * PACE.gear[key]);
+  check(boss.lv === lv && boss.maxHp === Math.round(Math.round(expected('hp')) * ARENA.bonus.hp)
+    && Math.abs(boss.atkV - expected('atk') * ARENA.bonus.atk) < .001, '首领进阶应只按当轮地图计算额外等级');
   g.foes=[boss];g.place(g.player,boss.x-3,boss.z);boss.aggro=true;
   g.bossStart(boss);steps(45);g.killFoe(boss,{type:'sword'});
   check(g.save.best.ghost?.clean===1 && g.save.best.ghost.time>0,'计时或无伤记录遗漏');
