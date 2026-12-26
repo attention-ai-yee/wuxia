@@ -21,22 +21,22 @@
 
 ## 分工
 
-Claude 同时在做：扩大现有地图、敌人营地、敌人等级与成长曲线、押镖（马和镖师）、房屋与人物贴图。
+Claude 同时在做：扩大现有地图、敌人营地、敌人等级与成长曲线、押镖（马和镖师）、房屋与人物贴图，以及六个流派（见 [流派计划](流派计划.md)）。
 
 | 可以放手改 | 只加接入口，几行为限 | 不要碰 |
 | --- | --- | --- |
-| 本文点名新建的文件 | `src/game/game.js`、`src/data/story.js`、`side.js` | `src/data/maps.js`、`rules.js`、`foes.js`、`arts.js` |
-| `src/ui/journal.js`、`notebook.js` | `src/main.js`、`src/ui/hud.js`、`panels.js` | `src/engine/`、`src/game/foe.js`、`actor.js`、`skills.js`、`archery.js` |
+| 本文点名新建的文件 | `src/game/game.js`、`src/data/story.js`、`side.js` | `src/data/maps.js`、`wilds.js`、`rules.js`、`foes.js`、`arts.js`、`schools.js` |
+| `src/ui/journal.js`、`notebook.js` | `src/main.js`、`src/ui/hud.js`、`panels.js` | `src/engine/`、`src/game/foe.js`、`actor.js`、`skills.js`、`archery.js`、`schools.js`、`sites.js`、`arena.js` |
 | 新的 `tests/case-*.js` | `tests/systems.js`（登记新检查） | `assets/`（除非由脚本生成）、`style.css` 里已有的规则 |
 
 - Claude 扩图时**只往外加，现有地点的坐标不变**，所以可以按 `maps.js` 里现有的坐标放东西。放之前用 `game.place()` 落到能站的位置。
 - 需要改「不要碰」的文件时，在 PR 里写清要改什么，由 Claude 来改。
 
-**不做**：新增第八张地图、换画风、换引擎、联网功能、加技能键（六格够用）、只加伤害数值的东西。
+**不做**：新增第八张地图、换画风、换引擎、联网功能、改技能键（六格加到八格由 Claude 做）、只加伤害数值的东西。
 
 ---
 
-## 任务 1：先出这几张图
+## 任务 1：先出这几张图（二十四张）
 
 额度够用，这一轮可以多画。排在最前，因为 Claude 等着用。
 
@@ -70,6 +70,10 @@ Claude 同时在做：扩大现有地图、敌人营地、敌人等级与成长�
 | `pavilion.png` | 六角小亭，能看见里面的石桌 | `b_tavern`、`p_table` |
 | `hay.png` | 两垛稻草和一把草叉 | `p_baskets` |
 | `fishing_spot.png` | 岸边的矮凳、鱼篓和架着的鱼竿 | `p_baskets`、`p_dock` |
+| `pagoda.png` | 和尚的墓塔：三层小石塔，比人高出一倍，檐角长着草 | `p_lion`、`p_shrine` |
+| `wudao_stone.png` | 悟道石：半人高的卧石，正面磨平，刻痕里透着淡金色的光，不写字 | `p_rocks`、`p_shrine` |
+| `wooden_dummy.png` | 练功的木人桩，三臂一腿，底座是石墩 | `p_table`、`p_fence` |
+| `camp_flag.png` | 营旗：竹竿挑着一面破旧的红布三角旗，旗上无字 | `p_lanterns`、`p_fence` |
 
 ## 任务 2：路上的事（奇遇）
 
@@ -122,15 +126,38 @@ Claude 同时在做：扩大现有地图、敌人营地、敌人等级与成长�
 
 **验收**：扩充「剧情」：每个进度下每个人物都有话说，没有空白和重复连说三遍。
 
+## 任务 7：心诀和悟道石的文字
+
+先读 [流派计划](流派计划.md) 里的三十六条心诀，名字和效果以那张表为准，不改也不加。新建 `src/data/heart_lore.js`，只放文字，由 Claude 接进游戏。
+
+- `HEART_LORE[心诀名]`：`from` 谁留下的、怎么传到这里，一两句；`stone` 刻在悟道石上的几句话，二十到四十字，读得出这条心诀怎么用；`say` 主角悟到时说的一句。
+- `GUARD_LORE[id]`：`wilds.js` 里六位守关强敌（`liu`、`heng`、`huo`、`jieseng`、`qingfeng`、`xuejian`），各写来历三句、战到一半的一句话、败后的一段话。听得出这人为什么守在这里，和 `docs/剧情.md` 接得上。
+- `CAMP_LORE[id]`：六处营地各写两句，是什么人、占着这里做什么。
+- 是自己写的武侠文字，不要冒充古籍，不写假出处。
+
+**验收**：三十六条、六人、六处一个不缺，字库里都有字，没有重复的句子。
+
+## 任务 8：江湖名录
+
+在见闻录里加一页，逻辑放 `src/ui/roster.js`，只读存档。
+
+- 营地和守关强敌各一行：名字、在哪张图、打过没有。读 `wilds.js` 里各图的 `camps`、`guards`，以及存档的 `save.sites`（`camp[id]` 有值就是清过，`guard[id]` 有值就是胜过）。没见过的写「尚未听说」，不透露名字。
+- 点开看任务 7 写的来历。没胜过的只看得到前一句。
+- 六派各一行：名字、一句话打法、会不会。数据等 `src/data/schools.js` 合进 `main` 再接，之前先留空页。
+
+**验收**：扩充「见闻录」检查：存档空、半满、全满三种都显示正常，最小窗口 1024×600 放得下。
+
 ---
 
 ## 进度
 
 | 任务 | 状态 | 说明 |
 | --- | --- | --- |
-| 1 出图二十张 | [ ] | |
+| 1 出图二十四张 | [ ] | |
 | 2 奇遇 | [ ] | |
 | 3 钓鱼 | [ ] | |
 | 4 支线十件 | [ ] | |
 | 5 江湖阅历 | [ ] | |
 | 6 人物有话说 | [ ] | |
+| 7 心诀和悟道石的文字 | [ ] | |
+| 8 江湖名录 | [ ] | |
