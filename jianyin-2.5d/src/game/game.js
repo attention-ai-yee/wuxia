@@ -24,6 +24,7 @@ import { prepareGear, worn, drop } from './gear.js';
 import { TIERS, GEAR_RULE } from '../data/gear.js';
 import { dropMedicine } from './medicine.js';
 import { prepareSets, stashSet, switchSet } from './sets.js';
+import { Paths } from './paths.js';
 import { TIER } from '../data/rules.js';
 import { clamp, lerp, angDiff, STRETCH } from '../engine/common.js';
 
@@ -34,7 +35,7 @@ const COLLIDE = { pine: .5, ginkgo: .45, bamboo: .75, bamboo2: .75, peach: .42, 
 const FACE = (a, dir) => { const c = Math.cos(dir), s = Math.sin(dir), edge = a.dir === 'side' ? .82 : .72; if (Math.abs(c) > .1) a.face = c > 0 ? 1 : -1; a.dir = s > edge ? 'front' : s < -edge ? 'back' : 'side'; };
 
 export class Game {
-  constructor(view, audio) { this.quests = new Quests(this); this.school = new Arena(this); this.guide = new Guide(this); this.view = view; this.fx = view.fx; this.audio = audio; this.foes = []; this.npcs = []; this.glows = []; this.time = 0; this.hurtV = 0; this.paused = true; this.initCombat(); this.keys = new Set(); this.mouse = { x: 0, y: 0 }; this.toasts = []; this.buffs = {}; this.banner = null; }
+  constructor(view, audio) { this.quests = new Quests(this); this.school = new Arena(this); this.guide = new Guide(this); this.paths = new Paths(this); this.view = view; this.fx = view.fx; this.audio = audio; this.foes = []; this.npcs = []; this.glows = []; this.time = 0; this.hurtV = 0; this.paused = true; this.initCombat(); this.keys = new Set(); this.mouse = { x: 0, y: 0 }; this.toasts = []; this.buffs = {}; this.banner = null; }
   // ---------- 开局与存档 ----------
   start(save, slot) {
     this.guide.reset(); this.initCombat(); prepareBook(save); prepareSets(save);
@@ -60,7 +61,7 @@ export class Game {
   enter(id, at) {
     this.quests.duel = null;
     const m = this.map = makeMap(id), s = this.save; this.view.load(m); s.map = id; if (!s.seen.includes(id)) s.seen.push(id);
-    this.shots = []; this.zones = []; this.queue = []; this.boss = null; this.arena = null; this.escort = null; this.cine = false; this.buildColliders();
+    this.shots = []; this.zones = []; this.queue = []; this.boss = null; this.arena = null; this.escort = null; this.cine = false; this.buildColliders(); this.paths.reset();
     const p = this.player, a = at || m.start || m.exits[0].at0 || [m.exits[0].x, m.exits[0].z]; this.place(p, a[0], a[1]); p.gy = this.view.ground(p.x, p.z); p.act = null; p.hide = false; this.entry = [p.x, p.z];
     this.foes = []; for (const [k, x, z, n] of m.spawns) { const lv = this.foeLv(); for (let i = 0; i < n; i++) { const f = makeFoe(k, x + (i - (n - 1) / 2) * 1.6, z + (i % 2) * 1.2, lv); seasoned(this.save, f); this.place(f, f.x, f.z); f.hx0 = f.x; f.hz0 = f.z; this.foes.push(f); } }
     this.spawnBoss();
@@ -77,7 +78,7 @@ export class Game {
   }
   nearCols(x, z) { return this.grid.get(Math.floor(x / 4) * 1000 + Math.floor(z / 4)) || []; }
   solidAt(x, z) { for (const c of this.nearCols(x, z)) if (c.hw ? c.hw > 1.6 && Math.abs(x - c.x) < c.hw && z > c.z0 && z < c.z1 - .2 && c.z1 - c.z0 > .5 : Math.hypot(x - c.x, z - c.z) < c.r * .7) return true; return false; }
-  walkable(x, z, fromY) { const m = this.map; if (Math.abs(x) > m.w / 2 - .6 || Math.abs(z) > m.d / 2 - .6) return false; const y = this.view.ground(x, z); if (y < (m.water ? m.water.y + .25 : -.7)) return false; return fromY === undefined || Math.abs(y - fromY) < .5; }
+  walkable(x, z, fromY) { const m = this.map; if (Math.abs(x) > m.w / 2 - .6 || Math.abs(z) > m.d / 2 - .6) return false; const y = this.view.ground(x, z); if (y < (m.water ? m.water.y + .25 : -.7) || m.rise?.(x, z) > .8) return false; return fromY === undefined || Math.abs(y - fromY) < .5; }
   tryPos(a, x, z) { const r = a.rad || .4; for (const c of this.nearCols(x, z)) { if (c.hw) { const cx = clamp(x, c.x - c.hw, c.x + c.hw), cz = clamp(z, c.z0, c.z1), d = Math.hypot(x - cx, z - cz); if (d < r) { if (d < 1e-4) { z = Math.abs(z - c.z1) < Math.abs(z - c.z0) ? c.z1 + r : c.z0 - r; } else { x = cx + (x - cx) / d * r; z = cz + (z - cz) / d * r; } } } else { const dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz), R = c.r + r; if (d < R && d > 1e-4) { x = c.x + dx / d * R; z = c.z + dz / d * R; } } } return [x, z]; }
   /** 带碰撞与坡度限制的移动，返回是否真的动了 */
   move(a, dx, dz) {
