@@ -56,3 +56,5 @@ export const LOOT = {
 export const MAP_TIER = { town: 0, grove: 0, valley: 1, fort: 2, temple: 3, wudang: 3, snow: 4 };
 /** bag 最多带几件；forge 护具每锻一次加几成；weapon 兵器每锻一次加几成、再加几点；cap 减伤与冷却的上限；up 出高一档的机会 */
 export const GEAR_RULE = { bag: 40, forge: .05, weapon: [.08, 1], max: 9, up: .15, cap: { def: .5, cdr: .35 } };
+/** 要到几重，才掉得出这一品质。低了就降到够得着的那一等 */
+export const FINE = [1, 1, 4, 9, 14];

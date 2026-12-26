@@ -38,16 +38,16 @@ export const Combat = {
     if (o.type !== 'dot') {
       if (!f.dummy) this.gainRage(o.ult ? 0 : clamp(o.mul * 2.2, .8, 6)); p.combo++; p.comboT = 2.6;
       this.hitFx(f, o, crit); this.applyEl(f, o.el === null ? null : o.el || inn.el, o); afterHit(this, f, o);
-      const pace = PACE[f.boss ? 'boss' : 'foe']; if (!(f.stagger > 0)) f.poiseV -= (o.poise ?? o.mul * 16) * (crit ? 1.4 : 1) * (f.steady > 0 ? pace.firm : 1);
+      const pace = PACE[f.boss ? 'boss' : 'foe']; if (!(f.stagger > 0)) f.poiseV -= (o.poise ?? o.mul * 16) * (crit ? 1.4 : 1) * (f.steady > 0 ? pace.firm : 1) * grit(f).take;
       const heavy = f.armor || f.boss;
-      if (f.poiseV <= 0) { if (!f.dummy) this.school.broken(); f.stagger = pace.stagger; f.steady = pace.stagger + pace.steady; f.poiseV = f.poise; f.act = null; this.audio.play('stagger', f); this.text(f.x, f.gy + 3.1, f.z, '破绽', { c: '#ffb13d', big: true }); this.freeze = Math.max(this.freeze, .09); }
+      if (f.poiseV <= 0) { if (!f.dummy) this.school.broken(); openUp(this, f); this.freeze = Math.max(this.freeze, .09); }
       else if (!heavy || (!f.act && !f.boss)) {
         // 蓄势过半（好手只要起了手）的敌人不会被轻招打断；连续受击后会短暂稳住身形，不能一直压着打
         const late = f.act && f.act.t > f.act.wind * (f.poise >= 70 ? .2 : .5) && o.mul < 1.4; if (this.time - (f.hurtAt ?? -9) > 1.6) f.hurtN = 0;
         if (!f.act?.super && !late && (f.hurtN || 0) < PACE.foe.flinch) { f.act = null; if (o.dir !== undefined && Math.abs(Math.cos(o.dir)) > .25) f.face = Math.cos(o.dir) > 0 ? -1 : 1; f.hurt = .28; f.hurtN = (f.hurtN || 0) + 1; f.hurtAt = this.time; }
       }
       const kb = f.dummy ? 0 : (o.kb ?? 2.2) * (f.boss ? .25 : f.armor ? .5 : 1); if (kb && o.dir !== undefined) { f.kx = Math.cos(o.dir) * kb; f.kz = Math.sin(o.dir) * kb; if (kb > 6 && !heavy) f.vy = 3.4; }
-      if (o.stun && !f.boss) f.stun = Math.max(f.stun || 0, o.stun); else if (o.stun) f.stun = Math.max(f.stun || 0, o.stun * .3);
+      if (o.stun && !f.boss) f.stun = Math.max(f.stun || 0, o.stun); else if (o.stun) f.stun = Math.max(f.stun || 0, o.stun * .3 * grit(f).take);
     }
     if(f.practice || f.dummy) f.hp=f.maxHp;
     if (f.elite) struck(this,f,o);
@@ -69,7 +69,7 @@ export const Combat = {
     if (el === 'burn') { f.burn = 3 + lv * .3; f.burnD = Math.max(f.burnD || 0, this.stats.atk * (FORCE.burn + FORCE.burnGrow * lv) * (o.elx || 1)); }
     else if (el === 'chill') { if (f.thawAt > this.time) return; f.chill = (f.chill || 0) + (o.elx || 1); f.chillT = 4; if (f.chill >= FORCE.freeze) { f.chill = 0; f.frozen = f.boss ? FORCE.bossFrozen : FORCE.frozen + lv * .06; f.thawAt = this.time + f.frozen + (f.boss ? FORCE.bossThaw : FORCE.thaw); f.act = null; this.school.frozen(f); this.audio.play('freeze', f); this.fx.spawn({ type: T.RING, x: f.x, y: f.gy + .1, z: f.z, w: 1, grow: 3.4, life: .4, color: COL.ice }); this.text(f.x, f.gy + 3, f.z, '冻结', { c: '#a8e4ff' }); } }
     else if (el === 'drain') { if (this.time < (p.drainAt || 0)) return; p.drainAt = this.time + FORCE.drain; this.heal(1 + this.stats.maxHp * .002, true); p.qi = Math.min(this.stats.maxQi, p.qi + 1 + lv * .15); }
-    else if (el === 'force') { if (!(f.stagger > 0)) f.poiseV -= (3 + lv) * (f.steady > 0 ? PACE[f.boss ? 'boss' : 'foe'].firm : 1); } else if (el === 'poison') { f.poison = 5; f.poisonD = this.stats.atk * .14; }
+    else if (el === 'force') { if (!(f.stagger > 0)) f.poiseV -= (3 + lv) * (f.steady > 0 ? PACE[f.boss ? 'boss' : 'foe'].firm : 1) * grit(f).take; } else if (el === 'poison') { f.poison = 5; f.poisonD = this.stats.atk * .14; }
   },
   /** 绝技领悟之前不攒怒气 */
   gainRage(n) { const p = this.player; if (this.hasUlt()) p.rage = Math.min(100, p.rage + n * ULT_RULE.gain); },
@@ -104,7 +104,12 @@ export const Combat = {
     const p = this.player; p.inv = .3; p.parryCd = PARRY.hit; p.qi = Math.min(this.stats.maxQi, p.qi + (p.jade === 'jade_cloud' ? 26 : 14)); this.gainRage(12); this.freeze = .11; this.view.shake = .45; this.audio.play('parry', p);
     const x = p.x + Math.cos(p.aim) * .7, z = p.z + Math.sin(p.aim) * .7; this.fx.spawn({ type: T.STAR, x, y: p.gy + 1.5, z, w: 3.2, life: .24, up: 1, color: COL.gold, zb: 5 }); this.fx.spawn({ type: T.RING, x, y: p.gy + 1.4, z, w: 1, grow: 3.2, life: .3, up: 1, color: COL.gold }); this.text(p.x, p.gy + 2.9, p.z, '弹反', { c: '#ffd76a', big: true });
     this.flashLight(x, z, COL.gold, 1.6); p.riposte = 1.6; this.tip?.('parry');
-    if (from?.poise && !o.shot) { from.poiseV -= from.boss ? 48 : 90; from.act = null; from.hurt = .5; from.kx = Math.cos(dir + Math.PI) * 5; from.kz = Math.sin(dir + Math.PI) * 5; if (from.poiseV <= 0) { const pace = PACE[from.boss ? 'boss' : 'foe']; from.poiseV = from.poise; from.stagger = pace.stagger + .6; from.steady = from.stagger + pace.steady; this.audio.play('stagger', from); this.text(from.x, from.gy + 3.1, from.z, '破绽', { c: '#ffb13d', big: true }); } }
+    if (from?.poise && !o.shot) {
+      const G = grit(from), firm = from.steady > 0 && from.boss ? PACE.boss.firm : 1; from.poiseV -= from.boss ? PACE.boss.parry * G.take * firm : 90;
+      // 下盘稳的首领被弹开也不停手，后面的连招还得接着应付
+      if (G.yield) { from.act = null; from.hurt = .5; from.kx = Math.cos(dir + Math.PI) * 5; from.kz = Math.sin(dir + Math.PI) * 5; }
+      if (from.poiseV <= 0) openUp(this, from, .6);
+    }
     return 'parry';
   },
   flashLight(x, z, c, k = 1.2, r = 5, life = .25) { this.glows.push({ x, z, c, k, r, t: 0, life }); },
@@ -136,5 +141,13 @@ export const Combat = {
   },
 };
 /** 贴地剑弧 */
+const FREE = { take: 1, hold: 1, yield: true };
+/** 首领各有各的下盘，小兵一律照常 */
+export const grit = f => PACE.grit[f.grit] || FREE;
+/** 打出破绽：停手，过后站稳一阵 */
+function openUp(g, f, extra = 0) {
+  const pace = PACE[f.boss ? 'boss' : 'foe'], t = (pace.stagger + extra) * grit(f).hold; f.stagger = t; f.steady = t + pace.steady; f.poiseV = f.poise; f.act = null;
+  g.audio.play('stagger', f); g.text(f.x, f.gy + 3.1, f.z, '破绽', { c: '#ffb13d', big: true });
+}
 export const arc = (g, a, dir, r, color, o = {}) => g.fx.spawn({ type: T.SLASH, x: a.x + Math.cos(dir) * .25, y: a.gy + (o.y ?? 1.05) + (a.air || 0) * STRETCH, z: a.z + Math.sin(dir) * .25, w: r * 2.15, h: r * 2.15 * (o.flip ? -1 : 1), life: o.life || .24, rot: dir, color, fade: 'none', a: o.a ?? 1, add: o.add ?? .9 });
 export { dist, angDiff };

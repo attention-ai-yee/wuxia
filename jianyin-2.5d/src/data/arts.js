@@ -13,7 +13,7 @@ export const SKILLS = {
   qinna:    { name: '缠丝擒拿', tier: 'light', glyph: '擒', type: 'fist', reach: 7, cost: 14, cd: 9, mul: .45, color: [.74, .95, .84], desc: '缠住远处一人，扯到身前。', src: '支线「镖旗」，沈镖头' },
   jingang:  { name: '大力金刚指', tier: 'mid', glyph: '指', type: 'finger', cost: 28, cd: 9, mul: 1.6, color: gold, desc: '凝劲一指，金芒贯穿一线之敌，破去护体与架势。', src: '少室山扫地老僧' },
   taiji:    { name: '太极剑', tier: 'mid', glyph: '太', type: 'sword', need: 'sword', cost: 36, cd: 18, mul: .22, color: cyan, desc: '以剑画圆，剑圈随身流转三息，牵引敌人，化去头两枚飞矢，每精进一层多化一枚。', src: '武当清虚道长' },
-  liumai:   { name: '六脉神剑', tier: 'light', glyph: '脉', type: 'finger', cost: 34, cd: 11, mul: .5, color: cyan, desc: '六道无形剑气自指端连发，追索敌人。', src: '段公子' },
+  liumai:   { name: '六脉神剑', tier: 'light', glyph: '脉', type: 'finger', cost: 34, cd: 11, mul: .5, color: cyan, desc: '六道无形剑气自指端连发，追索敌人。', src: '奇遇「家传六脉」，段公子' },
   huayu:    { name: '漫天花雨', tier: 'light', glyph: '雨', type: 'hidden', cost: 22, cd: 8, mul: .34, color: [.7, .9, .5], desc: '十二枚飞针扇面撒出，中者染毒。', src: '击败鬼手杜三更' },
   yiyang:   { name: '一阳指', tier: 'light', glyph: '阳', type: 'finger', cost: 26, cd: 14, mul: 1.1, color: [1, .9, .55], desc: '隔空点穴，定住敌人一息半，并为自己略疗伤势。', src: '支线「指上春风」，苏女医' },
   lingbo:   { name: '凌波微步', tier: 'move', glyph: '凌', type: 'move', cost: 30, cd: 22, mul: 0, color: jade, desc: '四息之内身法如烟：疾行、闪避不耗次数，擦身而过削敌。', src: '奇遇「水上足迹」，段公子' },

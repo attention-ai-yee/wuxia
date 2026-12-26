@@ -1,3 +1,4 @@
+import { PACE } from '../data/rules.js';
 import { READ, MOVES, WISDOM, PEOPLE } from '../data/fieldnotes.js';
 import { NPC } from '../data/story.js';
 import { FOES } from '../data/foes.js';
@@ -54,6 +55,7 @@ function show(ui,box,page,key) {
     const foe=FOES[key],entry=b.foes[key];
     portrait(ui,box,key,ATLAS[entry.at][2]+'　交手胜 '+entry.wins+' 次',true);
     box.append(node('h3',foe.name));
+    if(foe.grit && entry.wins) box.append(node('p',PACE.grit[foe.grit].note,'note-tip'));
     moves(box,foe,key,entry);
   } else if(page==='people') {
     const n=NPC[key];
