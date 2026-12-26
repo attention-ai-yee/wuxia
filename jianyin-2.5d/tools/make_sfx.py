@@ -112,12 +112,20 @@ def staff(i, speed=1.0, dur=0.4):
     return tape("whoosh-cuts", 2 + i % 6, 0.6, speed, dur)
 
 
-def smack(i, speed=1.0, dur=0.5):
-    return tape("impact-hits", 1 + i % 6, 0.7, speed, dur)
+def smack(i, speed=1.0, dur=0.35, lo=180, hi=None):
+    """实录拳脚入肉声：避开闷鼓与空白段，默认滤掉 180 Hz 以下的闷轰，保留皮肉与衣料脆击"""
+    take = [0, 6, 1, 2, 3, 7][i % 6]
+    return tape("impact-hits", take, 0.7, speed, dur, lo=lo, hi=hi)
 
 
-def cloth(i, speed=1.0, dur=0.4):
-    return tape(f"cloth{1 + i % 4}", speed=speed, dur=dur, lo=300)
+def snap(i, speed=1.35, dur=0.09):
+    """短促干脆的筋骨/护具磕碰声"""
+    x = tape("drum-rim", speed=speed + 0.08 * (i % 3), dur=dur, lo=320)
+    return norm(x * np.exp(-np.arange(len(x)) / SR / 0.032))
+
+
+def cloth(i, speed=1.0, dur=0.4, lo=420):
+    return tape(f"cloth{1 + i % 4}", speed=speed, dur=dur, lo=lo)
 
 
 # ---------- 基本材料 ----------
@@ -230,56 +238,151 @@ def _(i):
     return mix(0.7, (0, 1, staff(i + 3, 0.72 + 0.06 * i, 0.6)), (0, 0.4, staff(i, 0.95, 0.5)), (0, 0.5, cloth(i + 2, 0.8, 0.5)))
 
 
-# ---------- 命中 ----------
+# ---------- 命中（真实近战皮肉/布料/刀刃/筋骨质感，不叠大鼓闷响） ----------
 @sound("hit_fist_1", "hit_fist_2", "hit_fist_3", "hit_fist_4")
-def _(i):
-    return tail(mix(0.42, (0, 1, smack([1, 4, 5, 0][i], 1.05 + 0.05 * i, 0.35)), (0, 0.6, tape(f"impactPunch_heavy_00{i}", speed=1.1, dur=0.3)), (0, 0.35, thump(100 + i * 9, 0.05, 0.3))), 0.2, 0.08, i)
+def _(i):  # 拳掌入肉：实录脆打 + 紧实胸腹回弹 + 抖袖 + 轻骨脆
+    return tail(
+        mix(
+            0.30,
+            (0, 1.0, smack([0, 2, 3, 1][i], 1.04 + 0.06 * i, 0.24, lo=190)),
+            (0, 0.55, smack([1, 5, 1, 4][i], 1.0 + 0.05 * i, 0.18, lo=165, hi=1400)),
+            (0.002, 0.42, cloth(i, 1.45 + 0.08 * i, 0.14, lo=650)),
+            (0, 0.24, snap(i, 1.55 + 0.1 * i, 0.06)),
+        ),
+        0.16,
+        0.06,
+        i,
+    )
 
 
 @sound("hit_blade_1", "hit_blade_2", "hit_blade_3", "hit_blade_4")
-def _(i):  # 入肉：利刃划过，紧跟一记闷响
-    return tail(mix(0.45, (0, 0.8, tape("knifeSlice" if i % 2 else "knifeSlice2", speed=1.25 + 0.08 * i, dur=0.25, lo=900)), (0.004, 0.9, smack(i, 1.2, 0.3)), (0, 0.22, clash(i, 1.3, 0.16)), (0.01, 0.3, cloth(i, 1.5, 0.18))), 0.2, 0.08, i + 9)
+def _(i):  # 刀剑入肉：利刃破衣切肉 + 轻擦刃锋 + 干脆实打，不拖闷低音
+    return tail(
+        mix(
+            0.34,
+            (0, 0.95, tape("knifeSlice" if i % 2 else "knifeSlice2", speed=1.22 + 0.08 * i, dur=0.22, lo=1050)),
+            (0.003, 0.72, smack([0, 1, 2, 3][i], 1.18 + 0.05 * i, 0.22, lo=230)),
+            (0, 0.34, tape(f"drawKnife{1 + i % 3}", speed=1.35 + 0.08 * i, dur=0.14, lo=1800)),
+            (0, 0.22, clash(i, 1.38 + 0.05 * i, 0.12)),
+            (0.008, 0.36, cloth(i, 1.55, 0.14, lo=750)),
+        ),
+        0.16,
+        0.06,
+        i + 9,
+    )
 
 
 @sound("hit_qi_1", "hit_qi_2", "hit_qi_3")
-def _(i):
-    return tail(mix(0.5, (0, 0.9, tape(f"impactSoft_heavy_00{i}", speed=1.2, dur=0.35)), (0, 0.6, smack(i + 2, 1.35, 0.3)), (0, 0.45, staff(i, 2.1, 0.2)), (0, 0.4, thump(130 + i * 16, 0.06, 0.35))), 0.28, 0.14, i + 19)
+def _(i):  # 指力/内劲命中：劲风抽打的脆爆声 + 衣料骤震
+    return tail(
+        mix(
+            0.34,
+            (0, 0.95, smack([0, 1, 2][i], 1.32 + 0.08 * i, 0.22, lo=240)),
+            (0, 0.65, staff(i + 1, 2.25 + 0.12 * i, 0.18)),
+            (0.002, 0.50, cloth(i + 1, 1.7 + 0.1 * i, 0.14, lo=850)),
+            (0, 0.35, snap(i + 2, 1.9 + 0.12 * i, 0.07)),
+        ),
+        0.22,
+        0.10,
+        i + 19,
+    )
 
 
 @sound("hit_dart_1", "hit_dart_2", "hit_dart_3")
 def _(i):
-    return mix(0.24, (0, 1, tape("arrow", 2 + i, 0.8, 1.35, 0.2)), (0, 0.3, tape("knifeSlice", speed=1.8, dur=0.1, lo=2000)))
+    return mix(
+        0.22,
+        (0, 1.0, tape("arrow", 2 + i, 0.8, 1.35, 0.19, lo=180)),
+        (0, 0.25, tape("knifeSlice", speed=1.7, dur=0.11, lo=1800)),
+    )
 
 
 @sound("hit_heavy_1", "hit_heavy_2", "hit_heavy_3")
-def _(i):
-    return tail(mix(0.9, (0, 1, smack([4, 5, 1][i], 0.8, 0.6)), (0, 0.8, tape("drum-center-loud", speed=1.05 + 0.08 * i, dur=0.7)), (0, 0.6, tape(f"impactPunch_heavy_00{i + 1}", speed=0.8, dur=0.5)), (0.01, 0.25, tape(f"impactMining_00{i}", speed=0.8, dur=0.35, lo=400))), 0.35, 0.12, i + 29)
+def _(i):  # 重击/会心：沉实撞击 + 筋骨护具脆裂 + 碎石摩擦质感，不用大鼓凑响
+    return tail(
+        mix(
+            0.46,
+            (0, 1.0, smack([0, 1, 2][i], 0.90 + 0.05 * i, 0.32, lo=165)),
+            (0.004, 0.68, smack([1, 3, 5][i], 0.88 + 0.04 * i, 0.28, lo=150, hi=1200)),
+            (0, 0.58, snap(i, 1.02 + 0.08 * i, 0.16)),
+            (0.006, 0.45, tape(f"impactMining_00{i}", speed=1.05 + 0.08 * i, dur=0.26, lo=280)),
+            (0.005, 0.38, cloth(i + 2, 1.15, 0.18, lo=550)),
+        ),
+        0.24,
+        0.09,
+        i + 29,
+    )
 
 
 # ---------- 格挡、弹反、破绽、受伤 ----------
 @sound("block_1", "block_2", "block_3")
-def _(i):
-    return tail(mix(0.6, (0, 0.7, tape("shield-block", [0, 1, 3][i], 0.6, 0.9, 0.45, lo=250)), (0, 0.6, clash(i, 0.85 + 0.07 * i, 0.3)), (0, 0.5, thump(150 + i * 14, 0.04, 0.3))), 0.22, 0.08, i + 39)
+def _(i):  # 兵器格挡：刀盾硬磕 + 短脆震手，不带大鼓
+    return tail(
+        mix(
+            0.46,
+            (0, 0.85, tape("shield-block", [0, 1, 3][i], 0.6, 0.96 + 0.05 * i, 0.38, lo=260)),
+            (0, 0.68, clash(i, 0.92 + 0.07 * i, 0.26)),
+            (0, 0.36, snap(i, 1.18 + 0.08 * i, 0.09)),
+        ),
+        0.18,
+        0.07,
+        i + 39,
+    )
 
 
 @sound("parry_1", "parry_2")
-def _(i):
-    return tail(mix(1.7, (0, 0.62, steel(251 + i, 1180 + i * 130, 0.5, 1.6, 0.93)), (0, 0.62, drum(IRON, 1.32 + i * 0.12, 1.4)), (0.0, 0.5, burst(261 + i, 2600, 11000, 0.012)), (0, 0.55, thump(120, 0.07, 0.4)), (0.03, 0.2, swish(263 + i, 0.5, 900, 3600, 0.3, 0.25, 0.4))), 0.9, 0.2, i + 49)
+def _(i):  # 弹反：清冽金铁交鸣 + 震开刀锋，去掉闷鼓
+    return tail(
+        mix(
+            1.4,
+            (0, 0.72, steel(251 + i, 1220 + i * 130, 0.48, 1.35, 0.95)),
+            (0, 0.66, drum(IRON, 1.32 + i * 0.12, 1.2)),
+            (0.0, 0.52, burst(261 + i, 2600, 11000, 0.012)),
+            (0, 0.38, snap(i, 1.25, 0.08)),
+            (0.03, 0.22, swish(263 + i, 0.45, 950, 3600, 0.3, 0.22, 0.4)),
+        ),
+        0.75,
+        0.18,
+        i + 49,
+    )
 
 
 @sound("stagger")
-def _(i):
-    return tail(mix(1.3, (0, 1, tape("drum-center-loud", speed=0.9, dur=1.1)), (0, 0.7, tape("drum-rim", speed=0.85, dur=0.6)), (0, 0.6, smack(4, 0.7, 0.6)), (0.02, 0.4, tape("impactMining_002", speed=0.65, dur=0.6))), 0.6, 0.18, 59)
+def _(i):  # 破防露破绽：架势崩开、兵甲脆裂，不用大鼓轰鸣
+    return tail(
+        mix(
+            0.78,
+            (0, 0.85, tape("shield-block", 4, 0.6, 0.84, 0.5, lo=240)),
+            (0, 0.90, tape("drum-rim", speed=0.92, dur=0.45, lo=260)),
+            (0.008, 0.72, smack(0, 0.85, 0.32, lo=165)),
+            (0.012, 0.58, tape("impactMining_002", speed=0.9, dur=0.42, lo=260)),
+            (0.015, 0.45, clash(3, 0.78, 0.45)),
+        ),
+        0.42,
+        0.14,
+        59,
+    )
 
 
 @sound("hurt_1", "hurt_2", "hurt_3")
-def _(i):
-    return tail(mix(0.6, (0, 1, smack([4, 1, 5][i], 0.85, 0.5)), (0, 0.7, tape(f"impactSoft_heavy_00{i + 1}", speed=0.9, dur=0.4)), (0, 0.6, thump(80 + i * 6, 0.07, 0.4)), (0.01, 0.35, cloth(i, 0.9, 0.35))), 0.25, 0.08, i + 69)
+def _(i):  # 主角受击：利脆切身 + 衣裂 + 紧实闷震，一听即知挨打而非敲鼓
+    return tail(
+        mix(
+            0.38,
+            (0, 1.0, smack([0, 2, 1][i], 0.96 + 0.05 * i, 0.28, lo=170)),
+            (0, 0.48, tape("knifeSlice" if i % 2 else "knifeSlice2", speed=1.1 + 0.1 * i, dur=0.16, lo=1100)),
+            (0.004, 0.45, cloth(i, 1.05, 0.24, lo=520)),
+            (0, 0.42, snap(i + 1, 1.12 + 0.08 * i, 0.11)),
+        ),
+        0.18,
+        0.07,
+        i + 69,
+    )
 
 
 @sound("fall_1", "fall_2")
-def _(i):  # 衣风在前，身子落地在后
-    return mix(1.0, (0, 0.4, cloth(i, 0.7, 0.5)), (0.34, 1, tape("land", [1, 2][i], 0.7, 1.0, 0.6)), (0.34, 0.6, tape(f"impactSoft_heavy_00{i}", speed=0.8, dur=0.45)))
+def _(i):  # 衣风在前，身子落地在后（去掉闷鼓低频）
+    return mix(0.85, (0, 0.42, cloth(i, 0.75, 0.45, lo=380)), (0.34, 1, tape("land", [1, 2][i], 0.7, 1.0, 0.48, lo=165)), (0.34, 0.48, smack(1 + i, 0.85, 0.28, lo=180)))
 
 
 @sound("cue")
@@ -324,7 +427,7 @@ def _(i):
 @sound("skill_jingang")
 def _(i):  # 指劲破空：木石俱裂的一声，再拖一道长啸
     beam = sweep(411, 0.5, lambda u: (3600 * (0.08 ** u) + 180, np.exp(-u * 3.4) * min(1, u * 60)), 0.6)
-    return tail(mix(1.0, (0, 1, tape("drum-rim", speed=0.8, dur=0.8)), (0, 0.8, tape("impactMining_001", speed=0.8, dur=0.6)), (0, 0.55, beam), (0, 0.7, staff(3, 0.8, 0.6)), (0, 0.6, thump(88, 0.12, 0.6))), 0.7, 0.18, 89)
+    return tail(mix(0.95, (0, 1, tape("drum-rim", speed=0.85, dur=0.7, lo=240)), (0, 0.8, tape("impactMining_001", speed=0.9, dur=0.5, lo=220)), (0, 0.6, beam), (0, 0.65, staff(3, 0.88, 0.55))), 0.6, 0.16, 89)
 
 
 @sound("skill_liumai_1", "skill_liumai_2", "skill_liumai_3", "skill_liumai_4", "skill_liumai_5", "skill_liumai_6")
@@ -363,8 +466,8 @@ def _(i):  # 金钟罩：铜锣轻击，去掉炸响的头
 
 
 @sound("skill_break")
-def _(i):  # 破军刀、裂地
-    return tail(mix(1.5, (0, 1, tape("drum-center-loud", speed=0.75, dur=1.4)), (0, 0.9, tape("impactMining_000", speed=0.55, dur=0.9)), (0, 0.7, tape("land", 2, 0.7, 0.7, 0.8)), (0.03, 0.5, tape("impactMining_004", speed=0.7, dur=0.6)), (0.08, 0.35, tape("footstep-grass", 7, 0.4, 0.5, 0.7))), 0.8, 0.18, 149)
+def _(i):  # 破军刀、裂地：碎石裂甲之声为主，收住过闷大鼓
+    return tail(mix(1.1, (0, 0.95, tape("impactMining_000", speed=0.75, dur=0.75, lo=200)), (0, 0.8, tape("drum-rim", speed=0.82, dur=0.55, lo=220)), (0, 0.7, tape("land", 2, 0.7, 0.82, 0.65, lo=160)), (0.03, 0.55, tape("impactMining_004", speed=0.85, dur=0.5, lo=240)), (0.06, 0.4, tape("footstep-grass", 7, 0.4, 0.6, 0.55, lo=300))), 0.6, 0.16, 149)
 
 
 @sound("skill_flash")
@@ -381,8 +484,8 @@ def _(i):
 
 
 @sound("skill_palm")
-def _(i):  # 远掌、气弹
-    return tail(mix(1.0, (0, 1, staff(1, 0.75, 0.6)), (0, 0.9, tape("impactPunch_heavy_003", speed=0.75, dur=0.5)), (0, 0.8, thump(76, 0.12, 0.7)), (0, 0.4, cloth(0, 0.8, 0.4))), 0.6, 0.18, 179)
+def _(i):  # 远掌、气弹：疾风推掌 + 脆震，不再闷咚
+    return tail(mix(0.75, (0, 1, staff(1, 0.9, 0.5)), (0, 0.85, smack(1, 0.95, 0.3, lo=175)), (0, 0.48, cloth(0, 1.0, 0.32, lo=450)), (0, 0.32, snap(1, 1.2, 0.12))), 0.45, 0.14, 179)
 
 
 @sound("skill_fan_1", "skill_fan_2")
@@ -391,8 +494,8 @@ def _(i):  # 扇面飞射
 
 
 @sound("skill_sword_rain_1", "skill_sword_rain_2", "skill_sword_rain_3")
-def _(i):  # 飞剑落地
-    return tail(mix(0.7, (0, 0.8, staff(i, 2.0, 0.2)), (0.11, 0.6, clash(i + 1, 0.95 + 0.08 * i, 0.4)), (0.11, 0.8, tape(f"impactMining_00{i}", speed=1.1, dur=0.35)), (0.11, 0.5, thump(120, 0.05, 0.3))), 0.35, 0.12, 199 + i)
+def _(i):  # 飞剑落地：破风 + 金铁入石
+    return tail(mix(0.65, (0, 0.8, staff(i, 2.0, 0.2)), (0.11, 0.72, clash(i + 1, 0.98 + 0.08 * i, 0.38)), (0.11, 0.75, tape(f"impactMining_00{i}", speed=1.15, dur=0.32, lo=260)), (0.11, 0.35, snap(i, 1.5, 0.08))), 0.3, 0.11, 199 + i)
 
 
 @sound("freeze")
@@ -423,11 +526,12 @@ def _(i):  # 扫堂腿：裤脚带风，鞋底擦地
 
 
 @sound("skill_point")
-def _(i):  # 点穴：连着三下短促的点戳
-    x = np.zeros(round(0.5 * SR))
+def _(i):  # 点穴：连着三下干脆利落的点戳
+    x = np.zeros(round(0.45 * SR))
     for k in range(3):
-        add(x, tape(f"impactSoft_heavy_00{k}", speed=1.9 + 0.15 * k, dur=0.12), 0.04 + k * 0.055, 0.7 + 0.15 * k)
-        add(x, staff(k, 2.6, 0.12), k * 0.055, 0.45)
+        add(x, smack(k, 1.45 + 0.1 * k, 0.12, lo=260), 0.03 + k * 0.055, 0.7 + 0.12 * k)
+        add(x, snap(k, 1.9 + 0.12 * k, 0.05), 0.03 + k * 0.055, 0.42)
+        add(x, staff(k, 2.5, 0.11), k * 0.055, 0.42)
     return x
 
 
@@ -447,14 +551,25 @@ def _(i):  # 擒拿：袖子一抖缠住，再拽回来
 
 
 @sound("skill_ram")
-def _(i):  # 铁山靠：跺一脚，整个人撞上去
-    return tail(mix(0.8, (0, 0.8, tape("land", 1, 0.7, 0.9, 0.35)), (0, 0.5, cloth(0, 0.9, 0.3)), (0.05, 1, smack(4, 0.75, 0.55)), (0.05, 0.7, tape("drum-center-loud", speed=0.95, dur=0.6))), 0.35, 0.12, 331)
+def _(i):  # 铁山靠：踏步发力，沉肩硬撞，去掉大鼓轰响
+    return tail(
+        mix(
+            0.55,
+            (0, 0.65, tape("land", 1, 0.7, 1.0, 0.28, lo=180)),
+            (0, 0.55, cloth(0, 1.05, 0.26, lo=480)),
+            (0.04, 1.0, smack(0, 0.88, 0.36, lo=160)),
+            (0.04, 0.58, snap(2, 0.95, 0.16)),
+        ),
+        0.26,
+        0.10,
+        331,
+    )
 
 
 @sound("combo")
 def _(i):  # 收尾打出来的提示：鼓边一脆，锣音一点
     g = tape("gong-1", speed=2.4, dur=0.7)
-    return tail(mix(0.8, (0, 1, tape("drum-rim", speed=1.15, dur=0.4)), (0, 0.45, g * np.exp(-np.arange(len(g)) / SR * 6)), (0, 0.5, smack(5, 1.0, 0.3))), 0.35, 0.14, 341)
+    return tail(mix(0.7, (0, 1, tape("drum-rim", speed=1.15, dur=0.4, lo=280)), (0, 0.45, g * np.exp(-np.arange(len(g)) / SR * 6)), (0, 0.5, smack(1, 1.05, 0.24, lo=200))), 0.32, 0.12, 341)
 
 
 # ---------- 兵器收放 ----------
