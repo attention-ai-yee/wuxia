@@ -17,6 +17,7 @@ import { enterTown, stepTown, pickWalkTarget, canStepFolk, testTownStalls, useTo
 import { Quests } from './quests.js';
 import { SIDE } from '../data/side.js';
 import { T } from '../engine/fx.js';
+import { A } from '../engine/assets.js';
 import { makeMap, isBuilding, ATLAS, MAP_IDS } from '../data/maps.js';
 import { SKILLS, INNER, WEAPONS, JADES, RESO, RESONANCE, COL, SKILL_MAX, SKILL_GROW, ART_RULE, xpNeed, reso } from '../data/arts.js';
 import { FOES, foeScale } from '../data/foes.js';
@@ -288,7 +289,7 @@ export class Game {
     if (p.hp > 0) v.lamp(p.x, p.z, 3.4, [.5, .48, .42], .22);
     for (const n of this.npcs) { drawActor(v, n, dt); }
     drawMarks(this);
-    for (const f of this.foes) { if (f.alpha !== undefined && f.alpha < .03) continue; if (f.elite) eliteDraw(this,f); if (f.boss && f.phase && !f.dead) { fx.put(T.RING, f.x, f.gy + .07, f.z, 2.8, 2.8, { color: COL.red, a: .5, t: .5 }); if (Math.random() < .3) fx.spawn({ type: T.FLAME, x: f.x + (Math.random() - .5), y: f.gy + .6, z: f.z, w: 1, h: 1.6, life: .5, up: 1, color: COL.red, v: [0, 1.6, 0], a: .55 }); } const d = f.dye; if (f.dye2) { f.dye = f.dye2; f.glow = .15; } drawActor(v, f, dt); f.dye = d; if (f.frozen > 0) fx.put(T.SHELL, f.x, f.gy + 1.2, f.z, 2.4, 2.8, { up: 1, color: COL.ice, a: .8, z: 1 }); }
+    for (const f of this.foes) { if (f.alpha !== undefined && f.alpha < .03) continue; if (f.dummy) { const key = A.tex.p_dummy ? 'p_dummy' : 'p_table'; v.sprite(key, { x: f.x + (f.jx || 0), y: f.gy, ground: f.gy, z: f.z, w: key === 'p_dummy' ? 1.3 : 1.35, h: key === 'p_dummy' ? 1.85 : 1.4, tint: key === 'p_dummy' ? undefined : [.92, .82, .64, 0], flash: f.flash }); if (f.frozen > 0) fx.put(T.SHELL, f.x, f.gy + 1.1, f.z, 2.2, 2.5, { up: 1, color: COL.ice, a: .8, z: 1 }); continue; } if (f.elite) eliteDraw(this,f); if (f.boss && f.phase && !f.dead) { fx.put(T.RING, f.x, f.gy + .07, f.z, 2.8, 2.8, { color: COL.red, a: .5, t: .5 }); if (Math.random() < .3) fx.spawn({ type: T.FLAME, x: f.x + (Math.random() - .5), y: f.gy + .6, z: f.z, w: 1, h: 1.6, life: .5, up: 1, color: COL.red, v: [0, 1.6, 0], a: .55 }); } const d = f.dye; if (f.dye2) { f.dye = f.dye2; f.glow = .15; } drawActor(v, f, dt); f.dye = d; if (f.frozen > 0) fx.put(T.SHELL, f.x, f.gy + 1.2, f.z, 2.4, 2.8, { up: 1, color: COL.ice, a: .8, z: 1 }); }
     const t = this.time, m = this.map; for (const h of this.herbs) if (h.on) { v.sprite('w5', { x: h.x, y: h.gy, ground: h.gy, z: h.z, w: 1.1, h: .85, tint: HERB_LOOK[h.kind] || HERB_LOOK.any, sway: HERBS[h.kind].ore ? 0 : .5 }); fx.put(T.STAR, h.x, h.gy + 1 + Math.sin(t * 2 + h.x) * .1, h.z, .7, .7, { up: 1, color: COL.jade, a: .5 + .3 * Math.sin(t * 3 + h.x) }); v.lamp(h.x, h.z, 1.8, COL.jade, .4); }
     for (const c of this.chests) if (!c.open) { v.sprite('chest', { x: c.x, y: c.gy, ground: c.gy, z: c.z, w: 1.25, h: .85 }); fx.put(T.STAR, c.x + Math.sin(t + c.x) * .3, c.gy + 1.1, c.z, .8, .8, { up: 1, color: COL.gold, a: .5 + .4 * Math.sin(t * 2.4) }); v.lamp(c.x, c.z, 2.2, COL.gold, .45); }
     if (this.escort) { const e = this.escort; v.sprite('p_cart', { x: e.x, y: e.gy + Math.abs(Math.sin(e.dist * 5)) * .03, ground: e.gy, z: e.z, w: 2.6, h: 2.03, face: -1, flash: e.flash }); }

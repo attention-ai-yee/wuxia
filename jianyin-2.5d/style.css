@@ -123,3 +123,12 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 .drag .ic{width:3.4em;height:3.4em}
 
 .rs.role b{display:inline-block;font-size:.92em;padding:0 .45em;margin-right:.5em;border-radius:.2em;background:#7d6a4a;color:#fff8e6}.rs.role b.off{background:#a86a1c}.rs.role b.seal{background:#6a4fa8}.rs.role b.bleed{background:#a8332a}
+.arts-tabs{display:flex;gap:.5em;margin-bottom:.75em}
+.combo-wrap{display:grid;grid-template-columns:1.35fr 1fr;gap:1.4em;max-height:48vh;overflow:auto;padding-right:.3em}
+.combo-list{display:grid;gap:.45em}
+.combo-card .pair-ic{display:flex;align-items:center;gap:.25em;flex:none}
+.combo-card .pair-ic .ic{width:2.5em;height:2.5em}
+.combo-card .pair-ic i{font-style:normal;color:var(--dim);font-weight:700}
+.combo-card .tag{display:inline-block;font-size:.8em;font-weight:600;padding:.05em .45em;border-radius:.2em;color:#fff8e6;vertical-align:middle}
+.combo-card .tag.off{background:#a86a1c}.combo-card .tag.seal{background:#6a4fa8}.combo-card .tag.bleed{background:#a8332a}.combo-card .tag.pair{background:#34695a}
+@media(max-width:900px){.combo-wrap{grid-template-columns:1fr}}

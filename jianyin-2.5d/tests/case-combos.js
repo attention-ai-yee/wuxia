@@ -25,6 +25,81 @@ export function combos({ J, begin, full, steps }) {
     if (!spent) bad.push(`${SKILLS[id].name} 没有吃掉破绽`);
     if (!(more > plain * 1.1)) bad.push(`${F.name} 威力没有变大 ${plain} → ${more}`);
   }
+  // 三种「两门武学互相接应」变化：各有不同效果
+  {
+    const setupPair = (a, b, dist = 2.4) => {
+      begin(full({ map: 'fort', main: 15, armed: true, weapon: 'iron', skills: { [a]: 1, [b]: 1 }, slots: [a, b, null, null, null, null] }));
+      const p = g.player;
+      const f1 = makeFoe('thug', P.x + dist, P.z, 1, { hp: 1e6, maxHp: 1e6, poiseV: 1e6, poise: 1e6, stun: 9 });
+      const f2 = makeFoe('thug', P.x + dist + 2.2, P.z + .5, 1, { hp: 1e6, maxHp: 1e6, poiseV: 1e6, poise: 1e6, stun: 0 });
+      g.foes = [f1, f2]; g.initCombat();
+      Object.assign(p, P, { act: null, qi: 99, cds: {}, inv: 9, hurt: 0, aim: 0, kx: 0, kz: 0, dashN: 0 });
+      p.gy = g.view.ground(p.x, p.z); f1.gy = g.view.ground(f1.x, f1.z); f2.gy = g.view.ground(f2.x, f2.z);
+      return [p, f1, f2];
+    };
+    const castSlot = (f, idx, n) => {
+      const aim2 = () => { g.view.look(g.player.x, f.gy, g.player.z, 0, true); const q = g.view.project(f.x, f.gy + .6, f.z); g.mouse.x = q.x; g.mouse.y = q.y; };
+      aim2(); steps(1); aim2(); g.cast(idx);
+      for (let i = 0; i < n; i++) { aim2(); g.freeze = 0; steps(1); }
+    };
+    // 1. 擒拿 → 扫堂腿：撞倒旁人并留下失衡
+    const [, a1, a2] = setupPair('qinna', 'saotang', 2.4);
+    a2.x = P.x + 2.8; a2.z = P.z + 1.4; a2.gy = g.view.ground(a2.x, a2.z);
+    castSlot(a1, 0, 26); castSlot(a1, 1, 24);
+    if (a1.lastPair?.id !== 'qinna+saotang') bad.push('擒拿接扫堂腿未触发连环绊倒');
+    if (!(a2.stun > 0 && a2.mark?.k === 'off')) bad.push('连环绊倒未撞倒旁人并留下失衡');
+    // 2. 点穴 → 燕子抄水：破甲并恢复闪避
+    const [p2, b1] = setupPair('dianxue', 'chaoshui', 2.0);
+    castSlot(b1, 0, 24); p2.dashN = 0; castSlot(b1, 1, 24);
+    if (b1.lastPair?.id !== 'dianxue+chaoshui') bad.push('点穴接燕子抄水未触发透骨掠影');
+    if (!(b1.sunder > 0 && p2.dashN >= 1)) bad.push('透骨掠影未破甲或未恢复闪避');
+    // 3. 燕子抄水 → 飞蝗石：把旁人聚拢并减速
+    const [, c1, c2] = setupPair('chaoshui', 'feihuang', 2.0);
+    c2.x = c1.x + 3.4; c2.z = c1.z; c2.gy = g.view.ground(c2.x, c2.z);
+    const d0 = Math.hypot(c2.x - c1.x, c2.z - c1.z);
+    castSlot(c1, 0, 24); castSlot(c1, 1, 28);
+    const d1 = Math.hypot(c2.x - c1.x, c2.z - c1.z);
+    if (c1.lastPair?.id !== 'chaoshui+feihuang') bad.push('抄水接飞蝗石未触发飞石聚影');
+    if (!(d1 < d0 - .5 && c2.slow > 0)) bad.push(`飞石聚影未聚拢或减速旁人 (${d0.toFixed(1)} -> ${d1.toFixed(1)})`);
+  }
+  // 武学窗口「搭配」页：列出已学连招，点一下装进当前套路
+  {
+    const { ui } = J();
+    begin(full({ skills: { saotang: 1, luohan: 1, qinna: 1 }, slots: ['luohan', null, null, null, null, null] }));
+    ui.open('arts');
+    const tab = ui.win.querySelector('[data-art-tab="combo"]');
+    if (!tab) bad.push('武学窗口缺少搭配页签');
+    else {
+      tab.click();
+      const btn = ui.win.querySelector('.combo-card button.equip-pair:not([disabled])');
+      if (!btn) bad.push('搭配页未列出可装入的组合');
+      else {
+        btn.click();
+        const filled = g.save.slots.filter(Boolean);
+        if (filled.length < 2) bad.push('搭配页点击装入套路未生效');
+      }
+    }
+    ui.close();
+  }
+  // 镖局院里练功木桩：可试招，不掉东西，不涨修为和经验
+  {
+    begin(full({ map: 'town', silver: 100, xp: 0, sp: 2, slots: ['saotang', 'luohan', null, null, null, null] }));
+    const dummy = g.foes.find(f => f.dummy);
+    if (!dummy) bad.push('青溪镇镖局院里缺少练功木桩');
+    else {
+      const p = g.player, s = g.save, bag0 = s.gear.bag.length, meds0 = JSON.stringify(s.meds), ore0 = JSON.stringify(s.ore);
+      g.place(p, dummy.x - 1.6, dummy.z); p.qi = 99; p.cds = {};
+      g.view.look(p.x, p.gy, p.z - 1.6, 0, true);
+      const q = J().view.project(dummy.x, dummy.gy + .6, dummy.z); g.mouse.x = q.x; g.mouse.y = q.y;
+      steps(2); g.cast(0); steps(26);
+      if (dummy.mark?.k !== 'off') bad.push('木桩试招未挂上破绽');
+      g.cast(1); steps(26);
+      if (dummy.dead || dummy.hp <= 0) bad.push('木桩被打死了');
+      if (s.silver !== 100 || s.xp !== 0 || s.sp !== 2 || s.gear.bag.length !== bag0 || JSON.stringify(s.meds) !== meds0 || JSON.stringify(s.ore) !== ore0) {
+        bad.push('打木桩掉了东西或涨了修为经验');
+      }
+    }
+  }
   return bad;
 }
 

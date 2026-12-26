@@ -26,6 +26,25 @@ export const SPREAD = { id: 'feihuang', name: '飞石传讯', range: 4.5, n: 2, 
 /** 连环：不同武学接连施展。gap 两招之间最多隔几息；到第 n 招时的回报 */
 export const CHAIN = { gap: 4, qi: [0, 0, 5, 12], trim: 1, max: 3 };
 
+/** 两门武学互相接应的变化：各自带不同的实战效果，不靠单纯加伤害 */
+export const PAIRS = {
+  'qinna+saotang': {
+    first: 'qinna', second: 'saotang', name: '连环绊倒', effect: 'knock', range: 3.4, stun: .9,
+    color: [1, .78, .36], c: '#ffd06e',
+    desc: '擒拿扯来后接扫堂腿，目标被扫飞并撞倒旁人，令周围敌人晕眩且失衡。',
+  },
+  'dianxue+chaoshui': {
+    first: 'dianxue', second: 'chaoshui', name: '透骨掠影', effect: 'sunder', sunder: 3.5, cd: 2,
+    color: [.72, .88, 1], c: '#9fe2ff',
+    desc: '点穴后接燕子抄水掠过，震裂重甲并立回一次闪避，同时缩短燕子抄水两息调息。',
+  },
+  'chaoshui+feihuang': {
+    first: 'chaoshui', second: 'feihuang', name: '飞石聚影', effect: 'pull', range: 4.5, slow: 2.5,
+    color: [.95, .42, .34], c: '#ff9682',
+    desc: '抄水划伤后接飞蝗石，血雾气浪将周围敌人聚向一处并迟滞两息半。',
+  },
+};
+
 export const roleOf = id => MAKE[id] ? { kind: '铺垫', text: `留下「${MARKS[MAKE[id]].name}」。${MARKS[MAKE[id]].desc}`, mark: MAKE[id] }
   : FINISH[id] ? { kind: '收尾', text: `遇「${MARKS[FINISH[id].mark].name}」化为「${FINISH[id].name}」：${FINISH[id].desc}`, mark: FINISH[id].mark }
   : id === SPREAD.id ? { kind: '承接', text: SPREAD.desc } : null;

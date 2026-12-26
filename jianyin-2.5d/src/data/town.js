@@ -24,6 +24,9 @@ export const TOWN_STALLS = [
   { id: 'grocer', name: '杂货摊', label: '逛杂货摊', x: -38.4, z: -.9 },
 ];
 
+/** 镖局院里练功木桩位置：可试招、可挂破绽，不掉东西也不涨修为 */
+export const TOWN_DUMMY = { x: 27.2, z: -6.8, name: '练功木桩' };
+
 /** 杂货摊货单：[类别, 物品id, 所需主线步数, 价格倍率(可省略)] */
 export const GROCER_STOCK = [
   ['ore', 'shengtie', 0],

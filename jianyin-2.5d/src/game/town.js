@@ -1,5 +1,5 @@
 // 青溪镇日常：按时段换位、头顶短对话、茶摊与杂货摊交互
-import { TOWN_FOLK, TOWN_CHATS, TOWN_STALLS, TEA_HEAL, townPeriod } from '../data/town.js';
+import { TOWN_FOLK, TOWN_CHATS, TOWN_STALLS, TOWN_DUMMY, TEA_HEAL, townPeriod } from '../data/town.js';
 
 /** 判断位置是否落在桥头、石阶或固定人物/摊位近旁，路人不得站入 */
 export function townForbidden(map, npcs, x, z) {
@@ -39,6 +39,20 @@ function placeFolk(g, n, x, z) {
   return g.place(n, x, z);
 }
 
+/** 在青溪镇镖局院里放一个试招木桩 */
+export function spawnDummy(g) {
+  if (g.map?.id !== 'town' || g.guide?.active) return;
+  if (g.foes.some(f => f.dummy)) return;
+  const d = {
+    id: 90001, kind: 'dummy', dummy: true, spare: true, asleep: true, aggro: false,
+    name: TOWN_DUMMY.name, x: TOWN_DUMMY.x, z: TOWN_DUMMY.z, hx0: TOWN_DUMMY.x, hz0: TOWN_DUMMY.z,
+    maxHp: 999999, hp: 999999, atkV: 0, rad: .48, poise: 60, poiseV: 60,
+    face: -1, dir: 'side', dist: 0, pose: 'idle', cds: {}, kx: 0, kz: 0, xp: 0, silver: 0, moves: [],
+  };
+  g.place(d, d.x, d.z);
+  g.foes.push(d);
+}
+
 /** 进入青溪镇时挂载路人与日常状态 */
 export function enterTown(g) {
   if (g.map.id !== 'town') { g.town = null; return; }
@@ -57,12 +71,14 @@ export function enterTown(g) {
     return n;
   });
   g.npcs.push(...folk);
+  spawnDummy(g);
   g.town = { period: per.id, teaDone: false, chatCd: 2.5, chatIdx: 0 };
 }
 
 /** 每帧更新：时段换位、安全走动边界与路人头顶对话 */
 export function stepTown(g, dt) {
   if (g.map.id !== 'town' || !g.town) return;
+  if (!g.guide?.active && !g.quests?.duel && !g.foes.some(f => f.dummy) && Math.hypot(g.player.x - TOWN_DUMMY.x, g.player.z - TOWN_DUMMY.z) < 22) spawnDummy(g);
   const per = townPeriod(g.save.time);
   const folk = g.npcs.filter(n => n.folkId);
   if (per.id !== g.town.period) {
