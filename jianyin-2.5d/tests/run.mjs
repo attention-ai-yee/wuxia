@@ -25,6 +25,7 @@ const lack = [...new Set(text)].filter(c => c > '~' && !have.has(c)); report('�
 
 const { ICON_IDS } = await import('../src/ui/icon-map.js'), { REMEDIES } = await import('../src/data/medicine.js'), { GEAR } = await import('../src/data/gear.js');
 report('图标', [...Object.keys(SKILLS), ...Object.keys(INNER), ...Object.keys(REMEDIES).map(k => 'med_' + k), ...Object.values(GEAR).flat().map(q => q.icon), ...Object.keys(HERBS).map(k => 'herb_' + k), ...Object.keys(ORES).map(k => 'ore_' + k)].filter(k => !ICON_IDS.includes(k)).map(k => `${k} 没有图标，请在 tools/icons.mjs 里画一个`));
+const { cloud } = await import('./cloud.mjs'); report('云存档', await cloud());
 
 let chromium; try { ({ chromium } = createRequire(import.meta.url)('playwright')); } catch { console.log('未安装 playwright，跳过浏览器检查'); process.exit(fail ? 1 : 0); }
 if (!fs.existsSync(path.join(web, 'game.js'))) { console.log('请先运行 npm run build'); process.exit(1); }

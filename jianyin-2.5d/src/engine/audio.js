@@ -1,4 +1,5 @@
 // 声音：音效按用途播放（总表在 data/sounds.js），带方位、远近与变体；环境声循环；配乐交叉淡入，重击时让位
+import { at } from './files.js';
 import { SOUNDS, AMBIENT, SOUND_RULE } from '../data/sounds.js';
 
 const amp = db => 10 ** (db / 20), VOICES = 28;
@@ -10,7 +11,7 @@ export class Audio {
     const c = this.ctx = new AudioContext(); this.sfx = c.createGain(); this.amb = c.createGain();
     // 只在众声齐发时收一收，平时不动
     const lim = c.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 8; lim.ratio.value = 8; lim.attack.value = .003; lim.release.value = .16; this.sfx.connect(lim).connect(c.destination); this.amb.connect(c.destination); this.setVol();
-    await Promise.all(FILES.map(async n => { try { this.buf[n] = await c.decodeAudioData(await (await fetch(`assets/audio/sfx/${n}.ogg`)).arrayBuffer()); } catch { /* 单个音效缺失不影响游戏 */ } }));
+    await Promise.all(FILES.map(async n => { try { this.buf[n] = await c.decodeAudioData(await (await fetch(at(`assets/audio/sfx/${n}.ogg`))).arrayBuffer()); } catch { /* 单个音效缺失不影响游戏 */ } }));
     if (this.place) { const p = this.place; this.place = null; this.ambient(p); }
   }
   setVol() { if (this.ctx) { this.sfx.gain.value = this.vol.sfx * .92; this.amb.gain.value = this.vol.amb; } if (this.cur && !this.fading) this.cur.volume = this.level(); }
@@ -43,7 +44,7 @@ export class Audio {
   music(name) {
     if (this.name === name) return; this.name = name; const old = this.cur; if (old) { const id = setInterval(() => { old.volume = Math.max(0, old.volume - .04); if (old.volume <= 0) { old.pause(); clearInterval(id); } }, 60); }
     if (!name) { this.cur = null; return; }
-    const a = this.cur = new window.Audio(`assets/audio/${name}.mp3`); a.loop = true; a.volume = 0; this.fading = true; a.play().catch(() => { this.name = null; });
+    const a = this.cur = new window.Audio(at(`assets/audio/${name}.mp3`)); a.loop = true; a.volume = 0; this.fading = true; a.play().catch(() => { this.name = null; });
     const id = setInterval(() => { if (this.cur !== a) return clearInterval(id); a.volume = Math.min(this.level(), a.volume + .025); if (a.volume >= this.level() - .001) { this.fading = false; clearInterval(id); } }, 60);
   }
 }

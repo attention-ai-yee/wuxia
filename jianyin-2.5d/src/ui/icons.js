@@ -1,7 +1,8 @@
 // 图标：一张图集，上半是亮的，下半是同一顺序的暗的。画布界面和网页窗口共用
+import { at } from '../engine/files.js';
 import { ICON_CELL, ICON_COLS, ICON_IDS, ICON_ROWS } from './icon-map.js';
 
-const src = 'assets/ui/icons.webp', atlas = new Image();
+const src = at('assets/ui/icons.webp'), atlas = new Image();
 atlas.src = src;
 /** 载入画面等它，进游戏时图标已经在了 */
 export const iconsReady = atlas.decode();

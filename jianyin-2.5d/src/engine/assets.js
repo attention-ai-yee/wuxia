@@ -1,3 +1,4 @@
+import { at } from './files.js';
 import * as THREE from 'three';
 
 export const A = { tex: {}, meta: null };
@@ -13,15 +14,15 @@ async function tex(url, opt = {}) {
   t.needsUpdate = true; return t;
 }
 export async function loadAssets(onProgress) {
-  A.meta = await (await fetch('assets/meta.json')).json();
+  A.meta = await (await fetch(at('assets/meta.json'))).json();
   const jobs = [];
-  for (const n in A.meta.char) jobs.push([n, `assets/char/${n}.webp`]);
-  for (const n in A.meta.world) jobs.push([n, `assets/world/${n}.webp`]);
-  for (const n of A.meta.depth) jobs.push(['deep_' + n, `assets/depth/${n}.webp`]);
+  for (const n in A.meta.char) jobs.push([n, at(`assets/char/${n}.webp`)]);
+  for (const n in A.meta.world) jobs.push([n, at(`assets/world/${n}.webp`)]);
+  for (const n of A.meta.depth) jobs.push(['deep_' + n, at(`assets/depth/${n}.webp`)]);
   let done = 0; const total = jobs.length + 2;
   const step = () => onProgress?.(++done / total);
   await Promise.all(jobs.map(async ([k, u]) => { A.tex[k] = await tex(u); step(); }));
-  await Promise.all(['slabs', 'brick', 'dirt', 'grass', 'moss'].map(async n => { A.tex[n] = await tex(`assets/tile/${n}.webp`, { repeat: true }); })); step();
+  await Promise.all(['slabs', 'brick', 'dirt', 'grass', 'moss'].map(async n => { A.tex[n] = await tex(at(`assets/tile/${n}.webp`), { repeat: true }); })); step();
   A.tex.planks = planks(); step();
 }
 function planks() {
