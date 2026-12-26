@@ -54,7 +54,7 @@ export function journal(ui) {
   if (!completed.childElementCount) completed.textContent='尚无了结之事。';
   const foot=document.createElement('p');
   foot.className='dim';
-  foot.textContent='金色菱形指主线，青环指追踪的支线。若敌人已散，离开后再来。';
+  foot.textContent='小地图上的金色标记指向主线，青环指向追踪的支线。敌人已散时，离开此地再回来。';
   box.append(foot);
   ui.frame('任务簿',box,'wide');
   ui.kind='journal';

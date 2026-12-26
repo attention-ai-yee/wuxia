@@ -1,3 +1,4 @@
+import { notice } from './notebook.js';
 import { eliteGuard, struck } from './elites.js';
 // 交手规则：命中结算、劲力状态、飞行物、场地与定时招式
 import { T } from '../engine/fx.js';
@@ -21,6 +22,7 @@ export const Combat = {
   /** 玩家命中敌人。o: mul 倍率, type 武学类别, kb 击退, dir 方向, poise 削韧, stun, crit, el */
   hitFoe(f, o) {
     if (f.dead || f.invul > 0 || f.hidden || (f.duel && !this.quests.allow(o.type))) return 0;
+    if(!this.save.book.foes[f.kind]) notice(this,f);
     if (f.boss && !this.arena && !f.aggro && !this.boss) this.bossStart(f);
     const p = this.player, st = this.stats, inn = INNER[p.inner];
     if (f.block && !f.stagger && !f.act && Math.random() < f.block && o.type !== 'dot') { this.fx.spawn({ type: T.STAR, x: f.x, y: f.gy + 1.4, z: f.z, w: 1.6, life: .2, up: 1, color: COL.white, zb: 3 }); this.audio.play('block', f); this.text(f.x, f.gy + 2.6, f.z, '格挡', { c: '#cfd8d8' }); f.kx = Math.cos(o.dir || 0) * 3; f.kz = Math.sin(o.dir || 0) * 3; return 0; }
@@ -45,6 +47,7 @@ export const Combat = {
       const kb = (o.kb ?? 2.2) * (f.boss ? .25 : f.armor ? .5 : 1); if (o.dir !== undefined) { f.kx = Math.cos(o.dir) * kb; f.kz = Math.sin(o.dir) * kb; if (kb > 6 && !heavy) f.vy = 3.4; }
       if (o.stun && !f.boss) f.stun = Math.max(f.stun || 0, o.stun); else if (o.stun) f.stun = Math.max(f.stun || 0, o.stun * .3);
     }
+    if(f.practice) f.hp=f.maxHp;
     if (f.elite) struck(this,f,o);
     if (f.hp <= 0) { if (o.dir !== undefined && Math.abs(Math.cos(o.dir)) > .25) f.face = Math.cos(o.dir) > 0 ? -1 : 1; this.killFoe(f, o); }   // 顺着劲力方向倒下
     return d;
@@ -72,6 +75,12 @@ export const Combat = {
     const dir = from ? Math.atan2(p.z - from.z, p.x - from.x) : 0, front = !from || Math.abs(angDiff(dir + Math.PI, p.aim)) < 1.9;
     if (p.parry > 0 && front && !o.unblock) return this.parried(from, o, dir);
     if (p.guard && front && !o.unblock) { dmg *= .28; const c = 7 * (p.inner === 'taijixin' ? .5 : 1); if (p.qi >= c) { p.qi -= c; this.audio.play('block', p); this.fx.spawn({ type: T.STAR, x: p.x + Math.cos(p.aim) * .5, y: p.gy + 1.4, z: p.z + Math.sin(p.aim) * .5, w: 1.4, life: .18, up: 1, color: COL.white, zb: 3 }); p.kx = Math.cos(dir) * 4; p.kz = Math.sin(dir) * 4; } else { p.guard = false; dmg *= 2.4; } }
+    if(from?.practice) {
+      if(p.guard && front && !o.unblock) this.guide.defend(false);
+      else this.text(p.x,p.gy+2.8,p.z,'再来',{c:'#ffe6a3'});
+      p.qi=st.maxQi;
+      return true;
+    }
     dmg = Math.max(1, Math.round(dmg * (this.buffs.iron ? 1 - REMEDIES.iron.reduce : 1) * (1 - st.def) * [.6, 1, 1.5][this.ui.set.diff ?? 1]));
     if (p.shield > 0) { const a = Math.min(p.shield, dmg); p.shield -= a; dmg -= a; this.audio.play('bell', p, { v: -7, rate: 1.7 }); this.fx.spawn({ type: T.RING, x: p.x, y: p.gy + 1.2, z: p.z, w: 2.2, up: 1, grow: 1.4, life: .25, color: COL.gold }); if (p.shield <= 0) this.bellBurst(); if (dmg <= 0) return true; }
     if (this.boss) this.boss.wounded=true;
@@ -84,6 +93,7 @@ export const Combat = {
   },
   parried(from, o, dir) {
     this.school.parry();
+    if(from?.practice) this.guide.defend(true);
     const p = this.player; p.inv = .3; p.qi = Math.min(this.stats.maxQi, p.qi + (p.jade === 'jade_cloud' ? 26 : 14)); p.rage = Math.min(100, p.rage + 12); this.freeze = .11; this.view.shake = .45; this.audio.play('parry', p);
     const x = p.x + Math.cos(p.aim) * .7, z = p.z + Math.sin(p.aim) * .7; this.fx.spawn({ type: T.STAR, x, y: p.gy + 1.5, z, w: 3.2, life: .24, up: 1, color: COL.gold, zb: 5 }); this.fx.spawn({ type: T.RING, x, y: p.gy + 1.4, z, w: 1, grow: 3.2, life: .3, up: 1, color: COL.gold }); this.text(p.x, p.gy + 2.9, p.z, '弹反', { c: '#ffd76a', big: true });
     this.flashLight(x, z, COL.gold, 1.6); p.riposte = 1.6; this.tip?.('parry');

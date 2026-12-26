@@ -20,6 +20,7 @@ export const ACTIONS = {
   bag: ['行囊','Tab','B','KeyB'],
   arts: ['武学','KeyK','Y'],
   journal: ['任务簿','KeyJ','十字右'],
+  notebook: ['见闻录','KeyN','RT+十字右'],
   map: ['舆图','KeyM','十字左'],
   menu: ['菜单','Escape','菜单键'],
   fullscreen: ['全屏','F11','视图键'],
@@ -27,7 +28,7 @@ export const ACTIONS = {
 export const PAD = {
   normal:{0:'use',1:'bag',2:'arm',3:'arts',4:'guard',5:'attack',6:'dash',8:'fullscreen',9:'menu',
     10:'sprint',11:'ult',12:'pill',13:'second',14:'map',15:'journal'},
-  arts:{2:'art1',3:'art2',0:'art3',1:'art4',5:'art5'},
+  arts:{2:'art1',3:'art2',0:'art3',1:'art4',5:'art5',15:'notebook'},
   dead:.22, edge:.56, delay:.36, repeat:.135, reach:12, cursor:9,
 };
 export const DEFAULTS = {
@@ -55,6 +56,12 @@ export function readSettings(raw) {
     if (Array.isArray(pair) && pair[0] && pair.every(code=>typeof code==='string' && /^\w*$/.test(code))) {
       keys[0]=pair[0]; keys[1]=pair[1] || '';
     }
+  }
+  // 旧版允许把 N 绑给其他动作。保留旧改键，给新增的见闻录找一个空键。
+  if(!saved?.keys?.notebook) {
+    const used=new Set(Object.entries(result.keys).filter(([id])=>id!=='notebook').flatMap(([,pair])=>pair));
+    const free=[...'NLOVCGHPIUYZ'].map(k=>'Key'+k).find(k=>!used.has(k));
+    result.keys.notebook[0]=free || '';
   }
   return result;
 }

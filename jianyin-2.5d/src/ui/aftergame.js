@@ -66,7 +66,7 @@ function newJourney(ui) {
   let previous;
   try { previous=localStorage.getItem('jianyin25-'+EXTRA_SLOT); }
   catch { return ui.G.toast('行迹无法读取'); }
-  const p=element('p','承继武学、内功、兵器、境界和战绩。故事从头开始。对手更强，首领起手就会用全部招式。');
+  const p=element('p','承继武学、内功、兵器、境界、战绩和见闻。故事从头开始。对手更强，首领起手就会用全部招式。');
   const note=element('p','另存为第四处行迹，原行迹保留。','dim');
   const action=element('button',previous?'第四处行迹已有进度，再按确认覆盖':'另存并出发');
   action.onclick=()=>{

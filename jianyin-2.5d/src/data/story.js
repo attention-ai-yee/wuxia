@@ -15,12 +15,12 @@ export const MAIN = [
   { map: 'town', type: 'talk', to: 'keeper', title: '半块玉', text: '去青溪酒肆，向顾掌柜打听师父的下落' },
   { map: 'town', type: 'talk', to: 'elder', title: '故人之托', text: '找药铺的白老郎中' },
   { map: 'town', type: 'talk', to: 'escortmaster', title: '镖局旧剑', text: '去威远镖局见沈镖头，取师父留下的剑' },
-  { map: 'grove', type: 'kill', n: 8, title: '竹影藏刀', text: '出镇东，进听竹林，击退劫道的刀客' },
-  { map: 'grove', type: 'boss', to: 'ghost', title: '鬼手杜三更', text: '在竹林东头找到贼首' },
+  { map: 'grove', type: 'kill', n: 8, title: '竹影藏刀', text: '从镇东进听竹林，击退劫匪' },
+  { map: 'grove', type: 'boss', to: 'ghost', title: '鬼手杜三更', text: '在竹林东头击败杜三更' },
   { map: 'valley', type: 'talk', to: 'doctor', title: '血衣令', text: '令牌上有毒。过石桥往南，去回春谷找苏女医' },
   { map: 'valley', type: 'herb', n: 3, title: '三味青草', text: '在回春谷采三株草药解毒' },
   { map: 'valley', type: 'boss', to: 'duniang', title: '五毒门', text: '毒源在谷东。找出毒娘子' },
-  { map: 'valley', type: 'talk', to: 'duan', title: '潭边饮酒人', text: '潭边的段公子似乎认得那枚令牌' },
+  { map: 'valley', type: 'talk', to: 'duan', title: '潭边饮酒人', text: '到潭边找段公子问问令牌' },
   { map: 'fort', type: 'boss', to: 'chief', title: '赤沙落日', text: '穿过听竹林向东，闯赤沙寨，击败雷震天' },
   { map: 'temple', type: 'talk', to: 'abbot', title: '一封旧信', text: '信上提到少室山。出镇西，拜访扫地老僧' },
   { map: 'temple', type: 'boss', to: 'luohan', title: '罗汉堂试武', text: '在前殿广场接受圆觉首座的考校' },
@@ -28,7 +28,7 @@ export const MAIN = [
   { map: 'wudang', type: 'boss', to: 'xie', title: '云海问剑', text: '由少室山东路上武当，与白衣剑谢孤鸿一战' },
   { map: 'wudang', type: 'talk', to: 'taoist', title: '真相', text: '听清虚道长说完那段往事' },
   { map: 'snow', type: 'boss', to: 'master', title: '寒山血衣', text: '过武当后山，上寒山雪岭，面对血衣楼主' },
-  { map: 'town', type: 'talk', to: 'keeper', title: '归来', text: '回青溪镇，把那半块玉还给酒肆' },
+  { map: 'town', type: 'talk', to: 'keeper', title: '归来', text: '回青溪镇，把半块玉交给顾掌柜' },
 ];
 export const END = MAIN.length;
 /** 主线进行到第几步后，这处地界才开放 */
@@ -88,7 +88,7 @@ export const BOSS = {
 };
 export const GOODS = {
   pill: { name: '金创药', desc: '服用后回复四成半气血。', price: 22, buy: g => { g.save.pill++; } }, pill5: { name: '金创药 ×5', desc: '一次备齐，划算些。', price: 95, buy: g => { g.save.pill += 5; } },
-  wine: { name: '杏花酒', desc: '立刻回满内力，一刻钟内伤害 +10%。', price: 30, buy: g => { g.player.qi = g.stats.maxQi; g.buff('wine', 180, '杏花酒'); g.calc(); } },
+  wine: { name: '杏花酒', desc: '回满内力，三分钟内伤害 +10%。', price: 30, buy: g => { g.player.qi = g.stats.maxQi; g.buff('wine', 180, '杏花酒'); g.calc(); } },
   'book:huayu': { book: 'huayu', price: 180 }, 'book:yiyang': { book: 'yiyang', price: 420 }, 'book:lingbo': { book: 'lingbo', price: 360 }, 'book:zixia': { inner: 'zixia', price: 450 }, 'book:jiuyin': { inner: 'jiuyin', price: 520 },
 };
 export function good(id) {

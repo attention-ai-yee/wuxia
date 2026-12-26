@@ -1,6 +1,6 @@
 import { ACTIONS, PAD, defaultKeys, keyName } from '../data/controls.js';
 
-const windows=['bag','arts','map','journal'];
+const windows=['bag','arts','map','journal','notebook'];
 const dirs=['up','down','left','right'];
 const visible=root=>[...root.querySelectorAll('button:not(:disabled),select,input,[tabindex="0"]')]
   .filter(el=>el.getClientRects().length && !el.hidden);

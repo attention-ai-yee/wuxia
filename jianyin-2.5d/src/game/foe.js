@@ -30,6 +30,10 @@ export function stepFoe(g, f, dt) {
   if (f.stagger > 0 || f.stun > 0) { f.act = null; f.pose = f.stagger > 0 ? 'hurt' : 'idle'; f.jx = f.stun > 0 ? Math.sin(f.stun * 40) * .02 : 0; if (Math.random() < dt * 5) g.fx.spawn({ type: T.STAR, x: f.x + (Math.random() - .5), y: f.gy + 2.4, z: f.z, w: .6, life: .3, up: 1, color: COL.gold }); return true; } f.jx = 0;
   if (f.hurt > 0) { f.pose = 'hurt'; f.jx = Math.sin(f.hurt * 95) * .14 * f.hurt; return true; }
   const dx = p.x - f.x, dz = p.z - f.z, d = Math.hypot(dx, dz), ang = Math.atan2(dz, dx), up = p.hp > 0;
+  if (f.practice && !f.act) {
+    if(g.guide.ready(f,dt,d,ang)) begin(g,f,f.moves[0],ang);
+    return true;
+  }
   if (f.act) { stepAct(g, f, dt, d, ang); return true; }
   if (!f.aggro) {
     const sight = f.boss ? 9 : 8.5; if (f.boss && f.back != null && !(up && d < sight)) return goHome(g, f, d, dt);
