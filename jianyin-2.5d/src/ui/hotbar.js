@@ -1,6 +1,6 @@
 // 鼠标与底部技能栏：悬停看说明，左键放招，右键换招。位置由 hud.slots 每帧登记
 import { SKILLS, INNER, WEAPONS } from '../data/arts.js';
-import { MARKS, MAKE, FINISH, SPREAD, roleOf } from '../data/combos.js';
+import { MARKS, MAKE, FINISH, SPREAD, PAIRS, roleOf } from '../data/combos.js';
 import { REMEDIES, pickHeal } from '../data/medicine.js';
 import { ripe, clickClose } from '../game/combos.js';
 
@@ -63,5 +63,8 @@ export class Hotbar {
   }
 }
 
+const marked = id => MAKE[id] ? Object.keys(FINISH).filter(k => FINISH[k].mark === MAKE[id]) : FINISH[id] ? Object.keys(MAKE).filter(k => MAKE[k] === FINISH[id].mark) : id === SPREAD.id ? Object.keys(MAKE) : [];
+/** 接应：前后两门连着打中才触发的变化 */
+export const linksOf = id => Object.values(PAIRS).filter(P => P.first === id || P.second === id);
 /** 能和这门武学接上的其他武学 */
-export const pairs = id => MAKE[id] ? Object.keys(FINISH).filter(k => FINISH[k].mark === MAKE[id]) : FINISH[id] ? Object.keys(MAKE).filter(k => MAKE[k] === FINISH[id].mark) : id === SPREAD.id ? Object.keys(MAKE) : [];
+export const pairs = id => [...new Set([...marked(id), ...linksOf(id).map(P => (P.first === id ? P.second : P.first))])];

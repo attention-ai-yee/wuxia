@@ -23,7 +23,7 @@ export const Combat = {
   /** 玩家命中敌人。o: mul 倍率, type 武学类别, kb 击退, dir 方向, poise 削韧, stun, crit, el */
   hitFoe(f, o) {
     if (f.dead || f.invul > 0 || f.hidden || (f.duel && !this.quests.allow(o.type))) return 0;
-    if(!this.save.book.foes[f.kind]) notice(this,f);
+    if(!f.dummy && !this.save.book.foes[f.kind]) notice(this,f);
     if (f.boss && !this.arena && !f.aggro && !this.boss) this.bossStart(f);
     const p = this.player, st = this.stats, inn = INNER[p.inner];
     if (f.block && !f.stagger && !f.act && Math.random() < f.block && o.type !== 'dot') { this.fx.spawn({ type: T.STAR, x: f.x, y: f.gy + 1.4, z: f.z, w: 1.6, life: .2, up: 1, color: COL.white, zb: 3 }); this.audio.play('block', f); this.text(f.x, f.gy + 2.6, f.z, '格挡', { c: '#cfd8d8' }); f.kx = Math.cos(o.dir || 0) * 3; f.kz = Math.sin(o.dir || 0) * 3; return 0; }
@@ -31,24 +31,24 @@ export const Combat = {
     const crit = o.type !== 'dot' && (Math.random() < st.crit + (o.crit || 0) || (f.stagger > 0 && Math.random() < .25)); if (crit) d *= 1.7;
     if (f.stagger > 0) d *= 1.35; if (f.frozen > 0) d *= 1.25; if (f.armor && !(f.stagger > 0) && !o.pierce && !(f.sunder > 0)) d *= .72;
     if (f.elite) d *= eliteGuard(this,f,o); d *= this.mode.dealt;
-    d = Math.max(1, Math.round(d)); f.hp -= d; f.flash = 1; f.aggro = true; f.seen = 6;
+    d = Math.max(1, Math.round(d)); f.hp -= d; f.flash = 1; if (!f.dummy) { f.aggro = true; f.seen = 6; }
     this.text(f.x, f.gy + 2.5, f.z, d, { c: crit ? '#ffce54' : o.type === 'dot' ? (o.tc || '#ff9b52') : '#fff8e8', big: crit });
-    if (st.leech) this.heal(d * st.leech, true);
+    if (st.leech && !f.dummy) this.heal(d * st.leech, true);
     if (o.type !== 'dot') {
-      this.gainRage(o.ult ? 0 : clamp(o.mul * 2.2, .8, 6)); p.combo++; p.comboT = 2.6;
+      if (!f.dummy) this.gainRage(o.ult ? 0 : clamp(o.mul * 2.2, .8, 6)); p.combo++; p.comboT = 2.6;
       this.hitFx(f, o, crit); this.applyEl(f, o.el === null ? null : o.el || inn.el, o); afterHit(this, f, o);
       const pace = PACE[f.boss ? 'boss' : 'foe']; if (!(f.stagger > 0)) f.poiseV -= (o.poise ?? o.mul * 16) * (crit ? 1.4 : 1) * (f.steady > 0 ? pace.firm : 1);
       const heavy = f.armor || f.boss;
-      if (f.poiseV <= 0) { this.school.broken(); f.stagger = pace.stagger; f.steady = pace.stagger + pace.steady; f.poiseV = f.poise; f.act = null; this.audio.play('stagger', f); this.text(f.x, f.gy + 3.1, f.z, '破绽', { c: '#ffb13d', big: true }); this.freeze = Math.max(this.freeze, .09); }
+      if (f.poiseV <= 0) { if (!f.dummy) this.school.broken(); f.stagger = pace.stagger; f.steady = pace.stagger + pace.steady; f.poiseV = f.poise; f.act = null; this.audio.play('stagger', f); this.text(f.x, f.gy + 3.1, f.z, '破绽', { c: '#ffb13d', big: true }); this.freeze = Math.max(this.freeze, .09); }
       else if (!heavy || (!f.act && !f.boss)) {
         // 蓄势过半（好手只要起了手）的敌人不会被轻招打断；连续受击后会短暂稳住身形，不能一直压着打
         const late = f.act && f.act.t > f.act.wind * (f.poise >= 70 ? .2 : .5) && o.mul < 1.4; if (this.time - (f.hurtAt ?? -9) > 1.6) f.hurtN = 0;
         if (!f.act?.super && !late && (f.hurtN || 0) < PACE.foe.flinch) { f.act = null; if (o.dir !== undefined && Math.abs(Math.cos(o.dir)) > .25) f.face = Math.cos(o.dir) > 0 ? -1 : 1; f.hurt = .28; f.hurtN = (f.hurtN || 0) + 1; f.hurtAt = this.time; }
       }
-      const kb = (o.kb ?? 2.2) * (f.boss ? .25 : f.armor ? .5 : 1); if (o.dir !== undefined) { f.kx = Math.cos(o.dir) * kb; f.kz = Math.sin(o.dir) * kb; if (kb > 6 && !heavy) f.vy = 3.4; }
+      const kb = f.dummy ? 0 : (o.kb ?? 2.2) * (f.boss ? .25 : f.armor ? .5 : 1); if (kb && o.dir !== undefined) { f.kx = Math.cos(o.dir) * kb; f.kz = Math.sin(o.dir) * kb; if (kb > 6 && !heavy) f.vy = 3.4; }
       if (o.stun && !f.boss) f.stun = Math.max(f.stun || 0, o.stun); else if (o.stun) f.stun = Math.max(f.stun || 0, o.stun * .3);
     }
-    if(f.practice) f.hp=f.maxHp;
+    if(f.practice || f.dummy) f.hp=f.maxHp;
     if (f.elite) struck(this,f,o);
     if (f.hp <= 0) { if (o.dir !== undefined && Math.abs(Math.cos(o.dir)) > .25) f.face = Math.cos(o.dir) > 0 ? -1 : 1; this.killFoe(f, o); }   // 顺着劲力方向倒下
     return d;

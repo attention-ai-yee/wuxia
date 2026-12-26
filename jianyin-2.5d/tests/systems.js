@@ -24,6 +24,8 @@ import { notebook } from './case-notebook.js';
 import { guide } from './case-guide.js';
 import { gear, heals, roam, strides } from './case-gear.js';
 import { solid, steady, story } from './case-story.js';
+import { townDaily } from './case-town.js';
+import { foePair } from './case-pair.js';
 export const tests = {
   走路平稳() { return steady({ J }); },
   转身不变薄() { return solid({ J, begin, full }); },
@@ -61,6 +63,8 @@ export const tests = {
   武学窗口() { return panel({ J, begin, full }); },
   套路() { return sets({ J, begin, full, steps }); },
   地势() { return terrain({ J }); },
+  镇上日常() { return townDaily({ J, begin, full, steps }); },
+  敌人配合() { return foePair({ J, begin, full, steps }); },
   破绽搭配() { return combos({ J, begin, full, steps }); },
   难度() { return hard({ J, begin, full }); },
   收尾键() { return closing({ J, begin, full, steps }); },
@@ -85,9 +89,9 @@ export const tests = {
     return bad;
   },
   武学内功兵器组合() {
-    const bad = [], g = J().game; begin(full({ map: 'grove', main: 4 })); const s = g.save, f = g.foes[0];
+    const bad = [], g = J().game; begin(full({ map: 'grove', main: 4 })); const s = g.save, f = g.foes[0]; g.foes = [f];
     for (const inner of Object.keys(s.inners)) for (const id of Object.keys(s.skills)) {
-      s.inner = inner; s.slots[0] = id; g.calc(); const p = g.player; g.place(p, f.x - 2, f.z); f.hp = f.maxHp = 1e6; f.dead = false; p.act = null; p.hurt = 0; p.hp = g.stats.maxHp; p.qi = 999; p.cds = {}; p.dashT = 0; const q = J().view.project(f.x, 1, f.z); g.mouse.x = q.x; g.mouse.y = q.y; steps(1);
+      s.inner = inner; s.slots[0] = id; g.calc(); const p = g.player; g.zones = []; g.shots = []; g.queue = []; g.place(f, f.hx0, f.hz0); g.place(p, f.x - 2, f.z); f.hp = f.maxHp = 1e6; f.dead = false; f.kx = f.kz = f.stun = f.frozen = 0; f.aggro = false; f.act = null; p.act = null; p.hurt = 0; p.hp = g.stats.maxHp; p.qi = 999; p.cds = {}; p.dashT = 0; J().view.look(p.x, p.gy, p.z - 1.6, 0, true); const q = J().view.project(f.x, (f.gy || 0) + .6, f.z); g.mouse.x = q.x; g.mouse.y = q.y; steps(1);
       const h = f.hp; g.cast(0); if (!(p.cds[id] > 0)) bad.push(`${inner}+${id} 没有出手`); steps(50, () => { p.inv = 1; }); if (h === f.hp && !['lingbo', 'jinzhong'].includes(id)) bad.push(`${inner}+${id} 没有伤害`);
       if (!Number.isFinite(p.x + p.hp + p.qi + f.hp)) bad.push(`${inner}+${id} 数值异常`);
     }
@@ -193,7 +197,7 @@ export const tests = {
   布景规范() {
     const bad = [], { game: g, view, RULES: { PROP_RULE: R } } = J();
     for (const [id, main] of [['town', 0], ['grove', 4], ['valley', 7], ['fort', 9], ['temple', 11], ['wudang', 13], ['snow', 15]]) {
-      begin(full({ map: id, main })); const m = g.map, house = m.props.filter(p => ['tavern', 'apothecary', 'escort', 'cottage', 'fortgate', 'winestreet', 'manor', 'herbshop'].includes(p.k)), at = p => `${id} ${p.k}(${p.x}, ${p.z})`;
+      begin(full({ map: id, main })); const m = g.map, house = m.props.filter(p => ['tavern', 'apothecary', 'escort', 'cottage', 'fortgate', 'winestreet', 'manor', 'herbshop', 'clothshop', 'smithy'].includes(p.k)), at = p => `${id} ${p.k}(${p.x}, ${p.z})`;
       for (const p of m.props) { const d = R.part[p.k]; if (!d) continue; const n = p.H * d[1] / R.man, [a, b] = R[d[0]]; if (n < a || n > b) bad.push(`${at(p)} 的${{ door: '门', gate: '门洞', counter: '台面', fence: '栏杆' }[d[0]]}有 ${n.toFixed(2)} 个人高，应在 ${a} 到 ${b}`); }
       for (const p of house) {
         if (!R.part[p.k]) bad.push(`${p.k} 没有登记比例`);

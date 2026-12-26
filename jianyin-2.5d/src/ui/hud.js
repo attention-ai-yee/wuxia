@@ -7,6 +7,7 @@ import { Hotbar } from './hotbar.js';
 import { SKILLS, INNER, WEAPONS, xpNeed } from '../data/arts.js';
 import { SET_NAMES } from '../game/sets.js';
 import { MAIN } from '../data/story.js';
+import { TOWN_STALLS } from '../data/town.js';
 import { A } from '../engine/assets.js';
 import { STRETCH, clamp } from '../engine/common.js';
 
@@ -31,10 +32,22 @@ export class Hud {
     const g = this.g, W = innerWidth, H = innerHeight; g.setTransform(this.d, 0, 0, this.d, 0, 0); g.clearRect(0, 0, W, H); if (!G.map || G.ui.title) return;
     const u = Math.min(W/1130,H/690,clamp(H / 900, .74, 1.4)*G.ui.set.scale/100), p = G.player, s = G.save, st = G.stats, v = G.view, o = this.o, sh = this.show; this.u = u; g.save();
     // 场景内标注
-    for (const n of G.npcs) if (n.talk) { const d = Math.hypot(n.x - p.x, n.z - p.z); if (d < 15) { v.project(n.x, n.gy + 2.15 * STRETCH, n.z, o); g.globalAlpha = clamp((15 - d) / 4, 0, 1); if (G.quests.offer(n.talk)) this.text('!', o.x, o.y - 28 * u, 21 * u, '#8dfada', { al:'center', w:700 });
-      this.text(n.name, o.x, o.y - 6 * u, 15 * u, '#fbf1d8', { al: 'center', w: 600 }); g.globalAlpha = 1; } }
+    for (const n of G.npcs) {
+      const d = Math.hypot(n.x - p.x, n.z - p.z);
+      if (n.talk && d < 15) { v.project(n.x, n.gy + 2.15 * STRETCH, n.z, o); g.globalAlpha = clamp((15 - d) / 4, 0, 1); if (G.quests.offer(n.talk)) this.text('!', o.x, o.y - 28 * u, 21 * u, '#8dfada', { al:'center', w:700 });
+        this.text(n.name, o.x, o.y - 6 * u, 15 * u, '#fbf1d8', { al: 'center', w: 600 }); g.globalAlpha = 1; }
+      if (n.chat && n.chat.t < 3.6 && d < 18) {
+        v.project(n.x, n.gy + 2.25 * STRETCH, n.z, o);
+        g.font = `${13.5 * u}px ${NO}`; const w = g.measureText(n.chat.s).width + 20 * u;
+        g.globalAlpha = clamp(n.chat.t * 4, 0, 1) * clamp((3.6 - n.chat.t) * 2.5, 0, 1) * clamp((18 - d) / 4, 0, 1);
+        g.fillStyle = 'rgba(248,240,220,.88)'; g.strokeStyle = 'rgba(78,58,38,.7)'; g.lineWidth = 1.2;
+        g.beginPath(); g.roundRect(o.x - w / 2, o.y - 38 * u, w, 26 * u, 4); g.fill(); g.stroke();
+        this.text(n.chat.s, o.x, o.y - 20 * u, 13.5 * u, '#3a2a1e', { al: 'center', st: 0 }); g.globalAlpha = 1;
+      }
+    }
+    if (G.map.id === 'town') for (const st of TOWN_STALLS) { const d = Math.hypot(st.x - p.x, st.z - p.z); if (d < 14) { v.project(st.x, v.ground(st.x, st.z) + 2.05 * STRETCH, st.z, o); g.globalAlpha = clamp((14 - d) / 4, 0, 1); this.text(st.name, o.x, o.y - 4 * u, 14 * u, '#f3dfab', { al: 'center', w: 600 }); g.globalAlpha = 1; } }
     for (const e of G.map.exits) { v.project(e.x, v.ground(e.x, e.z) + 1.9, e.z, o); if (Math.hypot(e.x - p.x, e.z - p.z) < 18) this.text(e.label, o.x, o.y, 21 * u, '#f6ead0', { al: 'center', f: BR, st: 4 }); }
-    for (const f of G.foes) { if (f.dead || f.hidden || (f.alpha ?? 1) < .3) continue; const y = f.gy + (2.25 * (f.scale || 1)) * STRETCH + (f.air || 0); v.project(f.x, y, f.z, o); if (f.say && f.say.t < 4.5) { f.say.t += dt; g.font = `${16 * u}px ${NO}`; const w = g.measureText(f.say.s).width + 26 * u; g.globalAlpha = clamp((4.5 - f.say.t) * 2, 0, 1); g.fillStyle = 'rgba(247,237,212,.94)'; g.strokeStyle = 'rgba(70,50,34,.8)'; g.lineWidth = 1.4; g.beginPath(); g.roundRect(o.x - w / 2, o.y - 48 * u, w, 32 * u, 5); g.fill(); g.stroke(); this.text(f.say.s, o.x, o.y - 27 * u, 16 * u, '#3a2a1e', { al: 'center', st: 0 }); g.globalAlpha = 1; } if(f.practice) { this.text(f.cued?'现在弹反':f.name,o.x,o.y-8*u,17*u,f.cued?'#ffdb78':'#fff4dc',{al:'center',w:650});continue; } if (!f.boss && (f.aggro || f.hp < f.maxHp)) { if (f.elite) this.text(f.name,o.x,o.y-11*u,15*u,'#ffe2a0',{al:'center',w:650});
+    for (const f of G.foes) { if (f.dead || f.hidden || (f.alpha ?? 1) < .3) continue; const y = f.gy + (2.25 * (f.scale || 1)) * STRETCH + (f.air || 0); v.project(f.x, y, f.z, o); if (f.dummy) { const dd = Math.hypot(f.x - p.x, f.z - p.z); if (dd < 14) { g.globalAlpha = clamp((14 - dd) / 4, 0, 1); this.text(f.name, o.x, o.y - 4 * u, 14 * u, '#f3dfab', { al: 'center', w: 600 }); g.globalAlpha = 1; } continue; } if (f.say && f.say.t < 4.5) { f.say.t += dt; g.font = `${16 * u}px ${NO}`; const w = g.measureText(f.say.s).width + 26 * u; g.globalAlpha = clamp((4.5 - f.say.t) * 2, 0, 1); g.fillStyle = 'rgba(247,237,212,.94)'; g.strokeStyle = 'rgba(70,50,34,.8)'; g.lineWidth = 1.4; g.beginPath(); g.roundRect(o.x - w / 2, o.y - 48 * u, w, 32 * u, 5); g.fill(); g.stroke(); this.text(f.say.s, o.x, o.y - 27 * u, 16 * u, '#3a2a1e', { al: 'center', st: 0 }); g.globalAlpha = 1; } if(f.practice) { this.text(f.cued?'现在弹反':f.name,o.x,o.y-8*u,17*u,f.cued?'#ffdb78':'#fff4dc',{al:'center',w:650});continue; } if (!f.boss && (f.aggro || f.hp < f.maxHp)) { if (f.elite) this.text(f.name,o.x,o.y-11*u,15*u,'#ffe2a0',{al:'center',w:650});
       const w = 58 * u, k = f.hp / f.maxHp; f.hs = f.hs === undefined ? k : Math.max(k, f.hs - dt * .7); g.fillStyle = 'rgba(24,18,14,.75)'; g.fillRect(o.x - w / 2 - 1, o.y - 1, w + 2, 6 * u + 2); g.fillStyle = '#f4dfae'; g.fillRect(o.x - w / 2, o.y, w * f.hs, 6 * u); g.fillStyle = f.spare ? '#c9953a' : '#b8372b'; g.fillRect(o.x - w / 2, o.y, w * k, 6 * u); if (f.poise > 40) { g.fillStyle = '#e8c97a'; g.fillRect(o.x - w / 2, o.y + 7.5 * u, w * clamp(f.poiseV / f.poise, 0, 1), 2 * u); } } }
     const next = this.next = closer(G);
     if (next) this.cue(next, G.controls.name('close'), v, u);
@@ -48,7 +61,7 @@ export class Hud {
     this.text(`${Math.ceil(p.hp)} / ${st.maxHp}`, bx + 10 * u, 48.5 * u, 13 * u, '#fff6e4', { w: 600, st: 2.5 }); this.text(`${s.name}　第 ${s.lv} 重`, bx, 26 * u, 15 * u, '#fbf1d8', { w: 600 }); g.fillStyle = 'rgba(28,22,17,.6)'; g.fillRect(bx, 76 * u, bw * .74, 3.5 * u); g.fillStyle = '#d8bf82'; g.fillRect(bx, 76 * u, bw * .74 * clamp(s.xp / xpNeed(s.lv), 0, 1), 3.5 * u);
     for (let i = 0; i < st.dashes; i++) { g.fillStyle = i < p.dashN ? '#bfe9dd' : 'rgba(30,24,18,.6)'; g.beginPath(); g.ellipse(bx + bw * .74 + (14 + i * 16) * u, 78 * u, 6 * u, 3.4 * u, -.3, 0, 7); g.fill(); g.strokeStyle = 'rgba(28,22,17,.8)'; g.lineWidth = 1; g.stroke(); }
     { const x = bx + bw * .74 + (18 + st.dashes * 16) * u, y = 78 * u, r = 6 * u; g.fillStyle = p.parryCd > 0 ? 'rgba(30,24,18,.6)' : '#ffd76a'; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); g.fill(); g.stroke(); }   // 金菱亮着才弹得出来
-    let ix = bx; for (const id in G.buffs) { const b = G.buffs[id]; this.text(`${b.name} ${Math.ceil(b.t)}`, ix, 98 * u, 13 * u, '#ffe2a0'); ix += 96 * u; } if (p.poison > 0) this.text('中毒', ix, 98 * u, 13 * u, '#b4e57a'); if (s.sp > 0 && !G.guide.active) this.text(`修为 ${s.sp}　按 ${G.controls.name('arts')} 提升`, bx, 117 * u, 13 * u, '#ffd76a');
+    let ix = bx; for (const id in G.buffs) { const b = G.buffs[id]; this.text(`${b.name} ${Math.ceil(b.t)}`, ix, 98 * u, 13 * u, '#ffe2a0'); ix += 96 * u; } if (p.snare > 0) { this.text('被绊', ix, 98 * u, 13 * u, '#ff9b52'); ix += 56 * u; } if (p.poison > 0) this.text('中毒', ix, 98 * u, 13 * u, '#b4e57a'); if (s.sp > 0 && !G.guide.active) this.text(`修为 ${s.sp}　按 ${G.controls.name('arts')} 提升`, bx, 117 * u, 13 * u, '#ffd76a');
     // 主线
     if(G.arena?.free) this.text('借力 · 下招免耗',W/2,H-111*u,16*u,'#ffe6a3',{al:'center'});
     const m = G.guide.active ? null : MAIN[s.main], qy = 142 * u; if (m) { g.fillStyle = 'rgba(28,22,17,.5)'; g.beginPath(); g.roundRect(20 * u, qy, 330 * u, 56 * u, 3); g.fill(); g.fillStyle = '#b23a2c'; g.fillRect(20 * u, qy, 3.5 * u, 56 * u); this.text(m.title, 36 * u, qy + 24 * u, 20 * u, '#fbe9c4', { f: BR, st: 0 }); this.text(m.n ? `${m.text}（${s.mainN}/${m.n}）` : m.text, 36 * u, qy + 44 * u, 12.5 * u, '#e9dcc0', { st: 0 }); }
@@ -74,6 +87,42 @@ export class Hud {
     const over = (t, x, size = side) => this.text(t, x, cy - size / 2 - 6 * u, 12 * u, warm, { al: 'center', w: 700 });
     const blank = (x, size) => { g.fillStyle = 'rgba(30,24,19,.5)'; g.beginPath(); g.roundRect(x - size / 2, cy - size / 2, size, size, size * .15); g.fill(); };
     this.icons ||= new IconBar(g); const spots = this.hotbar; spots.begin(u);
+
+    // 收尾或接应打中时，在技能栏上方显示最近三招图标，两息后淡去
+    const trail = p.comboTrail;
+    this.trailBox = null;
+    if (trail && trail.ids?.length) {
+      const age = now - trail.at;
+      if (age >= 0 && age < 2.4) {
+        const alpha = clamp(age * 10, 0, 1) * clamp((2.4 - age) / .4, 0, 1);
+        const sz = 30 * u, arrowW = 14 * u, pad = 12 * u;
+        g.font = `700 ${14 * u}px ${NO}`;
+        const nameW = trail.name ? g.measureText(trail.name).width + 12 * u : 0;
+        const iconsW = trail.ids.length * sz + Math.max(0, trail.ids.length - 1) * arrowW;
+        const bw = iconsW + nameW + pad * 2, bh = sz + 10 * u;
+        const bx = W / 2 - bw / 2, by = y - bh - 22 * u;
+        this.trailBox = { x: bx, y: by, w: bw, h: bh, alpha, ids: trail.ids };
+        g.save();
+        g.globalAlpha = alpha;
+        g.fillStyle = 'rgba(26,20,15,.72)';
+        g.strokeStyle = 'rgba(226,206,160,.6)';
+        g.lineWidth = 1.2;
+        g.beginPath(); g.roundRect(bx, by, bw, bh, 5 * u); g.fill(); g.stroke();
+        let cx = bx + pad + sz / 2;
+        const icy = by + bh / 2;
+        trail.ids.forEach((id, idx) => {
+          this.icons.blit(id, cx, icy, sz);
+          if (idx < trail.ids.length - 1) {
+            this.text('→', cx + sz / 2 + arrowW / 2, icy + 1, 14 * u, '#e6cf98', { al: 'center', bl: 'middle', st: 2 });
+          }
+          cx += sz + arrowW;
+        });
+        if (trail.name) {
+          this.text(trail.name, bx + pad + iconsW + 8 * u, icy + 1, 14 * u, trail.color || '#ffd76a', { al: 'left', bl: 'middle', w: 700, st: 2.5 });
+        }
+        g.restore();
+      }
+    }
 
     for (let i = 0; i < n; i++) {
       const id = s.slots[i], x = x0 + i * (S + gap) + S / 2; if (this.next?.i === i) this.text(G.controls.name('close'), x, cy - S / 2 - 6 * u, 17 * u, '#ffd76a', { al: 'center', w: 700 }); else over(G.controls.name('art' + (i + 1)), x, S);
@@ -110,7 +159,7 @@ export class Hud {
   }
   mini(G, u, W, dt) {
     const g = this.g, m = G.map, T = G.view.ter, S = 168 * u, x = W - S - 22 * u, y = 22 * u, p = G.player; if (this.mm !== m) { this.mm = m; const c = this.mc = document.createElement('canvas'); c.width = T.nx; c.height = T.nz; const q = c.getContext('2d'), im = q.createImageData(T.nx, T.nz), sp = T.canvas.getContext('2d').getImageData(0, 0, T.canvas.width, T.canvas.height).data, fx = T.canvas.width / T.nx, fz = T.canvas.height / T.nz, wy = m.water ? m.water.y : -.8; for (let j = 0; j < T.nz; j++) for (let i = 0; i < T.nx; i++) { const k = (j * T.nx + i) * 4, o = ((j * fz | 0) * T.canvas.width + (i * fx | 0)) * 4, h = T.H[j * T.nx + i], sl = Math.abs(h - T.H[j * T.nx + Math.min(i + 1, T.nx - 1)]) + Math.abs(h - T.H[Math.min(j + 1, T.nz - 1) * T.nx + i]); let c3 = h < wy ? (m.water ? [118, 158, 150] : [214, 222, 222]) : sp[o] > 128 ? [203, 187, 156] : sp[o + 1] > 128 ? [184, 190, 142] : sp[o + 2] > 128 ? [160, 176, 132] : [219, 202, 164]; if (m.snow && h >= wy) c3 = c3.map(v => v * .4 + 145); const d = sl > .5 ? .72 : 1; im.data[k] = c3[0] * d; im.data[k + 1] = c3[1] * d; im.data[k + 2] = c3[2] * d; im.data[k + 3] = 255; } q.putImageData(im, 0, 0); const X = a => (a - T.x0) * 2, Z = a => (a - T.z0) * 2; for (const r of m.props) { if (r.w > 7.5 && r.k !== 'hills' && !['bank', 'rail', 'lanterns'].includes(r.k)) { q.fillStyle = '#6d5a48'; q.fillRect(X(r.x - r.w * .45), Z(r.z - 3.4), r.w * .9 * 2, 7); } else if (/pine|ginkgo|bamboo|peach|willow|maple|camphor/.test(r.k)) { q.fillStyle = r.k === 'peach' ? 'rgba(206,120,130,.75)' : r.k === 'maple' ? 'rgba(190,84,50,.75)' : 'rgba(84,110,72,.7)'; q.beginPath(); q.arc(X(r.x), Z(r.z), 3, 0, 7); q.fill(); } } for (const d of m.decks) { q.fillStyle = '#a98c62'; const w = d.axis === 'x' ? d.len : d.wid, h = d.axis === 'x' ? d.wid : d.len; q.fillRect(X(d.c[0] - w / 2), Z(d.c[1] - h / 2), w * 2, h * 2); } }
-    const sc = S / 54, cx = x + S / 2, cy = y + S / 2; g.save(); g.beginPath(); g.arc(cx, cy, S / 2, 0, 7); g.fillStyle = '#d9ceb0'; g.fill(); g.clip(); g.drawImage(this.mc, cx + (T.x0 - p.x) * sc, cy + (T.z0 - p.z) * sc, T.W * sc, T.D * sc); const dot = (a, b, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(cx + (a - p.x) * sc, cy + (b - p.z) * sc, r * u, 0, 7); g.fill(); }; for (const e of m.exits) dot(e.x, e.z, 5, '#3f8f7c'); for (const n of G.npcs) if (n.talk) dot(n.x, n.z, 3.2, '#2f6fa0'); for (const h of G.herbs) if (h.on) dot(h.x, h.z, 2.4, '#3f9a4a'); for (const f of G.foes) if (!f.dead) dot(f.x, f.z, f.boss || f.elite ? 5.5 : 3, f.wanted ? '#9942a5' : '#b8372b'); const side = G.quests.target();
+    const sc = S / 54, cx = x + S / 2, cy = y + S / 2; g.save(); g.beginPath(); g.arc(cx, cy, S / 2, 0, 7); g.fillStyle = '#d9ceb0'; g.fill(); g.clip(); g.drawImage(this.mc, cx + (T.x0 - p.x) * sc, cy + (T.z0 - p.z) * sc, T.W * sc, T.D * sc); const dot = (a, b, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(cx + (a - p.x) * sc, cy + (b - p.z) * sc, r * u, 0, 7); g.fill(); }; for (const e of m.exits) dot(e.x, e.z, 5, '#3f8f7c'); for (const n of G.npcs) if (n.talk) dot(n.x, n.z, 3.2, '#2f6fa0'); for (const h of G.herbs) if (h.on) dot(h.x, h.z, 2.4, '#3f9a4a'); for (const f of G.foes) if (!f.dead) dot(f.x, f.z, f.boss || f.elite ? 5.5 : 3, f.dummy ? '#b89a64' : f.wanted ? '#9942a5' : '#b8372b'); const side = G.quests.target();
     if (side) {
       const dx = (side.x - p.x) * sc, dz = (side.z - p.z) * sc;
       const k = Math.min(1, (S/2 - 11*u) / (Math.hypot(dx,dz) || 1));

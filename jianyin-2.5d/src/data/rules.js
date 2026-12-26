@@ -45,8 +45,8 @@ export const SCENE_RULE = { contrast: .06 };
 export const PROP_RULE = {
   man: 1.79, door: [1.1, 1.8], counter: [.4, .62], fence: [.45, .9],
   part: {
-    tavern: ['door', .285], manor: ['door', .311], herbshop: ['door', .288], cottage: ['door', .407], escort: ['door', .414], fortgate: ['door', .449], winestreet: ['door', .325], archway: ['gate', .77],
-    apothecary: ['counter', .185], stall: ['counter', .45], teastall: ['counter', .28], table: ['counter', .57], well: ['counter', .36], fence: ['fence', .95], rail: ['fence', .95], quay: ['fence', .95],
+    tavern: ['door', .285], manor: ['door', .311], herbshop: ['door', .288], cottage: ['door', .407], escort: ['door', .414], fortgate: ['door', .449], winestreet: ['door', .325], archway: ['gate', .77], clothshop: ['door', .368], smithy: ['door', .4],
+    apothecary: ['counter', .185], stall: ['counter', .45], teastall: ['counter', .28], table: ['counter', .57], well: ['counter', .36], millstone: ['counter', .58], shrine: ['counter', .48], fence: ['fence', .95], rail: ['fence', .95], quay: ['fence', .95], drying_rack: ['fence', .78],
   },
   gate: [1.8, 3], level: .3,
 };
