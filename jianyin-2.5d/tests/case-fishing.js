@@ -24,7 +24,7 @@ function reachable(g, tx, tz) {
   return false;
 }
 
-export function fishing({ J, begin, full, steps }) {
+export async function fishing({ J, begin, full, steps }) {
   const { game: g, ui, FISHING: F, FISH_SYS: S } = J(), bad = [];
   const check = (ok, m) => { if (!ok) bad.push(m); };
   const maps = ['town', 'grove', 'valley', 'snow'];
@@ -69,8 +69,9 @@ export function fishing({ J, begin, full, steps }) {
   check(sBreak.phase === 'snapped', `一直死拉未断线（状态 ${sBreak.phase}）`);
   ui.close();
 
-  // 3b. 控制松紧收线 → 起鱼成功并记入鱼篓与见闻录
+  // 3b. 控制松紧收线 → 起鱼成功并记入鱼篓与见闻录，且行囊鱼篓与结果卡均可见
   const sWin = ui.openFishing(spot, { id: 'town_crucian', ...F.FISH.town_crucian });
+  check(!!ui.win?.querySelector('.fish-canvas') && !!ui.win?.querySelector('.fish-bar.prog') && !!ui.win?.querySelector('.fish-bar.tens'), '垂钓界面缺少水墨画布或进度/张力条');
   sWin.wait = .05;
   sWin.step(.1, false);
   sWin.hook();
@@ -80,6 +81,25 @@ export function fishing({ J, begin, full, steps }) {
   check(sWin.phase === 'caught', `控制松紧收线未能起鱼（状态 ${sWin.phase}，进度 ${sWin.progress.toFixed(0)}）`);
   check((g.save.fish?.bag?.town_crucian || 0) >= 1, '钓上的鱼未入鱼篓');
   check((g.save.fish?.caught?.town_crucian || 0) >= 1, '钓上的鱼未记入鱼获图鉴');
+  // 等一帧让结果卡渲染并验证「再钓一竿」按钮及关闭防泄漏
+  await new Promise(r => requestAnimationFrame(r));
+  const resText = ui.win?.querySelector('.fish-result')?.textContent || '';
+  check(resText.includes(F.FISH.town_crucian.name) && resText.includes(F.FISH.town_crucian.note), '起鱼结果卡未显示鱼名与说明');
+  const retryBtn = ui.win?.querySelector('.fish-act');
+  retryBtn?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0 }));
+  check(g.fishing && g.fishing !== sWin && g.fishing.phase === 'wait', '点击再钓一竿未能立即开启新一轮');
+  ui.close();
+  check(g.fishing === null, '关闭垂钓窗口后未清理会话');
+  dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true, cancelable: true }));
+  check(g.fishing === null && !ui.win, '关闭垂钓窗口后按空格仍触发了垂钓监听');
+
+  // 行囊「鱼篓」页签可见刚钓上的鱼名、数量、市价与习性说明
+  ui.open('bag');
+  const bagFishTab = [...(ui.win?.querySelectorAll('.pref-tabs button') || [])].find(b => b.textContent.includes('鱼篓'));
+  check(!!bagFishTab, '行囊缺少鱼篓页签');
+  bagFishTab?.click();
+  const bagFishText = ui.win?.querySelector('.fish-bag .r')?.textContent || '';
+  check(bagFishText.includes(F.FISH.town_crucian.name) && bagFishText.includes('×1') && bagFishText.includes(`${F.FISH.town_crucian.price} 两`) && bagFishText.includes(F.FISH.town_crucian.note), '行囊鱼篓未正确显示钓上的鱼名、数量、市价或习性');
   ui.close();
 
   // 3c. 照着颜色按：从提竿算起，常鱼、珍鱼都要在十三秒内起鱼；反应慢半秒也不断线

@@ -96,13 +96,26 @@ export async function hudCheck({ J, begin, full }) {
         checkBox(`${W}x${H} 舆图窗口`, winMap);
         for (const pin of ui.win.querySelectorAll('.pin')) checkBox(`${W}x${H} 舆图图钉 ${pin.dataset.map}`, pin, atlas);
         ui.close();
-        // 行囊窗口
+        // 行囊窗口（药品与鱼篓页签）
         ui.bag();
         const winBag = ui.win.querySelector('.win');
         checkBox(`${W}x${H} 行囊窗口`, winBag);
         const bodyBag = winBag.querySelector('.body');
         if (bodyBag.scrollWidth > bodyBag.clientWidth + 4) bad.push(`${W}x${H} 行囊内容横向溢出`);
+        ui.fishBag();
+        const winFishBag = ui.win.querySelector('.win');
+        checkBox(`${W}x${H} 鱼篓页签`, winFishBag);
+        if (winFishBag.querySelector('.body').scrollWidth > winFishBag.querySelector('.body').clientWidth + 4) bad.push(`${W}x${H} 鱼篓内容横向溢出`);
         ui.close();
+        // 垂钓窗口
+        if (g.fishSpots?.length) {
+          ui.openFishing(g.fishSpots[0]);
+          const winFish = ui.win.querySelector('.win');
+          checkBox(`${W}x${H} 垂钓窗口`, winFish);
+          const bodyFish = winFish.querySelector('.body');
+          if (bodyFish.scrollWidth > bodyFish.clientWidth + 4) bad.push(`${W}x${H} 垂钓内容横向溢出`);
+          ui.close();
+        }
         // 武学窗口
         ui.open('arts');
         const winArts = ui.win.querySelector('.win');

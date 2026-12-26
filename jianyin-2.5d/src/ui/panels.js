@@ -15,7 +15,8 @@ import { herbShop, grocerShop, materialBag, oreRows } from './materials.js';
 import { canForge, payForge } from '../game/materials.js';
 import { artsPanel } from './arts.js';
 import { journal } from './journal.js';
-import { openFishing, openFishKitchen } from './fishing.js';
+import { openFishing, openFishKitchen, fishBagPanel } from './fishing.js';
+import { totalFish } from '../game/fishing.js';
 import { WEAPONS, JADES, SKILL_MAX, reso } from '../data/arts.js';
 import { NPC, HERO, UNLOCK, good, bountyText, MAIN, END } from '../data/story.js';
 import { FOES } from '../data/foes.js';
@@ -38,7 +39,7 @@ export class UI {
   refreshHints() { refreshHints(this); if(this.G.guide.active) this.G.guide.render(true); }
   size() { this.root.style.fontSize='calc(clamp(13px, 1.75vh, 19px) * '+this.set.scale/100+')'; }
   applySet() { this.size(); const s = this.set; this.audio.vol = { music: s.music / 100, sfx: s.sfx / 100, amb: s.amb / 100 }; this.audio.setVol(); this.G.view.setQuality(s.q); store.set('jianyin25-set', JSON.stringify(s)); }
-  close() { if(this.G.controls) {this.G.controls.capture=null;this.G.controls.reset();} this.win?.remove(); this.win = null; this.kind = null; if (!this.dlg && !this.title) this.G.paused = false; }
+  close() { if (this.onClose) { const fn = this.onClose; this.onClose = null; fn(); } if(this.G.controls) {this.G.controls.capture=null;this.G.controls.reset();} this.win?.remove(); this.win = null; this.kind = null; if (!this.dlg && !this.title) this.G.paused = false; }
   /** 同一扇窗口里做了操作：外壳不动，只换里面的内容，滚动位置照旧。整扇重开会闪一下 */
   refill(title, body, cls) {
     const w = this.win, tab = () => w.querySelector('.pref-tabs .on')?.textContent, roll = () => [...w.querySelectorAll('.body, .cols > div, .list')];
@@ -51,7 +52,7 @@ export class UI {
     return true;
   }
   frame(title, body, cls = '') { if (this.refill(title, body, cls)) return this.win; this.close(); this.G.paused = true; const w = this.win = el(`<div class="shade"><section class="win ${cls}"><header><h2>${title}</h2><button class="x" aria-label="关闭">✕</button></header><div class="body"></div></section></div>`); w.querySelector('.body').append(...[].concat(body)); w.querySelector('.x').onclick = () => this.close(); w.onpointerdown = e => { if (e.target === w) this.close(); }; this.root.append(w); return w; }
-  open(k) { if (this.G.arena?.choices.length || this.G.arena?.ask || this.dlg || this.title || this.G.player.hp <= 0) return; if (this.kind === k || k === 'bag' && this.kind === 'gear') return this.close(); this.audio.play('page'); ({ notebook: () => notebook(this), journal: () => journal(this), bag: () => this.gear(), arts: () => this.arts(), map: () => this.atlas(), menu: () => this.menu() })[k](); this.kind = k; }
+  open(k) { if (this.G.arena?.choices.length || this.G.arena?.ask || this.dlg || this.title || this.G.player.hp <= 0) return; if (this.kind === k || k === 'bag' && (this.kind === 'gear' || this.kind === 'fishBag')) return this.close(); this.audio.play('page'); ({ notebook: () => notebook(this), journal: () => journal(this), bag: () => { this.gearSlot = 'weapon'; this.gear(); }, arts: () => this.arts(), map: () => this.atlas(), menu: () => this.menu() })[k](); this.kind = k; }
 
   // ---------- 标题 ----------
   showTitle() {
@@ -82,13 +83,14 @@ export class UI {
   pharmacy() { pharmacy(this); }
   openFishing(spot, ov) { return openFishing(this, spot, ov); }
   openFishKitchen() { openFishKitchen(this); }
+  fishBag() { fishBagPanel(this); }
   lessons(ids) { chooseLesson(this,ids); }
   school(ask) { (ask === 'school' ? chooseSchool : chooseHeart)(this); }
   gear() { gearPanel(this); }
   gearShop() { gearShop(this); }
   bag() {
     const G = this.G, s = G.save, st = G.stats, b = el('<div class="cols"><div class="l"></div><div class="r"></div></div>'), l = b.firstChild, r = b.lastChild;
-    l.append(el(`<div class="stat"><h3>沈行舟</h3><dl><dt>境界</dt><dd>第 ${s.lv} 重</dd><dt>气血</dt><dd>${Math.ceil(G.player.hp)} / ${st.maxHp}</dd><dt>内力</dt><dd>${Math.floor(G.player.qi)} / ${st.maxQi}</dd><dt>攻击</dt><dd>${st.atk.toFixed(0)}</dd><dt>会心</dt><dd>${(st.crit * 100).toFixed(0)}%</dd><dt>减伤</dt><dd>${(st.def * 100).toFixed(0)}%</dd><dt>银两</dt><dd>${s.silver}</dd><dt>药材</dt><dd>${s.herbs}</dd></dl></div>`));
+    l.append(el(`<div class="stat"><h3>沈行舟</h3><dl><dt>境界</dt><dd>第 ${s.lv} 重</dd><dt>气血</dt><dd>${Math.ceil(G.player.hp)} / ${st.maxHp}</dd><dt>内力</dt><dd>${Math.floor(G.player.qi)} / ${st.maxQi}</dd><dt>攻击</dt><dd>${st.atk.toFixed(0)}</dd><dt>会心</dt><dd>${(st.crit * 100).toFixed(0)}%</dd><dt>减伤</dt><dd>${(st.def * 100).toFixed(0)}%</dd><dt>银两</dt><dd>${s.silver}</dd><dt>药材</dt><dd>${s.herbs}</dd><dt>兵器</dt><dd>${Object.keys(s.weapons).filter(k => k !== 'fist').length} 件</dd><dt>鱼篓</dt><dd>${totalFish(s)} 尾</dd></dl></div>`));
     ledger(this,l);
     medicineBag(this,r);
     materialBag(this,r);
@@ -118,7 +120,7 @@ export class UI {
     this.frame(ride ? '驿站 · 去哪里' : '舆图　远行请到驿站找驿夫', b, 'map'); this.kind = 'map';
   }
   // ---------- 商店与锻造 ----------
-  shop(title, list) { const G = this.G, s = G.save, b = el('<div class="list"></div>'); b.append(el(`<p class="dim">银两 ${s.silver}</p>`)); for (const id of list) { const d = good(id), own = d.own?.(G), c = this.card(d.kind || (id.startsWith('note') ? 'book' : id === 'wine' ? 'wine' : JADES[id] ? 'jade' : 'med_' + id.replace('5', '')), [.8, .7, .5], d.name, `${d.sub ? d.sub + '　' : ''}${d.desc}`), q = el(`<button ${own || s.silver < d.price ? 'disabled' : ''}>${own ? '已有' : d.price + ' 两'}</button>`); q.onclick = () => { s.silver -= d.price; this.audio.play('coins'); if (!d.own) G.toast('买下 ' + d.name); d.buy(G); this.shop(title, list); }; c.append(q); b.append(c); } this.frame(title, b, 'narrow'); }
+  shop(title, list) { const G = this.G, s = G.save, b = el('<div class="list"></div>'); b.append(el(`<p class="dim">银两 ${s.silver}</p>`)); for (const id of list) { const d = good(id), own = d.own?.(G), c = this.card(d.kind || (id.startsWith('note') ? 'book' : id === 'wine' ? 'wine' : JADES[id] ? 'jade' : 'med_' + id.replace('5', '')), [.8, .7, .5], d.name, `${d.sub ? d.sub + '　' : ''}${d.desc}`), q = el(`<button ${own || s.silver < d.price ? 'disabled' : ''}>${own ? '已有' : d.price + ' 两'}</button>`); q.onclick = () => { s.silver -= d.price; this.audio.play('coins'); if (!d.own) G.toast('买下 ' + d.name); d.buy(G); G.persist(true); this.shop(title, list); }; c.append(q); b.append(c); } this.frame(title, b, 'narrow'); }
   forge() { const G = this.G, s = G.save, b = el('<div class="list"></div>'); b.append(el(`<p class="dim">银两 ${s.silver}　兵器每锻一次攻击提升约一成，护具提升半成，最高 +9。</p>`)); for (const k in s.weapons) { if (k === 'fist') continue; const w = WEAPONS[k], n = s.weapons[k], cost = Math.round((40 + w.atk * 6) * (1 + n * .7)), c = this.card(w.kind, [.9, .6, .4], `${w.name} +${n}`, `攻击 +${weaponAtk(w, n)}${n < 9 ? ` → +${weaponAtk(w, n + 1)}` : ''}${n < 9 ? '<br>用料　' + useText(s, 'weapon', n) : ''}`), q = el(`<button ${n >= 9 || s.silver < cost || !canForge(s, 'weapon', n) ? 'disabled' : ''}>${n >= 9 ? '已至极' : cost + ' 两'}</button>`); q.onclick = () => { if (!payForge(s, 'weapon', n)) return; s.silver -= cost; s.weapons[k]++; G.calc(); this.audio.play('forge'); this.forge(); }; c.append(q); b.append(c); } forgeRows(this, b); if (b.children.length < 2) b.append(el('<p>身上没有可锻的东西。</p>')); oreRows(this, b); this.frame('锻造', b, 'narrow'); }
   herbShop() { herbShop(this); }
   grocerShop() { grocerShop(this); }

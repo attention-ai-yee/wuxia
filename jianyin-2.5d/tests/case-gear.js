@@ -21,6 +21,24 @@ export function gear({ J, begin, full }) {
   check(s.gear.on.body.plus === 1 && g.stats.maxHp > hp, '护具锻造没有生效');
   ui.close(); ui.gearShop(); ui.win.querySelector('.card button').click(); check(s.gear.bag.length === 1, '铁匠铺买不到护具');
   g.persist(true); check(JSON.parse(localStorage.getItem('jianyin25-3')).gear.on.body.plus === 1, '护具没有存进行迹');
+  // 多把兵器：打开行囊默认激活「装备与兵器」页签且不禁用，右侧直接列出全部兵器，支持佩带、收起与切空手
+  begin(full({ weapons: { fist: 0, iron: 1, hunt: 0, glove: 0 }, weapon: 'iron', armed: true, fish: { bag: { town_crucian: 1 }, caught: { town_crucian: 1 }, meal: null } }));
+  ui.close(); ui.open('bag');
+  const activeTab = ui.win?.querySelector('.pref-tabs .on');
+  check(!!activeTab && !activeTab.disabled && activeTab.textContent.includes('装备与兵器'), '行囊顶部激活页签样式或状态不对');
+  const wText = ui.win?.querySelector('.r')?.textContent || '';
+  check(wText.includes('青锋剑') && wText.includes('猎弓') && wText.includes('缠丝铁手'), '行囊首屏未直接列出全部已获兵器');
+  press(card('猎弓'), '佩带');
+  check(g.save.weapon === 'hunt' && g.save.armed === true, '行囊中佩带猎弓未生效');
+  press(card('猎弓'), '收起');
+  check(g.save.armed === false, '行囊中收起兵器未生效');
+  press(card('猎弓'), '拔出');
+  check(g.save.armed === true, '行囊中拔出兵器未生效');
+  press(card('缠丝铁手'), '改用空手');
+  check(g.save.armed === false, '行囊中切换空手拳套未生效');
+  press(ui.win, '鱼篓');
+  ui.open('bag');
+  check(!ui.win, '切到鱼篓页签后再次按行囊键未能关闭窗口');
   ui.close(); return bad;
 }
 

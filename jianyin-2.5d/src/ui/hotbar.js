@@ -20,7 +20,13 @@ export class Hotbar {
   /** 点图标只用来换招，不放招：鼠标移到下面去点，瞄准的方向就丢了。交手时照常当普攻和格挡。返回 true 表示这一下归技能栏管 */
   click(g, button, x, y) {
     const s = this.hit(x, y); if (!s || fighting(g) || g.guide.active || (button !== 0 && button !== 2)) return false;
-    g.ui.open(s.act === 'pill' || s.act === 'second' || s.act === 'arm' ? 'bag' : 'arts'); return true;
+    if (s.act === 'arm') { g.ui.gearSlot = 'weapon'; g.ui.open('bag'); return true; }
+    if (s.act === 'pill' || s.act === 'second') {
+      if (g.ui.kind === 'bag' || g.ui.kind === 'gear' || g.ui.kind === 'fishBag') g.ui.open('bag');
+      else { g.ui.audio.play('page'); g.ui.bag(); g.ui.kind = 'bag'; }
+      return true;
+    }
+    g.ui.open('arts'); return true;
   }
   /** 交手时不出说明，免得挡住人 */
   update(hud, g, dt) {
