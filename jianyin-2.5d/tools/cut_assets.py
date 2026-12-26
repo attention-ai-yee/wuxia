@@ -65,8 +65,8 @@ def save(a, path, q=88):
 # ---------- 角色 ----------
 import rig
 CW, CH, BASE = 640, 512, 500
-def sheet(name, frames, cols, scale=.6):
-    n = len(frames); r = -(-n // cols)
+def sheet(name, frames, cols, scale=.6, more=()):
+    n = len(frames) + len(more); r = -(-n // cols)
     S = np.zeros((r * CH, cols * CW, 4), np.uint8); hs = []
     for k, p in enumerate(frames):
         h, w = p.shape[:2]
@@ -75,6 +75,7 @@ def sheet(name, frames, cols, scale=.6):
         x0 = int(np.clip(k % cols * CW + CW / 2 - ax, k % cols * CW, k % cols * CW + CW - w))
         y0 = k // cols * CH + BASE - h
         S[y0:y0 + h, x0:x0 + w] = p; hs.append(h)
+    for k, c in enumerate(more, len(frames)): S[k // cols * CH:(k // cols + 1) * CH, k % cols * CW:(k % cols + 1) * CW] = c
     save(resize(S, scale), f'char/{name}')
     return {'cols': cols, 'rows': r, 'n': n, 'h': int(max(hs))}
 
@@ -94,13 +95,15 @@ def rigged(name, art, cols, fight=False, extra=0):
     if fight:
         out |= {'run': [m['run'][0] + n0, 6], 'rcycle': m['rcycle']}
         if not extra: out |= {k: m[k] for k in ('wind', 'strike', 'hurt')}
-    if H[0]: out['hand'] = {str(i + len(art)): [round(v) for v in h] for i, h in enumerate(H)}
+    if H[0]: out['hand'] = {str(i + len(art)): [round(h[0]), round(h[1])] + list(h[2:]) for i, h in enumerate(H)}
     return out
 
 meta = {'cell': [CW, CH], 'base': BASE, 'char': {}, 'world': {}}
 shen, walk, paces, stride = rows('shen', 2), rows('walk', 2), rows('paces', 2), rows('stride', 2)
-# 0 立 1-8 走 9-14 跑 15-17 正面 18-20 背面 21 蓄 22 击 23 受
-meta['char']['hero'] = sheet('hero', [shen[0]] + paces + stride + walk + shen[3:], 6) | {'wcycle': 530, 'rcycle': 764}      # 步幅按原画两脚间距量得
+# 0 立 1-8 走 9-14 跑 15-17 正面 18-20 背面 21 蓄 22 击 23 受，后面是补的帧：
+# 24-31 正面走 32-39 正面跑 40-47 背面走 48-55 背面跑 56-61 挥兵器（手臂从高到低） 62 备战 63 格挡 64-71 持兵器走
+extra, hands = rig.hero(cell(shen[0]), cell(walk[0]), cell(walk[3]), cell(shen[4]))
+meta['char']['hero'] = sheet('hero', [shen[0]] + paces + stride + walk + shen[3:], 8, more=extra) | {'wcycle': 530, 'rcycle': 764, 'fcycle': 400, 'frcycle': 560, 'acycle': 138, 'hand': {str(i + 24): [round(h[0]), round(h[1]), h[2]] for i, h in enumerate(hands)}}      # 步幅按原画两脚间距量得
 meta['char']['xie'] = rigged('xie', rows('hero', 2), 5, True, 14)   # 0立 1-2疾行 3蓄 4击 5受 6-13走 14-19跑
 act, folk = rows('actors', 2), rows('folk', 2)
 meta['char']['blade'] = rigged('blade', act[:3], 6, True, 14)     # 0立 1跨步 2击 3-10走 11-16跑

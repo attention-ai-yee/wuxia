@@ -26,7 +26,8 @@ import { clamp, lerp, angDiff, STRETCH } from '../engine/common.js';
 const DASH = .22; // 闪避时长，速度先快后慢
 export const NEW = () => ({ v: 1, name: '沈行舟', lv: 1, xp: 0, sp: 1, silver: 20, pill: 2, herbs: 0, skills: { luohan: 1 }, inners: { chunyang: 1 }, inner: 'chunyang', slots: ['luohan', null, null, null, null], weapons: { fist: 0 }, weapon: 'fist', armed: false, jades: [], jade: null, main: 0, mainN: 0, flags: {}, side: {}, meds: {}, secondary: null, tracked: null, escorts: 0, bounty: null, map: 'town', at: null, seen: ['town'], arenaBest: 0, best: {}, cycle: 0, book: {}, guide: null, time: 0 });
 const COLLIDE = { pine: .5, ginkgo: .45, bamboo: .75, bamboo2: .75, peach: .42, willow: .5, maple: .55, camphor: .6, lion: .6, well: .95, signpost: .25, table: .8, jars: .7, baskets: .6 };
-const FACE = (a, dir) => { a.face = Math.cos(dir) >= 0 ? 1 : -1; const s = Math.sin(dir); a.dir = s > .8 ? 'front' : s < -.8 ? 'back' : 'side'; };
+// 正上正下时左右不翻面；正面与侧面之间留一点余量，沿着分界走不会来回跳
+const FACE = (a, dir) => { const c = Math.cos(dir), s = Math.sin(dir), edge = a.dir === 'side' ? .82 : .72; if (Math.abs(c) > .1) a.face = c > 0 ? 1 : -1; a.dir = s > edge ? 'front' : s < -edge ? 'back' : 'side'; };
 
 export class Game {
   constructor(view, audio) { this.quests = new Quests(this); this.school = new Arena(this); this.guide = new Guide(this); this.view = view; this.fx = view.fx; this.audio = audio; this.foes = []; this.npcs = []; this.glows = []; this.time = 0; this.hurtV = 0; this.paused = true; this.initCombat(); this.keys = new Set(); this.mouse = { x: 0, y: 0 }; this.toasts = []; this.buffs = {}; this.banner = null; }
@@ -243,8 +244,8 @@ export class Game {
     if ((this.mouse.l || tap) && !this.cine && !p.guard) { normalAttack(this, p); return; }
     const slow = p.guard ? .4 : p.chill > 0 ? .65 : 1, boost = this.buffs.lingbo ? 1.55 : 1, sprint = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') ? 1.4 : 1, sp = st.speed * slow * boost * (p.guard ? 1 : sprint) * Math.min(1,m.l || 1);
     p.vel = lerp(p.vel || 0, m.l && !this.cine ? sp : 0, 1 - Math.exp(-dt * (m.l ? 20 : 26))); if (m.l && !this.cine) { p.ma = p.ma === undefined ? m.a : p.ma + angDiff(m.a, p.ma) * (1 - Math.exp(-dt * 28)); }
-    if (p.vel > .3) { this.move(p, Math.cos(p.ma) * p.vel * dt, Math.sin(p.ma) * p.vel * dt); p.dist += p.vel * dt; p.pose = p.vel > 4.4 && Math.abs(Math.sin(p.ma)) < .95 ? 'run' : 'walk'; FACE(p, p.ma); if (p.pose === 'run') p.dir = 'side'; if (sprint > 1 && Math.random() < dt * 3) dust(this, p.x, p.z, 1); } else { p.pose = 'idle'; if (p.combatT > 0) FACE(p, p.aim); }
-    if (p.guard) { p.pose = 'idle'; FACE(p, p.aim); p.dir = 'side'; p.wa = .25; }
+    if (p.vel > .3) { this.move(p, Math.cos(p.ma) * p.vel * dt, Math.sin(p.ma) * p.vel * dt); p.dist += p.vel * dt; p.pose = p.vel > 3.6 ? 'run' : 'walk'; FACE(p, p.ma); if (sprint > 1 && Math.random() < dt * 3) dust(this, p.x, p.z, 1); } else { p.pose = 'idle'; if (p.combatT > 0) FACE(p, p.aim); }
+    if (p.guard) { const go = p.vel > .3; p.pose = go ? 'walk' : 'idle'; FACE(p, p.aim); p.dir = 'side'; p.wa = .25; if (go && Math.cos(p.ma) * p.face < -.2) p.dist -= 2 * p.vel * dt; }
   }
   /** 预输入：出招、受击途中按下的键，动作一结束立刻接上 */
   buffered(dt) {

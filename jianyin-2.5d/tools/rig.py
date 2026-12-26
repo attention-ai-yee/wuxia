@@ -64,6 +64,10 @@ def warp(img, fn):
 
 def over(dst, src): return src + dst * (1 - src[..., 3:] / 255)
 
+def aim(x0, y0, x1, y1):
+    """小臂指向：0 朝上，顺时针（朝右）为正，单位弧度"""
+    return round(float(np.arctan2(x1 - x0, y0 - y1)) % (2 * np.pi), 2)
+
 def ik(h, a, l1, l2):
     """两节骨头够到脚踝，膝盖朝前"""
     d = a - h; L = min(np.hypot(*d), (l1 + l2) * .999); u = d / np.hypot(*d)
@@ -162,9 +166,9 @@ class Puppet:
             def f(x, y):                             # 抬起的手臂离观者更近，略微加粗
                 q = np.stack([x - P[0], y - P[1]]); u = ax @ q; v = q - ax[:, None] * u; return torso(*(r @ (ax[:, None] * u + v * fat) + P[:, None]))
             if cut: out = over(out, warp(self.arm, f))
-            q = f(np.array([h[0]]), np.array([h[1]])); hand = (float(q[0][0]) - 320, BASE - float(q[1][0]))
+            q = f(np.array([h[0]]), np.array([h[1]])); hand = (float(q[0][0]) - 320, BASE - float(q[1][0])); up = f(np.array([(P[0] + h[0]) / 2]), np.array([(P[1] + h[1]) / 2])); hand += (aim(up[0][0], up[1][0], q[0][0], q[1][0]),)
         if 'hold' in self.s:                         # 手不单独活动、但握着兵器的人
-            q = torso(*[np.array([float(v)]) for v in self.s['hold']]); hand = (float(q[0][0]) - 320, BASE - float(q[1][0]))
+            q = torso(*[np.array([float(v)]) for v in self.s['hold']]); hand = (float(q[0][0]) - 320, BASE - float(q[1][0]), 2.1)
         a = out[..., 3:]; rgb = np.where(a > 1, out[..., :3] * 255 / np.maximum(a, 1), 0)
         return np.dstack([rgb, a[..., 0]]).clip(0, 255).astype(np.uint8), hand
 
@@ -197,3 +201,105 @@ def animate(cell, name, fight=False):
         add((-34, 0, 0), (26, 6, -10), lean=-15, sway=10, arm=30)                        # 受击
         meta |= {'run': [9, 6], 'rcycle': round(2 * S / .38), 'wind': 15, 'strike': 16, 'hurt': 17}
     return F, H, meta
+
+
+# ---------- 主角的正面与背面 ----------
+# 原画的两张正面步子迈的是同一条腿，来回播放像一瘸一拐。这里从正面、背面站姿拆出两腿、两臂和衣摆，算出左右交替的走路和跑步
+VIEW = {
+ 'front': dict(
+    hem=[(236, 386), (258, 392), (264, 399), (285, 404), (310, 410), (316, 398), (322, 392), (334, 405), (356, 402), (376, 394)], slit=(323, 285), split=314, dir=1,
+    legs=[dict(x=282, sole=498), dict(x=341, sole=486)],
+    arms=[dict(poly=[(250, 116), (272, 122), (287, 150), (291, 180), (291, 207), (275, 222), (279, 262), (280, 302), (246, 302), (234, 215), (234, 180)], pivot=(266, 132), elbow=(258, 215), hand=(262, 282)),
+          dict(poly=[(358, 116), (372, 122), (394, 185), (396, 292), (374, 292), (370, 252), (361, 222), (355, 203), (358, 160)], pivot=(364, 134), elbow=(377, 215), hand=(383, 266))], held=0, skirt=[[(290, 216), (283, 222), (275, 262), (267, 302), (300, 302)], [(350, 216), (364, 222), (376, 392), (345, 392)]]),
+ 'back': dict(
+    hem=[(240, 392), (252, 396), (264, 403), (285, 414), (310, 417), (328, 411), (350, 402), (362, 398), (384, 392)], slit=(362, 285), split=315, dir=-1,
+    legs=[dict(x=282, sole=494), dict(x=343, sole=498)],
+    arms=[dict(poly=[(256, 116), (284, 130), (290, 185), (289, 214), (276, 224), (272, 246), (268, 262), (260, 284), (248, 264), (242, 215), (240, 185)], pivot=(272, 134), elbow=(262, 220), hand=(262, 266)),
+          dict(poly=[(348, 116), (366, 122), (390, 195), (390, 240), (396, 262), (390, 294), (366, 292), (372, 258), (360, 226), (339, 212), (335, 180)], pivot=(354, 134), elbow=(373, 220), hand=(380, 276))], held=1, skirt=[[(292, 220), (277, 224), (254, 390), (300, 390)], [(345, 220), (362, 226), (383, 390), (345, 390)]]),
+}
+
+def layer(a, m): return np.dstack([a[..., :3], np.where(m, a[..., 3], 0)]).astype(np.uint8)
+
+def slim(m, E, h, wide=16):
+    """小臂和手只留轴线两侧这么宽，不带上旁边的衣摆和剑鞘"""
+    E, h = np.array(E, float), np.array(h, float); d = (h - E) / np.hypot(*(h - E)); u = (XX - E[0]) * d[0] + (YY - E[1]) * d[1]; v = np.abs((XX - E[0]) * d[1] - (YY - E[1]) * d[0])
+    return m & ((u < 6) | (v < wide))
+
+def nearest(m):
+    """每个点离 m 里最近的点在哪"""
+    from scipy import ndimage as nd
+    return nd.distance_transform_edt(~m, return_distances=False, return_indices=True)
+
+def facing(cell, name):
+    """正面或背面：走路 8 帧、跑步 8 帧。迈向镜头的脚在画面上更低、略大，远离镜头的更高、略小"""
+    v = VIEW[name]; hx, hy = np.array(v['hem'], float).T; line = np.interp(XX[0], hx, hy)[None, :]; below = YY > line + 1
+    legs = []
+    for i, L in enumerate(v['legs']):
+        m = below & ((XX < v['split']) if i == 0 else (XX >= v['split'])); g = layer(cell, m)
+        # 衣摆遮住的裤腿补上去，抬脚、掀摆时不会露空
+        band = m & (YY < line + 16) & (cell[..., 3] > 200); col = np.median(cell[band][:, :3], 0); w = 23 - 3 * np.clip((400 - YY) / 100, 0, 1); d = w - np.abs(XX - L['x']); up = (YY <= line + 5) & (YY > 285) & (d > 0)
+        g[up, :3] = (col * (.55 + .45 * np.clip(d[up] / 5, 0, 1))[:, None]).astype(np.uint8); g[up, 3] = (np.clip(d[up], 0, 1) * 255).astype(np.uint8); legs.append(g)
+    arms, body, solid = [], ~below, ~below
+    for A in v['arms']:
+        m = np.zeros((CH, CW), np.uint8); cv2.fillPoly(m, [np.array(A['poly'], np.int32)], 1); m = slim((m > 0) & body, A['elbow'], A['hand']); arms.append(layer(cell, m)); P = A['pivot']; solid &= ~(m & (np.hypot(XX - P[0], YY - P[1]) > 20))
+    top = layer(cell, solid); under = np.zeros((CH, CW), np.uint8)
+    for q in v['skirt']: cv2.fillPoly(under, [np.array(q, np.int32)], 1)
+    gap = (under > 0) & body & ~solid; far = nearest(solid & (cell[..., 3] > 200) & (cell[..., :3].sum(-1) > 620)); top[gap, :3] = cell[far[0][gap], far[1][gap], :3]; rim = gap & (cv2.erode(under, np.ones((5, 5))) == 0) & (np.abs(XX - 320) > 40); top[rim, :3] = (top[rim, :3] * .35).astype(np.uint8); top[gap, 3] = 255; solid = solid | gap   # 手后面被挡住的衣摆补回来
+    n, lab, st, _ = cv2.connectedComponentsWithStats((top[..., 3] > 40).astype(np.uint8))
+    for i in range(1, n):
+        if st[i, 4] < 400: top[lab == i] = 0
+    edge = (cv2.dilate((body & ~solid).astype(np.uint8), np.ones((5, 5))) > 0) & (top[..., 3] > 0) & (cv2.erode((top[..., 3] > 90).astype(np.uint8), np.ones((3, 3))) == 0); top[edge, :3] = (top[edge, :3] * .4).astype(np.uint8)
+    lining = layer(cell, solid & (YY > 230) & (np.abs(XX - v['slit'][0]) < 34) & (YY < line - 6)); lining[..., :3] = (62, 56, 52)
+    cx = 315.; F, H = [], []
+    def frame(p, reach, lift, stance, bob, swing, bend, flare, lean):
+        z = [];
+        for k in (0, .5): x, up, _ = foot(p + k, 1, 1, stance); z.append((x, up))
+        apart = abs(z[0][0] - z[1][0]) / 2; c = np.cos(2 * np.pi * p); air = bob * (1 - abs(c)) if lift > 30 else -bob * apart
+        out = np.zeros((CH, CW, 4), np.float32); near = [zz[0] * v['dir'] for zz in z]
+        hang = lambda x, y: (np.clip((y - 215) / 185, 0, 1.1))
+        def robe(x, y):
+            t = hang(x, y); side = np.where(x < v['slit'][0], 0, 1) if name == 'front' else np.clip((x - cx) / 60 + .5, 0, 1); n = near[0] * (1 - side) + near[1] * side
+            dx = t * t * (-(1 - 2 * side) * flare * (.45 + .55 * np.clip(n, 0, 1)) - c * flare * .8 + np.sin(4 * np.pi * p + y / 38) * flare * .22); dy = t * t * (n * flare * .55 - flare * .3)
+            r = np.radians(1.3 * c) * np.clip((400 - y) / 300, 0, 1); ux, uy = x - cx, y - 330
+            return cx + ux * np.cos(r) - uy * np.sin(r) + dx, 330 + ux * np.sin(r) + uy * np.cos(r) + dy - air + lean * np.clip((215 - y) / 150, 0, 1)
+        def limb(i):
+            L = v['legs'][i]; dep, up = near[i], z[i][1]; sole = 499 - reach * (1 - dep) - up * lift; s = 1 + .06 * dep; short = 1 - .16 * up
+            return lambda x, y: (L['x'] + (x - L['x']) * s + (cx - L['x']) * .16 * (reach / 30), sole + (y - L['sole']) * s * short)
+        out = over(out, warp(lining, robe))
+        for i in sorted((0, 1), key=lambda i: near[i]): out = over(out, warp(legs[i], limb(i)))
+        out = over(out, warp(top, robe)); hand = None
+        for i, A in enumerate(v['arms']):
+            f = -z[i][0]; fwd = f * v['dir']; sgn = 1 if i == 0 else -1; P = np.array(A['pivot'], float)      # 手和同侧的脚反着摆
+            r = np.radians(swing * (-f if f > 0 else -f * .8)) * -sgn * -1; ln = 1 - bend * (.55 + .45 * abs(f)) - (.06 * -fwd if fwd < 0 else 0)
+            def g(x, y, r=r, ln=ln, P=P):
+                ux, uy = x - P[0], (y - P[1]); uy = np.where(uy > 0, uy * ln, uy); return robe(P[0] + ux * np.cos(r) - uy * np.sin(r), P[1] + ux * np.sin(r) + uy * np.cos(r))
+            out = over(out, warp(arms[i], g))
+            if i == v['held']: q = g(np.array([float(A['hand'][0])]), np.array([float(A['hand'][1])])); hand = (float(q[0][0]) - 320, BASE - float(q[1][0]), 4.55 if name == 'front' else 4.0)
+        a = out[..., 3:]; F.append(np.dstack([np.where(a > 1, out[..., :3] * 255 / np.maximum(a, 1), 0), a[..., 0]]).clip(0, 255).astype(np.uint8)); H.append(hand)
+    for i in range(8): frame(i / 8, 19, 15, .58, 4, 6, .05, 10, 0)
+    for i in range(8): frame(i / 8, 27, 42, .40, 9, 17, .24, 19, 7)
+    return F, H
+
+def bend(cell, poly, pivot, hand, angles, keep=20, wide=99):
+    """把前手连袖子切下来绕关节转，得到挥兵器的中间帧"""
+    m = np.zeros((CH, CW), np.uint8); cv2.fillPoly(m, [np.array(poly, np.int32)], 1); m = slim(m > 0, pivot, hand, wide); arm = layer(cell, m); P = np.array(pivot, float); near = np.hypot(XX - P[0], YY - P[1]) < keep
+    base = layer(cell, ~m | near); n, lab, st, _ = cv2.connectedComponentsWithStats((base[..., 3] > 40).astype(np.uint8))
+    for i in range(1, n):
+        if st[i, 4] < 400: base[lab == i] = 0
+    edge = (cv2.dilate((m & ~near).astype(np.uint8), np.ones((5, 5))) > 0) & (base[..., 3] > 0) & (cv2.erode((base[..., 3] > 90).astype(np.uint8), np.ones((3, 3))) == 0); base[edge, :3] = (base[edge, :3] * .4).astype(np.uint8)
+    F, H = [], []
+    for deg in angles:
+        r = rot(np.radians(deg)); f = lambda x, y: tuple(r @ np.stack([x - P[0], y - P[1]]) + P[:, None])
+        pre = base.astype(np.float32); pre[..., :3] *= pre[..., 3:] / 255; out = over(pre, warp(arm, f)); a = out[..., 3:]; q = f(np.array([float(hand[0])]), np.array([float(hand[1])]))
+        F.append(np.dstack([np.where(a > 1, out[..., :3] * 255 / np.maximum(a, 1), 0), a[..., 0]]).clip(0, 255).astype(np.uint8)); H.append((float(q[0][0]) - 320, BASE - float(q[1][0]), aim(*P, float(q[0][0]), float(q[1][0]))))
+    return F, H
+
+ARMED = dict(robe=1, shank=26, hem=[(220, 376), (240, 398), (262, 402), (300, 402), (318, 403), (330, 402), (366, 402), (376, 400), (386, 392)], split=[(300, 400), (300, 500)], near=[(290, 300), (262, 395), (256, 455)], far=[(335, 300), (338, 395), (338, 470)])
+def hero(stand, front, back, lunge):
+    """主角补的帧：正面走 8、正面跑 8、背面走 8、背面跑 8、挥兵器 6、备战 1、格挡 1、持兵器走 8"""
+    F, H = facing(front, 'front'); F2, H2 = facing(back, 'back')
+    F3, H3 = bend(lunge, [(386, 182), (410, 171), (440, 162), (470, 162), (520, 156), (556, 162), (556, 214), (520, 216), (480, 220), (432, 234), (400, 238), (380, 216)], (390, 194), (530, 183), [-56, -38, -18, 2, 22, 42], 24)
+    F4, H4 = bend(stand, [(346, 224), (384, 212), (410, 282), (406, 304), (370, 304), (360, 262)], (368, 222), (389, 277), [-38, -84], 15, 17)
+    # 持兵器走路：上身保持备战的姿势，只有腿和衣摆在动，兵器不会在两只手之间跳
+    x, y, a = H4[0]; RIG['hero'] = dict(ARMED, hold=(x + 320, BASE - y)); F5, H5, _ = animate(F4[0], 'hero')
+    return F + F2 + F3 + F4 + F5, H + H2 + H3 + H4 + [(h[0], h[1], a) for h in H5]
