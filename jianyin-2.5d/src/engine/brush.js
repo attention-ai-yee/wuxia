@@ -25,23 +25,6 @@ float blade(vec2 p, float a, float r, float t, float seed, float aa, inout vec3 
 }
 
 // 预警按实际判定几何绘制。外界线始终可见，细亮线随蓄力向外推进。
-float warning(int k, vec2 p, float r, float a, float t, float halfAngle, float aa, inout vec3 c){
-  float u=k==4?p.x*.5+.5:r;
-  float border=k==4?min(1.-abs(p.x),1.-abs(p.y)):1.-r;
-  if(k==3) border=min(border, (halfAngle-abs(a))*r);
-  float inset=k==4?.085:.025;
-  float rim=edge(border-inset,inset*.45,aa);
-  float outline=edge(border-inset*1.95,inset*1.7,aa);
-  float front=edge(u-t*.96,.012,aa);
-  float fill=1.-smoothstep(t-.03,t+.015,u);
-  float wash=fbm(p*2.5)*.18;
-  float m=.11+wash+.2*fill+front*.45;
-  c=mix(c,vec3(.46,.055,.025),outline*.8);
-  c=mix(c,vec3(1.,.34,.13),rim);
-  c=mix(c,vec3(1.,.78,.32),max(front*.66,rim*smoothstep(.7,1.,t)));
-  return max(m,outline*.92+rim*.45)*smoothstep(-aa,aa,border);
-}
-
 // 气劲用一条亮芯和两股错开的细丝，保留出手与落点的暗部。
 float ray(vec2 p,float t,float seed,float aa,out float hot){
   float x=p.x*.5+.5;

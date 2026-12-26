@@ -1,5 +1,8 @@
 import { Guide } from './guide.js';
 import { drawPickups, drawFires } from './pickups.js';
+import { weather } from './weather.js';
+import { EMIT } from '../data/effects.js';
+import { drawBell } from './bell.js';
 import { drawGuard } from './guard.js';
 import { prepareBook, discover, observe, notice } from './notebook.js';
 import { ECHO, LIMIT } from '../data/summit.js';
@@ -286,11 +289,12 @@ export class Game {
       if (this.rematch) stepReprise(this, dt);
       if (this.arena) this.stepArena(dt);
       if (this.escort) this.stepEscort(dt);
-    } else {
+      this.fx.remember(this.shots);
+    } else if (!this.fx.recall(this.shots)) {
       for (const z of this.zones) z.draw?.(z, this.fx);
     }
     const p = this.player;
-    this.drawWorld(real); this.sounds(real, dt); this.lead(real); comfortableLook(this, p.x + this.ldx, p.gy + (p.air || 0) * .3, p.z - 1.6 + this.ldz, real); v.occlude([p, ...this.foes.filter(f => f.aggro && !f.dead && Math.hypot(f.x - p.x, f.z - p.z) < 10)], real);
+    this.drawWorld(this.paused ? 0 : real); this.sounds(real, dt); this.lead(real); comfortableLook(this, p.x + this.ldx, p.gy + (p.air || 0) * .3, p.z - 1.6 + this.ldz, real); v.occlude([p, ...this.foes.filter(f => f.aggro && !f.dead && Math.hypot(f.x - p.x, f.z - p.z) < 10)], real);
     this.hurtV = Math.max(0, this.hurtV - real * 1.8); const low = p.hp / this.stats.maxHp; v.grade.uHurt.value = Math.max(this.hurtV * .8, low < .3 && p.hp > 0 ? .3 + Math.sin(this.time * 5) * .12 : 0); if (this.ui.set.dim) v.grade.uHurt.value *= .38; v.grade.uInk.value = lerp(v.grade.uInk.value, p.hp <= 0 ? .95 : this.ultT && this.ultT.t < .45 ? .55 : 0, .12); if (this.ultT) { this.ultT.t += real; if (this.ultT.t > 1.4) this.ultT = null; }
     for (const t of this.toasts) t.t += real; this.toasts = this.toasts.filter(t => t.t < (t.c === 'tip' ? 7 : 3.6)); if (this.banner) { this.banner.t += real; if (this.banner.t > 3.2) this.banner = null; }
   }
@@ -450,17 +454,16 @@ export class Game {
     if (p.combatT > 0) fx.put(T.RING, p.x, p.gy + .06, p.z, 1.9, 1.9, { color: inner, a: .4, t: .4 });
     p.wpn = this.save.armed && (p.combatT > 0 || p.guard || p.act) ? ({ sword: 'sword', saber: 'saber', bow: 'bow' })[this.kind()] || null : null; if (!p.hide) { drawActor(v, p, dt); drawNock(this, p); }
     if (this.flow.shell) fx.put(T.SHELL, p.x, p.gy + 1.3, p.z, 2.8, 3, { up: 1, color: SCHOOLS.beiming.color, a: .5, z: 1 });
-    if (p.shield > 0) { fx.put(T.SHELL, p.x, p.gy + 1.35, p.z, 3.1, 3.3, { up: 1, color: COL.gold, a: .75, z: 1 }); v.lamp(p.x, p.z, 4, COL.gold, .5); } if (p.guard && p.hp > 0) drawGuard(this, p); if (p.rage >= 100 && this.hasUlt() && this.fx.random() < .2) fx.spawn({ type: T.SPARK, x: p.x + (this.fx.random() - .5) * 1.1, y: p.gy + .2, z: p.z - .1, w: .5, h: .07, rot: 1.57, life: .6, up: 1, color: inner, v: [0, 2.6, 0], a: .8 });
+    if (p.shield > 0) drawBell(this, p);
+    if (p.guard && p.hp > 0) drawGuard(this, p); if (p.rage >= 100 && this.hasUlt() && dt && this.fx.random() < EMIT.rage * dt) fx.spawn({ type: T.SPARK, x: p.x + (this.fx.random() - .5) * 1.1, y: p.gy + .2, z: p.z - .1, w: .5, h: .07, rot: 1.57, life: .6, up: 1, color: inner, v: [0, 2.6, 0], a: .8 });
     if (p.hp > 0) v.lamp(p.x, p.z, 3.4, [.5, .48, .42], .22);
     for (const n of this.npcs) { drawActor(v, n, dt); }
     drawTransits(this); drawEncounters(this, dt); drawFishing(this); drawPost(this); drawMarks(this); drawAimTarget(this);
-    for (const f of this.foes) { if (f.alpha !== undefined && f.alpha < .03) continue; if (f.dummy) { const key = A.tex.p_dummy ? 'p_dummy' : 'p_table', dm = A.meta.world[key], dh = key === 'p_dummy' ? 1.85 : 1.4, dw = dm ? dh * dm[0] / dm[1] : 1.35; v.sprite(key, { x: f.x + (f.jx || 0), y: f.gy, ground: f.gy, z: f.z, w: dw, h: dh, tint: key === 'p_dummy' ? undefined : [.92, .82, .64, 0], flash: f.flash }); if (f.frozen > 0) fx.put(T.SHELL, f.x, f.gy + 1.1, f.z, 2.2, 2.5, { up: 1, color: COL.ice, a: .8, z: 1 }); continue; } if (f.elite) eliteDraw(this,f); if (f.boss && f.phase && !f.dead) { fx.put(T.RING, f.x, f.gy + .07, f.z, 2.8, 2.8, { color: COL.red, a: .5, t: .5 }); if (this.fx.random() < .3) fx.spawn({ type: T.FLAME, x: f.x + (this.fx.random() - .5), y: f.gy + .6, z: f.z, w: 1, h: 1.6, life: .5, up: 1, color: COL.red, v: [0, 1.6, 0], a: .55 }); } const d = f.dye; if (f.dye2) { f.dye = f.dye2; f.glow = .15; } drawActor(v, f, dt); f.dye = d; if (f.frozen > 0) fx.put(T.SHELL, f.x, f.gy + 1.2, f.z, 2.4, 2.8, { up: 1, color: COL.ice, a: .8, z: 1 }); }
-    const t = this.time, m = this.map; drawPickups(this, t); drawFires(this, t);
+    for (const f of this.foes) { if (f.alpha !== undefined && f.alpha < .03) continue; if (f.dummy) { const key = A.tex.p_dummy ? 'p_dummy' : 'p_table', dm = A.meta.world[key], dh = key === 'p_dummy' ? 1.85 : 1.4, dw = dm ? dh * dm[0] / dm[1] : 1.35; v.sprite(key, { x: f.x + (f.jx || 0), y: f.gy, ground: f.gy, z: f.z, w: dw, h: dh, tint: key === 'p_dummy' ? undefined : [.92, .82, .64, 0], flash: f.flash }); if (f.frozen > 0) fx.put(T.SHELL, f.x, f.gy + 1.1, f.z, 2.2, 2.5, { up: 1, color: COL.ice, a: .8, z: 1 }); continue; } if (f.elite) eliteDraw(this,f); if (f.boss && f.phase && !f.dead) { fx.put(T.RING, f.x, f.gy + .07, f.z, 2.8, 2.8, { color: COL.red, a: .5, t: .5 }); if (dt && this.fx.random() < EMIT.fury * dt) fx.spawn({ type: T.EMBER, x: f.x + (this.fx.random() - .5), y: f.gy + .6, z: f.z, w: 1, h: 1.6, life: .5, up: 1, color: COL.red, v: [0, 1.6, 0], a: .55 }); } const d = f.dye; if (f.dye2) { f.dye = f.dye2; f.glow = .15; } drawActor(v, f, dt); f.dye = d; if (f.frozen > 0) fx.put(T.SHELL, f.x, f.gy + 1.2, f.z, 2.4, 2.8, { up: 1, color: COL.ice, a: .8, z: 1 }); }
+    const t = this.time, m = this.map; drawPickups(this, t); drawFires(this, t, dt);
     drawEscort(this, dt);
-    if (m.falls) { const w = m.falls, y = w.y; for (let i = 0; i < 7; i++) fx.put(T.BEAM, w.x + (i - 3) * w.w / 7, y + w.h * .62, w.z + .4 + i * .01, w.h * 1.35, w.w * .42, { up: 1, rot: -1.571 + (i - 3) * .012, color: [.72, .86, .9], a: .44, seed: i * 1.7, add: .12 }); if (this.fx.random() < .7) fx.spawn({ type: T.SMOKE, x: w.x + (this.fx.random() - .5) * w.w, y: y + .4, z: w.z + 1.4, w: 1.1, grow: 1.6, up: 1, life: 1, color: [.82, .91, .92], a: .16, add: 0, v: [0, .7, .3] }); }
-    // 节气：落叶、飞花、风沙、飘雪、山岚
-    const F = v.focus, r = this.fx.random, wind = v.map.light?.wind ?? 1; if (dt && !this.paused) { if (m.snow) for (let i = 0; i < 2; i++) fx.spawn({ type: T.SOFT, x: F.x + (r() - .5) * 38, y: F.y + 9, z: F.z + (r() - .75) * 24, w: .1 + r() * .14, up: 1, life: 4.2, color: [1, 1, 1], a: .95, add: .3, v: [1.4 + r(), -2.3 - r(), .3], fade: 'in' }); else if (m.leaf?.length && r() < .16 * wind) { const c = m.leaf[(r() * m.leaf.length) | 0]; fx.spawn({ type: T.LEAF, x: F.x + (r() - .5) * 34 - 4, y: F.y + 5 + r() * 4, z: F.z + (r() - .7) * 22, w: .2 + r() * .12, up: 1, life: 6, color: c, add: 0, v: [.9 + r(), -.9 - r() * .5, .2], spin: (r() - .5) * 5, rot: r() * 6, floor: F.y + .05, fade: 'in' }); }
-      if (m.dust && r() < .12) fx.spawn({ type: T.SMOKE, x: F.x - 16 + r() * 20, y: F.y + .8, z: F.z + (r() - .7) * 22, w: 4 + r() * 4, h: 2, up: 1, life: 3.2, color: [.86, .7, .52], a: .16, add: 0, v: [4, .1, 0], fade: 'in' }); if ((m.mist || m.id === 'grove') && r() < (m.mist ? .1 : .035)) fx.spawn({ type: T.SMOKE, x: F.x + (r() - .5) * 40, y: m.mist ? -1.4 + r() : F.y + .5, z: F.z + (r() - .8) * 28, w: 9 + r() * 7, h: 3.4, up: 1, life: 7, color: m.light.fog, a: m.mist ? .5 : .22, add: 0, v: [.5, .03, 0], fade: 'in' }); }
+    if (m.falls) { const w = m.falls, y = w.y; for (let i = 0; i < 7; i++) fx.put(T.BEAM, w.x + (i - 3) * w.w / 7, y + w.h * .62, w.z + .4 + i * .01, w.h * 1.35, w.w * .42, { up: 1, rot: -1.571 + (i - 3) * .012, color: [.72, .86, .9], a: .44, seed: i * 1.7, add: .12 }); if (dt && this.fx.random() < EMIT.mist * dt) fx.spawn({ type: T.SMOKE, x: w.x + (this.fx.random() - .5) * w.w, y: y + .4, z: w.z + 1.4, w: 1.1, grow: 1.6, up: 1, life: 1, color: [.82, .91, .92], a: .16, add: 0, v: [0, .7, .3] }); }
+    weather(v, dt);
     const site = reprisePoint(this);
     if (site) {
       const { x, z } = site, y = v.ground(x, z);

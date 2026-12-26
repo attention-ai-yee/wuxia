@@ -1,4 +1,6 @@
 import { passFire } from './embers.js';
+import { strikeBell } from './bell.js';
+import { BEARING } from '../data/effects.js';
 import { clash, hitEnemy, hitPlayer } from './impact.js';
 import { blocked } from './guard.js';
 import { notice } from './notebook.js';
@@ -43,7 +45,8 @@ export const Combat = {
     if (st.leech && !f.dummy) this.heal(d * st.leech, true);
     if (o.type !== 'dot') {
       if (!f.dummy) this.gainRage(o.ult ? 0 : clamp(o.mul * 2.2, .8, 6)); p.combo++; p.comboT = 2.6;
-      this.hitFx(f, o, crit); this.applyEl(f, o.el === null ? null : o.el || inn.el, o); if (!o.echo) afterHit(this, f, o); this.flow.hit(f, o, link > 1);
+      const el = o.el === null ? null : o.el || inn.el;
+      this.hitFx(f, o, crit, el); this.applyEl(f, el, o); if (!o.echo) afterHit(this, f, o); this.flow.hit(f, o, link > 1);
       const pace = PACE[f.boss ? 'boss' : 'foe']; if (!(f.stagger > 0)) f.poiseV -= (o.poise ?? o.mul * 16) * flow.poise * (crit ? 1.4 : 1) * (f.steady > 0 && !flow.through ? pace.firm : 1) * grit(f).take;
       const heavy = f.armor || f.boss;
       if (f.poiseV <= 0) { if (!f.dummy) this.school.broken(); this.flow.broken(f); openUp(this, f); this.freeze = Math.max(this.freeze, .09); }
@@ -61,9 +64,9 @@ export const Combat = {
     if (f.hp <= 0) { if (o.dir !== undefined && Math.abs(Math.cos(o.dir)) > .25) f.face = Math.cos(o.dir) > 0 ? -1 : 1; this.killFoe(f, o); }   // 顺着劲力方向倒下
     return d;
   },
-  hitFx(f, o, crit) {
+  hitFx(f, o, crit, el) {
     this.freeze = Math.max(this.freeze, crit ? .075 : o.mul > 1.4 ? .065 : .034); if (o.dir !== undefined) this.view.kick(o.dir, crit ? 1.5 : clamp(o.mul * .7, .3, 1.3)); this.view.shake = Math.max(this.view.shake, crit ? .42 : clamp(o.mul * .2, .12, .5));
-    hitEnemy(this, f, o, crit);
+    hitEnemy(this, f, o, crit, el);
     // 刀剑、拳掌、指力、暗器各有入肉声；重招再叠一层闷响
     const soft = o.mul < .5 ? -4 : 0; this.audio.play({ sword: 'hit_blade', saber: 'hit_blade', blade: 'hit_blade', finger: 'hit_qi', hidden: 'hit_dart', bow: 'hit_dart' }[o.type] || 'hit_fist', f, { v: soft }); if (crit || o.mul > 1.4) this.audio.play('hit_heavy', f);
   },
@@ -82,12 +85,14 @@ export const Combat = {
   hurtPlayer(dmg, from, o = {}) {
     const p = this.player, st = this.stats; if (p.hp <= 0 || p.inv > 0 || this.cine) { if (p.dashT > 0 && !p.dodged && from) { this.school.dodge(); this.flow.slip(from); p.dodged = true; p.qi = Math.min(st.maxQi, p.qi + 6); this.text(p.x, p.gy + 2.8, p.z, '闪', { c: '#bfeee6' }); } return false; }
     const dir = from ? Math.atan2(p.z - from.z, p.x - from.x) : 0, front = !from || Math.abs(angDiff(dir + Math.PI, p.aim)) < 1.9;
-    if (p.parry > 0 && front && !o.unblock) return this.parried(from, o, dir, dmg);
+    const projectile = !!(o.shot && (from?.vx || from?.vz));
+    const incoming = projectile ? Math.atan2(from.vz, from.vx) : dir;
+    if (p.parry > 0 && front && !o.unblock) return this.parried(from, o, dir, dmg, incoming);
     const source = from?.sender || from;
     if (source?.weakened > this.time) dmg *= HEARTS.huajin.mul;
     const brace = front && !o.shot && dmg >= PRACTICE.heavy;
     let guarded = false, broken = false;
-    if (p.guard && front && !o.unblock) { dmg *= .28; const c = 7 * (p.inner === 'taijixin' ? .5 : 1); if (p.qi >= c) { p.qi -= c; guarded = true; blocked(this, p, dir); clash(this, p, dir, 'block'); this.flow.block(); } else { p.guard = false; broken = true; dmg *= 2.4; clash(this, p, dir, 'break'); } }
+    if (p.guard && front && !o.unblock) { dmg *= .28; const c = 7 * (p.inner === 'taijixin' ? .5 : 1); if (p.qi >= c) { p.qi -= c; guarded = true; blocked(this, p, dir); clash(this, p, incoming, 'block'); this.flow.block(); } else { p.guard = false; broken = true; dmg *= 2.4; clash(this, p, incoming, 'break'); } }
     if(from?.practice) {
       if(p.guard && front && !o.unblock) this.guide.defend(false);
       else this.text(p.x,p.gy+2.8,p.z,'再来',{c:'#ffe6a3'});
@@ -97,8 +102,12 @@ export const Combat = {
     dmg = Math.max(1, Math.round(dmg * (this.buffs.iron ? 1 - REMEDIES.iron.reduce : 1) * (1 - st.def) * this.mode.hurt));
     dmg = ward(this.flow, dmg);
     if (!dmg) return true;
-    if (p.shield > 0) { const a = Math.min(p.shield, dmg); p.shield -= a; dmg -= a; this.audio.play('bell', p, { v: -7, rate: 1.7 }); this.fx.spawn({ type: T.RING, x: p.x, y: p.gy + 1.2, z: p.z, w: 2.2, up: 1, grow: 1.4, life: .25, color: COL.gold }); if (p.shield <= 0) this.bellBurst(); if (dmg <= 0) return true; }
-    if (!guarded && !broken) hitPlayer(this, o.shot && (from?.vx || from?.vz) ? Math.atan2(from.vz, from.vx) : dir, dmg, o.shot);
+    if (p.shield > 0) { const a = Math.min(p.shield, dmg); p.shield -= a; dmg -= a; this.audio.play('bell', p, { v: -7, rate: 1.7 }); strikeBell(this, p); if (p.shield <= 0) this.bellBurst(); if (dmg <= 0) return true; }
+    if (!guarded && !broken) {
+      const directed = projectile || from && Math.hypot(p.x - from.x, p.z - from.z) > BEARING.near;
+      const el = this.buffs.clear ? null : o.el || (from?.elite === 'frost' ? 'chill' : null);
+      hitPlayer(this, incoming, dmg, o.shot, directed, el);
+    }
     if (this.boss) this.boss.wounded=true;
     p.hp -= dmg; this.taken = (this.taken || 0) + dmg; p.flash = guarded ? .16 : 1; p.inv = .35; p.combo = 0; this.hurtV = Math.min(1, .35 + dmg / st.maxHp * 2.4); this.view.shake = Math.max(this.view.shake, .5); this.audio.play('hurt', p, { v: dmg > st.maxHp * .15 ? 2 : 0 }); this.text(p.x, p.gy + 2.5, p.z, dmg, { c: '#ff6a55', big: dmg > st.maxHp * .15 });
     this.gainRage(5); const firm = this.flow.firm(); this.flow.road.take(from, brace); this.flow.hurt(dmg, from); if (!this.buffs.iron && !p.act?.super && !p.guard && !firm) { p.hurt = .22; p.act = null; if (Math.abs(Math.cos(dir)) > .25) p.face = Math.cos(dir) > 0 ? -1 : 1; p.dir = 'side'; p.kx = Math.cos(dir) * 5; p.kz = Math.sin(dir) * 5; }
@@ -107,8 +116,8 @@ export const Combat = {
     }
     this.view.kick(dir, 1.4); this.freeze = Math.max(this.freeze, .05); if (p.hp <= 0) this.playerDown(); return true;
   },
-  parried(from, o, dir, dmg) {
-    this.school.parry(); this.flow.parry(from, dmg, o.shot); clash(this, this.player, dir, 'parry');
+  parried(from, o, dir, dmg, incoming = dir) {
+    this.school.parry(); this.flow.parry(from, dmg, o.shot); clash(this, this.player, incoming, 'parry');
     if(from?.practice) this.guide.defend(true);
     const p = this.player; p.inv = .3; p.parryCd = PARRY.hit; p.qi = Math.min(this.stats.maxQi, p.qi + (p.jade === 'jade_cloud' ? 26 : 14)); this.gainRage(12); this.freeze = .11; this.view.shake = .45; this.audio.play('parry', p);
     const x = p.x + Math.cos(p.aim) * .7, z = p.z + Math.sin(p.aim) * .7; this.fx.spawn({ type: T.IMPACT, x, y: p.gy + 1.5, z, w: 3.2, life: .21, up: 1, rot: -dir - .87, color: COL.gold, zb: 5 }); this.fx.spawn({ type: T.RING, x, y: p.gy + 1.4, z, w: 1, grow: 3.2, life: .3, up: 1, color: COL.gold }); this.text(p.x, p.gy + 2.9, p.z, '弹反', { c: '#ffd76a', big: true });

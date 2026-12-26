@@ -1,6 +1,7 @@
 // 借用敌人寻路的地形格。玩家可以穿过好几座桥，不能只在脚下的小格网内找。
 import { GRID_STEP as S } from './paths.js';
 import { ROUTE } from '../data/zones.js';
+import { SIDE_RULE } from '../data/side.js';
 
 const key = (i, j) => i * 1000 + j;
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -88,16 +89,22 @@ export function pinZone(g, zone) {
   const point = { rad: g.player.rad };
   if (!g.place(point, xz.x, xz.z)) return g.toast('眼下没有落脚处');
   const label = zone.name + (who ? ' · ' + who.name : '');
-  g.pin = { id: zone.id, x: point.x, z: point.z, label, tracked: g.save.tracked };
+  g.pin = { id: zone.id, x: point.x, z: point.z, label, talk: who?.talk, tracked: g.save.tracked };
   g.toast('小地图已标出 ' + label, 'gold');
+}
+
+// 对话和调查各按能触发的距离收线。普通片区仍按原来的半径。
+function arrived(p, target) {
+  const reach = target.type === 'place' ? SIDE_RULE.reach : target.talk ? ROUTE.arriveTalk : ROUTE.arrive;
+  return distance(p, target) <= reach;
 }
 
 export function guideStep(g) {
   const p = g.player;
-  if (g.pin && (distance(g.pin, p) <= ROUTE.arrive || g.save.tracked !== g.pin.tracked)) g.pin = null;
+  if (g.pin && (arrived(p, g.pin) || g.save.tracked !== g.pin.tracked)) g.pin = null;
   if (g.quests.blocked || g.cine || g.guide.active || g.boss) { g.trail = null; return; }
   const aim = g.pin || (g.save.tracked && g.quests.target());
-  if (!aim || distance(aim, p) < ROUTE.arrive) { g.trail = null; return; }
+  if (!aim || arrived(p, aim)) { g.trail = null; return; }
   let r = g.trail;
   if (r?.line?.length) {
     let k = r.at;

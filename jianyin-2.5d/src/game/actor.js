@@ -67,7 +67,7 @@ export function drawActor(view, a, dt) {
   const pose = a.pose || 'idle', step = (a.dist || 0);
   // 走路与跑步按走过的距离换帧，每一步的跨度和位移对得上，脚不打滑
   const moving = pose === 'run' || pose === 'walk' || pose === 'shuffle', running = pose === 'run' && (m.run || P.run), facing = P.wfront && (a.dir === 'front' || a.dir === 'back'), armed = P.warm && a.wpn && !facing;
-  if (a.wa !== undefined) { const j = a.sSw === undefined || !dt; a.sSw = j ? a.wa : lerp(a.sSw, a.wa, 1 - Math.exp(-dt * (pose === 'strike' ? 70 : 24))); } else a.sSw = undefined;
+  if (a.wa !== undefined) { const j = a.sSw === undefined || dt == null; a.sSw = j ? a.wa : lerp(a.sSw, a.wa, 1 - Math.exp(-dt * (pose === 'strike' ? 70 : 24))); } else a.sSw = undefined;
   const swing = () => P.swing + Math.round((armFor(a.sSw) - SWING.from) / SWING.step);
   const d = step - (a.gd ?? step); a.gd = step;
   if (moving && dt > 0) { const len = Math.max((facing ? (running ? m.frcycle : m.fcycle) : armed && !running ? m.acycle : running ? m.rcycle : m.wcycle) * k, Math.abs(d) / dt / (running ? GAIT.run : GAIT.walk)); a.gait = (a.gait ?? step) + d / len; }
@@ -117,8 +117,8 @@ export function drawActor(view, a, dt) {
   const flash = (a.flash || 0) * (a.impact || fall ? REACTION.minFlash : 1);
   // 姿势之间平滑过渡。出招、受击的姿态全靠动作帧与细微躯干/衣摆惯性，不把整张图歪过去
   const e = 1 - Math.exp(-(dt || 0) * (pose === 'strike' ? 38 : 24)); squash = a.sSq = lerp(a.sSq ?? squash, squash, e); squash += Math.abs(depth) * .32;
-  const driveOut = a.sDr = dt ? lerp(a.sDr ?? drive, drive, 1 - Math.exp(-dt * (pose === 'strike' ? 32 : 18))) : drive;
-  const hemOut = a.sHm = dt ? lerp(a.sHm ?? hem, hem, 1 - Math.exp(-dt * 14)) : hem;
+  const driveOut = a.sDr = dt != null ? lerp(a.sDr ?? drive, drive, 1 - Math.exp(-dt * (pose === 'strike' ? 32 : 18))) : drive;
+  const hemOut = a.sHm = dt != null ? lerp(a.sHm ?? hem, hem, 1 - Math.exp(-dt * 14)) : hem;
   const face = (a.face || 1) < 0 ? -1 : 1;   // 转身直接换面。压窄再翻面会有几帧薄得像纸片
   const ax = a.x + (a.jx || 0);
   const sp = { x: ax, y: yy - 12 * k * TALL * STRETCH, ground: y0, z: a.z, w: 640 * k, h: 512 * k * TALL, face, uv: [(f % m.cols) / m.cols, 1 - (Math.floor(f / m.cols) + 1) / m.rows, 1 / m.cols, 1 / m.rows], tint: a.dye, flash, fall, alpha: a.alpha ?? 1, squash, rot, hem: hemOut, drive: driveOut, glow: a.glow || 0 };
@@ -139,7 +139,7 @@ export function drawActor(view, a, dt) {
     // 兵器的角度由小臂决定：平时与小臂成一个自然的夹角，挥动时也不超过手腕能转的范围
     const to = arm === undefined ? a.wa ?? REST[w] : arm + (a.wa === undefined ? WRIST.rest : clamp(wrap(a.sSw - arm), WRIST.back, WRIST.on));
     // 举刀、收刀走一段弧，不会一帧跳到位；转身和换兵器时直接到位
-    if (a.sWpn !== w || a.sWa === undefined || !dt) a.sWa = to; else a.sWa += (arm === undefined ? to - a.sWa : wrap(to - a.sWa)) * (1 - Math.exp(-dt * (pose === 'strike' ? 70 : 20))); a.sWpn = w;
+    if (a.sWpn !== w || a.sWa === undefined || dt == null) a.sWa = to; else a.sWa += (arm === undefined ? to - a.sWa : wrap(to - a.sWa)) * (1 - Math.exp(-dt * (pose === 'strike' ? 70 : 20))); a.sWpn = w;
     const ang = a.sWa;
     const hx = ax + face * (h[0] * k + side * s * 1.4), hy = yy + TALL * h[1] * (1 - squash) * k * STRETCH;
     const grip = GRIP[w] ?? .13;   // 握点在兵器上的位置
@@ -159,8 +159,7 @@ function drawDrop(view, a, fall, scale) {
   const alpha = (a.alpha ?? 1) * (1 - clamp((a.deadT - spec.fade) / FALL.settle, 0, 1));
   if (!alpha) return;
   const k = 1 - (1 - t) ** 2;
-  const x = w.x + (fall.dx * spec.slide + fall.dz * spec.drift) * k;
-  const z = w.z + (fall.dz * spec.slide - fall.dx * spec.drift) * k;
+  const x = lerp(w.x, w.endX, k), z = lerp(w.z, w.endZ, k);
   const floor = view.ground(x, z);
   const L = WLEN[w.id] * scale;
   const rise = spec.lift * 4 * t * (1 - t) + spec.bounce * Math.sin(b * Math.PI);

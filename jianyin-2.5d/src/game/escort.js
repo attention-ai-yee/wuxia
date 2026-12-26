@@ -1,3 +1,4 @@
+import { EMIT } from '../data/effects.js';
 // 押镖：马拉着镖车沿路走，镖师跟在车旁助战；岔口选路，路上会有人要买路钱、断车轴、惊马
 import { T } from '../engine/fx.js';
 import { clamp, lerp } from '../engine/common.js';
@@ -112,6 +113,6 @@ export function drawEscort(g, dt) {
   const hy = v.ground(e.hx, e.hz), f = go ? Math.floor(((e.gait % 1) + 1) % 1 * E.frames) : E.frames, tilt = e.halt === 'axle' ? -.12 : 0;
   v.sprite('p_wagon', { x: e.x, y: e.gy + (go ? Math.abs(Math.sin(e.gait * 6)) * .03 : 0), ground: e.gy, z: e.z, w, h, face: e.face, flash: e.flash, rot: tilt });
   v.sprite('p_horse' + f, { x: e.hx, y: hy, ground: hy, z: e.hz, w: hw, h: hh, face: e.face, flash: e.flash * .4 });
-  if (go && Math.random() < .3) g.fx.spawn({ type: T.SMOKE, x: e.x - e.face * .8, y: e.gy + .15, z: e.z + .3, w: .7, grow: 1.3, up: 1, life: .7, color: [.72, .62, .46], a: .16, add: 0, v: [-e.face * .5, .3, 0] });
+  if (go && dt && g.fx.random() < EMIT.cart * dt) g.fx.spawn({ type: T.SMOKE, x: e.x - e.face * .8, y: e.gy + .15, z: e.z + .3, w: .7, grow: 1.3, up: 1, life: .7, color: [.72, .62, .46], a: .16, add: 0, v: [-e.face * .5, .3, 0] });
   if (g.guard) drawActor(v, g.guard, dt);
 }

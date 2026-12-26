@@ -136,12 +136,13 @@ export class Flow {
     if (this.has('kaishan')) fissure(g, f);
     g.audio.play('burst', f, { v: -4 }); g.view.shake = Math.max(g.view.shake, .6);
     g.fx.spawn({ type: T.CRACK, x, y: y + .05, z, w: 4.6, life: 1, color: [.3, .2, .12], add: 0 }); g.fx.spawn({ type: T.RING, x, y: y + .12, z, w: 1, grow: q.range * 2, life: .36, color: COL.gold });
-    g.after(.05, () => g.area(x, z, q.range, e => g.hitFoe(e, { mul: e === f ? q.self : q.mul, type: 'fist', dir: Math.atan2(e.z - p.z, e.x - p.x), kb: q.kb, poise: q.shock, color: COL.gold, el: null, echo: true })));
+    g.after(.05, () => g.area(x, z, q.range, e => g.hitFoe(e, { mul: e === f ? q.self : q.mul, type: 'fist', dir: Math.atan2(e.z - p.z, e.x - p.x), kb: e.boss ? q.kb : q.mobKb, poise: q.shock, color: COL.gold, el: null, echo: true })));
   }
   /** 重手打碎冰 */
   shatter(f, o) {
     const g = this.g, q = SCHOOLS.jiuyin.shatter, { x, z } = f, y = g.view.ground(x, z), H = HEARTS;
     const second = f.brittle > g.time;
+    f.shatteredAt = g.time;
     if (!second && this.has('chegu')) {
       f.brittle = g.time + H.chegu.life;
       if (f.boss) f.bind = H.chegu.life; else f.frozen = H.chegu.life;

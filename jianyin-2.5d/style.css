@@ -107,6 +107,7 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 .note-tip{clear:both;border-top:1px solid #bfa989;padding-top:.65em;color:#34574b}
 .note-seal{font:2.7em Brush,KaiTi,serif;color:var(--red);border:3px double currentColor;float:right;padding:.1em .18em;transform:rotate(4deg);margin:.1em .2em}
 #ui>.practice{position:fixed;left:1.25em;top:max(21vh,8.7em);width:min(23.5em,32vw);pointer-events:none;background:linear-gradient(115deg,#2d2117ed,#30251bda);color:#f9edcf;padding:.75em 1em 1em;border-left:.25em solid #dda967;box-shadow:0 .25em .75em #34221436}
+#ui:has(>.shade)>.practice{visibility:hidden}
 .practice div{display:flex;align-items:center;justify-content:space-between}
 .practice small{color:#e4cb96;letter-spacing:.12em;font-size:.95em}
 .practice h3{font-size:1.85em;color:#fff1bd;margin:.16em 0}
@@ -197,6 +198,8 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 .hg-chip.miss{border-color:#b85848;color:#992e22;background:#fbe9e4;font-weight:600}
 /* 还没打开的武学格 */
 .arts .bar .sl.lock{opacity:.45;cursor:default;border-style:dashed}
+.arts .info .lesson-action{background:var(--red);color:#fff8e6;border-color:#74311d;box-shadow:0 0 0 .12em #ebc37f}
+.arts .info .lesson-action:hover{background:#9c482d}
 .arts .bar .sl{min-width:5.2em;padding:.4em .3em}
 
 /* 钓鱼窗口与行囊鱼篓：宣纸墨框、水墨动态池塘 */

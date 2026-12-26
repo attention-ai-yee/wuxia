@@ -9,7 +9,7 @@ export const TRANSIT_RULE = {
 // 路线只给方向，不能代走。按格分摊搜索，绕远路时也不阻塞一整帧。
 export const ROUTE = {
   perFrame: 72, maxRise: 1.25, weight: 1.32,
-  near: 1.65, closeEnough: 2.6, arrive: 2.6, rejoin: 3.6, look: 14,
+  near: 1.65, closeEnough: 2.6, arrive: 2.6, arriveTalk: 2.2, rejoin: 3.6, look: 14,
 };
 
 /** 原有片区和通往新路的入口 */

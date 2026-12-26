@@ -140,7 +140,21 @@ export const CAST = {
   jinzhong(g, p, r) {
     p.bellWide = !!r && p.inner === 'yijin';
     p.bellWarm = !!r && p.inner === 'chunyang';
-    g.act({ dur: .42, wind: .2 }); p.shield = g.stats.maxHp * (RULE.bell + RULE.bellGrow * (p.skills.jinzhong - 1)) * (p.bellWide ? RULE.bellWide : 1); p.shieldT = RULE.bellTime; g.buff('jinzhong', RULE.bellTime, '金钟罩'); g.after(.16, () => g.audio.play('bell', p)); gather(g, p, COL.gold, 14, .2); g.after(.18, () => { g.fx.spawn({ type: T.SHOCK, x: p.x, y: p.gy + .1, z: p.z, w: 1.6, grow: 3, life: .5, color: COL.gold }); g.fx.spawn({ type: T.SHELL, x: p.x, y: p.gy + 1.4, z: p.z, w: 4.4, grow: .72, life: .4, up: 1, color: COL.gold }); }); g.fx.spawn({ type: T.LOTUS, x: p.x, y: p.gy + .08, z: p.z, w: 4, life: .8, color: COL.gold }); g.flashLight(p.x, p.z, COL.gold, 1.5, 6, .5);
+    g.act({ dur: .42, wind: .2 });
+    p.shield = g.stats.maxHp * (RULE.bell + RULE.bellGrow * (p.skills.jinzhong - 1)) * (p.bellWide ? RULE.bellWide : 1);
+    p.bellStart = p.shield;
+    p.bellStrike = p.shieldT = RULE.bellTime;
+    g.buff('jinzhong', RULE.bellTime, '金钟罩');
+    g.after(.16, () => g.audio.play('bell', p));
+    gather(g, p, COL.gold, 14, .2);
+    g.after(.18, () => {
+      if (!(p.shield > 0)) return;
+      g.fx.spawn({ type: T.SHOCK, x: p.x, y: p.gy + .1, z: p.z, w: 1.6, grow: 3, life: .5, color: COL.gold });
+      g.fx.spawn({ type: T.WAKE, x: p.x, y: p.gy + .1, z: p.z, w: 4.4, grow: .72,
+        life: .4, a: .56, color: COL.gold });
+    });
+    g.fx.spawn({ type: T.LOTUS, x: p.x, y: p.gy + .08, z: p.z, w: 4, life: .8, color: COL.gold });
+    g.flashLight(p.x, p.z, COL.gold, 1.5, 6, .5);
   },
   dugu(g, p, r) {
     const n = 5 + (r && p.inner === 'taijixin' ? 3 : 0); g.act({ dur: .14 * n + .3, wind: .05, super: true, hide: true, inv: .14 * n }); let last = null; g.audio.play('draw', p);

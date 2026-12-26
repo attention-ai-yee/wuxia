@@ -8,6 +8,11 @@ export class Guide {
   constructor(g) { this.g=g; }
   get active() { return !!this.trainer; }
   get plain() { return this.active && this.stage!=='echo'; }
+  get lessonArt() {
+    if (!this.active || !['skill', 'pair', 'echo'].includes(this.stage)) return;
+    if (!this.g.save.slots.includes('luohan')) return 'luohan';
+    if (this.stage === 'pair') return 'chunyang';
+  }
   reset() {
     this.strip?.remove();
     this.strip=null;
@@ -48,7 +53,8 @@ export class Guide {
   }
   render(force=false) {
     const g=this.g;
-    const slot=g.controls.name('art'+(g.save.slots.indexOf('luohan')+1));
+    const i = g.save.slots.indexOf('luohan');
+    const slot = i < 0 ? '' : g.controls.name('art' + (i + 1));
     this.strip.show(this.stage,slot,!!this.trainer.cued,force);
   }
   // 只替换陪练的走位与选招。预兆、判定和格挡都沿用平常的交手流程。
