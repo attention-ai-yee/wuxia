@@ -40,7 +40,7 @@ const roadsPaint = (m, b, k = 'dirt') => { for (const [p, w, kk] of m.roads) b.p
 // ================= 青溪镇 =================
 function town() {
   const rz = x => 13.6 + Math.sin(x * .07) * 1.4, hw = 4.3;
-  const m = new Maker({ id: 'town', name: '青溪镇', sub: '市井秋渡', w: 92, d: 54, seed: 11, safe: true, music: 'qingxi', ambient: 'brook', leaf: [[.86, .5, .16], [.8, .28, .12]],
+  const m = new Maker({ id: 'town', name: '青溪镇', sub: '市井秋渡', w: 92, d: 54, seed: 11, safe: true, music: 'valley', ambient: 'brook', leaf: [[.86, .5, .16], [.8, .28, .12]],
     water: { y: -.95, flow: [.7, .05], deep: [.13, .34, .34], shallow: [.42, .62, .52] },
     ground: { cSlab: [.84, .87, .93], cDirt: [.98, .95, .9], cGrass: [.95, .93, .8], cWall: [.9, .9, .88] },
     light: { sun: [1.04, .97, .85], shade: [.43, .47, .62], fog: [.88, .84, .74], fogRange: [10, 36, .82, 0], gain: [1.04, 1, .94] },
@@ -185,7 +185,7 @@ function wudang() {
 }
 // ================= 寒山雪岭 =================
 function snow() {
-  const m = new Maker({ id: 'snow', rock: 1, name: '寒山雪岭', sub: '血衣残雪', w: 88, d: 66, seed: 79, music: 'encounter', lv: 18, snow: 1, leaf: [],
+  const m = new Maker({ id: 'snow', rock: 1, name: '寒山雪岭', sub: '血衣残雪', w: 88, d: 66, seed: 79, music: 'highlands', lv: 18, snow: 1, leaf: [],
     water: { y: -.7, flow: [.02, .06], deep: [.24, .38, .46], shallow: [.55, .7, .76], ice: .85 },
     ground: { slab: 'brick', cSlab: [.82, .87, .95], cGrass: [.82, .86, .88], cMoss: [.74, .8, .82], cDirt: [.82, .84, .88], cWall: [.7, .75, .84] },
     light: { sun: [1, .99, 1], shade: [.5, .58, .76], fog: [.8, .86, .92], fogRange: [7, 30, .93, 0], gain: [.98, 1, 1.05], lift: [.02, .025, .05], sat: .9, wind: 1.6 },

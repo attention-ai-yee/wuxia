@@ -16,6 +16,7 @@ const bad = [], maps = Object.fromEntries(MAP_IDS.map(id => [id, makeMap(id)]));
 for (const [id, m] of Object.entries(maps)) for (const e of m.exits) if (!maps[e.to]) bad.push(`${id} 的出口指向不存在的 ${e.to}`); else if (!maps[e.to].exits.some(b => b.to === id)) bad.push(`${id} → ${e.to} 没有回程`);
 MAIN.forEach((s, i) => { const m = maps[s.map]; if (!m) bad.push(`第 ${i} 步地图不存在`); else if (s.type === 'talk' && !(NPC[s.to] && m.npcs.some(n => n.id === s.to))) bad.push(`第 ${i} 步找不到 ${s.to}`); else if (s.type === 'boss' && !(FOES[s.to] && BOSS[s.to] && m.boss?.kind === s.to)) bad.push(`第 ${i} 步没有首领 ${s.to}`); else if (s.type === 'herb' && m.herbs.length < s.n) bad.push(`第 ${i} 步草药不够`); });
 for (const k in RESO) { const [a, b] = k.split('+'); if (!INNER[a] || !SKILLS[b]) bad.push(`共鸣 ${k} 指向不存在的武学`); }
+for (const m of new Set([...Object.values(maps).map(m => m.music), 'encounter', 'summit'])) if (!fs.existsSync(path.join(root, 'assets', 'audio', m + '.mp3'))) bad.push(`缺少配乐 ${m}`);
 report('剧情与地图数据', bad);
 
 const have = new Set(fs.readFileSync(path.join(root, 'tools', 'glyphs.txt'), 'utf8')), text = fs.readdirSync(path.join(root, 'src'), { recursive: true }).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(root, 'src', f), 'utf8')).join('') + fs.readFileSync(path.join(root, 'index.html'), 'utf8');

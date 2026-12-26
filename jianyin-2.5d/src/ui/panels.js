@@ -44,7 +44,7 @@ export class UI {
   scroll(kind, name, glyph, desc, foot) { this.sq ||= []; this.sq.push([kind, name, glyph, desc, foot]); if (this.sq.length === 1) this._scroll(); }
   _scroll() { const a = this.sq[0]; if (!a) return; const s = el(`<div class="scroll"><div class="g">${a[2]}</div><div><small>${a[0]}</small><h3>${a[1]}</h3><p>${a[3]}</p><p class="f">${a[4] || ''}</p></div></div>`); this.root.append(s); setTimeout(() => s.classList.add('out'), 4200); setTimeout(() => { s.remove(); this.sq.shift(); this._scroll(); }, 4700); }
   death() { this.dlg?.remove(); this.dlg = null; this.frame('力竭', el('<div class="center"><p>江湖路远，胜负寻常。</p><p class="dim">会从本处入口醒来，遗失少许银两。</p></div>'), 'narrow'); this.win.querySelector('.x').remove(); this.win.onpointerdown = null; const b = el('<button class="big">再起</button>'); b.onclick = () => { this.close(); this.fade(true); setTimeout(() => { this.G.revive(); this.fade(false); }, 420); }; this.win.querySelector('.center').append(b); }
-  ending() { const s = this.G.save; this.frame('剑隐千山', el(`<div class="center end"><p>寒山的雪停了。</p><p>沈行舟在酒肆坐到天亮，把半块玉放回柜上，背剑出门。</p><p class="dim">第 ${s.lv} 重　习得武学 ${Object.keys(s.skills).length} 门、内功 ${Object.keys(s.inners).length} 门　历时 ${Math.floor(s.time / 60)} 分钟</p><p class="dim">江湖仍可行走：悬赏、护镖、论剑台，以及尚未配齐的武学共鸣。</p></div>`), 'narrow'); this.G.audio.music('qingxi'); }
+  ending() { const s = this.G.save; this.frame('剑隐千山', el(`<div class="center end"><p>寒山的雪停了。</p><p>沈行舟在酒肆坐到天亮，把半块玉放回柜上，背剑出门。</p><p class="dim">第 ${s.lv} 重　习得武学 ${Object.keys(s.skills).length} 门、内功 ${Object.keys(s.inners).length} 门　历时 ${Math.floor(s.time / 60)} 分钟</p><p class="dim">江湖仍可行走：悬赏、护镖、论剑台，以及尚未配齐的武学共鸣。</p></div>`), 'narrow'); this.G.audio.music('valley'); }
 
   // ---------- 行囊 ----------
   bag() {

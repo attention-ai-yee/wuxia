@@ -1,0 +1,132 @@
+{
+ "zheng_E6": {
+  "kind": "zheng",
+  "note": 76.058,
+  "source": "Steel Gtr E6"
+ },
+ "zheng_E5": {
+  "kind": "zheng",
+  "note": 64.027,
+  "source": "Steel Gtr E5"
+ },
+ "zheng_E3": {
+  "kind": "zheng",
+  "note": 39.953,
+  "source": "Steel Gtr E3"
+ },
+ "zheng_G4": {
+  "kind": "zheng",
+  "note": 55.053,
+  "source": "Steel Gtr G4"
+ },
+ "zheng_B6": {
+  "kind": "zheng",
+  "note": 71.041,
+  "source": "Steel Gtr B6"
+ },
+ "zheng_B4": {
+  "kind": "zheng",
+  "note": 58.984,
+  "source": "Steel Gtr B4"
+ },
+ "zheng_A5": {
+  "kind": "zheng",
+  "note": 69.02,
+  "source": "Steel Gtr A5"
+ },
+ "zheng_A3": {
+  "kind": "zheng",
+  "note": 45.016,
+  "source": "Steel Gtr A3"
+ },
+ "zheng_D4": {
+  "kind": "zheng",
+  "note": 49.984,
+  "source": "Steel Gtr D4"
+ },
+ "pi_c6": {
+  "kind": "pi",
+  "note": 95.967,
+  "source": "dulci_c6"
+ },
+ "pi_c5": {
+  "kind": "pi",
+  "note": 83.975,
+  "source": "dulci_c5"
+ },
+ "pi_g4": {
+  "kind": "pi",
+  "note": 79.024,
+  "source": "dulci_g4"
+ },
+ "pi_c4": {
+  "kind": "pi",
+  "note": 72.051,
+  "source": "dulci_c4"
+ },
+ "pi_g3": {
+  "kind": "pi",
+  "note": 67.024,
+  "source": "dulci_g3"
+ },
+ "pi_c3": {
+  "kind": "pi",
+  "note": 59.964,
+  "source": "dulci_c3"
+ },
+ "drum_Drum": {
+  "kind": "drum",
+  "note": 0.0,
+  "source": "Taiko Drum"
+ },
+ "gong_Crash": {
+  "kind": "gong",
+  "note": 0.0,
+  "source": "China Crash"
+ },
+ "qin_E6": {
+  "kind": "qin",
+  "note": 76.125,
+  "source": "Nylon E6"
+ },
+ "qin_B6": {
+  "kind": "qin",
+  "note": 71.089,
+  "source": "Nylon B6"
+ },
+ "qin_A5": {
+  "kind": "qin",
+  "note": 69.072,
+  "source": "Nylon A5"
+ },
+ "qin_E5": {
+  "kind": "qin",
+  "note": 63.968,
+  "source": "Nylon E5"
+ },
+ "qin_B4": {
+  "kind": "qin",
+  "note": 59.045,
+  "source": "Nylon B4"
+ },
+ "qin_G4": {
+  "kind": "qin",
+  "note": 54.895,
+  "source": "Nylon G4"
+ },
+ "qin_D4": {
+  "kind": "qin",
+  "note": 50.005,
+  "source": "Nylon D4"
+ },
+ "qin_A3": {
+  "kind": "qin",
+  "note": 44.951,
+  "source": "Nylon A3"
+ },
+ "qin_E3": {
+  "kind": "qin",
+  "note": 40.053,
+  "source": "Nylon E3"
+ }
+}
