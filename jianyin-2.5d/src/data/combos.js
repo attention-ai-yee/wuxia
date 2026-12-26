@@ -11,7 +11,7 @@ export const STRIKE = { fist: 'off', sword: 'seal', saber: 'bleed', bow: 'bleed'
 /** 收尾：遇到对应破绽就吃掉它。mul 这一招对他的威力；其余是各招自己的好处 */
 export const FINISH = {
   luohan:    { mark: 'off',   name: '趁虚而入', mul: 2.2, qi: 14, desc: '拳拳到肉，并收回十四点内力。' },
-  tieshan:   { mark: 'off',   name: '靠山崩', mul: 2.1, bowl: .7, desc: '把人撞飞，沿途撞倒的人也会失衡。' },
+  tieshan:   { mark: 'off',   name: '靠山崩', mul: 2.3, bowl: .7, desc: '把人撞飞，沿途撞倒的人也会失衡。' },
   xianglong: { mark: 'off',   name: '亢龙有悔', mul: 1.7, cd: 3, desc: '威力大增，本招冷却缩短三息。' },
   jingang:   { mark: 'seal',  name: '破穴穿石', mul: 2.1, stun: 1, desc: '指力透穴，再定住一息。' },
   liumai:    { mark: 'seal',  name: '剑走空门', mul: 1.8, qi: 12, desc: '剑气循穴而入，并收回十二点内力。' },
@@ -21,7 +21,7 @@ export const FINISH = {
   huayu:     { mark: 'bleed', name: '见血封喉', mul: 1.5, venom: 2.2, desc: '针毒随血而行，毒伤翻倍有余。' },
 };
 /** 每次收尾都有的回报：再补一记重创（倍数按攻击算，只算一次）、削韧，并让铺垫类武学早些转好 */
-export const PAYOFF = { mul: 3.3, poise: 22, trim: 2 };
+export const PAYOFF = { mul: 3.3, poise: 22, trim: 3.5 };
 /** 飞蝗石不制造也不消耗破绽，只把已有的破绽续上，并传给身边的人 */
 export const SPREAD = { id: 'feihuang', name: '飞石传讯', range: 4.5, n: 2, desc: '延长敌人身上的破绽，并传给身边两人。' };
 /** 连环：不同武学接连施展。gap 两招之间最多隔几息；到第 n 招时的回报 */
