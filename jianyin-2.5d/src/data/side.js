@@ -77,6 +77,17 @@ export const SIDE = {
 };
 
 export const FAR = {
+  ironshoulder: {
+    title:'铁肩扛山', npc:'escortmaster', gate:8, reward:{ learn:'tieshan' },
+    intro:['听竹林受伤的弟兄传话回来，想把威远压箱底的「铁山靠」托付给靠得住的人。','这招看着糙，实则最吃下盘和胆气。先去林里把那伙赤沙刀手打散，寻回他丢下的护肩，再回来过一关。'],
+    steps:[
+      hunt('grove','blade',5,'在听竹林击退五名赤沙刀手，寻回镖师遗落的铁护肩'),
+      { type:'place', map:'grove', x:-10, z:19, title:'竹林旧营', text:'去听竹林旧营查探劫镖刀手的落脚处', say:'火堆旁压着半副砸瘪的铁护肩，上面还留着一道沉重的肩撞凹痕。看来劫镖的人是吃过铁山靠的苦头。' },
+      { type:'duel', npc:'escortmaster', text:'在镖局门外只用拳掌胜过老镖师周铁山', kind:'brute', name:'周铁山', spare:true, hp:3.4, allow:['fist'], dye:[.76,.66,.54,0],
+        lines:['想学「铁山靠」，嘴上说扛得住不算数。','只许用拳掌，接得住我这几下重撞，这招才归你。'] },
+      visit('escortmaster','向沈镖头复命',['站得稳，撞得进，也没叫他掀翻。','这路「铁山靠」原是走镖遇伏时拼近身用的。往后遇到站不稳的对手，沉肩贴上去便是。']),
+    ],
+  },
   hunter: {
     title:'猎户的弓', npc:'smith', gate:4, reward:{ weapon:'hunt', learn:'lianzhu' },
     intro:['这张弓是听竹林一个猎户的，弦断了，拿来叫我换。','弦换好了，人却没来取。听说林里的弓手占了他的屋子。','你去把那几个人赶走。弓放在我这儿也是落灰。'],

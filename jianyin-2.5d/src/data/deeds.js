@@ -80,7 +80,7 @@ export const MAP_META = {
 
 /** 每张地图关联的支线（按主要发生地归类，供阅历统计完成度） */
 export const MAP_SIDES = {
-  town: ['letter', 'blade', 'flag', 'sugar'],
+  town: ['letter', 'blade', 'flag', 'sugar', 'ironshoulder'],
   grove: ['hunter', 'tale_bamboo_flute', 'tale_tea_smuggle'],
   valley: ['dregs', 'spring', 'steps', 'forty8', 'tale_bitter_root', 'tale_wine_jar'],
   fort: ['hundred', 'bloodsaber', 'badges', 'tale_salt_cart', 'tale_banner_ash'],

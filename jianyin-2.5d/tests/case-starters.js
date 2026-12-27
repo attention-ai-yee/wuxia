@@ -14,7 +14,8 @@ export async function starters({ J, begin, steps, until }) {
     ui.begin({}, 3);
     if (!await until(() => g.player && !ui.title)) return ['未能开始新的旅程'];
     g.enter('grove');
-    STORY.SCENES.grove_guard.run(g);
+    check(!STORY.SCENES.grove_guard.run, '听竹林过场不应白送铁山靠');
+    g.learn('tieshan');
     ui.close();
     const fresh = structuredClone(g.save);
     check(fresh.lv === 1 && fresh.sp === 1 && chain.every(k => fresh.skills[k] === 1), '新档武学层数不符');

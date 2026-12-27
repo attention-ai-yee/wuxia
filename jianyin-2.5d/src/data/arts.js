@@ -18,7 +18,7 @@ export const SKILLS = {
   dianxue:  { name: '点穴手', tier: 'light', glyph: '点', type: 'finger', reach: 4.6, cost: 14, cd: 7, mul: .6, color: [.74, .6, 1], desc: '连点三处穴道，定住一人片刻。', src: '白老郎中' },
   chaoshui: { name: '燕子抄水', tier: 'light', glyph: '燕', type: 'blade', need: 'blade', reach: 5, cost: 14, cd: 6, mul: .75, color: [.82, .93, 1], desc: '持刀剑贴地掠过，划伤沿路敌人。', src: '沈镖头' },
   feihuang: { name: '飞蝗石', tier: 'light', glyph: '石', type: 'hidden', cost: 8, cd: 5, mul: .3, color: [.9, .85, .72], desc: '连掷三枚石子，打断远处敌人的动作。', src: '古井边的采药阿婆' },
-  tieshan:  { name: '铁山靠', tier: 'mid', glyph: '靠', type: 'fist', reach: 4, cost: 18, cd: 7, mul: .75, grow: .3, levels: FIST_LEVELS, color: [1, .8, .45], desc: '沉肩前撞，击飞对手。三层起撞伤旁人，五层收尾最重。', src: '听竹林里受伤的镖师' },
+  tieshan:  { name: '铁山靠', tier: 'mid', glyph: '靠', type: 'fist', reach: 4, cost: 18, cd: 7, mul: .75, grow: .3, levels: FIST_LEVELS, color: [1, .8, .45], desc: '沉肩前撞，击飞对手。三层起撞伤旁人，五层收尾最重。', src: '支线「铁肩扛山」，沈镖头' },
   qinna:    { name: '缠丝擒拿', tier: 'light', glyph: '擒', type: 'fist', reach: 7, cost: 14, cd: 9, mul: .45, color: [.74, .95, .84], desc: '缠住远处一人，扯到身前。', src: '支线「镖旗」，沈镖头' },
   jingang:  { name: '大力金刚指', tier: 'mid', glyph: '指', type: 'finger', cost: 28, cd: 10, mul: 1.45, color: gold, desc: '凝劲一指，金芒贯穿一线之敌，破去护体与架势。', src: '击败罗汉堂首座' },
   taiji:    { name: '太极剑', tier: 'mid', glyph: '太', type: 'sword', need: 'sword', cost: 36, cd: 18, mul: .22, color: cyan, desc: '剑圈随身三息，牵敌、挡两箭。每升一层多挡一箭。', src: '支线「问剑云台」，清虚道长' },
