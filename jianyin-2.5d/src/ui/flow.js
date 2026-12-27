@@ -7,30 +7,35 @@ import { heat } from '../game/embers.js';
 import { HEARTS, SCHOOLS, TRIAL } from '../data/schools.js';
 
 const at = {};
-/** 脚边几枚小点加一个字，攒满时亮起；九阴改在敌人脚边画积了几重寒 */
+// 亮点只表示当下能用的劲与势。站定时不闪，交互提示仍有优先权。
+function drawCharges(hud, G, u, lamp) {
+  const F = G.flow, S = F.school, p = G.player;
+  let slots = F.max, count = F.n;
+  if (F.is('chunyang')) {
+    if (p.qi < G.stats.maxQi * S.threshold) return;
+    slots = count = 1;
+  } else if (F.is('beiming')) {
+    if (!F.sips && !(p.combatT > 0) && p.hp > G.stats.maxHp * S.blood) return;
+    slots = S.surge.charges;
+    count = F.sips;
+  } else if (!count) return;
+
+  G.view.project(p.x, p.gy, p.z, at);
+  const gap = 11 * u, first = at.x - (slots - 1) * gap / 2, y = at.y + 15 * u;
+  hud.field.keep(first - 7 * u, y - 7 * u, (slots - 1) * gap + 14 * u, 14 * u);
+  const g = hud.g, alpha = g.globalAlpha;
+  for (let i = 0; i < slots; i++) {
+    const on = i < count;
+    g.globalAlpha = alpha * (on ? p.combatT > 0 ? .84 : .62 : .45);
+    lamp(first + i * gap, y, on, (on ? 4.5 : 3) * u, S.mark);
+  }
+  g.globalAlpha = alpha;
+}
+
 export function drawFlow(hud, G, u) {
   const F = G.flow, S = F.school, g = hud.g, p = G.player, v = G.view; if (!S || p.hp <= 0 || (G.near && !(p.combatT > 0))) return;
   const lamp = (x, y, on, r, color = S.c) => { g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); g.fillStyle = on ? color : 'rgba(28,22,17,.55)'; g.fill(); g.lineWidth = 1.5 * u; g.strokeStyle = 'rgba(28,22,17,.85)'; g.stroke(); };
-  if (F.max && F.n) {
-    v.project(p.x, p.gy, p.z, at); const y = at.y + 18 * u, x0 = at.x - (F.max - 1) * 8 * u, beat = F.full ? 1 + Math.sin(G.time * 9) * .14 : 1;
-    hud.field.keep(x0 - 20 * u, y - 12 * u, (F.max * 16 + 24) * u, 24 * u);
-    for (let i = 0; i < F.max; i++) lamp(x0 + (i * 16 + 8) * u, y, i < F.n, 6 * u * (i < F.n ? beat : 1));
-    hud.text(S.short, x0 - 10 * u, y + 6 * u, 17 * u, F.full ? '#fff3c8' : S.c, { al: 'center' });
-  }
-  if (F.is('chunyang') || F.is('beiming')) {
-    const solar = F.is('chunyang');
-    const full = solar ? p.qi >= G.stats.maxQi * S.threshold : p.hp <= G.stats.maxHp * S.blood;
-    if (full || p.combatT > 0) {
-      v.project(p.x, p.gy, p.z, at);
-      const ready = solar ? full : F.drainAt > G.time;
-      const y = at.y + 18 * u;
-      hud.field.keep(at.x - 20 * u, y - 12 * u, (solar ? 42 : 66) * u, 24 * u);
-      if (solar) lamp(at.x + 12 * u, y, ready, (full ? 7 : 5) * u);
-      else for (let i = 0; i < S.surge.charges; i++) lamp(at.x + (10 + i * 12) * u, y, i < F.sips, 5 * u);
-      hud.text(solar && !full ? '聚' : S.short, at.x - 8 * u, y + 6 * u, 17 * u,
-        full ? '#fff3c8' : S.c, { al: 'center' });
-    }
-  }
+  drawCharges(hud, G, u, lamp);
   const fire = F.trained('zixia'), frost = F.trained('jiuyin');
   if (!fire && !frost) return;
   for (const f of G.foes) {

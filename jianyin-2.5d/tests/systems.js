@@ -19,6 +19,7 @@ import { sites, still } from './case-sites.js';
 import { visibility } from './case-visibility.js';
 import { occlusion } from './case-occlusion.js';
 import { labelCases } from './case-labels.js';
+import { growthCases, markCases, trainingPanel } from './case-growth.js';
 import { readyCases } from './case-ready.js';
 import { schools, power } from './case-schools.js';
 import { post } from './case-post.js';
@@ -94,6 +95,9 @@ export const tests = {
   武学获取() { return arts({ J, begin, full, steps }); },
   武学窗口() { return panel({ J, begin, full }); },
   套路() { return sets({ J, begin, full, steps }); },
+  开局成长() { return growthCases({ J, begin, full, steps, until }); },
+  内功标记() { return markCases({ J, begin, full }); },
+  武学窗口缩放() { return trainingPanel({ J, begin, full }); },
   野地() { return sites({ J, begin, full, steps }); },
   物件不闪() { return still({ J, begin, full }); },
   视野裁剪() { return visibility({ J, begin, full }); },

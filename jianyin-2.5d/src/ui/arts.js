@@ -1,5 +1,5 @@
 // 武学窗口：所有武学和内功摆成一屏图标。悬停看详情，点一下固定，右侧按钮只作用于固定的那一门
-import { SKILLS, INNER, RESO, INNER_SRC } from '../data/arts.js';
+import { SKILLS, INNER, RESO, INNER_SRC, INNER_GROW, SKILL_MAX } from '../data/arts.js';
 import { SET_NAMES, switchSet, putArt, stashSet, canChange, SLOT_OPEN } from '../game/sets.js';
 import { MARKS, roleOf } from '../data/combos.js';
 import { pairs, linksOf } from './hotbar.js';
@@ -68,7 +68,7 @@ function tile(k, s, on) {
 function detail(ui, k, act) {
   const G = ui.G, s = G.save, skill = SKILLS[k], d = skill || INNER[k], lv = skill ? s.skills[k] : s.inners[k];
   const have = q => (SKILLS[q] ? s.skills[q] : s.inners[q]), at = s.slots.indexOf(k), role = skill && roleOf(k);
-  const box = el(`<div class="info-in" data-show="${k}"><div class="top">${iconHtml(k)}<div><b>${d.name}</b><small>${skill ? TYPE[d.type] : '内功'}${skill && d.need ? '，' + NEED[d.need] : ''}　${lv ? lv + ' 层' : '未学会'}</small>${skill ? `<small>内力 ${d.cost}　调息 ${d.cd} 息</small>` : ''}</div></div><p>${d.desc}</p></div>`);
+  const box = el(`<div class="info-in" data-show="${k}"><div class="top">${iconHtml(k)}<div><b>${d.name}</b><small>${skill ? TYPE[d.type] : '内功'}${skill && d.need ? '，' + NEED[d.need] : ''}　${lv ? lv + ' 层' + (skill ? '' : '（六派共用）') : '未学会'}</small>${skill ? `<small>内力 ${d.cost}　调息 ${d.cd} 息</small>` : ''}</div></div><p>${d.desc}</p></div>`);
   const add = h => { const n = el(h); box.append(n); return n; };
   if (!lv) add(`<p class="dim">来历：${(skill ? d.src : INNER_SRC[k]) || '自幼所学'}</p>`);
   if (role) add(`<p class="rs role"><b class="${role.mark || ''}">${role.kind}</b>${role.text}</p>`);
@@ -88,7 +88,7 @@ function detail(ui, k, act) {
   const bs = add('<div class="bs"></div>');
   if (skill) {
     const q = el(`<button>${at >= 0 ? '卸下' : '放入'}</button>`); q.onclick = () => act.toggle(k);
-    bs.append(q, ui.up('skill', k, lv));
+    bs.append(q, ui.up('skill', k));
     const to = add('<div class="to"><span>放到</span></div>');
     s.slots.forEach((_, i) => { const n = el(`<button class="ghost ${i === at ? 'on' : ''}" data-to="${i}">${i + 1}</button>`); n.onclick = () => { putArt(s, k, i); act.done(); }; to.append(n); });
   } else {
@@ -96,13 +96,18 @@ function detail(ui, k, act) {
     q.onclick = () => { if (!canChange(G)) return; s.inner = k; G.flow.reset(); G.calc(); ui.audio.play('bell', null, { v: -5 }); if (!G.guide.pair(k)) ui.redo('arts'); };
     const hearts = el('<button class="ghost" data-to-hearts="' + k + '">心诀</button>');
     hearts.onclick = () => ui.hearts(null, k);
-    const up = ui.up('inner', k, lv);
+    const up = ui.up('inner', k);
     if (G.arena) {
       q.disabled = up.disabled = true;
       up.textContent = '下台再练';
     }
+    bs.classList.add('inner-actions');
     bs.append(q, up, hearts);
-    add('<p class="dim">六派共用内功层数。心诀各自配备。</p>');
+    const bonus = n => '+' + Math.round((n - 1) * INNER_GROW * 100) + '%';
+    const growth = d.regen === 0 ? '气血上限' : '气血上限、回气';
+    const next = lv < SKILL_MAX ? ' → ' + bonus(lv + 1) : '';
+    const gain = lv === 1 ? `下一层　${growth} ${bonus(2)}` : `层数加成　${growth} ${bonus(lv)}${next}`;
+    add(`<p class="dim">${gain}</p>`);
   }
   return box;
 }
@@ -143,7 +148,7 @@ export function artsPanel(ui) {
     q.onclick = () => { if (switchSet(G, i)) { ui.sel = null; ui.redo('arts'); } };
     row.append(q);
   });
-  row.append(el(`<p class="dim">内功、武学和兵器一起存。内功不同的两套，脱离战斗才能换。平时按 <kbd data-hint="set">${G.controls.name('set')}</kbd> 切换。</p>`));
+  row.append(el(`<p class="dim"><kbd data-hint="set">${G.controls.name('set')}</kbd> 切换整套武学、内功和兵器。换内功须先脱战。</p>`));
 
   s.slots.forEach((id, i) => {
     const d = SKILLS[id], q = el(`<button class="sl ${!d && ui.sel === i ? 'on' : ''}" data-i="${i}" ${d ? `data-k="${id}"` : ''}><kbd data-hint="art${i + 1}">${G.controls.name('art' + (i + 1))}</kbd>${d ? iconHtml(id) : '<span class="ic none"></span>'}${d?.name || '空'}</button>`);
@@ -156,7 +161,7 @@ export function artsPanel(ui) {
   });
   SLOT_OPEN.slice(s.slots.length).forEach(lv => bar.append(el(`<span class="sl lock"><kbd>${lv} 重</kbd><span class="ic none"></span>未开</span>`)));
   const tip = lesson === 'luohan' ? '点罗汉拳，再点右侧的「放入」。'
-    : practice ? '点纯阳功，再点右侧的「运转」。' : '悬停看详情，点一下固定。<br>拖动换位，双击放入或卸下。';
+    : practice ? '点纯阳功，再点右侧的「运转」。' : '悬停查看，点击固定。<br>拖动换位，双击装卸。';
   bar.append(el(`<p class="dim">${tip}<br>修为 <b>${s.sp}</b></p>`));
 
   for (const k in INNER) { const t = tile(k, s, running === k); t.onclick = () => act.pin(k); inners.append(t); }
