@@ -57,7 +57,7 @@ import { Paths } from './paths.js';
 import { walk, guard } from './footwork.js';
 import { INPUT } from '../data/timing.js';
 import { TIER, PACE, MODE, DODGE, AIM, LEVEL, foeLevel, bossLevel } from '../data/rules.js';
-import { isAutoAim, pickAutoTarget, pickGuardTarget, stepAim, cycleTarget, drawAimTarget } from './aim.js';
+import { isAutoAim, pickAutoTarget, pickGuardTarget, stepAim, idleFacing, cycleTarget, drawAimTarget } from './aim.js';
 import { ACTIONS } from '../data/controls.js';
 import { startEscort, stepEscort, endEscort, drawEscort } from './escort.js';
 import { study, shareLevels } from './heartRoad.js';
@@ -105,7 +105,7 @@ export class Game {
     this.quests.duel = null;
     const m = this.map = makeMap(id), s = this.save; this.view.load(m); s.map = id; if (!s.seen.includes(id)) s.seen.push(id);
     this.shots = []; this.zones = []; this.queue = []; this.boss = null; this.arena = null; this.mapZone = null; this.pin = this.trail = null; this.zoneBanner = null; endEscort(this); this.cine = false; this.foePair = null; this.flow.reset(); this.pairCd = 1.5; this.pairLog = []; this.buildColliders(); this.paths.reset();
-    const p = this.player, a = at || m.start || m.exits[0].at0 || [m.exits[0].x, m.exits[0].z]; this.place(p, a[0], a[1]); p.gy = this.view.ground(p.x, p.z); p.act = null; p.hide = false; p.faceHold = 0; p.comboFoe = null; p.autoTarget = null; p.impact = null; p.lock = null; this.entry = [p.x, p.z];
+    const p = this.player, a = at || m.start || m.exits[0].at0 || [m.exits[0].x, m.exits[0].z]; this.place(p, a[0], a[1]); p.gy = this.view.ground(p.x, p.z); p.act = null; p.hide = false; p.faceHold = 0; p.comboFoe = null; p.autoTarget = p.autoFocus = null; p.impact = null; p.lock = null; this.entry = [p.x, p.z];
     this.foes = []; const deep = depth(m); for (const [k, x, z, n] of m.spawns) { const lv = this.foeLv() + Math.round(deep(x, z) * LEVEL.deep); for (let i = 0; i < n; i++) { const f = makeFoe(k, x + (i - (n - 1) / 2) * 1.6, z + (i % 2) * 1.2, lv); seasoned(this.save, f); this.place(f, f.x, f.z); f.hx0 = f.x; f.hz0 = f.z; this.foes.push(f); } }
     this.spawnBoss();
     enterOrder(this); enterSites(this);
@@ -531,10 +531,15 @@ export class Game {
       FACE(p, p.facing);
     } else if (p.vel > .3) {
       p.facing = p.ma;
+      p.walkMouseX = this.mouse.x;
+      p.walkMouseY = this.mouse.y;
       FACE(p, p.facing);
-    } else if (this.mouse.x || this.mouse.y) {
-      p.facing = mouseA;
-      FACE(p, p.facing);
+    } else {
+      const facing = idleFacing(this, mouseA);
+      if (facing !== null) {
+        p.facing = facing;
+        FACE(p, facing);
+      }
     }
   }
   /** 预输入：出招、受击途中按下的键，动作一结束立刻接上 */

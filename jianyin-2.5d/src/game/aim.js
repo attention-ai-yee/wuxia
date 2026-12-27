@@ -1,4 +1,4 @@
-// 瞄准与目标选择：近战自动转向够得着的人，连段不跳目标；远程默认听鼠标并轻微对准；开启自动瞄准后全部自动找敌。
+// 瞄准与目标选择：近战自动转向够得着的人，连段不跳目标；默认自动找敌，关闭后远程听鼠标并轻微对准。
 import { AIM } from '../data/rules.js';
 import { T } from '../engine/fx.js';
 import { COL } from '../data/arts.js';
@@ -37,7 +37,7 @@ export function lockedFoe(g) {
   return validFoe(f) ? f : null;
 }
 
-/** 自动瞄准选人：优先锁定目标、手动切换的目标，其次距离最近的存活敌人（同距偏好已接战者） */
+/** 自动瞄准选人：优先锁定目标、手动切换的目标，其次选近敌。距离相仿时保持当前目标 */
 export function pickAutoTarget(g, range = AIM.autoRange) {
   const p = g.player;
   if (!p) return null;
@@ -52,7 +52,7 @@ export function pickAutoTarget(g, range = AIM.autoRange) {
     if (!validFoe(f)) continue;
     const d = distTo(p, f);
     if (d > range) continue;
-    const score = d - (f.aggro ? .05 : 0);
+    const score = d - (f.aggro ? .05 : 0) - (f === p.autoFocus ? AIM.comboStick : 0);
     if (score < bestScore) {
       bestScore = score;
       best = f;
@@ -110,7 +110,7 @@ export function pickMeleeTarget(g, range, opts = {}) {
   return bestPref || bestAny;
 }
 
-/** 远程选人：自动瞄准开时找最近敌人；默认只对鼠标方向小扇面内的敌人轻微对准 */
+/** 远程选人：自动瞄准开时找最近敌人；关闭时只对鼠标方向小扇面内的敌人轻微对准 */
 export function pickRangedTarget(g, range = AIM.rangedRange, spread = AIM.rangedSpread) {
   const p = g.player;
   if (!p) return null;
@@ -223,10 +223,25 @@ export function pickGuardTarget(g) {
   return best;
 }
 
-/** 每帧清理失效的手动切换目标 */
+/** 停步保留行进方向。镜头跟随人物时，旧指针投到地上的位置会变，不能把它当成转身。 */
+export function idleFacing(g, mouseA) {
+  const { player: p, mouse } = g;
+  const target = currentAutoTarget(g);
+  if (target) return angleTo(p, target);
+  if (p.lock || g.controls?.device === 'pad') return mouseA;
+  if (!(mouse.x || mouse.y) || g.hotbar?.over(mouse.x, mouse.y)) return null;
+  if (p.walkMouseX === mouse.x && p.walkMouseY === mouse.y &&
+      !g.foes.some(f => validFoe(f) && distTo(p, f) <= AIM.autoRange)) return null;
+  p.walkMouseX = p.walkMouseY = null;
+  return mouseA;
+}
+
+/** 保留上帧目标的半步余量，避免两人贴近时瞄准圈来回跳。手动切换始终优先。 */
 export function stepAim(g) {
   const p = g.player;
-  if (!p || !p.autoTarget) return;
+  if (!p) return;
+  p.autoFocus = currentAutoTarget(g);
+  if (!p.autoTarget) return;
   if (!isAutoAim(g) || !validFoe(p.autoTarget) || distTo(p, p.autoTarget) > AIM.autoRange + 2) {
     p.autoTarget = null;
   }
@@ -234,7 +249,11 @@ export function stepAim(g) {
 
 /** 自动瞄准开启时，在范围内按距离轮换锁定目标 */
 export function cycleTarget(g) {
-  if (!isAutoAim(g)) return null;
+  const hint = text => {
+    if (!g.toasts.some(t => t.s === text)) g.toast(text, 'tip');
+    return null;
+  };
+  if (!isAutoAim(g)) return hint('请先开启自动瞄准');
   const p = g.player;
   if (!p || p.hp <= 0) return null;
   const list = g.foes
@@ -242,9 +261,9 @@ export function cycleTarget(g) {
     .sort((a, b) => (distTo(p, a) - distTo(p, b)) || ((a.x - b.x) || 0));
   if (!list.length) {
     p.autoTarget = null;
-    return null;
+    return hint('附近没有目标');
   }
-  const cur = validFoe(p.autoTarget) ? p.autoTarget : list[0];
+  const cur = currentAutoTarget(g) || list[0];
   let next = list[0];
   if (list.length > 1) {
     const i = list.indexOf(cur);

@@ -57,7 +57,11 @@ export function combos({ J, begin, full, steps }) {
     const [, c1, c2] = setupPair('chaoshui', 'feihuang', 2.0);
     c2.x = c1.x + 3.4; c2.z = c1.z; c2.gy = g.view.ground(c2.x, c2.z);
     const d0 = Math.hypot(c2.x - c1.x, c2.z - c1.z);
-    castSlot(c1, 0, 24); castSlot(c1, 1, 28);
+    castSlot(c1, 0, 24);
+    // 抄水穿过两人，落点离第二人近。默认自动瞄准时用切换键明确选回第一人。
+    if (g.player.autoFocus !== c1) g.press('Backquote');
+    if ((g.player.autoTarget || g.player.autoFocus) !== c1) bad.push('抄水后切回第一人失败');
+    castSlot(c1, 1, 28);
     const d1 = Math.hypot(c2.x - c1.x, c2.z - c1.z);
     if (c1.lastPair?.id !== 'chaoshui+feihuang') bad.push('抄水接飞蝗石未触发飞石聚影');
     if (!(d1 < d0 - .5 && c2.slow > 0)) bad.push(`飞石聚影未聚拢或减速旁人 (${d0.toFixed(1)} -> ${d1.toFixed(1)})`);

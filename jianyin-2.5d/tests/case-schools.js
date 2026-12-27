@@ -40,7 +40,16 @@ export function schools({ J, begin, full, steps }) {
   lessonTests({ J, setup, run, check });
   // 换派清空，论剑台选派
   [p, a, b, F] = setup('yijin'); F.gain(); g.save.inners.taijixin = 1; g.save.inner = 'taijixin'; g.calc(); run(1); check(F.n === 0, '换派后劲没有清掉');
-  begin(full({ map: 'wudang', lv: 20, inner: 'chunyang', inners: { chunyang: 4 } })); g.startArena(); run(2);
+  begin(full({ map: 'wudang', lv: 20, inner: 'chunyang', inners: { chunyang: 4 } }));
+  // 从群战开局的中线和两翼实走，须能拉出紫霞满距，不借南桥。
+  const { x, z } = g.map.boss;
+  for (const dx of [-4, 0, 4]) {
+    const at = { x: x + dx, z: z + 5, rad: g.player.rad };
+    const retreat = SCHOOLS.zixia.fullRange + 1;
+    g.move(at, 0, retreat);
+    check(Math.abs(at.x - x - dx) < .01 && at.z >= z + 5 + retreat - .01, '武当云台南侧没有留足远战退路');
+  }
+  g.startArena(); run(2);
   check(ui.win?.querySelectorAll('[data-school]:not([data-school=""])').length === SCHOOL.TRIAL.schools.length, '论剑台没有列全试招流派');
   ui.win?.querySelector('[data-school="jiuyin"]')?.click(); check(g.save.inner === 'jiuyin' && g.save.inners.jiuyin === 4, '论剑台没有换上流派'); check(g.player.inners.jiuyin === 4, '主角身上的内功层数没有跟着换'); run(2);
   check(ui.win?.querySelectorAll('[data-heart]').length === 3, '没有三条心诀可选');
