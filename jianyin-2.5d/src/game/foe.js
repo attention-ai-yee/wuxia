@@ -71,7 +71,7 @@ export function stepFoe(g, f, dt) {
   const want = f.keep || (f.rest > 0 || g.attackers() >= g.maxAttackers() ? 3.6 : Math.min(...mv.filter(m => !m.min).map(m => m.range), 2.4) * .82), sp = f.spd * (f.slow > 0 ? .55 : 1) * (f.chill ? 1 - f.chill * .09 : 1);
   let mx = 0, mz = 0; if (way !== null) { mx = Math.cos(way); mz = Math.sin(way); } else if (d > want + .3) { mx = Math.cos(ang); mz = Math.sin(ang); } else if (d < want - .8) { mx = -Math.cos(ang); mz = -Math.sin(ang); } if (way === null && d < want + 2) { mx += -Math.sin(ang) * f.orbit * .55; mz += Math.cos(ang) * f.orbit * .55; }
   for (const q of g.foes) if (q !== f && !q.dead) { const ex = f.x - q.x, ez = f.z - q.z, e = Math.hypot(ex, ez); if (e < 1.5 && e > .01) { mx += ex / e * (1.5 - e); mz += ez / e * (1.5 - e); } }
-  if (Math.random() < dt * .3) f.orbit *= -1; if (!go(g, f, mx, mz, sp * (way === null && d < want + 1.5 ? .55 : 1), dt, .15)) f.orbit *= -1; f.face = dx >= 0 ? 1 : -1; f.dir = 'side'; if (mx * f.face < -.2) f.dist -= 2 * sp * (d < want + 1.5 ? .55 : 1) * dt; return true;
+  if (Math.random() < dt * .3) f.orbit *= -1; if (!go(g, f, mx, mz, sp * (way === null && d < want + 1.5 ? .55 : 1), dt, .15)) f.orbit *= -1; f.face = dx >= 0 ? 1 : -1; if (mx * f.face < -.2) f.dist -= 2 * sp * (d < want + 1.5 ? .55 : 1) * dt; return true;
 }
 /** 首领脱战后走回原处；走太久或主角已经走远，就直接回去 */
 function goHome(g, f, d, dt) {

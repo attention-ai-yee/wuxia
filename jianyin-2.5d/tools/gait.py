@@ -116,7 +116,7 @@ def hero(front, back, ready):
         if 'thigh' in v:                              # 背面原画只露出靴子，大腿用正面那条，在裤脚处接上
             dx, dy = v['thigh']; cuff = np.interp(XX[0], [295, 304, 318, 338, 347], [419, 412, 401, 402, 400]); up = cv2.warpAffine(layer(whole, YY < cuff), np.float32([[1, 0, dx], [0, 1, dy]]), (CW, CH)); low = layer(art[0], area(v['leg'])); leg = plain(over(premul(low), premul(up)))
         rest, arms = sleeves(a, v)
-        for args, sw in (((8, 31, 20, .6, 2, 0, 3), dict(swing=17, flex=(4, 20))), ((8, 44, 44, .42, 6, 5, 5), dict(swing=25, flex=(22, 52)))):
+        for args, sw in (((8, 31, 20, .6, 2, 0, 3), dict(swing=17, flex=(4, 20))), ((8, 44, 44, .42, 6, 0, 5), dict(swing=25, flex=(22, 52)))):
             f, h = cycle(name, rest, lin, leg, *args, arms=arms, **sw); F += f; H += h
     v = VIEW['armed']; a, lin = trunk(ready, v); leg = limb(ready, v)
     f, _ = cycle('armed', a, lin, leg, 12, 50, 22, .6, 1.5, 0, 4)
