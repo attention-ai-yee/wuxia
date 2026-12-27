@@ -2,7 +2,7 @@ import { JADES, WEAPONS } from '../data/arts.js';
 import { QUALITY, STAT_NAME, TIERS } from '../data/gear.js';
 import { LOOT_RULE as R, SHINE } from '../data/loot.js';
 import { base, gearStats, weaponAtk } from '../game/gear.js';
-import { equippable } from '../game/loot.js';
+import { upgradeDrop } from '../game/loot.js';
 
 const plain = '#493826', up = '#246041', down = '#993c28';
 const face = '"Noto","Microsoft YaHei",sans-serif';
@@ -79,7 +79,7 @@ function position(h, d) {
 
 export function drawCard(h, game) {
   const { loot } = game, d = loot.card;
-  if (!d || game.cine || game.moving || loot.hidden || !equippable(game.save, d)) return;
+  if (!d || game.cine || game.moving || loot.hidden || !upgradeDrop(game, d)) return;
   const pos = position(h, d);
   if (!pos) return;
   const { g: c, u } = h, w = R.panel, ht = R.cardHeight;

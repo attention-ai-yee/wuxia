@@ -43,6 +43,7 @@ export function setBonus(s) {
 
 const WORTH = { hp: .35, qi: .4, atk: 6, crit: 450, def: 900, regenMul: 60, cdr: 260, leech: 700, speed: 350, dash: 60 };
 export const score = it => { const v = gearStats(it); let n = 0; for (const k in v) n += v[k] * (WORTH[k] || 0); return n; };
+export const betterGear = (it, now) => !now || score(it) > score(now) + .01;
 export const price = it => Math.round((8 + it.tier * 14) * (1 + it.q * .7) * (1 + it.plus * .25));
 export const forgeCost = it => Math.round((30 + it.tier * 45) * (1 + it.plus * .6) * (1 + it.q * .15));
 
@@ -63,7 +64,7 @@ export function wearBest(g) {
   let n = 0;
   for (const slot in SLOTS) {
     const best = g.save.gear.bag.filter(q => q.slot === slot).sort((a, b) => score(b) - score(a))[0], now = g.save.gear.on[slot];
-    if (best && (!now || score(best) > score(now) + .01)) { wear(g, best); n++; }
+    if (best && betterGear(best, now)) { wear(g, best); n++; }
   }
   return n;
 }

@@ -15,7 +15,7 @@ export const TREASURE = {
 export const LOOT_RULE = {
   rings: [1.65, 2.6, 3.8, 5.2, 7], spokes: 16, gap: 1.55, depth: .58,
   nearRows: .67, padding: 5, favor: 3.8,
-  tolerance: .045, clear: .18, pick: 1.12, magnet: 3.4, fly: .42, arc: 1.5,
+  tolerance: .045, clear: .18, clearFromPlayer: 1.12, fly: .42, linger: .5, arc: 1.5,
   fine: 2, rare: 3, best: 4, slow: .36, vicinity: 16, card: 4.6, stacked: 2.75,
   sparkle: 1.35, bloom: .32, bounce: .18, lift: .95, fade: .12, motes: [0, 0, 3, 7, 12],
   font: 15, icon: 33, panel: 322, cardHeight: 111, cardReach: 102, nameReach: 112,
