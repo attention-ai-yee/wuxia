@@ -1,4 +1,4 @@
-// 同一颗骰子留给战斗。试走用游戏本身的碰撞和坡度，不靠传送触发拾取。
+// 测试掉落不能消耗战斗随机数。落点要可达，入袋不需要主角走过去。
 export async function lootCases({ J, begin, full, steps }) {
   const { game: g, view, hud, ui, STORY, makeFoe } = J();
   const bad = [], check = (ok, msg) => { if (!ok) bad.push(msg); };
@@ -25,16 +25,10 @@ export async function lootCases({ J, begin, full, steps }) {
     loot.scatter({ gear }, source);
     return gear;
   };
-  const walk = d => {
-    const p = g.player;
-    for (let i = 0; i < 150 && loot.ground.includes(d); i++) {
-      const x = d.x - p.x, z = d.z - p.z;
-      const scale = Math.min(1, g.stats.speed / 60 / Math.max(.001, Math.hypot(x, z)));
-      g.move(p, x * scale, z * scale);
-      p.gy = view.ground(p.x, p.z);
-      frames(1);
-    }
-    check(!loot.ground.includes(d), d.name + '走过去没有拾取');
+  const waitForBag = d => {
+    const { x, z } = g.player;
+    for (let i = 0; i < 60 && loot.ground.includes(d); i++) frames(1);
+    check(!loot.ground.includes(d) && x === g.player.x && z === g.player.z, d.name + '原地等候没有自动入袋');
   };
   await window.__setViewport(1024, 600);
   await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -64,14 +58,13 @@ export async function lootCases({ J, begin, full, steps }) {
       g.paused = false;
       frames(15);
       check(!s.gear.bag.length && !sounds.some(x => /chime/i.test(x)), name + '半空中就响了或收走了');
-      frames(50);
+      frames(25);
       const ring = sounds.filter(x => /chime/i.test(x)).join(',');
       check(ring === (q === 4 ? 'jadeChime' : q === 3 ? 'chime' : ''), name + '磬声不对 ' + ring);
       check(loot.ground.length === 1 && (q < 2 || paint().includes(name + ' · ' + d.name)), name + '没留在地上或缺名签');
-      g.move(g.player, d.x - 2.4 - g.player.x, d.z - g.player.z);
-      frames(1);
-      check((loot.ground.length === 0) === (q < 2), name + '自动拾取距离不对');
-      walk(d);
+      check(Math.hypot(d.x - g.player.x, d.z - g.player.z) > 3.4, name + '掉得太近，无法检查远距入袋');
+      waitForBag(d);
+      check(read().gear.bag.some(v => v.id === it.id), name + '未按换装键时没有保存');
       const text = paint();
       check(!g.paused && loot.card?.gear === it && s.gear.bag.length === 1, name + '未入袋或暂停了');
       check(text.includes(name + ' · ' + d.name) && text.includes('攻击 +') && text.includes('换上') &&
@@ -90,10 +83,22 @@ export async function lootCases({ J, begin, full, steps }) {
   const far = g.chests.find(c => Math.hypot(c.x - g.player.x, c.z - g.player.z) > 30);
   loot.scatter({ gear: { id: ++g.save.gear.n, slot: 'head', tier: 3, q: 4, plus: 0, lines: [] } }, far);
   check(loot.ground[0]?.q === 4 && !g.slow, '远处绝品影响眼前的出招节奏');
+  frames(60);
+  check(!loot.ground.length && g.save.gear.bag.length === 1 && !g.save.gear.on.head, '远处绝品没入袋或自行穿上');
+
+  // 站在落点也要看得见地面特效。卡片出现前按换装键，既不提前收起，也不预订换装。
+  const near = clear(), closeGear = scatter(2), closeDrop = loot.ground[0];
+  g.place(g.player, closeDrop.x, closeDrop.z);
+  frames(30);
+  key('KeyY');
+  check(loot.ground.includes(closeDrop) && !near.gear.bag.length && !loot.card, '脚下的物品提前收走');
+  waitForBag(closeDrop);
+  check(near.gear.bag.includes(closeGear) && !near.gear.on.wrist && loot.card?.gear === closeGear,
+    '脚下的物品没有自动入袋，或按早的换装键误穿了装备');
 
   const many = clear();
   for (let i = 0; i < 6; i++) scatter(2 + i % 3);
-  frames(60);
+  frames(40);
   const list = [...loot.ground];
   check(list.length === 6 && !many.gear.bag.length, '六件没有一起留下');
   for (const [i, d] of list.entries()) {
@@ -110,10 +115,13 @@ export async function lootCases({ J, begin, full, steps }) {
   check((paint().match(/品 · /g) || []).length === 6, '六件名签未显示齐');
   // 用相同场景交替画空地和六件。预热后取中位数，避开软件光栅和垃圾回收的偶发慢帧。
   const sample = show => {
-    loot.ground = show ? list : [];
+    // 每轮都从同一帧开始，测量期间六件都要在地面显示。
+    loot.ground = show ? list.map(d => ({ ...d })) : [];
     const t = performance.now();
     for (let i = 0; i < 8; i++) { frames(1); hud.draw(g, 1 / 60); }
-    return (performance.now() - t) / 8;
+    const elapsed = (performance.now() - t) / 8;
+    if (show) check(loot.ground.length === 6 && !many.gear.bag.length, '计时期间有物品被提前收走');
+    return elapsed;
   };
   const costs = [];
   sample(false); sample(true);
@@ -157,10 +165,10 @@ export async function lootCases({ J, begin, full, steps }) {
   check(loot.ground.length === 2 && g.save.herbs === 8 && g.save.weapon === 'iron', '首领剧情奖励没有落地');
   const [saber, jade] = loot.ground;
   if (saber && jade) {
-    walk(saber); check(paint().includes('赤沙断岳') && paint().includes('吸血'), '看不到兵器差值');
+    waitForBag(saber); check(paint().includes('赤沙断岳') && paint().includes('吸血'), '看不到兵器差值');
     key('KeyY');
     check(g.save.weapon === 'sand' && g.save.armed, '赤沙断岳没换上');
-    walk(jade); check(paint().includes('回春佩'), '看不到玉佩');
+    waitForBag(jade); check(paint().includes('回春佩'), '看不到玉佩');
     key('KeyY');
     check(g.save.jade === 'jade_heart' && read().jades.length === 1, '玉佩没有换上或重复');
   }
@@ -199,7 +207,7 @@ export async function lootCases({ J, begin, full, steps }) {
   check(loot.ground[0]?.x0 === elite.x && read().gear.bag.length === 1, '精英未从倒下处掉落或读档会丢');
   clear();
   const it = scatter(3);
-  frames(30); walk(loot.ground[0]);
+  frames(30); waitForBag(loot.ground[0]);
   frames(310); key('KeyY');
   check(!loot.card && g.save.gear.bag[0] === it && !g.save.gear.on.wrist, '卡片没收起或过期仍能换装');
 
@@ -242,11 +250,8 @@ export async function lootCases({ J, begin, full, steps }) {
 
   clear();
   const first = scatter(2), second = scatter(3, 'boots');
-  frames(45);
-  for (const d of [...loot.ground]) {
-    g.place(g.player, d.x, d.z);
-    frames(1);
-  }
+  frames(60);
+  check(!loot.ground.length && g.save.gear.bag.length === 2, '两件没有一起自动入袋');
   check(loot.cards.length === 2 && loot.card?.gear === first, '连捡两件没有按先后显示');
   for (const mode of ['rematch', 'escort', 'arena']) {
     g[mode] = {};
@@ -264,6 +269,31 @@ export async function lootCases({ J, begin, full, steps }) {
   pad([7, 10]);
   check(g.save.gear.on.boots === second && !loot.card && !g.keys.has('ShiftLeft'), '手柄换装误疾跑或没有穿上');
   pad([]); g.controls.poll(1 / 60, null);
+
+  // 只提示升级。较差和同分护具、低攻击兵器、不同用途的玉佩都留下来，但不能抢换装键。
+  clear();
+  const worn = scatter(4);
+  frames(60);
+  key('KeyY');
+  const weak = scatter(0), equal = scatter(4);
+  g.save.armed = true;
+  g.save.weapons.iron = 3;
+  g.giveWeapon('hunt', source);
+  g.save.jades.push('jade_heart');
+  g.save.jade = 'jade_heart';
+  g.give({ item: 'jade_wind' }, source);
+  frames(61);
+  key('KeyY');
+  check(!loot.card && g.save.gear.on.wrist === worn && [weak, equal].every(it => g.save.gear.bag.includes(it)) &&
+    g.save.weapon === 'iron' && g.save.weapons.hunt === 0 &&
+    g.save.jade === 'jade_heart' && g.save.jades.includes('jade_wind'), '非升级物品丢失或抢了换装键');
+  clear();
+  const high = scatter(4), low = scatter(1);
+  frames(60);
+  key('KeyY');
+  frames(1);
+  key('KeyY');
+  check(g.save.gear.on.wrist === high && g.save.gear.bag.includes(low) && !loot.card, '第二张卡过时却能换回较差装备');
 
   const s = clear();
   for (let i = 0; i < 40; i++) s.gear.bag.push({ id: ++s.gear.n, slot: 'wrist', tier: 0, q: 0, plus: 0, lines: [] });

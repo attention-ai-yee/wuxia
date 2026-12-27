@@ -43,7 +43,7 @@ export function landing(g, from, list, fine) {
       // 从朝向人物的一侧向两边试，不消耗战斗或特效的随机数。
       const angle = a + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * (2 * Math.PI / R.spokes);
       const x = origin.x + radius * Math.cos(angle), z = origin.z + radius * Math.sin(angle);
-      if (fine && Math.hypot(x - p.x, z - p.z) < R.pick + R.clear) continue;
+      if (fine && Math.hypot(x - p.x, z - p.z) < R.clearFromPlayer + R.clear) continue;
       const gy = v.ground(x, z), at = v.project(x, gy, z);
       const bias = fine ? visibility(v, z, at, hero, u, p) : 0;
       if (bias >= best || !separate(list, screen, x, z, at, size) || !clear(g, x, z, gy)) continue;

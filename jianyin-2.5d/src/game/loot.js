@@ -1,7 +1,7 @@
 import { JADES, WEAPONS } from '../data/arts.js';
 import { FINE } from '../data/gear.js';
 import { LOOT_RULE as R, SHINE, TREASURE } from '../data/loot.js';
-import { base, stow, wear } from './gear.js';
+import { base, stow, wear, betterGear, weaponAtk } from './gear.js';
 import { landing } from './landing.js';
 
 function describe(s, item) {
@@ -24,10 +24,15 @@ function store(s, d) {
   return 0;
 }
 
-export function equippable(s, d) {
-  if (d.gear) return s.gear.bag.includes(d.gear);
-  if (d.jade) return s.jades.includes(d.jade) && s.jade !== d.jade;
-  return Object.hasOwn(s.weapons, d.weapon) && !(s.armed && s.weapon === d.weapon);
+// 进包与提示分开。每次展示、换装前都和现用装备比，避免上张卡换过后又提示换回去。
+export function upgradeDrop(g, d) {
+  const s = g.save;
+  if (d.gear) return s.gear.bag.includes(d.gear) && betterGear(d.gear, s.gear.on[d.gear.slot]);
+  // 各块玉佩的取舍不同。已有佩玉时不按售价猜玩家偏好。
+  if (d.jade) return !s.jade && s.jades.includes(d.jade);
+  const current = s.armed ? s.weapon : g.fistWeapon();
+  const attack = id => weaponAtk(WEAPONS[id], s.weapons[id] || 0);
+  return Object.hasOwn(s.weapons, d.weapon) && attack(d.weapon) > attack(current);
 }
 
 export class Loot {
@@ -78,7 +83,7 @@ export class Loot {
   receive(d) {
     const g = this.g, silver = store(g.save, d);
     if (silver) g.toast('行囊已满，折银 ' + silver);
-    if (equippable(g.save, d)) this.cards.push({ ...d, age: 0 });
+    if (upgradeDrop(g, d)) this.cards.push({ ...d, age: 0 });
   }
 
   gather() {
@@ -105,7 +110,7 @@ export class Loot {
   equip() {
     const d = this.card, g = this.g, s = g.save;
     if (!d || g.paused || g.cine || g.moving || g.player.hp <= 0 || this.hidden ||
-        !equippable(s, d)) return;
+        !upgradeDrop(g, d)) return;
     this.cards.shift();
     if (d.gear) wear(g, d.gear);
     else {
@@ -126,15 +131,14 @@ export class Loot {
     if (!g.cine && this.card) {
       this.card.age += dt;
       if (this.card.age >= this.duration) this.cards.shift();
-      while (this.card && !equippable(g.save, this.card)) this.cards.shift();
+      while (this.card && !upgradeDrop(g, this.card)) this.cards.shift();
     }
     let picked = false;
     for (let i = 0; i < this.ground.length;) {
       const d = this.ground[i], flying = d.t < R.fly;
       d.t += dt;
       if (flying && d.t >= R.fly && SHINE[d.q].sound) g.audio.play(SHINE[d.q].sound, d);
-      const reach = d.q < R.fine ? R.magnet : R.pick;
-      if (d.t < R.fly || g.cine || g.moving || Math.hypot(p.x - d.x, p.z - d.z) > reach) {
+      if (d.t < R.fly + R.linger || g.cine || g.moving) {
         i++;
         continue;
       }

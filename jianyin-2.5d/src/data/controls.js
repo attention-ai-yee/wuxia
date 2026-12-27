@@ -22,7 +22,7 @@ export const ACTIONS = {
   target: ['切换目标','Backquote','RT+R3'],
   pill: ['疗伤药','KeyQ','十字上'],
   second: ['副药','KeyT','十字下'],
-  equip: ['换上拾取物','KeyY','RT+L3'],
+  equip: ['换上新装备','KeyY','RT+L3'],
   use: ['交互','KeyF','A'],
   bag: ['行囊','Tab','B','KeyB'],
   arts: ['武学','KeyU','Y'],
