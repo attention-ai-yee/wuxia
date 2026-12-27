@@ -292,7 +292,7 @@ export class Game {
       inner: key('arts') + ' 换内功，' + key('notebook') + ' 看共鸣。',
       level: '按 ' + key('arts') + ' 分配修为。',
       parry: '弹反后，下一击威力大增。',
-      close: '破绽已现，按 ' + key('close') + ' 接招。'
+      close: '破绽已现，按 ' + key('closes') + ' 接招。'
     };
     if (this.save.flags['tip_' + k]) return;
     this.save.flags['tip_' + k] = 1;
@@ -413,7 +413,8 @@ export class Game {
     this.toast('按 '+this.controls.name('bag')+' 在行囊选一种副药');
   }
   input() { const analog=this.controls?.stick(); if (analog) return analog; const k = this.keys; let x = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0), z = (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) - (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0); const l = Math.hypot(x, z); return { x: l ? x / l : 0, z: l ? z / l : 0, l, a: Math.atan2(z, x) }; }
-  press(c) { if (this.paused || !this.player) return; const n = ART_KEYS.indexOf(c); if (n >= 0) return this.pressArt(n); switch (c) { case 'Space': return this.dash(); case 'KeyR': return this.ult(); case 'KeyQ': return this.drink(); case 'KeyT': return this.second(); case 'KeyX': return this.toggleArm(); case 'KeyC': return switchSet(this); case 'Backquote': return cycleTarget(this); case 'KeyE': return pressCloser(this); case 'KeyY': return this.loot.equip(); case 'KeyF': return this.interact(); } }
+  pressClose(idx = 0, allowUse = false) { if (this.paused || !this.player) return; return pressCloser(this, idx, allowUse); }
+  press(c) { if (this.paused || !this.player) return; const n = ART_KEYS.indexOf(c); if (n >= 0) return this.pressArt(n); switch (c) { case 'Space': return this.dash(); case 'KeyG': return this.ult(); case 'KeyQ': return this.drink(); case 'KeyT': return this.second(); case 'KeyX': return this.toggleArm(); case 'KeyC': return switchSet(this); case 'Backquote': return cycleTarget(this); case 'KeyE': return pressCloser(this, 0, true); case 'KeyR': return pressCloser(this, 1, false); case 'KeyY': return this.loot.equip(); case 'KeyF': return pressCloser(this, 2, true); } }
   interact() { if (this.rematch || this.guide.active || this.escort || this.arena || this.quests.duel) return; const n = this.near; if (!n || this.cine || this.player.hp <= 0) return; if (n.t === 'memory') return this.ui.reprise(); if (n.t === 'stone') return study(this, n.o); if (n.t === 'npc') { const q = n.o, p = this.player; if (this.foes.some(f => f.aggro && !f.dead && Math.hypot(f.x - p.x, f.z - p.z) < 10)) { this.toast('强敌在侧，无暇闲谈'); return; } q.face = p.x > q.x ? 1 : -1; p.face = -q.face; this.save.book.people[q.talk] ??= this.map.id; const d = talk(this, q.talk); this.audio.play('click'); this.ui.dialogue(d.pages.map(x => ({ who: x.who || q.talk, say: x.say })), d.choices, d.done); } else if (n.t === 'stall') { useTownStall(this, n.o); } else if (n.t === 'enc') { triggerEncounter(this, n.o); } else if (n.t === 'fish') { this.ui.openFishing(n.o); } else if (n.t === 'herb') { if (!n.o.on) return; n.o.on = false; n.o.wait = MEDICINE_RULE.regrow; addHerb(this.save, n.o.kind); noteHerbPick(this, n.o.idx, n.o.kind); this.audio.play('pluck', n.o); this.toast(`采得${HERBS[n.o.kind].name}（${this.save.herb[n.o.kind]}）`); this.progress('herb'); } else if (n.t === 'rest') { restAt(this, n.o); } else if (n.t === 'chest') { const c = n.o; if (c.open) return; c.open = true; this.save.flags['chest_' + c.id] = 1; this.audio.play('chest', c); this.audio.play('good', null, { v: -3 }); this.fx.spawn({ type: T.STAR, x: c.x, y: c.gy + 1, z: c.z, w: 3, life: .5, up: 1, color: COL.gold }); this.give(c.loot, c); drop(this, 'chest', c); syncDeeds(this); this.persist(true); } else if (n.t === 'exit') { this.travel(n.o.to, n.o.at); } }
 
   // ---------- 每帧 ----------
@@ -580,7 +581,7 @@ export class Game {
     if (!w) return;
     if ((w.t -= dt) <= 0 || p.hp <= 0 || this.cine) {
       this.want = null;
-      if (w.k === 'close') missClose(this);
+      if (w.k === 'close') missClose(this, w.idx || 0);
       return;
     }
     if (p.dashT > 0 || w.k === 'atk') return;

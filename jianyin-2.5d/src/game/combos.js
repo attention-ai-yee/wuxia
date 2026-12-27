@@ -3,12 +3,21 @@ import { detonate } from './embers.js';
 import { T } from '../engine/fx.js';
 import { SKILLS, NEED_NAME } from '../data/arts.js';
 import { readiness, cooldown } from './readiness.js';
-import { MARKS, MAKE, FINISH, PAYOFF, SPREAD, CHAIN, CLOSER, PAIRS, ROUTES, RELAY } from '../data/combos.js';
-import { route } from './routes.js';
+import {
+  MARKS, MAKE, FINISH, PAYOFF, SPREAD, CHAIN, CLOSER, PAIRS,
+  ROUTES, NEXT_ROUTES, RELAY, CLOSE_KEYS, CLOSE_GRACE,
+} from '../data/combos.js';
+import { routeOptions } from './routes.js';
 import { noteFinish, notePair } from './deeds.js';
 
 let casts = 0;
 const live = f => f.mark && f.mark.t > 0 && !f.mark.spent;
+
+const NEXT_MARK = {
+  tieshan: 'off', luohan: 'off',
+  xuefeng: 'bleed', feihuang: 'bleed',
+  jingang: 'seal', liumai: 'seal',
+};
 
 /** 施展武学时调用：登记这一招，并结算连环 */
 export function beginCast(g, id) {
@@ -37,15 +46,18 @@ export function brand(g, f, k, quiet, weak, from) {
   const src = g.src;
   // 飞行中的前一招或场地后续命中不能让已经接好的连招从头再来。
   if (src && f.mark?.cast >= src.n) return;
-  const path = route(g.save, from);
-  f.mark = { k, t: M.life, life: M.life, tick: .5, from, path, cast: src?.n };
-  if (closer(g)) g.tip('close');
+  const mark = { k, t: M.life, life: M.life, tick: .5, from, after: null, cast: src?.n };
+  mark.path = routeOptions(g.save, mark)[0]?.path || [];
+  f.mark = mark;
+  if (closerChoices(g).some(c => c.ready)) g.tip('close');
   if (fresh && !quiet) g.text(f.x, f.gy + 3.1, f.z, M.name, { c: M.c });
 }
 
-function advanceRoute(g, f, m) {
-  const path = m.path.slice(1), k = FINISH[path[0]]?.mark || m.k, life = MARKS[k].life;
-  f.mark = { ...m, k, t: life, life, path, cast: g.src.n, follow: true };
+function advanceRoute(g, f, m, byId) {
+  const k = NEXT_MARK[byId] || m.k, life = MARKS[k].life;
+  const mark = { ...m, k, t: life, life, after: byId, follow: true, cast: g.src.n };
+  mark.path = routeOptions(g.save, mark)[0]?.path || [];
+  f.mark = mark;
 }
 
 /** 每招对同一人只接一次，余下几拳沿用第一次的威力，补伤不再吃收尾。 */
@@ -55,18 +67,29 @@ export function finish(g, f, o) {
   const repeat = src.links?.get(f);
   if (repeat) return repeat;
   if (!live(f) || m.cast >= src.n) return 1;
-  const next = m.path?.[0], pending = FINISH[next];
-  if (m.k !== F.mark && next !== src.id) return 1;
-  // 手动可以省去聚敌和击飞。其余连续收尾按同一顺序结算，提前按只出普通招式。
-  const required = m.follow || (m.path?.length > 1 && pending && !pending.bowl);
-  if (required && next !== src.id) return 1;
-  if (m.from && !ROUTES[m.from]?.some(line => line.includes(src.id))) return 1;
+
+  const opts = routeOptions(g.save, m);
+  const hitOpt = opts.find(x => x.id === src.id);
+  if (!hitOpt) {
+    if (m.k !== F.mark) return 1;
+    if (m.follow) {
+      if (!NEXT_ROUTES[m.after]?.some(line => line[0] === src.id)) return 1;
+    } else {
+      const firstOpt = opts[0];
+      const mustFollow = firstOpt?.isMid && FINISH[firstOpt.id] && !FINISH[firstOpt.id].bowl;
+      if (mustFollow && src.id !== firstOpt.id) return 1;
+      if (m.from && !ROUTES[m.from]?.some(line => line.includes(src.id))) return 1;
+    }
+  }
+
   // 练到能补伤，太极借力才按完整反击结算。
   const level = src.lent && src.level?.extra ? null : src.level;
   const k = level?.link ?? 1, base = RELAY.early[src.id];
   const mul = k === 1 ? F.mul : base + (F.mul - base) * k;
-  if (next === src.id && m.path.length > 1) {
-    advanceRoute(g, f, m);
+
+  // 选中中段招且后面仍有后续可接：推进路线而不提前消耗破绽
+  if (hitOpt?.isMid) {
+    advanceRoute(g, f, m, src.id);
     if (F.bowl) {
       o.kb = RELAY.push;
       bowl(g, f, F.bowl, o.dir);
@@ -76,6 +99,7 @@ export function finish(g, f, o) {
     (src.links ??= new Map()).set(f, middle);
     return middle;
   }
+
   (src.links ??= new Map()).set(f, mul);
   m.spent = src.n;
   m.cast = src.n;
@@ -133,14 +157,18 @@ export function afterHit(g, f, o) {
   const first = !src.struck?.has(f);
   if (first) (src.struck ??= new Set()).add(f);
   const m = f.mark;
+  const hitMid = first && live(f) && !FINISH[id] && routeOptions(g.save, m).some(x => x.id === id && x.isMid);
+
   if (!first && MAKE[id] && live(f) && m.cast === src.n && !m.follow) {
     m.t = m.life;
     m.tick = .5;
-  } else if (first && live(f) && m.path?.[0] === id && !FINISH[id]) {
-    advanceRoute(g, f, m);
+  } else if (hitMid) {
+    if (NEXT_ROUTES[id]) advanceRoute(g, f, m, id);
+    else if (MAKE[id]) brand(g, f, MAKE[id], false, false, id);
   } else if (first && MAKE[id]) {
     brand(g, f, MAKE[id], false, false, id);
   }
+
   if (id === SPREAD.id && live(f) && !['chaoshui', 'xuefeng', 'saber'].includes(f.mark.from)) {
     const mark = f.mark;
     mark.t = mark.life;
@@ -213,6 +241,12 @@ export function stepMarks(g, dt) {
     if (m.k === 'off') f.slow = Math.max(f.slow || 0, .1);
     if (m.k === 'bleed' && (m.tick -= dt) <= 0) { m.tick = .5; g.hitFoe(f, { mul: .06, type: 'dot', tc: '#ff8a78' }); g.fx.spawn({ type: T.INK, x: f.x + (g.fx.random() - .5) * .5, y: f.gy + .04, z: f.z, w: .4, life: 2, color: [.4, .04, .03], a: .5, add: 0 }); }
   }
+  // 记录各接招键最近一次亮起的时刻，供 F/A 熄灭后 0.3 秒防误触交互使用
+  if (g.player && !g.guide.active) {
+    g._closeLitAt ||= [-9, -9, -9];
+    const cs = closerChoices(g);
+    for (const c of cs) g._closeLitAt[c.idx] = g.time;
+  }
 }
 
 /** 头顶的破绽记号：失衡是歪斜的环，封穴是莲印，流血是滴落的红 */
@@ -226,93 +260,170 @@ export function drawMarks(g) {
   }
 }
 
-function option(g, f, states) {
-  const ids = g.save.slots;
-  // 武学留下的路数只认下一招。普通失衡（例如弹反）按固定轻重挑选，不因冷却跳到另一招。
-  if (f.mark.path) return f.mark.path.length ? ids.indexOf(f.mark.path[0]) : -1;
-  let best = -1, priority = -1;
-  for (let i = 0; i < ids.length; i++) {
-    const F = FINISH[ids[i]], q = states[i];
-    if (!F || F.mark !== f.mark.k) continue;
-    const rank = q.need ? 0 : q.blood ? 1 : 2;
-    if (rank < priority || (rank === priority && F.mul <= FINISH[ids[best]].mul)) continue;
-    best = i;
-    priority = rank;
-  }
-  return best;
+function shortReason(q, far, g) {
+  if (q.need) return '缺' + NEED_NAME[q.need];
+  if (q.cd) return cooldown(q.cd) + '息';
+  if (q.blood) return '血−' + q.blood;
+  if (q.gap) return g.flow.has('nimai') ? '气血不足' : '差' + q.gap + '气';
+  if (far) return '太远';
+  return '';
 }
 
-// 只选定一个人和一招。先定路数再查冷却、距离和内力，让等待中的提示也能指向原招。
+/** 选定一个敌人，并按固定顺序返回最多三个候选招式（E/R/F）。冷却、缺内力、太远只变暗不补位。 */
 export function slotStates(g) {
   const states = g.save.slots.map(id => id ? readiness(g, id) : null);
+  states.choices = [];
+  states.targetFoe = null;
   const p = g.player;
   if (!p || g.guide.active) return states;
+
   let best = null;
   for (const f of g.foes) {
     if (f.dead || f.hidden || f.friendly || !live(f)) continue;
     const distance = Math.hypot(f.x - p.x, f.z - p.z);
     if (distance >= CLOSER.range && !f.aggro) continue;
-    const i = option(g, f, states);
-    if (i < 0) continue;
-    const id = g.save.slots[i], q = states[i];
-    const far = distance >= (SKILLS[id].reach || CLOSER.range);
+    const raw = routeOptions(g.save, f.mark).slice(0, 3);
+    if (!raw.length) continue;
+    const hasReady = raw.some(opt => {
+      const i = g.save.slots.indexOf(opt.id);
+      const q = states[i];
+      const far = distance >= (SKILLS[opt.id].reach || CLOSER.range);
+      return q && q.ready && !far && !q.blood;
+    });
     const rank = f === p.autoTarget ? 0 : f.mark.follow ? 1 : 2;
-    const near = !far && q.ready && !q.blood;
     if (best && (rank > best.rank || (rank === best.rank &&
-        (near !== best.near ? !near : distance >= best.distance)))) continue;
-    best = { i, id, f, far, distance, rank, near, blood: q.blood };
+      (hasReady !== best.hasReady ? !hasReady : distance >= best.distance)))) continue;
+    best = { f, raw, distance, rank, hasReady };
   }
-  if (best) {
-    const q = states[best.i];
-    q.plan = best;
-    if (q.ready && !best.far) q.target = best;
-  }
+  if (!best) return states;
+
+  states.targetFoe = best.f;
+  const choices = [];
+  best.raw.forEach((opt, idx) => {
+    const i = g.save.slots.indexOf(opt.id);
+    if (i < 0) return;
+    const q = states[i];
+    const far = best.distance >= (SKILLS[opt.id].reach || CLOSER.range);
+    const usable = !!(q && q.ready && !far);
+    const ready = usable && !q.blood;
+    const c = {
+      key: CLOSE_KEYS[idx],
+      idx,
+      i,
+      id: opt.id,
+      f: best.f,
+      far,
+      ready,
+      usable,
+      blood: q.blood,
+      cd: q.cd,
+      gap: q.gap,
+      need: q.need,
+      isMid: opt.isMid,
+      tag: opt.tag,
+      reason: ready ? '' : shortReason(q, far, g),
+    };
+    choices.push(c);
+    q.choice = c;
+    q.plan = c;
+    if (usable) q.target = c;
+  });
+  states.choices = choices;
   return states;
 }
 
-export function closer(g, slots, manual = false) {
-  if (!g.player || g.guide.active) return null;
-  const c = (slots || slotStates(g)).find(q => q?.target)?.target;
-  return c && (manual || !c.blood) ? c : null;
+export function closerChoices(g, slots) {
+  if (!g.player || g.guide.active) return [];
+  return (slots || slotStates(g)).choices || [];
 }
 
-/** 按下收尾键。没在交手时当交互键用；早按了就等一等 */
-export function pressCloser(g) {
-  if (g.near && !g.foes.some(f => f.aggro && !f.dead)) return g.interact();
-  g.want = { k: 'close', t: CLOSER.wait }; tryClose(g);
+export function closer(g, slots, manual = false, idx = 0) {
+  const c = closerChoices(g, slots)[idx];
+  if (!c) return null;
+  return (manual ? c.usable : c.ready) ? c : null;
 }
+
+/** 按下第 idx 个接招键（0=E, 1=R, 2=F）。allowUse 为真且未亮起时才兼作交互 */
+export function pressCloser(g, idx = 0, allowUse = false) {
+  const fighting = g.foes.some(f => f.aggro && !f.dead);
+  const choices = closerChoices(g);
+  const c = choices[idx];
+  if (idx === 0) {
+    if (allowUse && g.near && !fighting && !c) return g.interact();
+    g.want = { k: 'close', idx: 0, t: CLOSER.wait };
+    tryClose(g);
+    return;
+  }
+  if (idx === 1) {
+    // R 没亮且没在交手、没在出招时什么都不做
+    if (!c && !fighting && !g.player.act) return;
+    g.want = { k: 'close', idx: 1, t: CLOSER.wait };
+    tryClose(g);
+    return;
+  }
+  // F（idx === 2）
+  if (c) {
+    g.want = { k: 'close', idx: 2, t: CLOSER.wait };
+    tryClose(g);
+    return;
+  }
+  const litAt = g._closeLitAt?.[2] ?? -9;
+  if (g.time - litAt <= CLOSE_GRACE) return; // 刚熄灭 0.3 秒内不当成交互
+  if (allowUse && g.near) return g.interact();
+  if (fighting || g.player.act) {
+    g.want = { k: 'close', idx: 2, t: CLOSER.wait };
+    tryClose(g);
+  }
+}
+
 export function tryClose(g) {
-  const c = g.canAct() && closer(g); if (!c) return;
-  // 对准这个敌人，不看鼠标指着哪里
-  const p = g.player, f = c.f; g.want = null; p.lock = { f, t: CLOSER.lock }; p.comboFoe = f; p.aim = Math.atan2(f.z - p.z, f.x - p.x); p.mouseAim = p.aim; g.aimAt = { x: f.x, z: f.z };
+  const idx = g.want?.idx ?? 0;
+  const c = g.canAct() && closer(g, null, false, idx);
+  if (!c) return;
+  const p = g.player, f = c.f;
+  g.want = null;
+  p.lock = { f, t: CLOSER.lock };
+  p.comboFoe = f;
+  p.aim = Math.atan2(f.z - p.z, f.x - p.x);
+  p.mouseAim = p.aim;
+  g.aimAt = { x: f.x, z: f.z };
   g.cast(c.i);
 }
-function closeReason(g) {
+
+function closeReason(g, idx = 0) {
   const p = g.player, slots = slotStates(g);
-  if (closer(g, slots)) {
+  const c = slots.choices[idx];
+  if (c?.ready) {
     if (p.hurt > 0) return '受击中';
     if (p.dashT > 0) return '闪避中';
     if (p.act) return '还在出招';
-    return '再按 ' + g.controls.name('close') + ' 接招';
+    return '再按 ' + g.controls.name(CLOSE_KEYS[idx]) + ' 接招';
   }
-  const hand = closer(g, slots, true);
-  if (hand) return '逆脉需手动按 ' + g.controls.name('art' + (hand.i + 1));
-
-  const q = slots.find(s => s?.plan);
-  if (q) {
-    const name = SKILLS[q.plan.id].name + ' ';
-    if (q.need) return name + '需要' + NEED_NAME[q.need];
-    if (q.cd) return name + '还需冷却 ' + cooldown(q.cd) + ' 息';
-    if (q.gap && !q.blood) return name + (g.flow.has('nimai') ? '逆脉气血不足' : '内力还差 ' + q.gap);
+  if (c?.usable && c.blood) {
+    return '逆脉需手动按 ' + g.controls.name('art' + (c.i + 1));
+  }
+  if (c) {
+    const name = SKILLS[c.id].name + ' ';
+    if (c.need) return name + '需要' + NEED_NAME[c.need];
+    if (c.cd) return name + '还需冷却 ' + cooldown(c.cd) + ' 息';
+    if (c.gap && !c.blood) return name + (g.flow.has('nimai') ? '逆脉气血不足' : '内力还差 ' + c.gap);
     return name + '再靠近些';
   }
-  const open = g.foes.some(f => !f.dead && !f.hidden && live(f) &&
+  if (idx > 0) return '';
+  // 第 1 个键没有任何候选时，检查栏里是否装着缺兵器的对应招式
+  const openFoe = g.foes.find(f => !f.dead && !f.hidden && !f.friendly && live(f) &&
     (f.aggro || Math.hypot(f.x - p.x, f.z - p.z) < CLOSER.range));
-  return open ? '栏里没有对应招式' : '还没有破绽';
+  if (openFoe) {
+    const needIdx = slots.findIndex((q, i) => q?.need && FINISH[g.save.slots[i]]?.mark === openFoe.mark.k);
+    if (needIdx >= 0) return SKILLS[g.save.slots[needIdx]].name + ' 需要' + NEED_NAME[slots[needIdx].need];
+    return '栏里没有对应招式';
+  }
+  return '还没有破绽';
 }
 
-export function missClose(g) {
+export function missClose(g, idx = 0) {
   const p = g.player;
   if (p.hp <= 0 || g.cine || g.guide.active || !g.foes.some(f => f.aggro && !f.hidden && !f.dead)) return;
-  g.text(p.x, p.gy + 2.6, p.z, closeReason(g), { c: '#d8ccb4', input: true });
+  const reason = closeReason(g, idx);
+  if (reason) g.text(p.x, p.gy + 2.6, p.z, reason, { c: '#d8ccb4', input: true });
 }

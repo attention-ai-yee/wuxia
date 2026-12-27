@@ -68,8 +68,8 @@ export const BASICS = {
     g.act({ dur: .32, wind: .07, walk: .5 });
     for (let i = 0; i < 3; i++) g.after(.08 + i * .07, () => {
       const aim = resolveRangedAim(g, 12.5, .42); p.aim = aim.angle;
-      const [x, z] = at(p, aim.angle, .9), a = aim.angle + (i - 1) * .07; g.audio.play('pebble', p);
-      g.shoot({ team: 'p', x, z, vx: Math.cos(a) * 21, vz: Math.sin(a) * 21, homing: 2.4, target: aim.target, life: .6, r: .35, color: [.86, .82, .72], o: { mul: g.sk('feihuang'), type: 'hidden', color: [.95, .9, .78], kb: 1.4, poise: 10, el: null },
+      const [x, z] = at(p, aim.angle, .9), a = aim.angle + (i - 1) * .035; g.audio.play('pebble', p);
+      g.shoot({ team: 'p', x, z, vx: Math.cos(a) * 21, vz: Math.sin(a) * 21, homing: 0, target: aim.target, life: .6, r: .35, color: [.86, .82, .72], o: { mul: g.sk('feihuang'), type: 'hidden', color: [.95, .9, .78], kb: 1.4, poise: 10, el: null },
         draw(s, fx) { const d = Math.atan2(s.vz, s.vx); fx.put(T.INK, s.x, s.wy, s.z, .34, .3, { up: 1, color: [.3, .28, .25], add: 0, seed: i }); fx.put(T.SPARK, s.x - Math.cos(d) * .5, s.wy, s.z - Math.sin(d) * .5, 1.3, .1, { rot: d, color: [.95, .92, .8], a: .55 }); },
         onEnd(s) { g.fx.burst(4, (k, r) => ({ type: T.SPARK, x: s.x, y: (s.wy ?? 1), z: s.z, w: .24, h: .12, up: 1, life: .25, color: [.8, .76, .66], add: .2, rot: r() * 6, v: [(r() - .5) * 6, r() * 4, (r() - .5) * 4], g: 12 })); } });
     });

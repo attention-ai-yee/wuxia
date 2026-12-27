@@ -81,7 +81,7 @@ export const PROP_RULE = {
 };
 
 /** 弓。shots 三箭一轮 [倍率, 时长, 拉弦, 击退]；near 以内算贴身，伤害乘 tight；walk 拉弓时的脚步 */
-export const BOW = { shots: [[.62, .44, .17, 1.4], [.62, .44, .17, 1.4], [1.15, .62, .3, 5]], reset: 1, range: 12.5, speed: 26, near: 2.3, tight: .5, walk: .6 };
+export const BOW = { shots: [[.54, .46, .18, 1.4], [.54, .46, .18, 1.4], [1.0, .65, .32, 5]], reset: 1, range: 12.5, speed: 26, near: 2.3, tight: .5, walk: .6 };
 
 /** 敌人等级。每张图一段固定的区间，从 maps.js 的 lv 起，不随主角的境界或主线进度变。deep 离入口最远的小兵高几重，camp 营地、boss 首领、top 守关强敌高几重
  *  again 再入江湖时敌人从几重起，round 之后每一轮再加几重，spread 各图原来的差距留几成

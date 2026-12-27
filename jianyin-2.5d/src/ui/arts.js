@@ -3,7 +3,7 @@ import { SKILLS, INNER, RESO, INNER_SRC } from '../data/arts.js';
 import { layerTable } from './innerLevels.js';
 import { SET_NAMES, switchSet, putArt, stashSet, canChange, SLOT_OPEN } from '../game/sets.js';
 import { MARKS, roleOf, ROUTES } from '../data/combos.js';
-import { route } from '../game/routes.js';
+import { routes } from '../game/routes.js';
 import { pairs, linksOf } from './hotbar.js';
 import { iconHtml } from './icons.js';
 
@@ -126,9 +126,11 @@ function detail(ui, k, act) {
   };
   const echo = Object.keys(RESO).map(q => q.split('+')).filter(q => q[skill ? 1 : 0] === k).map(q => q[skill ? 0 : 1]);
   if (skill && ROUTES[k]) {
-    const path = route(s, k);
-    const names = [k, ...(path.length ? path : ROUTES[k][0])].map(id => SKILLS[id].name);
-    add(`<p class="rs link"><b>${path.length ? '连招' : '可配'}</b>${names.join(' → ')}</p>`);
+    const opts = routes(s, k);
+    const label = opts.length
+      ? opts.map(o => o.path.map(id => SKILLS[id].name).join('→')).join(' / ')
+      : ROUTES[k][0].map(id => SKILLS[id].name).join('→');
+    add(`<p class="rs link"><b>${opts.length ? '连招' : '可配'}</b>${label}</p>`);
   }
   if (skill) for (const P of linksOf(k)) add(`<p class="rs link"><b>接应</b>${SKILLS[P.first].name}接${SKILLS[P.second].name}，「${P.name}」：${P.desc}</p>`);
   if (skill) row('搭配', pairs(k));

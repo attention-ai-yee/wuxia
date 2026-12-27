@@ -43,7 +43,7 @@ export function bowAttack(g, p) {
     const { target: t, angle } = resolveRangedAim(g, BOW.range, .3); p.aim = angle; p.facing = angle; p.holdAim = angle; p.faceHold = AIM.hold; p.face = Math.cos(angle) >= 0 ? 1 : -1;
     const tight = t && cramped(g, t); g.audio.play('bow', p, { rate: last ? .88 : 1.08, v: last ? 0 : -3 }); p.kx = -Math.cos(p.aim) * (last ? 2.4 : 1); p.kz = -Math.sin(p.aim) * (last ? 2.4 : 1);
     if (tight && !(p.tightT > g.time)) { p.tightT = g.time + 4; g.text(p.x, p.gy + 2.8, p.z, '太近，拉不满弓', { c: '#d8c49a' }); }
-    loose(g, p, p.aim, { speed: BOW.speed, range: BOW.range, homing: 1.6, target: t, color: last ? EDGE : HORN,
+    loose(g, p, p.aim, { speed: BOW.speed, range: BOW.range, homing: 0, target: t, color: last ? EDGE : HORN,
       hit: { normal: n + 1, swing: {}, mul: mul * rip * (tight ? BOW.tight : 1), kb: tight ? 0 : kb, poise: mul * 13 * rip, crit: rip > 1 ? .4 : 0, el: g.buffs.oil ? 'burn' : undefined },
       onHit(f, s, hit) {
         if (!hit) return;
@@ -69,11 +69,11 @@ export const SHOTS = {
     const back = p.aim, force = 9 * (flare ? q.step : 1);
     p.kx = -Math.cos(back) * force; p.kz = -Math.sin(back) * force;
     for (let i = 0; i < n; i++) g.after(.12 + i * gap, () => {
-      if (p.hp <= 0) return; const { target: t, angle } = resolveRangedAim(g, BOW.range, .45); p.aim = angle; const a = angle + (i % 2 ? 1 : -1) * .025 * i;
+      if (p.hp <= 0) return; const { target: t, angle } = resolveRangedAim(g, BOW.range, .45); p.aim = angle; const a = angle + (i % 2 ? 1 : -1) * .015 * i;
       g.audio.play('bow', p, { rate: 1.1 + i * .05, v: -2 });
       const spark = flare && i === n - 1;
       loose(g, p, a, {
-        speed: 25, range: BOW.range, homing: 3, target: t,
+        speed: 25, range: BOW.range, homing: 0, target: t,
         color: spark ? COL.fire : frost ? COL.ice : HORN,
         hit: { mul: g.sk('lianzhu') * (t && cramped(g, t) ? BOW.tight : 1), kb: 1.2, poise: 8, elx: frost && i < cold.count ? cold.chill : 1 },
         onHit(e, s, dealt) {

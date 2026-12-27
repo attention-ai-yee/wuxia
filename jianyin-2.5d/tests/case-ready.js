@@ -44,8 +44,8 @@ export function readyCases({ J, begin, full, steps }) {
       hud.text = text;
     }
   }
-  const feedback = expected => {
-    g.press('KeyE');
+  const feedback = (expected, key = 'KeyE') => {
+    g.press(key);
     steps(52);
     const hint = g.texts.find(t => t.input && String(t.s).includes(expected));
     if (!hint || read().labels.filter(s => s.includes(hint.s)).length !== 1) bad.push('收尾提示数量不对 ' + expected);
@@ -78,9 +78,11 @@ export function readyCases({ J, begin, full, steps }) {
 
   ({ p } = setup(['tieshan', 'luohan'], 'off', { inner: 'beiming' }));
   p.qi = SKILLS.luohan.cost;
-  if (read().next !== 'luohan') bad.push('逆脉抢了不用气血就能接的招');
+  if (read().next || hud.choices?.[0]?.id !== 'tieshan' || hud.choices?.[1]?.id !== 'luohan' || !hud.choices?.[1]?.ready) bad.push('逆脉改变了固定键位或漏亮 R');
   g.press('KeyE');
-  if (p.cds.tieshan || !(p.cds.luohan > 0)) bad.push('逆脉改变自动收尾顺序');
+  if (p.cds.tieshan || p.cds.luohan) bad.push('逆脉欠气时按 E 误放了别的招');
+  g.press('KeyR');
+  if (p.cds.tieshan || !(p.cds.luohan > 0)) bad.push('按 R 未能放出够气的罗汉拳');
 
   ({ p } = setup(['luohan', 'saotang'], 'off', { inner: 'beiming' }));
   p.qi = 0;

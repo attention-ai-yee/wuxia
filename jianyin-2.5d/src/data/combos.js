@@ -1,4 +1,4 @@
-// 武学搭配：前一招打出破绽，后一招趁破绽收尾。改搭配只改本文件，规则见 docs/规范.md
+// 武学搭配：前一招打出破绽，后一招趁破绽接招或收尾。改搭配只改本文件，规则见 docs/规范.md
 export const MARKS = {
   off:   { name: '失衡', life: 4, color: [1, .72, .3], c: '#ffbe62', desc: '脚下不稳，走得慢，最怕重手撞上来。' },
   seal:  { name: '封穴', life: 4, color: [.72, .56, 1], c: '#c9b0ff', desc: '穴道被制，气血不通，指力最易透入。' },
@@ -18,23 +18,64 @@ export const FINISH = {
   podao:     { mark: 'bleed', name: '血溅江心', mul: 1.7, burst: .6, desc: '伤口迸裂，伤及周围的人。' },
   dugu:      { mark: 'bleed', name: '寻隙而进', mul: 1.45, trim: 2, desc: '其余武学的冷却各缩短两息。' },
   chuanyun:  { mark: 'bleed', name: '血引长虹', mul: 1.6, qi: 10, desc: '箭循血气而至，并收回十点内力。' },
-  huayu:     { mark: 'bleed', name: '见血封喉', mul: 1.5, venom: 2.2, desc: '针毒随血而行，毒伤翻倍有余。' },
+  huayu:     { mark: 'bleed', name: '见血封喉', mul: 1.22, venom: 2.1, desc: '针毒随血而行，毒伤翻倍有余。' },
 };
-// 按起手和栏里的招式确定顺序。缺少中段才走短线，冷却和内力不改变顺序。
+
+/** 三个接招键位动作名与 F 刚熄灭后的防误触宽限（秒） */
+export const CLOSE_KEYS = ['close', 'close2', 'close3'];
+export const CLOSE_GRACE = .3;
+
+/** 头顶小牌上显示的 2-4 字作用 */
+export const ACTION_TAG = {
+  tieshan:   { mid: '击飞', end: '击飞' },
+  luohan:    { mid: '回内力', end: '回内力' },
+  xianglong: { mid: '缩冷却', end: '缩冷却' },
+  jingang:   { mid: '定身', end: '破甲定身' },
+  liumai:    { mid: '回内力', end: '回内力' },
+  podao:     { mid: '震伤', end: '震伤' },
+  dugu:      { mid: '全招缩冷', end: '全招缩冷' },
+  chuanyun:  { mid: '回内力', end: '回内力' },
+  huayu:     { mid: '见血封喉', end: '见血封喉' },
+  xuefeng:   { mid: '吸血', end: '吸血' },
+  feihuang:  { mid: '聚敌', end: '聚敌' },
+  saotang:   { mid: '绊倒', end: '绊倒' },
+  dianxue:   { mid: '破甲回闪', end: '破甲回闪' },
+};
+
+// 按表中固定顺序分配给 E、R、F（最多亮三条）。冷却、内力和距离不改变位置。
+// 抄水：E 铁山靠→罗汉拳（主路线），R 漫天花雨（见血封喉），F 合用刀剑招（吸血/震伤/全招缩冷）。
 export const ROUTES = {
-  saotang:  [['tieshan', 'luohan'], ['xianglong']],
-  qinna:    [['tieshan', 'xianglong'], ['luohan']],
+  saotang:  [['tieshan', 'luohan'], ['xianglong'], ['luohan']],
+  qinna:    [['tieshan', 'xianglong'], ['saotang', 'luohan'], ['dianxue', 'jingang'], ['luohan']],
   taiji:    [['luohan', 'xianglong'], ['tieshan']],
   dianxue:  [['jingang', 'liumai']],
   yiyang:   [['liumai', 'jingang']],
-  chaoshui: [['xuefeng', 'podao'], ['dugu'], ['tieshan', 'luohan']],
-  xuefeng:  [['podao'], ['dugu']],
-  lianzhu:  [['feihuang', 'chuanyun'], ['feihuang', 'huayu']],
+  chaoshui: [['tieshan', 'luohan'], ['huayu'], ['xuefeng', 'podao'], ['dugu'], ['chuanyun']],
+  xuefeng:  [['podao'], ['dugu'], ['huayu'], ['chuanyun']],
+  lianzhu:  [['feihuang', 'chuanyun'], ['chuanyun'], ['huayu']],
   fist:     [['tieshan', 'luohan'], ['xianglong']],
   sword:    [['jingang'], ['liumai']],
-  bow:      [['chuanyun'], ['huayu']],
-  saber:    [['podao'], ['dugu']],
+  bow:      [['chuanyun'], ['huayu'], ['dugu'], ['podao']],
+  saber:    [['podao'], ['dugu'], ['huayu'], ['chuanyun']],
 };
+
+/** 接完中段招后，下一步重新按固定顺序选招（作用各不相同） */
+export const NEXT_ROUTES = {
+  tieshan:  [['luohan'], ['xianglong']],
+  luohan:   [['xianglong'], ['tieshan']],
+  xuefeng:  [['podao'], ['dugu'], ['huayu']],
+  feihuang: [['chuanyun'], ['huayu']],
+  jingang:  [['liumai']],
+  liumai:   [['jingang']],
+};
+
+/** 无明确起手招的通用破绽（例如弹反失衡、靠山崩溅射、直接挂破绽） */
+export const MARK_ROUTES = {
+  off:   [['tieshan'], ['luohan'], ['xianglong']],
+  seal:  [['jingang'], ['liumai']],
+  bleed: [['podao'], ['dugu'], ['huayu'], ['chuanyun']],
+};
+
 export const RELAY = {
   // 中段要让对手飞起来，横向不能把人一直撞出拳距。
   push: 9, middle: 1.12,

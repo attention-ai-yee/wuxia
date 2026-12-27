@@ -1,8 +1,12 @@
 import { tapGuard } from './footwork.js';
 import { ACTIONS, PAD, defaultKeys, keyName } from '../data/controls.js';
+import { CLOSE_KEYS, CLOSE_GRACE } from '../data/combos.js';
+import { closerChoices } from './combos.js';
 
 const windows=['bag','arts','map','journal','notebook'];
 const dirs=['up','down','left','right'];
+const SHARE_USE = new Set(CLOSE_KEYS);
+const canShare = (a, b) => (a === 'use' && SHARE_USE.has(b)) || (b === 'use' && SHARE_USE.has(a));
 const visible=root=>[...root.querySelectorAll('button:not(:disabled),select,input,[tabindex="0"]')]
   .filter(el=>el.getClientRects().length && !el.hidden);
 const keyboardCode=e=>e.code || e.key;
@@ -26,22 +30,34 @@ export class Controls {
     if(id==='move') return this.device==='pad'?'左摇杆':['up','left','down','right'].map(k=>this.name(k)).join(' ');
     if(id==='aim') return this.device==='pad'?'右摇杆':'鼠标';
     if(id==='skills') return this.g.save.slots.map((_,i)=>this.name('art'+(i+1))).join(' ');
+    if(id==='closes') return CLOSE_KEYS.map(k=>this.name(k)).join(' / ');
     if (this.device==='pad') return ACTIONS[id][2];
     return keyName(this.set.keys[id]?.[0]);
   }
   hint(id, separator = '/') {
+    if (id === 'closes') return this.name('closes');
     const main = this.name(id);
     if (this.device === 'pad' || (id !== 'attack' && id !== 'guard')) return main;
     const alt = this.set.keys[id]?.[1];
     return alt ? main + separator + keyName(alt) : main;
   }
-  action(code) {return Object.keys(this.set.keys).find(k=>this.set.keys[k].includes(code));}
+  actions(code) { return Object.keys(this.set.keys).filter(k => this.set.keys[k].includes(code)); }
+  action(code) {
+    const list = this.actions(code);
+    if (list.length <= 1) return list[0];
+    // 窗口/对话打开时交互键优先；平常和交手时接招键优先
+    if (this.ui?.busy && list.includes('use')) return 'use';
+    return list.find(k => k !== 'use') || list[0];
+  }
   bind(id,index,code) {
     if(!ACTIONS[id] || (index!==0 && index!==1)) return '无此操作';
     if(!code && !index) return '主键不能留空';
     if(code && !/^\w+$/.test(code)) return '这个键无法使用';
-    const owner=code && this.action(code);
-    if(owner && (id!==owner || code!==this.set.keys[id][index])) return keyName(code)+' 已用于「'+ACTIONS[owner][0]+'」';
+    if (code) {
+      const owners = this.actions(code);
+      const clash = owners.find(o => !canShare(id, o) && (id !== o || code !== this.set.keys[id][index]));
+      if (clash) return keyName(code)+' 已用于「'+ACTIONS[clash][0]+'」';
+    }
     this.reset();
     this.set.keys[id][index]=code;
     this.ui.applySet2();
@@ -111,6 +127,11 @@ export class Controls {
     if (held) return;
     if(id==='attack') { g.mouse.l=this.set.hold; g.tap(); }
     else if(id==='guard') { g.mouse.r=true; tapGuard(g); }
+    else if(SHARE_USE.has(id)) {
+      const idx = CLOSE_KEYS.indexOf(id);
+      const shared = id === 'close' || (this.set.keys.use?.includes(key)) || key === 'pad0';
+      g.pressClose(idx, shared);
+    }
     else {
       const code=ACTIONS[id][1];
       g.keys.add(code);
@@ -133,7 +154,7 @@ export class Controls {
       }
       if(e.target.closest?.('#ui *') || (g.paused && !u.dlg)) return;
       if(!u.busy && !u.title && !g.paused && g.hotbar?.click(g,e.button,e.clientX,e.clientY)) { e.preventDefault();return; }
-      // 鼠标侧键没改过就都当收尾键
+      // 鼠标侧键没改过就都当第一个接招键
       const id=this.action(mouseCode(e)) || (e.button>2 ? 'close' : null);
       if(id) { e.preventDefault();this.perform(id,mouseCode(e)); }
     },true);
@@ -255,9 +276,35 @@ export class Controls {
     this.padMove=len ? {x:x/len,z:z/len,len:Math.min(1,len)} : null;
     this.padAim=look ? {x:r/ look*PAD.cursor,z:v/look*PAD.cursor} : null;
     this.aim();
+    const fighting = g.foes.some(f => f.aggro && !f.dead);
+    const choices = down.has(7) ? [] : closerChoices(g);
     for(const i of pressed) {
-      const action=(down.has(7) && PAD.arts[i]) || PAD.normal[i];
-      if(action)this.perform(action,'pad'+i);
+      if (down.has(7)) {
+        const action = PAD.arts[i] || PAD.normal[i];
+        if (action) this.perform(action, 'pad' + i);
+        continue;
+      }
+      // 交手时 A/Y/B 对应三个接招键，Y/B 不打开武学和行囊窗口
+      if (i === 0) {
+        if (choices[0] || (fighting && !g.near)) this.perform('close', 'pad0');
+        else if (g.time - (g._closeLitAt?.[0] ?? -9) <= CLOSE_GRACE) continue;
+        else this.perform('use', 'pad0');
+        continue;
+      }
+      if (i === 3) {
+        if (choices[1]) this.perform('close2', 'pad3');
+        else if (fighting) continue;
+        else this.perform('arts', 'pad3');
+        continue;
+      }
+      if (i === 1) {
+        if (choices[2]) this.perform('close3', 'pad1');
+        else if (fighting) continue;
+        else this.perform('bag', 'pad1');
+        continue;
+      }
+      const action = PAD.normal[i];
+      if (action) this.perform(action, 'pad' + i);
     }
   }
 }

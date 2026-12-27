@@ -8,6 +8,8 @@ export function bindings({J,begin,full,steps}) {
   g.foes=[];
   const p=g.player;
   g.place(p,32,0);
+  expect(c.action('KeyG')==='ult' && c.name('ult')==='G','绝技默认键应为 G');
+  expect(c.actions('KeyF').includes('use') && c.actions('KeyF').includes('close3'),'F 应同时绑定交互与接招三');
   expect(c.action('KeyU')==='arts' && c.action('KeyJ')==='journal','武学或任务簿错位');
   tap('KeyU'); tap('KeyU','keyup');
   expect(ui.kind==='arts' && g.paused,'U 没有打开武学');
@@ -63,6 +65,8 @@ export function bindings({J,begin,full,steps}) {
   pad([7,2]);expect(p.cds.luohan>0,'RT + X 没有施放武学');pad();
   steps(110);button(6);expect(p.dashT>0,'LT 未闪避');
   pad([7,15]);expect(ui.kind==='notebook','RT + 十字右未打开见闻录');pad();button(1);
+  // 绝技 R3 仍有效（主线击败谢孤鸿后领悟，先等前一步闪避结束）
+  steps(30); g.save.main = 17; p.rage = 100; pad([11]); pad(); expect(p.rage === 0 || !!g.ultT,'手柄 R3 未能放绝技');
   c.poll(1/60,null);
   expect(c.device==='keys' && !c.padMove && !g.mouse.r,'手柄断开后仍有输入');
   c.restore();

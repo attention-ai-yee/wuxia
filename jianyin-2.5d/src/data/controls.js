@@ -7,7 +7,7 @@ export const ACTIONS = {
   attack: ['普攻','Mouse0','RB','KeyK'],
   guard: ['格挡','Mouse2','LB','KeyL'],
   dash: ['闪避','Space','LT'],
-  ult: ['绝技','KeyR','R3'],
+  ult: ['绝技','KeyG','R3'],
   arm: ['换兵器','KeyX','X'],
   art1: ['武学一','Digit1','RT+X'],
   art2: ['武学二','Digit2','RT+Y'],
@@ -17,7 +17,9 @@ export const ACTIONS = {
   art6: ['武学六','Digit6','RT+LB'],
   art7: ['武学七','KeyZ','RT+十字上'],
   art8: ['武学八','KeyV','RT+十字下'],
-  close: ['接招','KeyE','RT+LT'],
+  close: ['接招一','KeyE','A'],
+  close2: ['接招二','KeyR','Y'],
+  close3: ['接招三','KeyF','B'],
   set: ['换套路','KeyC','RT+十字左'],
   target: ['切换目标','Backquote','RT+R3'],
   pill: ['疗伤药','KeyQ','十字上'],
@@ -58,7 +60,7 @@ export function readSettings(raw) {
   let saved;
   try { saved=JSON.parse(raw); } catch { saved=null; }
   // 键位整体改版时一起重置瞄准方式，保留音量、画质等设置。
-  const result = { ...DEFAULTS, ...saved, keys: defaultKeys(), combatKeys: 2 };
+  const result = { ...DEFAULTS, ...saved, keys: defaultKeys(), combatKeys: 3 };
   if (saved?.combatKeys !== result.combatKeys) {
     result.autoAim = DEFAULTS.autoAim;
     return result;

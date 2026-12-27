@@ -59,7 +59,7 @@ export async function labelCases({ J, begin, full }) {
         g.texts.at(-1).t = .15;
       });
       const { words, bars } = capture(), key = g.controls.name('close');
-      const expected = [...effects, tip, f.say.s, g.banner.name, key, '罗汉拳', '趁虚而入', '连击'];
+      const expected = [...effects, tip, f.say.s, g.banner.name, key, '回内力', '趁虚而入', '连击'];
       for (const s of expected) if (!words.some(a => a.s === s)) bad.push(name + ' 没画出 ' + s);
       if (bars.length < 3 || bars.some((a, i) => bars.slice(i + 1).some(b => overlap(a, b))))
         bad.push(name + ' 首领和主角的气血或内力条相压');
