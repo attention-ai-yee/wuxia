@@ -46,7 +46,8 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 const srv = http.createServer((q, r) => { const u = decodeURIComponent(new URL(q.url, 'http://x').pathname), f = /^\/(?:systems|case-[a-z-]+)\.js$/.test(u) ? path.join(root, 'tests', u.slice(1)) : path.join(web, path.normalize(u === '/' ? '/index.html' : u)); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPE[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); });
 await new Promise(r => srv.listen(0, '127.0.0.1', r)); const url = `http://127.0.0.1:${srv.address().port}/#manual`;
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const open = async () => { const p = await browser.newPage({ viewport: { width: 640, height: 360 } }); p.errs = []; await p.exposeFunction('__setViewport', (width, height) => p.setViewportSize({ width, height })); p.on('console',m=>{ if(m.text().match(/^(精英|难度|两种打法|门派强弱|六派实战|脚步)/)) console.log(m.text()); }); p.on('pageerror', e => p.errs.push('脚本报错：' + e.stack.slice(0, 400))); await p.goto(url); await p.waitForFunction('window.__jy', null, { timeout: 120000 }); return p; };
+const buildVersion = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
+const open = async () => { const p = await browser.newPage({ viewport: { width: 640, height: 360 } }); p.errs = []; await p.addInitScript(v => { window.__buildVersion = v; }, buildVersion); await p.exposeFunction('__setViewport', (width, height) => p.setViewportSize({ width, height })); p.on('console',m=>{ if(m.text().match(/^(精英|难度|两种打法|门派强弱|六派实战|脚步)/)) console.log(m.text()); }); p.on('pageerror', e => p.errs.push('脚本报错：' + e.stack.slice(0, 400))); await p.goto(url); await p.waitForFunction('window.__jy', null, { timeout: 120000 }); return p; };
 
 try {
   const start = performance.now();

@@ -14,7 +14,7 @@ import { makePlayer } from './player.js';
 import { Arena } from './arena.js';
 import { Flow } from './schools.js';
 import { stepPost, drawPost } from './post.js';
-import { stepZones, drawTransits, openTransit } from './zones.js';
+import { stepZones } from './zones.js';
 import { SCHOOLS } from '../data/schools.js';
 import { timeBoss, recordBoss, seasoned } from './legacy.js';
 import { ARENA } from '../data/lessons.js';
@@ -95,13 +95,25 @@ export class Game {
   persist(quiet) { if (this.rematch || this.arena || this.escort || this.quests.duel) return; const s = this.save; stashSet(s); s.time = Math.round(s.time); s.at = this.map.safe || !this.foes.some(f => f.aggro && !f.dead) ? [this.player.x, this.player.z] : s.at; s.map = this.map.id; s.when = Date.now(); s.v = SAVE; try { localStorage.setItem('jianyin25-' + this.slot, JSON.stringify(this.loot.snapshot(s))); if (!quiet) this.toast('已存档'); } catch { this.toast('存档失败：浏览器禁止了本地存储'); } }
   calc() {
     const s = this.save, inn = INNER[s.inner], w = WEAPONS[s.armed ? s.weapon : this.fistWeapon()], ref = s.weapons[s.armed ? s.weapon : this.fistWeapon()] || 0, j = JADES[s.jade] || {}, p = this.player;
-    const level = s.inners[s.inner] || 1, low = p && this.stats && p.hp < this.stats.maxHp * .4, q = worn(s), ml = mealEffect(s, this.buffs);
-    this.stats = { maxHp: innerHp(s.lv, inn, level, q), maxQi: Math.round(90 + s.lv * 4 + (j.qi || 0) + q.qi), atk: (11 + s.lv * 2.3 + weaponAtk(w, ref) + q.atk) * (1 + q.atkMul), def: Math.min(GEAR_RULE.cap.def, Math.min(.4, s.lv * .009) + q.def), crit: .08 + (w.crit || 0) + (j.crit || 0) + q.crit, dmg: (1 + (j.dmg || 0) + q.dmg) * (this.buffs.wine ? 1.1 : 1) * (1 + (ml.dmg || 0)) * (j.rage && low ? 1 + j.rage : 1), leech: (w.leech || 0) + q.leech, regen: innerRegen(inn, level, q, ml), cdr: 1 - Math.min(GEAR_RULE.cap.cdr, (j.cdr || 0) + q.cdr), speed: 5.1 * (1 + (j.speed || 0) + q.speed + (ml.speed || 0)), dash: 1.5 * (1 - (j.dash || 0) - q.dash) * (SCHOOLS[s.inner]?.dash || 1), hpRegen: (j.hpRegen || 0) + (ml.hpRegen || 0), parry: .2 * (inn.parry || 1), dashes: 1 + (s.cycle ? DODGE.learn.length : DODGE.learn.filter(q => s.main >= q.main).length) };
+    const level = s.inners[s.inner] || 1, q = worn(s), ml = mealEffect(s, this.buffs);
+    const maxHp = innerHp(s.lv, inn, level, q), low = this._low = p.hp < maxHp * .4;
+    const base = 11 + s.lv * 2.3, weapon = weaponAtk(w, ref);
+    const wine = this.buffs.wine ? 1.1 : 1;
+    this.statParts = { base, weapon, w, ref, q, ml, wine, low: !!(j.rage && low) };
+    this.stats = { maxHp, maxQi: Math.round(90 + s.lv * 4 + (j.qi || 0) + q.qi), atk: (base + weapon + q.atk) * (1 + q.atkMul), def: Math.min(GEAR_RULE.cap.def, Math.min(.4, s.lv * .009) + q.def), crit: .08 + (w.crit || 0) + (j.crit || 0) + q.crit, dmg: (1 + (j.dmg || 0) + q.dmg) * wine * (1 + (ml.dmg || 0)) * (j.rage && low ? 1 + j.rage : 1), leech: (w.leech || 0) + q.leech, regen: innerRegen(inn, level, q, ml), cdr: 1 - Math.min(GEAR_RULE.cap.cdr, (j.cdr || 0) + q.cdr), speed: 5.1 * (1 + (j.speed || 0) + q.speed + (ml.speed || 0)), dash: 1.5 * (1 - (j.dash || 0) - q.dash) * (SCHOOLS[s.inner]?.dash || 1), hpRegen: (j.hpRegen || 0) + (ml.hpRegen || 0), parry: .2 * (inn.parry || 1), dashes: 1 + (s.cycle ? DODGE.learn.length : DODGE.learn.filter(q => s.main >= q.main).length) };
     if (p) { p.dye = deedDyeOf(s) || TIERS[s.gear.on.body?.tier || 0].dye || undefined; p.hp = Math.min(p.hp, this.stats.maxHp); p.qi = Math.min(p.qi, this.stats.maxQi); }
+  }
+  qiRegen() { return this.stats.regen * this.flow.regen() * (this.player.guard ? .2 : 1); }
+  walkSpeed() {
+    const p = this.player;
+    return this.stats.speed * ((p.snare > 0 ? .15 : 1) * (p.guard ? .4 : p.chill > 0 ? .65 : 1)) * (this.buffs.lingbo ? 1.55 : 1);
   }
   fistWeapon() { const w = this.save.weapons; return Object.keys(w).filter(k => WEAPONS[k].kind === 'fist').sort((a, b) => WEAPONS[b].atk - WEAPONS[a].atk)[0] || 'fist'; }
   kind() { return WEAPONS[this.save.armed ? this.save.weapon : 'fist'].kind; }
-  sk(id) { return SKILLS[id].mul * (1 + SKILL_GROW * ((this.save.skills[id] || 1) - 1)); }
+  sk(id) {
+    const { mul, grow = SKILL_GROW } = SKILLS[id];
+    return mul * (1 + grow * ((this.save.skills[id] || 1) - 1));
+  }
   innerColor() { return INNER[this.save.inner].color; }
   // ---------- 地图 ----------
   async travel(id, at) { if (this.moving || this.rematch || this.arena) return; if (this.save.main < UNLOCK[id]) { this.toast('后山有白衣剑谢孤鸿守着，胜过他才能过去'); return; } this.moving = true; this.ui.fade(true); await wait(420); this.enter(id, at); this.persist(true); await wait(120); this.ui.fade(false); this.moving = false; }
@@ -109,7 +121,7 @@ export class Game {
     this.loot.gather();
     this.quests.duel = null;
     const m = this.map = makeMap(id), s = this.save; this.view.load(m); s.map = id; if (!s.seen.includes(id)) s.seen.push(id);
-    this.shots = []; this.zones = []; this.queue = []; this.boss = null; this.arena = null; this.mapZone = null; this.pin = this.trail = null; this.zoneBanner = null; endEscort(this); this.cine = false; this.foePair = null; this.flow.reset(); this.pairCd = 1.5; this.pairLog = []; this.buildColliders(); this.paths.reset();
+    this.shots = []; this.zones = []; this.queue = []; this.boss = null; this.arena = null; this.mapZone = null; this.pin = this.trail = null; endEscort(this); this.cine = false; this.foePair = null; this.flow.reset(); this.pairCd = 1.5; this.pairLog = []; this.buildColliders(); this.paths.reset();
     const p = this.player, a = at || m.start || m.exits[0].at0 || [m.exits[0].x, m.exits[0].z]; this.place(p, a[0], a[1]); p.gy = this.view.ground(p.x, p.z); p.act = null; p.hide = false; p.faceHold = 0; p.comboFoe = null; p.autoTarget = p.autoFocus = null; p.impact = null; p.lock = null; this.entry = [p.x, p.z];
     this.foes = []; const deep = depth(m); for (const [k, x, z, n] of m.spawns) { const lv = this.foeLv() + Math.round(deep(x, z) * LEVEL.deep); for (let i = 0; i < n; i++) { const f = makeFoe(k, x + (i - (n - 1) / 2) * 1.6, z + (i % 2) * 1.2, lv); seasoned(this.save, f); this.place(f, f.x, f.z); f.hx0 = f.x; f.hz0 = f.z; this.foes.push(f); } }
     this.spawnBoss();
@@ -402,7 +414,7 @@ export class Game {
   }
   input() { const analog=this.controls?.stick(); if (analog) return analog; const k = this.keys; let x = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0), z = (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) - (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0); const l = Math.hypot(x, z); return { x: l ? x / l : 0, z: l ? z / l : 0, l, a: Math.atan2(z, x) }; }
   press(c) { if (this.paused || !this.player) return; const n = ART_KEYS.indexOf(c); if (n >= 0) return this.pressArt(n); switch (c) { case 'Space': return this.dash(); case 'KeyR': return this.ult(); case 'KeyQ': return this.drink(); case 'KeyT': return this.second(); case 'KeyX': return this.toggleArm(); case 'KeyC': return switchSet(this); case 'Backquote': return cycleTarget(this); case 'KeyE': return pressCloser(this); case 'KeyY': return this.loot.equip(); case 'KeyF': return this.interact(); } }
-  interact() { if (this.rematch || this.guide.active || this.escort || this.arena || this.quests.duel) return; const n = this.near; if (!n || this.cine || this.player.hp <= 0) return; if (n.t === 'memory') return this.ui.reprise(); if (n.t === 'stone') return study(this, n.o); if (n.t === 'npc') { const q = n.o, p = this.player; if (this.foes.some(f => f.aggro && !f.dead && Math.hypot(f.x - p.x, f.z - p.z) < 10)) { this.toast('强敌在侧，无暇闲谈'); return; } q.face = p.x > q.x ? 1 : -1; p.face = -q.face; this.save.book.people[q.talk] ??= this.map.id; const d = talk(this, q.talk); this.audio.play('click'); this.ui.dialogue(d.pages.map(x => ({ who: x.who || q.talk, say: x.say })), d.choices, d.done); } else if (n.t === 'stall') { useTownStall(this, n.o); } else if (n.t === 'transit') { openTransit(this, n.o); } else if (n.t === 'enc') { triggerEncounter(this, n.o); } else if (n.t === 'fish') { this.ui.openFishing(n.o); } else if (n.t === 'herb') { if (!n.o.on) return; n.o.on = false; n.o.wait = MEDICINE_RULE.regrow; addHerb(this.save, n.o.kind); noteHerbPick(this, n.o.idx, n.o.kind); this.audio.play('pluck', n.o); this.toast(`采得${HERBS[n.o.kind].name}（${this.save.herb[n.o.kind]}）`); this.progress('herb'); } else if (n.t === 'rest') { restAt(this, n.o); } else if (n.t === 'chest') { const c = n.o; if (c.open) return; c.open = true; this.save.flags['chest_' + c.id] = 1; this.audio.play('chest', c); this.audio.play('good', null, { v: -3 }); this.fx.spawn({ type: T.STAR, x: c.x, y: c.gy + 1, z: c.z, w: 3, life: .5, up: 1, color: COL.gold }); this.give(c.loot, c); drop(this, 'chest', c); syncDeeds(this); this.persist(true); } else if (n.t === 'exit') { this.travel(n.o.to, n.o.at); } }
+  interact() { if (this.rematch || this.guide.active || this.escort || this.arena || this.quests.duel) return; const n = this.near; if (!n || this.cine || this.player.hp <= 0) return; if (n.t === 'memory') return this.ui.reprise(); if (n.t === 'stone') return study(this, n.o); if (n.t === 'npc') { const q = n.o, p = this.player; if (this.foes.some(f => f.aggro && !f.dead && Math.hypot(f.x - p.x, f.z - p.z) < 10)) { this.toast('强敌在侧，无暇闲谈'); return; } q.face = p.x > q.x ? 1 : -1; p.face = -q.face; this.save.book.people[q.talk] ??= this.map.id; const d = talk(this, q.talk); this.audio.play('click'); this.ui.dialogue(d.pages.map(x => ({ who: x.who || q.talk, say: x.say })), d.choices, d.done); } else if (n.t === 'stall') { useTownStall(this, n.o); } else if (n.t === 'enc') { triggerEncounter(this, n.o); } else if (n.t === 'fish') { this.ui.openFishing(n.o); } else if (n.t === 'herb') { if (!n.o.on) return; n.o.on = false; n.o.wait = MEDICINE_RULE.regrow; addHerb(this.save, n.o.kind); noteHerbPick(this, n.o.idx, n.o.kind); this.audio.play('pluck', n.o); this.toast(`采得${HERBS[n.o.kind].name}（${this.save.herb[n.o.kind]}）`); this.progress('herb'); } else if (n.t === 'rest') { restAt(this, n.o); } else if (n.t === 'chest') { const c = n.o; if (c.open) return; c.open = true; this.save.flags['chest_' + c.id] = 1; this.audio.play('chest', c); this.audio.play('good', null, { v: -3 }); this.fx.spawn({ type: T.STAR, x: c.x, y: c.gy + 1, z: c.z, w: 3, life: .5, up: 1, color: COL.gold }); this.give(c.loot, c); drop(this, 'chest', c); syncDeeds(this); this.persist(true); } else if (n.t === 'exit') { this.travel(n.o.to, n.o.at); } }
 
   // ---------- 每帧 ----------
   update(real) {
@@ -473,7 +485,7 @@ export class Game {
       if (Math.floor(p.shieldT / RESONANCE.bell.pulse) !== Math.floor((p.shieldT + dt) / RESONANCE.bell.pulse))
         this.fx.spawn({ type: T.RING, x: p.x, y: p.gy + .12, z: p.z, w: 1, grow: 2, color: COL.gold, life: .5, a: .42 });
     }
-    p.qi = Math.min(st.maxQi, p.qi + st.regen * this.flow.regen() * dt * (p.guard ? .2 : 1)); if (st.hpRegen) p.hp = Math.min(st.maxHp, p.hp + st.maxHp * st.hpRegen * dt); if (this.map.safe) p.hp = Math.min(st.maxHp, p.hp + st.maxHp * .03 * dt);
+    p.qi = Math.min(st.maxQi, p.qi + this.qiRegen() * dt); if (st.hpRegen) p.hp = Math.min(st.maxHp, p.hp + st.maxHp * st.hpRegen * dt); if (this.map.safe) p.hp = Math.min(st.maxHp, p.hp + st.maxHp * .03 * dt);
     p.parryCd = Math.max(0, (p.parryCd || 0) - dt); stepPlayerSnare(this, dt); if (p.dashN < st.dashes) { p.dashCd += dt; if (p.dashCd > st.dash) { p.dashCd = 0; p.dashN++; } } p.dot = (p.dot || 0) + dt; if (p.dot > .5) { p.dot = 0; const d = (p.poison > 0 ? p.poisonD : 0) + (p.burn > 0 ? p.burnD : 0); if (d) { if (this.boss) this.boss.wounded=true; p.hp = Math.max(1, p.hp - d); this.text(p.x, p.gy + 2.4, p.z, Math.max(1, Math.round(d)), { c: p.poison > 0 ? '#a4dd62' : '#ff9b52' }); } }
     if (Math.abs(p.kx) + Math.abs(p.kz) > .05) { this.move(p, p.kx * dt, p.kz * dt); const k = Math.exp(-dt * 11); p.kx *= k; p.kz *= k; }
     if (p.leap) { const L = p.leap; L.t += dt; const k = clamp(L.t / L.T, 0, 1); p.x = lerp(L.x0, L.x, k); p.z = lerp(L.z0, L.z, k); p.air = Math.sin(k * Math.PI) * L.h * (k < .5 ? 1 : 1); if (k >= 1) { p.leap = null; p.air = 0; if (!this.walkable(p.x, p.z)) this.place(p, p.x, p.z); } }
@@ -533,7 +545,7 @@ export class Game {
     if ((p.guard || p.parry > 0) && p.snare > 0) breakSnare(this, '挣脱');
     const tap = this.want?.k === 'atk'; if (tap && !p.guard) this.want = null;
     if ((this.mouse.l || tap) && !this.cine && !p.guard) { normalAttack(this, p); return; }
-    const slow = (p.snare > 0 ? .15 : 1) * (p.guard ? .4 : p.chill > 0 ? .65 : 1), boost = this.buffs.lingbo ? 1.55 : 1, sprint = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') ? 1.4 : 1, sp = st.speed * slow * boost * (p.guard ? 1 : sprint) * Math.min(1,m.l || 1);
+    const sprint = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') ? 1.4 : 1, sp = this.walkSpeed() * (p.guard ? 1 : sprint) * Math.min(1,m.l || 1);
     walk(this, p, m, sp, dt);
     if (p.pose === 'run' && sprint > 1 && this.fx.random() < dt * 3) dust(this, p.x, p.z, 1);
     if (p.guard) {
@@ -588,7 +600,7 @@ export class Game {
     const p = this.player; let best = null, bd = 2.1; const test = (t, o, r = 0, label) => { const d = Math.hypot(o.x - p.x, o.z - p.z) - r; if (d < bd) { bd = d; best = { t, o, label }; } };
     for (const n of this.npcs) { const near = Math.hypot(p.x - n.x, p.z - n.z) < 2.6; if (near && Math.abs(p.x - n.x) > .3) n.face = p.x > n.x ? 1 : -1; if (n.talk) test('npc', n, .2, `与${n.name}交谈`); if (n.roam && near) n.pose = 'idle'; else if (n.roam) { n.wait -= dt; if (n.wait < 0) { n.wait = 4 + Math.random() * 6; pickWalkTarget(this, n); } const dx = (n.tx ?? n.x) - n.x, dz = (n.tz ?? n.z) - n.z, l = Math.hypot(dx, dz); if (l > .3) { const sx = dx / l * 1.25 * dt, sz = dz / l * 1.25 * dt; if (!canStepFolk(this, n, sx, sz) || !this.move(n, sx, sz)) n.tx = n.x; n.dist += 1.25 * dt; n.pose = 'walk'; if (Math.abs(dx) > .1) n.face = dx > 0 ? 1 : -1; } else n.pose = 'idle'; } }
     testTownStalls(this, test);
-    stepZones(this, dt, test);
+    stepZones(this);
     const point = reprisePoint(this);
     if (point) test('memory', point, ECHO.reach - 2.1, point.name);
     stepEncounters(this, dt, test);
@@ -611,7 +623,7 @@ export class Game {
     if (p.guard && p.hp > 0) drawGuard(this, p); if (p.rage >= 100 && this.hasUlt() && dt && this.fx.random() < EMIT.rage * dt) fx.spawn({ type: T.SPARK, x: p.x + (this.fx.random() - .5) * 1.1, y: p.gy + .2, z: p.z - .1, w: .5, h: .07, rot: 1.57, life: .6, up: 1, color: inner, v: [0, 2.6, 0], a: .8 });
     if (p.hp > 0) v.lamp(p.x, p.z, 3.4, [.5, .48, .42], .22);
     for (const n of this.npcs) { drawActor(v, n, dt); }
-    drawTransits(this); drawEncounters(this, dt); drawFishing(this); drawPost(this); drawMarks(this); drawAimTarget(this);
+    drawEncounters(this, dt); drawFishing(this); drawPost(this); drawMarks(this); drawAimTarget(this);
     for (const f of this.foes) { if (f.alpha !== undefined && f.alpha < .03) continue; if (f.dummy) { const key = A.tex.p_dummy ? 'p_dummy' : 'p_table', dm = A.meta.world[key], dh = key === 'p_dummy' ? 1.85 : 1.4, dw = dm ? dh * dm[0] / dm[1] : 1.35; v.sprite(key, { x: f.x + (f.jx || 0), y: f.gy, ground: f.gy, z: f.z, w: dw, h: dh, tint: key === 'p_dummy' ? undefined : [.92, .82, .64, 0], flash: f.flash }); if (f.frozen > 0) fx.put(T.SHELL, f.x, f.gy + 1.1, f.z, 2.2, 2.5, { up: 1, color: COL.ice, a: .8, z: 1 }); continue; } if (f.elite) eliteDraw(this,f); if (f.boss && f.phase && !f.dead) { fx.put(T.RING, f.x, f.gy + .07, f.z, 2.8, 2.8, { color: COL.red, a: .5, t: .5 }); if (dt && this.fx.random() < EMIT.fury * dt) fx.spawn({ type: T.EMBER, x: f.x + (this.fx.random() - .5), y: f.gy + .6, z: f.z, w: 1, h: 1.6, life: .5, up: 1, color: COL.red, v: [0, 1.6, 0], a: .55 }); } const d = f.dye; if (f.dye2) { f.dye = f.dye2; f.glow = .15; } drawActor(v, f, dt); f.dye = d; if (f.frozen > 0) fx.put(T.SHELL, f.x, f.gy + 1.2, f.z, 2.4, 2.8, { up: 1, color: COL.ice, a: .8, z: 1 }); }
     const t = this.time, m = this.map; drawPickups(this, t); drawFires(this, t, dt);
     drawEscort(this, dt);

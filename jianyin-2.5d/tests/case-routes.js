@@ -169,31 +169,36 @@ export function routeTests({ J, begin, full, steps }) {
       return original.call(this, enemy, hit);
     };
     const { pulse, focus } = J().SCHOOL.SCHOOLS.chunyang;
-    for (const lv of [8, 11, 14]) for (const id of sweep) {
-      ({ p, f } = setup([id], 1.65, 'fist', lv));
+    // 只升人物境界不该解锁段数。练到三层后，满劲由余波逐层增至集中伤害。
+    for (const [lv, grade] of [[8, 1], [11, 1], [14, 1], [14, 2], [14, 3], [14, 4], [14, 5]]) for (const id of sweep) {
+      ({ p, f } = setup([id], 1.65, 'fist', lv, grade));
       pulses.length = 0;
       g.cast(0);
-      run(65);
-      const expected = id === 'saotang' || lv === 14 ? focus : lv === 8 ? pulse : (pulse + focus) / 2;
-      if (pulses.length !== 1 || Math.abs(pulses[0] - expected) > 1e-6)
-        bad.push(lv + ' 重' + SKILLS[id].name + '的满劲余劲异常 ' + pulses);
+      run(72);
+      const expected = grade < 3 ? [] : [pulse + (focus - pulse) * [0, 0, .9, .95, 1][grade - 1]];
+      if (id === 'saotang' && grade === 5) expected.unshift(g.sk(id) * .5);
+      if (pulses.length !== expected.length || expected.some((v, i) => Math.abs(pulses[i] - v) > 1e-6))
+        bad.push(lv + ' 重' + grade + ' 层' + SKILLS[id].name + '的满劲余劲异常 ' + pulses);
     }
-    for (const lv of [1, 3, 5, 6, 8]) for (const ids of [['saotang', 'luohan'], ['saotang', 'tieshan'], sweep]) {
+    const ranks = [[1, 1], [3, 1], [5, 1], [6, 2], [8, 2], [14, 1], [14, 2], [14, 3], [14, 4], [14, 5]];
+    for (const [lv, grade] of ranks) for (const ids of [['saotang', 'luohan'], ['saotang', 'tieshan'], sweep]) {
       ui.set.autoAim = lv !== 3;
-      ({ p, f } = setup([...ids], 1.65, 'fist', lv, lv >= 6 ? 2 : 1));
+      ({ p, f } = setup([...ids], 1.65, 'fist', lv, grade));
       payoffs = 0;
       g.cast(0);
       run(34);
       g.press('KeyE');
       run(22);
-      const label = lv + ' 重 ' + ids.map(k => SKILLS[k].name).join('、');
+      const label = lv + ' 重' + grade + ' 层 ' + ids.map(k => SKILLS[k].name).join('、');
       if (ids.includes('tieshan') && !(f.air > 0)) bad.push(label + ' 没有击飞');
       if (ids.length === 3) {
         if (payoffs) bad.push(label + ' 中段重复补伤');
         g.press('KeyE');
       }
-      run(64);
-      if (f.dead || !(f.hp > 0 && f.hp < f.maxHp) || payoffs !== 1 || !p.comboTrail)
+      run(36);
+      if (!f.mark?.spent) bad.push(label + ' 收尾没有消耗破绽');
+      run(54);
+      if (f.dead || !(f.hp > 0 && f.hp < f.maxHp) || payoffs !== (grade >= 3 ? 1 : 0) || !p.comboTrail)
         bad.push(label + ' 剩 ' + f.hp + '/' + f.maxHp + '，补伤 ' + payoffs + ' 次');
     }
   } finally {

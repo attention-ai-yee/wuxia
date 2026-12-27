@@ -1,7 +1,7 @@
 // 武学招式。每个函数即一门武学的全部表现与判定；共鸣（内功搭配）在招式里直接分支
 import { TECHNIQUE as V } from '../data/effects.js';
 import { T } from '../engine/fx.js';
-import { COL, SKILLS, WEAPONS, reso, RESONANCE as LINK, ART_RULE as RULE, ULT_RULE } from '../data/arts.js';
+import { COL, SKILLS, WEAPONS, normalPower, reso, RESONANCE as LINK, ART_RULE as RULE, ULT_RULE } from '../data/arts.js';
 import { aftershock, dragonWake, lineTargets, restoreQi, snowTrail, spinningGuard } from './resonance.js';
 import { Y, scr, arc } from './combat.js';
 import { isAutoAim, pickAutoTarget, pickMeleeTarget, pickRangedTarget, resolvePointAim, resolveRangedAim } from './aim.js';
@@ -24,14 +24,18 @@ export const CAST = {
     const t = pickMeleeTarget(g, 3.4, { combo: true });
     if (t) { p.comboFoe = t; p.aim = Math.atan2(t.z - p.z, t.x - p.x); }
     else if (isAutoAim(g)) { const far = pickAutoTarget(g, AIM.autoRange); if (far) p.aim = Math.atan2(far.z - p.z, far.x - p.x); }
-    const n = r && p.inner === 'yijin' ? 9 : 6, ice = r && p.inner === 'jiuyin', warm = r && p.inner === 'chunyang'; g.act({ dur: .16 * n / 1.35 + .28, super: true, flurry: .115, wind: .06, aimLock: true, track: t, trackRange: 4.5 });
+    const level = g.src.level, strong = r && p.inner === 'yijin';
+    const n = strong ? level.monk : level.hits;
+    const finisher = strong ? LINK.fist.monkLast : level.last ?? LINK.fist.last;
+    const ice = r && p.inner === 'jiuyin', warm = r && p.inner === 'chunyang';
+    g.act({ dur: .16 * n / 1.35 + .28, super: true, flurry: .115, wind: .06, aimLock: true, track: t, trackRange: 4.5 });
     for (let i = 0; i < n; i++) g.after(.06 + i * .115, () => {
       if (p.hp <= 0) return; const last = i === n - 1, a = p.aim, [x, z] = spin(p.x, p.z, a, 1.3 + g.fx.random() * .3); p.kx += Math.cos(a) * 3.4; p.kz += Math.sin(a) * 3.4;
       g.audio.play(last ? 'palm' : 'swing_fist', p, { v: last ? -3 : 0 }); if (last) { g.fx.spawn({ type: T.PALM, x, y: p.gy + 1.35, z, w: 3, grow: 1.5, life: .4, up: 1, color: COL.gold, rot: p.face < 0 ? Math.PI : 0, zb: 3 }); stroke(g, p, a, 3.6, 1.5, COL.gold, { life: .34 }); } else { crackle(g, x, p.gy + 1 + g.fx.random() * .7, z, 1.3, COL.gold, .13); stroke(g, p, a, 2.3, .62, [1, .84, .5], { life: .17, y: .85 + (i * .37 % 1) * .8, tilt: (i % 2 ? 1 : -1) * .2, flip: i % 2, seed: i, ink: i % 2 === 0 }); }
       let landed = false;
       g.cone(p.x, p.z, a, last ? 3 : 2.3, last ? 1.2 : 1, f => {
         const shatter = ice && last && f.frozen > 0;
-        const mul = g.sk('luohan') * (last ? (n === 9 ? 4 : 2.6) : 1) * (shatter ? LINK.fist.shatter : 1);
+        const mul = g.sk('luohan') * (last ? finisher : 1) * (shatter ? LINK.fist.shatter : 1);
         const hit = g.hitFoe(f, { mul, type: 'fist', dir: a, kb: last ? 11 : 1.2,
           el: ice ? 'chill' : undefined, elx: ice ? 2 : 1, color: COL.gold, poise: last ? 45 : 9 });
         if (!hit) return;
@@ -192,13 +196,14 @@ export function normalAttack(g, p) {
   else { p.comboFoe = null; if (isAutoAim(g)) { const far = pickAutoTarget(g, AIM.autoRange); if (far) p.aim = Math.atan2(far.z - p.z, far.x - p.x); } }
   const a = p.aim, gap = near ? Math.hypot(near.x - p.x, near.z - p.z) : 2.4;
   const lunge = near ? clamp((gap - 1.3) * 9, 0, 7) : 3; p.kx = Math.cos(a) * lunge; p.kz = Math.sin(a) * lunge; g.act({ dur, wind, a0, a1, normal: true, aimLock: true, track: near, trackRange: R + 1.5 });
+  const power = mul * normalPower(kind, g.save.lv);
   const rip = p.riposte > 0 ? 1.8 : 1; if (rip > 1) p.riposte = 0;
   g.after(wind, () => {
     const c = g.buffs.oil ? COL.fire : V[kind];
     if (kind === 'fist') { const [x, z] = spin(p.x, p.z, a, 1.35); g.fx.spawn({ type: last ? T.PALM : T.STAR, x, y: p.gy + 1.45, z, w: last ? 2.5 : 1.3, life: last ? .28 : .14, up: 1, color: c, rot: last && p.face < 0 ? Math.PI : 0, zb: 3 }); g.audio.play(last ? 'swing_heavy' : 'swing_fist', p, { v: last ? -2 : 0, rate: last ? 1.2 : 1 }); stroke(g, p, a, last ? 2.6 : 1.9, last ? .9 : .5, c, { life: .18, tilt: (i % 2 ? 1 : -1) * .18, flip: i % 2, seed: i, ink: last }); }
     else { arc(g, p, a, R, c, { flip: i % 2, y: last && kind === 'sword' ? 1.2 : 1, life: last ? .3 : .22 }); g.audio.play(last ? 'swing_heavy' : 'swing_' + kind, p, { rate: last && kind === 'sword' ? 1.25 : 1 }); if (last && kind === 'sword') g.fx.spawn({ type: T.TRAIL, x: p.x + Math.cos(a) * R * .6, y: p.gy + 1.2, z: p.z + Math.sin(a) * R * .6, w: R * 1.1, h: .7, rot: a, life: .2, color: c }); if (last && kind === 'saber') { const [x, z] = spin(p.x, p.z, a, 2); dust(g, x, z, 7); g.fx.spawn({ type: T.CRACK, x, y: p.gy + .05, z, w: 3.6, life: .8, color: [.2, .12, .08], add: 0 }); } }
     const swing = {};
-    g.cone(p.x, p.z, a, R, half, f => { const hit=g.hitFoe(f, { normal: i + 1, swing, mul: mul * rip, type: kind, el: g.buffs.oil ? 'burn' : undefined, dir: a, kb, color: c, poise: mul * 15 * rip, crit: rip > 1 ? .4 : 0 }); if(hit && last) { g.school.expose(f); if (!f.practice) brand(g, f, STRIKE[kind], false, true, kind); } if(hit && f.practice)g.guide.trainHit(false,false); });
+    g.cone(p.x, p.z, a, R, half, f => { const hit=g.hitFoe(f, { normal: i + 1, swing, mul: power * rip, type: kind, el: g.buffs.oil ? 'burn' : undefined, dir: a, kb, color: c, poise: power * 15 * rip, crit: rip > 1 ? .4 : 0 }); if(hit && last) { g.school.expose(f); if (!f.practice) brand(g, f, STRIKE[kind], false, true, kind); } if(hit && f.practice)g.guide.trainHit(false,false); });
     for (const s of g.shots) if (s.team !== 'p' && !s.big && Math.hypot(s.x - p.x, s.z - p.z) < R && Math.abs(angDiff(Math.atan2(s.z - p.z, s.x - p.x), a)) < half) { s.dead = true; g.audio.play('deflect', s); g.fx.spawn({ type: T.STAR, x: s.x, y: p.gy + Y, z: s.z, w: 1.2, life: .15, up: 1, color: COL.white }); }
   });
 }

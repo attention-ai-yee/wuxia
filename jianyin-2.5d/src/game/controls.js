@@ -98,7 +98,8 @@ export class Controls {
       return;
     }
     if(id==='menu') {
-      if(u.win) { if(u.win.querySelector('.x')) u.close(); }
+      if(u.kind === 'profile') u.menu();
+      else if(u.win) { if(u.win.querySelector('.x')) u.close(); }
       else u.open('menu');
       return;
     }

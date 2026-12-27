@@ -2,14 +2,23 @@
 const gold = [1, .74, .26], cyan = [.55, .9, 1], ink = [.12, .12, .14], jade = [.5, .95, .75];
 export const COL = { gold, cyan, ink, jade, red: [1, .28, .16], fire: [1, .5, .16], ice: [.62, .88, 1], purple: [.72, .5, 1], green: [.5, .92, .35], white: [1, 1, 1], blood: [.86, .1, .1] };
 
+// 三门入门拳脚各按自己的层数取值。三层起才有余劲、撞伤和收尾补伤。
+const FIST_LEVELS = [
+  { hits: 3, monk: 3, link: 0 },
+  { hits: 4, monk: 4, link: .3 },
+  { hits: 6, monk: 7, link: .9, extra: { luohan: 1.7, tieshan: 1 } },
+  { hits: 6, monk: 8, link: .95, extra: { luohan: 1.9, tieshan: 1 } },
+  { hits: 6, monk: 9, link: 1, extra: { luohan: 2.2, tieshan: 1 }, sweep: .5, last: 3.2 },
+];
+
 /** need: 需要的兵器类型；type 决定受哪些内功加成 */
 export const SKILLS = {
-  luohan:   { name: '罗汉拳', tier: 'light', glyph: '拳', type: 'fist', reach: 3.4, cost: 16, cd: 5.5, mul: .35, color: gold, desc: '欺身直进，六记快拳连成一气，末拳震退。', src: '自幼所学' },
-  saotang:  { name: '扫堂腿', tier: 'light', glyph: '扫', type: 'fist', reach: 3, cost: 12, cd: 6, mul: .55, color: gold, desc: '伏身一扫，脚下一圈的人都站不稳。', src: '自幼所学' },
+  luohan:   { name: '罗汉拳', tier: 'light', glyph: '拳', type: 'fist', reach: 3.4, cost: 16, cd: 5.5, mul: .28, grow: .25, levels: FIST_LEVELS, color: gold, desc: '末拳震退。初学三拳，二层四拳，三层六拳，五层末拳加重。', src: '自幼所学' },
+  saotang:  { name: '扫堂腿', tier: 'light', glyph: '扫', type: 'fist', reach: 3, cost: 12, cd: 6, mul: .4, grow: .3, levels: FIST_LEVELS, color: gold, desc: '横扫一圈。三层满劲补一击，五层回扫。', src: '自幼所学' },
   dianxue:  { name: '点穴手', tier: 'light', glyph: '点', type: 'finger', reach: 4.6, cost: 14, cd: 7, mul: .6, color: [.74, .6, 1], desc: '连点三处穴道，定住一人片刻。', src: '白老郎中' },
   chaoshui: { name: '燕子抄水', tier: 'light', glyph: '燕', type: 'blade', need: 'blade', reach: 5, cost: 14, cd: 6, mul: .75, color: [.82, .93, 1], desc: '持刀剑贴地掠过，划伤沿路敌人。', src: '沈镖头' },
   feihuang: { name: '飞蝗石', tier: 'light', glyph: '石', type: 'hidden', cost: 8, cd: 5, mul: .3, color: [.9, .85, .72], desc: '连掷三枚石子，打断远处敌人的动作。', src: '古井边的采药阿婆' },
-  tieshan:  { name: '铁山靠', tier: 'mid', glyph: '靠', type: 'fist', reach: 4, cost: 18, cd: 7, mul: 1, color: [1, .8, .45], desc: '沉肩前撞，震开身前的敌人。', src: '听竹林里受伤的镖师' },
+  tieshan:  { name: '铁山靠', tier: 'mid', glyph: '靠', type: 'fist', reach: 4, cost: 18, cd: 7, mul: .75, grow: .3, levels: FIST_LEVELS, color: [1, .8, .45], desc: '沉肩前撞，击飞对手。三层起撞伤旁人，五层收尾最重。', src: '听竹林里受伤的镖师' },
   qinna:    { name: '缠丝擒拿', tier: 'light', glyph: '擒', type: 'fist', reach: 7, cost: 14, cd: 9, mul: .45, color: [.74, .95, .84], desc: '缠住远处一人，扯到身前。', src: '支线「镖旗」，沈镖头' },
   jingang:  { name: '大力金刚指', tier: 'mid', glyph: '指', type: 'finger', cost: 28, cd: 10, mul: 1.45, color: gold, desc: '凝劲一指，金芒贯穿一线之敌，破去护体与架势。', src: '击败罗汉堂首座' },
   taiji:    { name: '太极剑', tier: 'mid', glyph: '太', type: 'sword', need: 'sword', cost: 36, cd: 18, mul: .22, color: cyan, desc: '剑圈随身三息，牵敌、挡两箭。每升一层多挡一箭。', src: '支线「问剑云台」，清虚道长' },
@@ -26,6 +35,14 @@ export const SKILLS = {
   dugu:     { name: '独孤九剑', tier: 'light', glyph: '独', type: 'sword', need: 'sword', cost: 46, cd: 22, mul: .44, color: [.86, .92, 1], desc: '有进无退，身化剑光在众敌之间连闪数剑。', src: '击败谢孤鸿' },
 };
 export const SKILL_MAX = 5;
+
+// 初到听竹林时刀剑已有兵器加成。普攻五重起逐步加力，八重恢复全力。
+const OPENING = { sword: .86, saber: .72, first: 4, full: 8 };
+export function normalPower(kind, lv) {
+  const base = OPENING[kind] ?? 1;
+  const t = Math.max(0, Math.min(1, (lv - OPENING.first) / (OPENING.full - OPENING.first)));
+  return base + (1 - base) * t;
+}
 /** 从第一层起，每层所需的境界。气血上限和内力自回按基础值逐层累加。 */
 export const INNER_OPEN = [1, 3, 6, 10, 18];
 export const INNER_GROW = .06;
@@ -40,7 +57,7 @@ export const ULT_RULE = { main: 14, gain: .55, inv: .7 };
 
 /** el: 命中附带的劲力 */
 export const INNER = {
-  chunyang: { name: '纯阳功', glyph: '纯', color: gold, desc: '普攻回气，内力回复快 25%。八成内力使出满劲，武学打得更远，附带余劲。', el: null, regen: 1.25 },
+  chunyang: { name: '纯阳功', glyph: '纯', color: gold, desc: '普攻回气，内力回复快 25%。满八成时出招更远，命中有余劲。扫堂腿、铁山靠、罗汉拳三层起才有余劲。', el: null, regen: 1.25 },
   zixia:    { name: '紫霞神功', glyph: '霞', color: COL.fire, desc: '三步半外点火，灼伤按攻击力算。武学追击，收尾引爆。六步起火种亮金，威力最强。', el: null },
   jiuyin:   { name: '九阴真经', glyph: '阴', color: COL.ice, desc: '积寒八重冻结，首领受寒缚。另出重招碎冰，一息内接上可回气、削韧。', el: 'chill' },
   yijin:    { name: '易筋经', glyph: '易', color: [1, .82, .4], desc: '气血上限 +12%。受击或重击命中攒劲。攒满三点，下一招开碑，威力翻倍、削韧三倍。闪避调息多 25%。', el: 'force', hp: 1.12 },
@@ -49,7 +66,7 @@ export const INNER = {
 };
 /** 内功 × 武学 共鸣：装备了对应内功，招式会变 */
 export const RESO = {
-  'jiuyin+luohan':     ['九阴神爪', '每拳积寒。末拳击碎寒冰，伤害翻倍。'],
+  'jiuyin+luohan':     ['九阴神爪', '每拳积寒。若对手已冻结，末拳碎冰，伤害翻倍。'],
   'chunyang+luohan':   ['童子功', '快拳命中回气，末拳回得更多。'],
   'chunyang+jinzhong': ['纯阳护体', '钟声未散，气血渐复。'],
   'beiming+xianglong': ['鲸吞龙吟', '沿途的敌人被吸向掌劲，命中吸取内力。'],
@@ -63,7 +80,7 @@ export const RESO = {
   'taijixin+xuefeng':  ['刀随势转', '旋斩化去飞矢，牵引身边敌人。'],
   'jiuyin+lingbo':     ['踏雪无痕', '擦身积寒，足迹留下减速的寒气。'],
   'yijin+jingang':    ['金刚伏魔', '指劲沿途炸开金芒，落点再起一重震荡。'],
-  'yijin+luohan':     ['十八罗汉', '快拳增至九记，末拳化为开碑重手。'],
+  'yijin+luohan':     ['十八罗汉', '末拳化为重手。三层七拳，四层八拳，五层九拳。'],
   'yijin+jinzhong':   ['金身不坏', '金钟护盾厚度提升三成，震荡范围更大。'],
   'yijin+xianglong':  ['双龙出海', '左右各再分出一道龙形掌劲。'],
   'zixia+dugu':       ['紫电青霜', '每一次闪击留下一片灼地。'],
@@ -84,7 +101,7 @@ export const RESONANCE = {
   iceCircle: 2,
   frostArrow: { count: 3, chill: 2 },
   ironArrow: { sunder: 3.5 },
-  fist: { qi: 1.5, lastQi: 5, shatter: 2 },
+  fist: { qi: 1.5, lastQi: 5, shatter: 2, last: 2.6, monkLast: 4 },
   bell: { regen: .01, pulse: .8 },
   dragon: { width: 3.6, ahead: 3.8, speed: 8, qi: 5 },
   drop: { radius: 4.4, speed: 7.5, delay: .46, mul: .52 },

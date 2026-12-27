@@ -1,4 +1,4 @@
-import { ROUTES, RELAY } from '../data/combos.js';
+import { ROUTES } from '../data/combos.js';
 import { SKILLS, WEAPONS } from '../data/arts.js';
 import { weaponFor } from './readiness.js';
 
@@ -19,13 +19,6 @@ export function route(save, first) {
     best = ids;
   }
   return best;
-}
-
-// 罗汉拳和铁山靠的收尾与满劲同速成长。先挡下敌招的太极借力仍按反击算。
-export function relayGrowth(lv, src) {
-  const { early, first, full } = RELAY;
-  if (!early[src.id] || src.lent) return 1;
-  return Math.max(0, Math.min(1, (lv - first) / (full - first)));
 }
 
 export function partners(id) {

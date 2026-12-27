@@ -13,7 +13,7 @@ export function resonance({ J, begin, full }) {
   const random = Math.random, hit = g.hitFoe, shoot = g.shoot;
   begin(full({ map: 'fort' }));
   const p = g.player;
-  function cast(key, enabled) {
+  function cast(key, enabled, grade = 5) {
     const [inner, id] = key.split('+'), original = RESO[key];
     const pos = SKILLS[id].type === 'bow' ? 5 : id === 'podao' ? 5 : id === 'lingbo' ? .8 : 1.55;
     const start = { x: -28, z: 1 };
@@ -26,6 +26,9 @@ export function resonance({ J, begin, full }) {
     if (id === 'xianglong') g.foes.push(flank);
     g.initCombat();
     g.buffs = {}; g.flow.reset(); g.want = null; p.chain = null;
+    // 每次已换了木桩，不能回头追打上一次的目标。
+    p.comboFoe = null;
+    if (id === 'luohan') g.save.skills[id] = grade;
     g.save.slots[0] = id;
     g.save.inner = inner;
     g.save.armed = false; g.save.weapon = 'iron';
@@ -119,6 +122,17 @@ export function resonance({ J, begin, full }) {
   };
   try {
     Math.random = () => .55;
+    // 入门时易筋只重末拳，九阴仍能积寒，纯阳仍能回气。圆满层沿用下方完整共鸣检查。
+    for (const grade of [1, 2, 3, 4]) {
+      const n = [3, 4, 6, 6][grade - 1];
+      const monk = cast('yijin+luohan', true, grade), plain = cast('yijin+luohan', false, grade);
+      expect(plain.hits.length === n && monk.hits.length === [3, 4, 7, 8][grade - 1] &&
+        monk.hits.at(-1) > plain.hits.at(-1), grade + ' 层十八罗汉段数或重手不对');
+      const ice = cast('jiuyin+luohan', true, grade);
+      expect(ice.hits.length === n && ice.ice >= 6 && ice.shattered === (grade >= 3), grade + ' 层积寒或碎冰异常');
+      const warm = cast('chunyang+luohan', true, grade), cold = cast('chunyang+luohan', false, grade);
+      expect(warm.hits.length === n && warm.earlyQi > cold.earlyQi, grade + ' 层童子功没有回气');
+    }
     for (const k of keys) {
       const b=cast(k,false), a=cast(k,true);
       const show = o => JSON.stringify({ ...o, arrow:o.arrow?.team });

@@ -1,4 +1,5 @@
 import { ACTIONS, keyName } from '../data/controls.js';
+import { version } from '../../package.json';
 import { MODE } from '../data/rules.js';
 
 function element(tag,text,cls) {
@@ -138,7 +139,10 @@ export function settings(ui) {
     page.append(title,list,element('p','菜单中用十字键或左摇杆选择，左右调节数值。A 确定，B 返回。','dim'));
   }
   open(0);
-  ui.frame('设置',box,'wide');
+  const header = ui.frame('设置',box,'wide').querySelector('header');
+  if (!header.querySelector('.build-version')) {
+    header.querySelector('h2').after(element('span', '当前版本 v' + version, 'build-version'));
+  }
   ui.kind='settings';
 }
 

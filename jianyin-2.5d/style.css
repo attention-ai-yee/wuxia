@@ -200,16 +200,12 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 /* 舆图待办、药材分组 */
 .pin{max-width:13em}.pin .pin-meta{font:600 .44em Noto,sans-serif;color:#ffd88c;margin-top:.12em;white-space:nowrap}
 .atlas-local{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:.6em;padding:.38em .75em;background:rgba(28,22,17,.84);border-top:1px solid rgba(201,168,98,.55);color:#f3e6c8;font-size:.76em;flex-wrap:wrap}
-.atlas-local .al-zones,.atlas-local .al-trans{display:flex;align-items:center;gap:.35em;flex-wrap:wrap}
+.atlas-local .al-zones{display:flex;align-items:center;gap:.35em;flex-wrap:wrap}
 .atlas-local .al-lbl{color:#d2b87d;font-weight:600;margin-right:.15em}
 .atlas-local .al-tag{color:inherit;font:inherit;white-space:nowrap;padding:.12em .45em;border:1px solid rgba(205,184,138,.4);background:rgba(255,250,235,.08);border-radius:2px}
 .atlas-local .al-tag:hover,.atlas-local .al-tag:focus-visible{background:rgba(255,245,207,.22);border-color:#ffdf91}
 .atlas-local .al-tag[aria-pressed=true]{border-color:#ffdf91;color:#ffdf91}
 .atlas-local .al-tag.on{border-color:#84f0d4;color:#98f5df;background:rgba(63,143,124,.32);font-weight:600}
-.atlas-local .al-btn{padding:.14em .5em;font-size:.95em;background:rgba(63,143,124,.28);border:1px solid rgba(132,240,212,.55);color:#e9fff8;display:inline-flex;align-items:center;gap:.3em}
-.atlas-local .al-btn small{font-size:.82em;color:#bdeee0}
-.atlas-local .al-btn:disabled{opacity:.52;background:rgba(255,250,235,.08);border-color:rgba(205,184,138,.35);color:#d7cbb0}
-.atlas-local .al-btn.here:disabled{opacity:.85;border-color:#84f0d4;color:#98f5df}
 .herb-groups{display:grid;gap:.45em;margin-bottom:.65em}
 .herb-group{padding:.48em .65em;background:rgba(255,250,235,.55);border:1px solid #cdb88a}
 .herb-group.ready{border-color:#3b7a57;box-shadow:inset 3px 0 0 #3b7a57}
@@ -341,3 +337,32 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
   .heart-list{gap:.32em}
   .heart-lesson,.heart-detail{padding:.42em 0}
 }
+
+/* 人物页沿用行囊的纸色，左侧记行迹，右侧读交手数值。 */
+@media(max-height:48em){
+  .preferences .pref-cols label{padding:.38em 0}
+  .preferences .pref-cols{margin-bottom:.5em}
+  .menu{gap:.35em}
+  .menu button{padding:.48em}
+}
+.build-version,.profile-back{margin:0 1em 0 auto}
+.build-version{font-size:1.08em;color:#65492e;font-weight:600}
+.profile{display:grid;grid-template-columns:32% 1fr;gap:1.65em;font-variant-numeric:tabular-nums}
+.profile-id{padding-right:1.6em;border-right:1px solid #b59c6e}
+.profile-face{display:flex;align-items:center;gap:.8em;line-height:1.55;background:linear-gradient(90deg,#ae87422b,transparent)}
+.profile-face canvas{width:48%;align-self:flex-end}
+.profile-face h3{color:#712b1e}
+.profile-face p{margin:.5em 0 .1em}
+.profile-pool{margin-top:.7em}
+.profile-pool div,.profile-stats div{display:flex;align-items:center;justify-content:space-between;gap:.6em;padding:.34em 0}
+.profile-pool>i,.profile-pool i i{display:block;height:.34em;background:#cdb892}
+.profile-pool>i{margin-bottom:.35em}
+.profile-pool .hp i{background:#a53b28}.profile-pool .qi i{background:#27645d}.profile-pool .rage i{background:#b57b25}
+.profile-stats{display:grid;grid-template-columns:1fr 1fr;column-gap:2em}
+.profile-stats div{border-bottom:1px solid #b59c6e70}
+.profile-main h3{display:flex;align-items:center;gap:.8em;color:#702e1b}
+.profile-main small{font:normal .68em Noto,sans-serif;color:#655033}
+.profile-source{margin:.7em 0 1em;padding:.45em .6em;background:#91632314;color:#624b33;font-size:.95em}
+.profile-state{display:flex;gap:.4em;flex-wrap:wrap}
+.profile-state span{padding:.18em .58em;color:#205a4d;border:1px solid #637d61;background:#577a5b11}
+.profile-state .bad{color:#8f3021;border-color:#aa5f41;background:#aa5f4112}
