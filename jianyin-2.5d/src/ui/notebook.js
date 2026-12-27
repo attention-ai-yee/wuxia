@@ -4,7 +4,7 @@ import { NPC } from '../data/story.js';
 import { FOES } from '../data/foes.js';
 import { RESO, SKILLS, INNER } from '../data/arts.js';
 import { ATLAS, MAP_IDS } from '../data/maps.js';
-import { FISH } from '../data/fishing.js';
+import { FISH, STYLE_LABEL, formatWeight } from '../data/fishing.js';
 import { DEEDS, DEED_CATS, DEED_TIERS, DEED_DYES, MAP_REWARDS } from '../data/deeds.js';
 import { ensureDeeds, mapProgress, syncDeeds } from '../game/deeds.js';
 import { fillHearts } from './heartBook.js';
@@ -80,7 +80,9 @@ function show(ui,box,page,key) {
     }
   } else if (page === 'fish') {
     const f = FISH[key], n = s.fish?.caught?.[key] || 0;
-    box.append(node('div', ATLAS[f.map][2] + (f.rare ? ' · 珍稀' : ' · 常见') + '　钓获 ' + n + ' 尾', 'note-caption'));
+    const best = s.fish?.best?.[key] ? `　最重 ${formatWeight(s.fish.best[key])}` : '';
+    const st = STYLE_LABEL[f.style] ? ` · ${STYLE_LABEL[f.style]}` : '';
+    box.append(node('div', ATLAS[f.map][2] + (f.rare ? ' · 珍稀' : ' · 常见') + st + '　钓获 ' + n + ' 尾' + best, 'note-caption'));
     box.append(node('h3', f.name), node('p', f.note), node('p', `市价 ${f.price} 两，可在青溪酒肆卖出或烹菜。`, 'dim'));
   } else if (page === 'deeds') {
     showDeed(ui, box, key);
