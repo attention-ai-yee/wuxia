@@ -1,3 +1,5 @@
+import { artCost, cooldown, weaponFor } from './readiness.js';
+import { SIGHT } from '../data/visibility.js';
 import { Guide } from './guide.js';
 import { drawPickups, drawFires } from './pickups.js';
 import { weather } from './weather.js';
@@ -36,7 +38,7 @@ import { SIDE } from '../data/side.js';
 import { T } from '../engine/fx.js';
 import { A } from '../engine/assets.js';
 import { makeMap, isBuilding, ATLAS, MAP_IDS } from '../data/maps.js';
-import { SKILLS, INNER, WEAPONS, JADES, RESO, RESONANCE, COL, SKILL_MAX, SKILL_GROW, ART_RULE, xpNeed, reso, fits as suits } from '../data/arts.js';
+import { SKILLS, INNER, WEAPONS, JADES, RESO, RESONANCE, COL, SKILL_MAX, SKILL_GROW, ART_RULE, xpNeed, reso, NEED_NAME } from '../data/arts.js';
 import { FOES, foeScale } from '../data/foes.js';
 import { MAIN, NPC, UNLOCK, BOSS, END, talk } from '../data/story.js';
 import { Combat, scr } from './combat.js';
@@ -223,6 +225,15 @@ export class Game {
   act(o) { const p = this.player; p.act = { t: 0, wind: 0, ...o }; if (o.inv) p.inv = Math.max(p.inv || 0, o.inv); p.facing = p.aim; p.holdAim = p.aim; p.faceHold = AIM.hold; FACE(p, p.facing); p.dir = 'side'; if (o.leap) { const [x, z] = [p.x + o.leap.dx, p.z + o.leap.dz]; p.leap = { x0: p.x, z0: p.z, x, z, T: o.leap.t, h: o.leap.h, t: 0 }; } }
   aimPoint(max) { const p = this.player, m = this.aimAt, dx = m.x - p.x, dz = m.z - p.z, d = Math.hypot(dx, dz) || 1, k = Math.min(d, max) / d; let x = p.x + dx * k, z = p.z + dz * k; if (!this.walkable(x, z) || Math.abs(this.view.ground(x, z) - p.gy) > 2.2) { x = p.x; z = p.z; } return { x, z }; }
   canAct() { const p = this.player; return !this.rematch?.result && p.hp > 0 && !this.cine && !(p.hurt > 0) && !(p.dashT > 0) && (!p.act || p.act.normal && p.act.t > p.act.wind + .03); }
+  pressArt(i) {
+    const p = this.player, id = this.save.slots[i];
+    // 只给玩家主动按下的键回音，预输入重试和自动收尾不能每帧报冷却。
+    if (id && this.canAct() && p.cds[id] > INPUT.ready) {
+      const label = SKILLS[id].name + ' 还需 ' + cooldown(p.cds[id]) + ' 息';
+      this.text(p.x, p.gy + 2.6, p.z, label, { c: '#d8ccb4', input: true });
+    }
+    this.cast(i);
+  }
   cast(i) {
     const p = this.player, s = this.save, id = s.slots[i];
     if (!id || p.hp <= 0 || this.cine) return;
@@ -231,9 +242,20 @@ export class Game {
       if (busy || p.cds[id] <= INPUT.ready) this.want = { k: 'cast', i, id, t: INPUT.skill };
       return;
     }
-    const d = SKILLS[id], cost = this.arena?.free || this.flow.free() ? 0 : d.cost;
-    if (d.need) { const fits = k => suits(WEAPONS[k].kind, d.need), have = fits(s.weapon) ? s.weapon : Object.keys(s.weapons).filter(fits).sort((a, b) => WEAPONS[b].atk - WEAPONS[a].atk)[0]; if (!have) { this.toast(`「${d.name}」需要${{ sword: '剑', saber: '刀', blade: '刀或剑', bow: '弓' }[d.need]}`); return; } if (s.weapon !== have || !s.armed) { s.weapon = have; s.armed = true; this.calc(); this.audio.play('draw', p); } }
-    if (!this.flow.cost(cost, true)) { this.text(p.x, p.gy + 2.6, p.z, '内力不足', { c: '#8fc7d8' }); this.audio.play('deny'); return; } this.want = null; this.school.spend(); this.orderAction(d.type === 'blade' ? this.kind() : d.type); p.qi = Math.max(0, p.qi - cost); p.cds[id] = d.cd * this.stats.cdr; p.combatT = 4; const r = this.guide.plain ? null : reso(s.inner, id);
+    const d = SKILLS[id], cost = artCost(this, d);
+    if (d.need) {
+      const have = weaponFor(s, d.need);
+      if (!have) { this.toast(`「${d.name}」需要${NEED_NAME[d.need]}`); return; }
+      if (s.weapon !== have || !s.armed) {
+        s.weapon = have;
+        s.armed = true;
+        this.calc();
+        this.audio.play('draw', p);
+      }
+    }
+    if (!this.flow.cost(cost, true)) { this.text(p.x, p.gy + 2.6, p.z, this.flow.has('nimai') ? '逆脉气血不足' : '内力不足', { c: '#8fc7d8', input: true }); this.audio.play('deny'); return; }
+    if (this.texts.some(t => t.input)) this.texts = this.texts.filter(t => !t.input);
+    this.want = null; this.school.spend(); this.orderAction(d.type === 'blade' ? this.kind() : d.type); p.qi = Math.max(0, p.qi - cost); p.cds[id] = d.cd * this.stats.cdr; p.combatT = 4; const r = this.guide.plain ? null : reso(s.inner, id);
     if(r) discover(this,id);
     this.text(p.x, p.gy + 3, p.z, r ? r[0] : d.name, { c: r ? '#ffd76a' : '#fff4dc', big: true, slow: true }); const src = this.src = beginCast(this, id), twice = this.flow.spend(src, cost);
     CAST[id](this, p, r);
@@ -258,7 +280,7 @@ export class Game {
     this.toast('按 '+this.controls.name('bag')+' 在行囊选一种副药');
   }
   input() { const analog=this.controls?.stick(); if (analog) return analog; const k = this.keys; let x = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0), z = (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) - (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0); const l = Math.hypot(x, z); return { x: l ? x / l : 0, z: l ? z / l : 0, l, a: Math.atan2(z, x) }; }
-  press(c) { if (this.paused || !this.player) return; const n = ART_KEYS.indexOf(c); if (n >= 0) return this.cast(n); switch (c) { case 'Space': return this.dash(); case 'KeyR': return this.ult(); case 'KeyQ': return this.drink(); case 'KeyT': return this.second(); case 'KeyX': return this.toggleArm(); case 'KeyC': return switchSet(this); case 'Backquote': return cycleTarget(this); case 'KeyE': return pressCloser(this); case 'KeyF': return this.interact(); } }
+  press(c) { if (this.paused || !this.player) return; const n = ART_KEYS.indexOf(c); if (n >= 0) return this.pressArt(n); switch (c) { case 'Space': return this.dash(); case 'KeyR': return this.ult(); case 'KeyQ': return this.drink(); case 'KeyT': return this.second(); case 'KeyX': return this.toggleArm(); case 'KeyC': return switchSet(this); case 'Backquote': return cycleTarget(this); case 'KeyE': return pressCloser(this); case 'KeyF': return this.interact(); } }
   interact() { if (this.rematch || this.guide.active || this.escort || this.arena || this.quests.duel) return; const n = this.near; if (!n || this.cine || this.player.hp <= 0) return; if (n.t === 'memory') return this.ui.reprise(); if (n.t === 'stone') return study(this, n.o); if (n.t === 'npc') { const q = n.o, p = this.player; if (this.foes.some(f => f.aggro && !f.dead && Math.hypot(f.x - p.x, f.z - p.z) < 10)) { this.toast('强敌在侧，无暇闲谈'); return; } q.face = p.x > q.x ? 1 : -1; p.face = -q.face; this.save.book.people[q.talk] ??= this.map.id; const d = talk(this, q.talk); this.audio.play('click'); this.ui.dialogue(d.pages.map(x => ({ who: x.who || q.talk, say: x.say })), d.choices, d.done); } else if (n.t === 'stall') { useTownStall(this, n.o); } else if (n.t === 'transit') { openTransit(this, n.o); } else if (n.t === 'enc') { triggerEncounter(this, n.o); } else if (n.t === 'fish') { this.ui.openFishing(n.o); } else if (n.t === 'herb') { if (!n.o.on) return; n.o.on = false; n.o.wait = MEDICINE_RULE.regrow; addHerb(this.save, n.o.kind); noteHerbPick(this, n.o.idx, n.o.kind); this.audio.play('pluck', n.o); this.toast(`采得${HERBS[n.o.kind].name}（${this.save.herb[n.o.kind]}）`); this.progress('herb'); } else if (n.t === 'rest') { restAt(this, n.o); } else if (n.t === 'chest') { const c = n.o; c.open = true; this.save.flags['chest_' + c.id] = 1; this.audio.play('chest', c); this.audio.play('good', null, { v: -3 }); this.fx.spawn({ type: T.STAR, x: c.x, y: c.gy + 1, z: c.z, w: 3, life: .5, up: 1, color: COL.gold }); this.give(c.loot); drop(this, 'chest'); syncDeeds(this); this.persist(true); } else if (n.t === 'exit') { this.travel(n.o.to, n.o.at); } }
 
   // ---------- 每帧 ----------
@@ -294,7 +316,11 @@ export class Game {
       for (const z of this.zones) z.draw?.(z, this.fx);
     }
     const p = this.player;
-    this.drawWorld(this.paused ? 0 : real); this.sounds(real, dt); this.lead(real); comfortableLook(this, p.x + this.ldx, p.gy + (p.air || 0) * .3, p.z - 1.6 + this.ldz, real); v.occlude([p, ...this.foes.filter(f => f.aggro && !f.dead && Math.hypot(f.x - p.x, f.z - p.z) < 10)], real);
+    this.drawWorld(this.paused ? 0 : real); this.sounds(real, dt); this.lead(real); comfortableLook(this, p.x + this.ldx, p.gy + (p.air || 0) * .3, p.z - 1.6 + this.ldz, real);
+    if (!this.paused) {
+      const nearby = this.foes.filter(f => f.aggro && !f.dead && !f.hidden && Math.hypot(f.x - p.x, f.z - p.z) < SIGHT.near);
+      v.occlude([p, ...nearby], real);
+    }
     this.hurtV = Math.max(0, this.hurtV - real * 1.8); const low = p.hp / this.stats.maxHp; v.grade.uHurt.value = Math.max(this.hurtV * .8, low < .3 && p.hp > 0 ? .3 + Math.sin(this.time * 5) * .12 : 0); if (this.ui.set.dim) v.grade.uHurt.value *= .38; v.grade.uInk.value = lerp(v.grade.uInk.value, p.hp <= 0 ? .95 : this.ultT && this.ultT.t < .45 ? .55 : 0, .12); if (this.ultT) { this.ultT.t += real; if (this.ultT.t > 1.4) this.ultT = null; }
     for (const t of this.toasts) t.t += real; this.toasts = this.toasts.filter(t => t.t < (t.c === 'tip' ? 7 : 3.6)); if (this.banner) { this.banner.t += real; if (this.banner.t > 3.2) this.banner = null; }
   }

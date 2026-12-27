@@ -1,7 +1,8 @@
 // 破绽与连环。命中属于哪门武学由 game.src 标明：施展时记下，延时、飞行物和场地都会带着它
 import { detonate } from './embers.js';
 import { T } from '../engine/fx.js';
-import { SKILLS, WEAPONS, fits } from '../data/arts.js';
+import { SKILLS, NEED_NAME } from '../data/arts.js';
+import { readiness, cooldown } from './readiness.js';
 import { MARKS, MAKE, FINISH, PAYOFF, SPREAD, CHAIN, CLOSER, PAIRS } from '../data/combos.js';
 import { noteFinish, notePair } from './deeds.js';
 
@@ -152,25 +153,38 @@ export function drawMarks(g) {
   }
 }
 
-/** 这门武学现在出手能不能收尾：附近有对应破绽的敌人。快捷栏据此提示 */
-export function ripe(g, id) { return targets(g, id).length > 0; }
-function targets(g, id) {
-  const F = FINISH[id]; if (!F) return [];
-  const p = g.player, r = SKILLS[id].reach || 9;
-  return g.foes.filter(f => !f.dead && !f.hidden && live(f) && f.mark.k === F.mark && Math.hypot(f.x - p.x, f.z - p.z) < r);
+function target(g, id) {
+  const mark = FINISH[id].mark, p = g.player;
+  let distance = SKILLS[id].reach || CLOSER.range, f = null;
+  for (const other of g.foes) {
+    if (other.dead || other.hidden || !live(other) || other.mark.k !== mark) continue;
+    const d = Math.hypot(other.x - p.x, other.z - p.z);
+    if (d < distance) { f = other; distance = d; }
+  }
+  return f && { f, distance };
 }
 
-const armed = (g, need) => !need || Object.keys(g.save.weapons).some(k => fits(WEAPONS[k].kind, need));
-/** 眼下最该放的收尾：先挑威力大的，再挑离得近的。没有就返回 null */
-export function closer(g) {
-  const p = g.player; if (!p || g.guide.active) return null;
+// 头顶和武学栏共用这一帧的距离、兵器和消耗。实际按键仍按出手时的状态重算。
+export function slotStates(g) {
+  return g.save.slots.map(id => {
+    if (!id) return null;
+    const q = readiness(g, id);
+    if (q.ready && FINISH[id]) q.target = target(g, id);
+    return q;
+  });
+}
+
+export function closer(g, slots, manual = false) {
+  if (!g.player || g.guide.active) return null;
   let best = null, top = -1;
   g.save.slots.forEach((id, i) => {
-    if (!FINISH[id] || p.cds[id] > 0 || (!g.arena?.free && !g.flow.free() && p.qi < SKILLS[id].cost) || !armed(g, SKILLS[id].need)) return;
-    for (const f of targets(g, id)) {
-      const n = FINISH[id].mul - Math.hypot(f.x - p.x, f.z - p.z) * .01;
-      if (n > top) { top = n; best = { i, id, f }; }
-    }
+    if (!FINISH[id]) return;
+    const q = slots ? slots[i] : readiness(g, id);
+    if (!q.ready || (!manual && q.blood)) return;
+    const aim = slots ? q.target : target(g, id);
+    if (!aim) return;
+    const n = FINISH[id].mul - aim.distance * CLOSER.distanceWeight;
+    if (n > top) { top = n; best = { i, id, f: aim.f, blood: q.blood }; }
   });
   return best;
 }
@@ -186,8 +200,41 @@ export function tryClose(g) {
   const p = g.player, f = c.f; g.want = null; p.lock = { f, t: CLOSER.lock }; p.comboFoe = f; p.aim = Math.atan2(f.z - p.z, f.x - p.x); p.mouseAim = p.aim; g.aimAt = { x: f.x, z: f.z };
   g.cast(c.i);
 }
-/** 等到最后也没收成，说清楚差在哪里 */
+function closeReason(g) {
+  const p = g.player, slots = slotStates(g);
+  if (closer(g, slots)) {
+    if (p.hurt > 0) return '受击中';
+    if (p.dashT > 0) return '闪避中';
+    if (p.act) return '还在出招';
+    return '再按 ' + g.controls.name('close') + ' 收尾';
+  }
+  const hand = closer(g, slots, true);
+  if (hand) return '逆脉需手动按 ' + g.controls.name('art' + (hand.i + 1));
+
+  let open = false, weapon = '', gap = Infinity, cd = Infinity, far = false;
+  for (const f of g.foes) {
+    if (f.dead || f.hidden || !live(f)) continue;
+    const d = Math.hypot(f.x - p.x, f.z - p.z);
+    if (d >= CLOSER.range && !f.aggro) continue;
+    open = true;
+    g.save.slots.forEach((id, i) => {
+      if (FINISH[id]?.mark !== f.mark.k) return;
+      const q = slots[i];
+      if (q.need) weapon ||= NEED_NAME[q.need];
+      else if (q.cd) cd = Math.min(cd, q.cd);
+      else if (q.gap && !q.blood) gap = Math.min(gap, q.gap);
+      else if (d >= (SKILLS[id].reach || CLOSER.range)) far = true;
+    });
+  }
+  if (far) return '再靠近些';
+  if (cd < Infinity) return '还需冷却 ' + cooldown(cd) + ' 息';
+  if (gap < Infinity) return g.flow.has('nimai') ? '逆脉气血不足' : '内力还差 ' + gap;
+  if (weapon) return '收尾需要' + weapon;
+  return open ? '栏里没有对应收尾' : '还没有破绽';
+}
+
 export function missClose(g) {
-  const p = g.player, open = g.foes.some(f => !f.dead && live(f) && Math.hypot(f.x - p.x, f.z - p.z) < 9);
-  if (g.foes.some(f => f.aggro && !f.dead)) g.text(p.x, p.gy + 2.6, p.z, open ? '接不上' : '还没有破绽', { c: '#d8ccb4' });
+  const p = g.player;
+  if (p.hp <= 0 || g.cine || g.guide.active || !g.foes.some(f => f.aggro && !f.hidden && !f.dead)) return;
+  g.text(p.x, p.gy + 2.6, p.z, closeReason(g), { c: '#d8ccb4', input: true });
 }

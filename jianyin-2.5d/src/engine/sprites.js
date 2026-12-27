@@ -1,5 +1,6 @@
 // 立绘批次：同一张图的所有实例一次画完，并同时提供阴影投射与水面倒影
 import * as THREE from 'three';
+import { SIGHT, WALL } from '../data/visibility.js';
 import { G, LIGHT_GLSL, STRETCH, PITCH } from './common.js';
 
 const quad = new THREE.PlaneGeometry(1, 1, 2, 10);
@@ -23,6 +24,11 @@ uniform float uTime, uWind; varying vec2 vUv; varying vec4 vTint; varying vec4 v
 float deep(vec2 p){ return uDeep>0.?min(textureLod(tDeep,uv,0.).r*uDeep,max(0.,(p.y-.02)/${SIN})):0.; }
 vec2 pose(){
   float y=position.y; vec2 p=vec2(position.x*aSize.x, y*aSize.y);
+#ifdef PROP
+  // 布景只受风摆影响，不套人物的衣摆、发力和倒地动作。
+  fallZ=0.;
+  if(aFx.x==0.) return p;
+#else
   float s=sign(aSize.x), w=abs(aSize.x);
   // 单张立绘的走路：上身起伏，下摆左右错步
   p.y*=1.-aPup.z; p.x*=1.+aPup.z*.6;
@@ -31,10 +37,14 @@ vec2 pose(){
   float torsoBand=smoothstep(.34,.76,y)*(1.-.22*smoothstep(.80,1.,y));
   p.x+=(aPup.x*hemBand+aPup.y*torsoBand)*s*w;
   p.x+=aFx.y*s*y*aSize.y;
+#endif
   float ph=aPos.x*.7+aPos.z*.9;
   float gust=sin(uTime*1.1+ph)*.6+sin(uTime*2.3+ph*1.7+y*2.)*.4;
   p.x+=gust*aFx.x*uWind*y*y*aSize.y*.045;
   p.y+=sin(uTime*2.9+position.x*7.+ph)*aFx.x*uWind*y*.012*aSize.y;
+#ifdef PROP
+  return p;
+#else
   fallZ=0.;
   if(aFall.z>0.){
     // 脚、膝、腰依次折下，朝进攻方向转入地平面，投影和倒影沿用同一姿势。
@@ -58,12 +68,37 @@ vec2 pose(){
   }
   float c=cos(aSize.z*s), n=sin(aSize.z*s);
   return vec2(p.x*c+p.y*n, p.y*c-p.x*n);
+#endif
 }
 void common_(){ vAsh=aFall.w; vUv=aUv.xy+uv*aUv.zw; vTint=aTint; vFx=aFx; vH=position.y; vFoot=aPos.xz; vGlow=aPup.w; vS=sign(aSize.x); vW2=min(abs(aSize.x),3.); }
 `;
 const VARY = `varying float vAsh; varying vec2 vUv; varying vec4 vTint; varying vec4 vFx; varying vec3 vW; varying float vH; varying vec2 vFoot; varying float vGlow; varying float vS; varying float vW2; uniform float uKind; uniform sampler2D map;`;
 
-const MAIN_V = ATTRS + `void main(){ common_(); vec2 p=pose(); float d=deep(p); vec3 w=vec3(aPos.x+p.x, aPos.y+p.y*${STRETCH.toFixed(5)}-d*${TAN}, aPos.z+aSize.w-d+fallZ); vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
+const MAIN_V = ATTRS + `
+#ifdef VEIL
+uniform vec4 uCover[${SIGHT.windows}];
+uniform float uOpacity[${SIGHT.windows}];
+attribute vec4 aCover;
+varying vec4 vCover;
+#elif defined(SCENERY)
+attribute float aVeiled;
+#else
+uniform bool uFade, uSplit;
+#endif
+void main(){
+#ifdef VEIL
+  vCover=gl_InstanceID<${SIGHT.windows}?uCover[gl_InstanceID]:aCover;
+#elif defined(SCENERY)
+  // 只在主画面让位。影子、墙脚和水中倒影仍用完整的布景。
+  if(aVeiled>.5){ gl_Position=vec4(2.,2.,2.,1.); return; }
+#else
+  if(aFx.w<=0. || (uSplit && (aFx.w<1.)!=uFade)){ gl_Position=vec4(2.,2.,2.,1.); return; }
+#endif
+  common_();
+#ifdef VEIL
+  if(gl_InstanceID<${SIGHT.windows}) vFx.w=uOpacity[gl_InstanceID];
+#endif
+  vec2 p=pose(); float d=deep(p); vec3 w=vec3(aPos.x+p.x, aPos.y+p.y*${STRETCH.toFixed(5)}-d*${TAN}, aPos.z+aSize.w-d+fallZ); vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
   // 进深只用来分自身的前后，和地面、人物比前后时仍按立面算，免得墙脚被坡地吃掉
   if(uDeep>0.){ vec4 q=projectionMatrix*viewMatrix*vec4(w+vec3(0.,d*${TAN},d)*.97,1.); gl_Position.z=q.z/q.w*gl_Position.w; } }`;
 const RECOLOR = `
@@ -74,6 +109,9 @@ vec3 dress(vec3 c, vec4 t){
   return mix(c, c*t.rgb, cloth*t.a);
 }`;
 const MAIN_F = LIGHT_GLSL + VARY + RECOLOR + /* glsl */`
+#ifdef VEIL
+varying vec4 vCover;
+#endif
 uniform vec2 uTexel; uniform float uSnow, uDeep; uniform vec3 uBounce; uniform vec2 uShadowDir;
 void main(){
   vec4 t=texture2D(map,vUv);
@@ -157,7 +195,15 @@ void main(){
   c=fogged(c,vec3(vW.x,vW.y,vFoot.y));
   c=mix(c,vec3(1.,.95,.86),vFx.z*.45);
   c+=t.rgb*vGlow;
+#ifdef VEIL
+  // 有进深的屋檐会离开立面。沿像素到镜头的射线还原交点。
+  vec2 xy=mix(vW.xy,cameraPosition.xy,(vFoot.y-vW.z)/(cameraPosition.z-vW.z));
+  vec2 d=xy-clamp(xy,vCover.xy,vCover.zw);
+  float edge=smoothstep(0.,${SIGHT.feather.toFixed(3)},length(d));
+  gl_FragColor=vec4(c,a*mix(vFx.w,1.,edge));
+#else
   gl_FragColor=vec4(c,a*vFx.w);
+#endif
 }`;
 const SHADOW_V = ATTRS + `uniform vec2 uShadowDir; uniform float uLen, uKind;
 void main(){ common_(); vec2 p=pose(); float d=deep(p), h=(aPos.y-aPos.w)/${STRETCH.toFixed(5)}+p.y-d*${SIN};
@@ -166,11 +212,11 @@ void main(){ common_(); vec2 p=pose(); float d=deep(p), h=(aPos.y-aPos.w)/${STRE
   vec3 w=vec3(aPos.x+p.x*across.x+h*uShadowDir.x*uLen, 0., aPos.z+aSize.w+fallZ-d-.17*uKind+p.x*across.y+h*uShadowDir.y*uLen); vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`;
 const SHADOW_F = VARY + `void main(){ float a=smoothstep(.3,.6,texture2D(map,vUv).a)*vFx.w; if(a<.05) discard; float s=a*mix(1.,.72,vH); gl_FragColor=vec4(s,0.,s*(1.-uKind),a); }`;
 // 房屋墙脚的接触暗部：沿着画里墙脚的轮廓落地，斜的墙脚也贴得住。FWD 是暗部往前晕开的米数
-const FWD = .9, DROP = (1 / Math.sin(PITCH)).toFixed(4);
+const FWD = WALL.forward, DROP = (1 / Math.sin(PITCH)).toFixed(4);
 const BASE_V = ATTRS + `varying float vH1;
 void main(){ common_(); vec2 p=pose(); vH1=aSize.y; vec3 w=vec3(aPos.x+p.x, 0., aPos.z+aSize.w+${FWD}-p.y*${DROP}); vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`;
 const BASE_F = VARY + `varying float vH1; float at(float h){ return h<0.?0.:step(.5,texture2D(map,vec2(vUv.x,h/vH1)).a); }
-void main(){ float h=vUv.y*vH1-${FWD}/${DROP}; if(h>1.1) discard; float a=at(h)*(1.-at(h-.12)); for(int i=1;i<=6;i++){ float o=float(i)/6.; if(at(h)<.5) a=max(a,at(h+o*${FWD}/${DROP})*(1.-o)*(1.-o*.5)); } gl_FragColor=vec4(0.,a*.85*vFx.w,0.,0.); }`;
+void main(){ float h=vUv.y*vH1-${FWD}/${DROP}; if(h>${WALL.height}) discard; float a=at(h)*(1.-at(h-.12)); for(int i=1;i<=6;i++){ float o=float(i)/6.; if(at(h)<.5) a=max(a,at(h+o*${FWD}/${DROP})*(1.-o)*(1.-o*.5)); } gl_FragColor=vec4(0.,a*.85*vFx.w,0.,0.); }`;
 const REFL_V = ATTRS + `uniform float uWater;
 void main(){ common_(); vec2 p=pose(); float y=uWater-(aPos.y-uWater)-p.y*${STRETCH.toFixed(5)}*.8;
   vec3 w=vec3(aPos.x+p.x+sin(y*5.+uTime*2.2)*.07, y, aPos.z+aSize.w+fallZ-deep(p)); vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`;
@@ -179,6 +225,42 @@ const REFL_F = LIGHT_GLSL + VARY + RECOLOR + `void main(){ vec4 t=texture2D(map,
 /** 地面反光色，换图时更新：人物下半身会沾上脚下土地的颜色 */
 export const BOUNCE = { value: new THREE.Vector3(1, 1, 1) };
 const FIELDS = ['aPos', 'aSize', 'aUv', 'aFx', 'aTint', 'aPup', 'aFall'];
+
+// Three.js 创建网格、材质和几何体时会用随机数生成标识。新增的透明层在读条时备齐，
+// 走到树后、切换画质和首次出现残影时不能改变出招与掉落的随机序列。
+export function prepareLayers(meta, keys) {
+  const alpha = prop => {
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: MAIN_V, fragmentShader: MAIN_F, side: THREE.DoubleSide,
+      defines: prop ? { PROP: 1, VEIL: 1 } : {}, transparent: true, depthWrite: false,
+      depthFunc: prop ? THREE.LessEqualDepth : THREE.LessDepth,
+    });
+    const mesh = new THREE.Mesh(prop ? new THREE.InstancedBufferGeometry() : quad, mat);
+    mesh.frustumCulled = false;
+    return mesh;
+  };
+  const veil = {}, fade = {}, foot = {};
+  for (const key in meta.world) {
+    veil[key] = alpha(true);
+    if (key.startsWith('b_')) foot[key] = new THREE.InstancedBufferGeometry();
+  }
+  for (const key of new Set([...Object.keys(meta.char), ...Object.keys(meta.world), ...keys])) {
+    fade[key] = alpha(false);
+  }
+  return { veil, fade, foot };
+}
+
+function attachVeil(mesh, source, cap) {
+  const g = mesh.geometry;
+  g.index = source.index;
+  g.setAttribute('position', source.attributes.position);
+  g.setAttribute('uv', source.attributes.uv);
+  for (const key of [...FIELDS, 'aCover']) {
+    const attr = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4);
+    g.setAttribute(key, attr.setUsage(THREE.DynamicDrawUsage));
+  }
+  g.instanceCount = 0;
+}
 
 export class SpriteBatch {
   /** opt: cap 容量, dynamic 每帧更新, shadow 投影长度(0=不投影), reflect 是否倒影, base 墙脚暗部, deep 进深图, kind 1=人物 */
@@ -196,19 +278,57 @@ export class SpriteBatch {
     g.instanceCount = 0;
     const im = tex.image || { width: 1024, height: 1024 };
     const u = { ...G, map: { value: tex }, uTexel: { value: new THREE.Vector2(1 / im.width, 1 / im.height) }, uKind: { value: opt.kind || 0 }, uBounce: BOUNCE, uLen: { value: opt.shadow ?? 1 }, tDeep: { value: opt.deep || null }, uDeep: { value: opt.deep ? DEEP : 0 } };
-    const mk = (v, f, o) => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, vertexShader: v, fragmentShader: f, side: THREE.DoubleSide, ...o })); m.frustumCulled = false; return m; };
-    this.mesh = mk(MAIN_V, MAIN_F, { alphaToCoverage: true });
+    const mk = (v, f, o) => {
+      const mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: v, fragmentShader: f, side: THREE.DoubleSide, ...o });
+      if (!this.dynamic) mat.defines.PROP = 1;
+      const m = new THREE.Mesh(g, mat);
+      m.frustumCulled = false;
+      return m;
+    };
+    if (this.dynamic) {
+      u.uFade = { value: false };
+      u.uSplit = { value: true };
+    }
+    this.mesh = mk(MAIN_V, MAIN_F, { alphaToCoverage: true, defines: opt.dynamic ? {} : { SCENERY: 1 } });
     this.mesh.renderOrder = 5;
+    this.layer = opt.dynamic ? opt.fade : opt.veil;
+    if (this.layer) {
+      Object.assign(this.layer.material.uniforms, u);
+      this.layer.visible = false;
+      this.mesh.add(this.layer);
+      if (this.dynamic) {
+        this.layer.geometry = g;
+        this.layer.material.uniforms.uFade = { value: true };
+        this.layer.renderOrder = 3.25;
+      } else {
+        this.veiled = new THREE.InstancedBufferAttribute(new Float32Array(this.cap), 1);
+        g.setAttribute('aVeiled', this.veiled);
+        this.sources = [];
+        this.layer.material.uniforms.uCover = { value: new Float32Array(SIGHT.windows * 4) };
+        this.layer.material.uniforms.uOpacity = { value: new Float32Array(SIGHT.windows) };
+        attachVeil(this.layer, g, this.cap);
+      }
+    }
     this.shadow = opt.shadow === 0 ? null : mk(SHADOW_V, SHADOW_F, { depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
     this.base = opt.base ? mk(BASE_V, BASE_F, { depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }) : null;
+    if (this.base) {
+      const foot = this.base.geometry = opt.foot;
+      foot.index = g.index;
+      for (const k in g.attributes) foot.setAttribute(k, g.attributes[k]);
+      this.grid = q.parameters;
+    }
     // 人物和兵器的倒影常重合，保留原来的覆盖顺序。静景倒影在地面之后补，等深处保留前景。
     this.refl = opt.reflect ? mk(REFL_V, REFL_F, this.dynamic ? {} : { depthFunc: THREE.LessDepth }) : null;
     if (this.refl) this.refl.renderOrder = this.dynamic ? 1 : 8;
   }
-  reset() { this.n = 0; }
+  reset() { this.n = 0; this.fading = this.soft = false; }
   add(s) {
     if (this.n >= this.cap) return -1;
     const i = this.n++, a = this.a;
+    if (this.dynamic && s.alpha > 0 && s.alpha < 1) {
+      this.fading = true;
+      if (!s.fall && !s.loose) this.soft = true;
+    }
     a.aPos.setXYZW(i, s.x, s.y || 0, s.z, s.ground ?? s.y ?? 0);
     a.aSize.setXYZW(i, s.w * (s.face || 1), s.h, s.rot || 0, s.dz || 0);
     const u = s.uv; if (u) a.aUv.setXYZW(i, u[0], u[1], u[2], u[3]); else a.aUv.setXYZW(i, 0, 0, 1, 1);
@@ -219,8 +339,71 @@ export class SpriteBatch {
     a.aPup.setXYZW(i, s.hem || 0, s.drive || 0, s.squash || 0, s.glow || 0);
     return i;
   }
-  setAlpha(i, v) { if (Math.abs(this.a.aFx.getW(i) - v) > .004) { this.a.aFx.setW(i, v); this.a.aFx.needsUpdate = true; } }
-  flush() { this.geo.instanceCount = this.n; for (const f of FIELDS) this.a[f].needsUpdate = true; }
+  // 只把这一帧挡住视线的实例交给透明层。同图的几棵树共用一次绘制。
+  veil(o) {
+    const g = this.layer.geometry, i = g.instanceCount++, a = g.attributes;
+    if (this.sources[i] !== o) {
+      for (const k of FIELDS) {
+        a[k].copyAt(i, this.a[k], o.i);
+        a[k].needsUpdate = true;
+      }
+      this.sources[i] = o;
+    } else if (a.aPos.getY(i) !== this.a.aPos.getY(o.i)) {
+      a.aPos.setY(i, this.a.aPos.getY(o.i));
+      a.aPos.needsUpdate = true;
+    }
+    // 同一棵树的立绘不变。只传新的遮挡范围，避免逐帧重写显存里仍在用的网格。
+    // 同图的遮挡超过常用数量后，余下的照常随实例传入。
+    if (i < SIGHT.windows) {
+      const u = this.layer.material.uniforms, rect = u.uCover.value, j = i * 4;
+      rect[j] = o.x0;
+      rect[j + 1] = o.y0;
+      rect[j + 2] = o.x1;
+      rect[j + 3] = o.y1;
+      u.uOpacity.value[i] = o.a;
+    } else {
+      a.aFx.setW(i, o.a);
+      a.aCover.setXYZW(i, o.x0, o.y0, o.x1, o.y1);
+      a.aFx.needsUpdate = a.aCover.needsUpdate = true;
+    }
+    this.layer.visible = true;
+    this.layer.renderOrder = 5 + Math.atan(o.z);
+  }
+  flush(coverage) {
+    if (this.dynamic) {
+      // 倒地和脱手用采样覆盖率与原立绘合画。轻功、隐身和没有多重采样的画面
+      // 单独混合，不写深度，免得残影遮住真身。
+      const split = this.fading && (!coverage || this.soft);
+      this.mesh.material.uniforms.uSplit.value = !!split;
+      this.layer.visible = !!split;
+    }
+    this.geo.instanceCount = this.n;
+    for (const f of FIELDS) this.a[f].needsUpdate = true;
+    if (!this.base) return;
+    // 平面索引从屋顶排到墙脚。按最矮的一间房保留底部，边缘多留一行供纹理采样。
+    const { widthSegments, heightSegments } = this.grid;
+    const foot = this.base.geometry;
+    let height = Infinity;
+    for (let i = 0; i < this.n; i++) height = Math.min(height, this.a.aSize.getY(i));
+    const top = (WALL.height + FWD / DROP) / height;
+    const skip = Math.max(0, Math.floor(heightSegments * (1 - top)) - 1);
+    const start = skip * widthSegments * 6;
+    foot.instanceCount = this.n;
+    foot.setDrawRange(start, foot.index.count - start);
+  }
   attach(world) { world.scene.add(this.mesh); if (this.shadow) world.shadowScene.add(this.shadow); if (this.base) world.shadowScene.add(this.base); if (this.refl) world.scene.add(this.refl); return this; }
-  dispose(keep) { for (const m of [this.mesh, this.shadow, this.base, this.refl]) if (m) { m.removeFromParent(); if (!keep) m.material.dispose(); } this.geo.dispose(); }
+  dispose(keep) {
+    if (this.layer) {
+      this.layer.removeFromParent();
+      if (this.dynamic) this.layer.geometry = quad;
+      else this.layer.geometry.dispose();
+    }
+    for (const m of [this.mesh, this.shadow, this.base, this.refl]) {
+      if (!m) continue;
+      m.removeFromParent();
+      if (!keep) m.material.dispose();
+    }
+    this.base?.geometry.dispose();
+    this.geo.dispose();
+  }
 }
