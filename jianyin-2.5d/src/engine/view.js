@@ -6,6 +6,7 @@ import { A } from './assets.js';
 import { SpriteBatch, BOUNCE } from './sprites.js';
 import { buildTerrain, buildWater, buildDeck, deckHeight, buildStairs, stairHeight } from './terrain.js';
 import { Fx } from './fx.js';
+import { sceneryVisibility } from './visibility.js';
 
 THREE.ColorManagement.enabled = false;
 const FS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }';
@@ -33,7 +34,8 @@ export class View {
     this.rtShadow = new THREE.WebGLRenderTarget(1024, 1024, { depthBuffer: false, generateMipmaps: false });
     this.rtLight = new THREE.WebGLRenderTarget(256, 256, half);
     G.uNoise.value = bakeNoise(); G.uShadowTex.value = this.rtShadow.texture; G.uLightTex.value = this.rtLight.texture;
-    this.rtMain = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: 4 });
+    // 后续泛光、景深和调色只读颜色。保留场内深度测试，跳过多重采样结束后的深度复制。
+    this.rtMain = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: 4, resolveDepthBuffer: false });
     this.rtB = [0, 1, 2, 3].map(() => new THREE.WebGLRenderTarget(8, 8, half));
     this.scale = 1; this.quality = 2; this.auto = 1; this.kx = this.kz = 0;
     this.fx = new Fx(); this.scene.add(this.fx.mesh);
@@ -137,8 +139,10 @@ export class View {
       b.flush(); this.static.push(b);
     }
     for (const l of map.lamps || []) this.lamps.push(l);
+    this.clip = sceneryVisibility(this.ter, this.static);
   }
   unload() {
+    this.clip = null;
     const keep = this.keep; this.keep = false; // 首张图的材质留着不销毁，编译好的着色器就一直可用
     for (const b of this.static) b.dispose(keep); this.static = []; for (const k in this.dyn) this.dyn[k].dispose(keep); this.dyn = {};
     for (const o of [this.ter, this.water, ...(this.decks || [])]) if (o) { o.mesh.removeFromParent(); o.dispose(keep); }
@@ -174,7 +178,7 @@ export class View {
   /** 开局在读条里先编译着色器、上传贴图，进图和首次出招就不会顿一下 */
   warm(map, keys) {
     for (const k in A.tex) this.r.initTexture(A.tex[k]); this.r.initTexture(G.uNoise.value); this.load(map); this.look(0, 0, 0, 0, true); for (const [k, tex] of keys) this.batch(k, tex && { tex, cap: 32 }).add({ x: 0, z: 0, w: 1, h: 1 });
-    this.fx.put(0, 0, 1, 0, 1, 1); this.lamp(0, 0, 2, [1, 1, 1]); this.render(); this.keep = true;
+    this.fx.put(0, 0, 1, 0, 1, 1); this.lamp(0, 0, 2, [1, 1, 1]); this.render(true); this.keep = true;
   }
   /** who: 要保证看得见的人。前面的树木房屋在画面上挡住了他们就变透明；snap 用于刚进图，立即到位 */
   occlude(who, dt, snap) {
@@ -187,8 +191,9 @@ export class View {
   project(x, y, z, out = { x: 0, y: 0 }) { const v = _v.set(x, y, z).project(this.cam); out.x = (v.x * .5 + .5) * this.w; out.y = (.5 - v.y * .5) * this.h; return out; }
   pick(mx, my, y) { _v.set(mx / this.w * 2 - 1, 1 - my / this.h * 2, .5).unproject(this.cam); const o = this.cam.position, t = (y - o.y) / (_v.y - o.y); return { x: o.x + (_v.x - o.x) * t, z: o.z + (_v.z - o.z) * t }; }
   _pass(mat, src, dst, px, py) { this.quad.material = mat; mat.uniforms.t.value = src.texture; mat.uniforms.px?.value.set(px / src.width, py / src.height); this.r.setRenderTarget(dst); this.r.render(this.ps, this.pc); }
-  render() {
+  render(warm = false) {
     const r = this.r, t = G.uTime.value; r.info.reset();
+    if (!warm) this.clip?.(this.cam, this.top);
     for (const l of this.lamps) if (Math.abs(l.x - this.focus.x) < 34 && Math.abs(l.z - this.focus.z) < 40) { const fl = l.steady ? 1 : .88 + .12 * Math.sin(t * 7 + l.x) * Math.sin(t * 11.3 + l.z); this.lamp(l.x, l.z, l.r || 4.5, l.c || [1, .55, .22], (l.k ?? .8) * fl); }
     for (const f of this.feet) if (Math.abs(f[0] - this.focus.x) < 34 && Math.abs(f[1] - this.focus.z) < 40) this.contact(...f);
     this.cgeo.instanceCount = this.cn; this.ca.needsUpdate = this.cb.needsUpdate = true;
