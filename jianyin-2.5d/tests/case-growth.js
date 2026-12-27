@@ -205,6 +205,38 @@ export async function trainingPanel({ J, begin, full }) {
       if (k === 'beiming' && /回气/.test(win.querySelector('.info .dim').textContent))
         bad.push('北冥不自回，提升却写了回气');
     }
+    if (win.querySelector('.sets-row p, .bar p') || !win.querySelector('.arts-summary'))
+      bad.push('武学页仍有常驻说明或看不到修为');
+    const s = g.save;
+    for (const tile of win.querySelectorAll('.inners .tile')) {
+      tile.click();
+      const id = tile.dataset.k, table = win.querySelector('.layers');
+      if (!table) { bad.push(id + ' 没有逐层效果'); continue; }
+      const rows = Object.fromEntries([...table.rows].map(r =>
+        [r.cells[0].textContent, [...r.cells].slice(1).map(c => c.textContent)]));
+      if (rows['层数'].join() !== '一层,二层,三层,四层,五层' ||
+          rows['所需境界'].join() !== '初学,3重,6重,10重,18重' ||
+          rows['所需修为'].join() !== '—,1,2,3,4' ||
+          table.querySelector('thead .current')?.cellIndex !== s.inners[id])
+        bad.push(id + ' 层数、门槛、消耗或当前层有误');
+      const active = s.inner, rank = s.inners[id];
+      s.inner = id;
+      for (let i = 0; i < 5; i++) {
+        s.inners[id] = i + 1;
+        g.calc();
+        if (Number(rows['气血上限'][i]) !== g.stats.maxHp ||
+            (id !== 'beiming' && Number(rows['每息回气'][i]) !== Number(g.stats.regen.toFixed(2))))
+          bad.push(id + ' 第' + (i + 1) + '层效果与实战不符');
+      }
+      s.inner = active;
+      s.inners[id] = rank;
+      g.calc();
+      if (id === 'zixia' && (rows['灼烧时长'].join() !== '3.3息,3.6息,3.9息,4.2息,4.5息' ||
+          rows['每息灼伤'].join() !== '6.7%,7.9%,9.1%,10.3%,11.5%')) bad.push('紫霞灼烧有误');
+      if (id === 'jiuyin' && rows['冻结时长'].join() !== '1.36息,1.42息,1.48息,1.54息,1.60息')
+        bad.push('九阴冻结时长有误');
+      if (id === 'yijin' && rows['额外削韧'].join() !== '+4,+5,+6,+7,+8') bad.push('易筋削韧有误');
+    }
   } finally {
     ui.close();
     ui.set.scale = scale;

@@ -8,6 +8,7 @@ import { eliteGuard, struck } from './elites.js';
 // 交手规则：命中结算、劲力状态、飞行物、场地与定时招式
 import { T } from '../engine/fx.js';
 import { afterHit, finish, stepMarks } from './combos.js';
+import { burnTime, burnPower, freezeTime, forcePoise } from '../data/innerLevels.js';
 import { COL, INNER, FORCE, ULT_RULE } from '../data/arts.js';
 import { AGGRO } from '../data/foes.js';
 import { REMEDIES } from '../data/medicine.js';
@@ -72,9 +73,9 @@ export const Combat = {
   },
   applyEl(f, el, o) {
     if (!el) return; const p = this.player, lv = p.inners[p.inner];
-    if (el === 'burn') { f.burn = 3 + lv * .3; f.burnD = Math.max(f.burnD || 0, this.stats.atk * (FORCE.burn + FORCE.burnGrow * lv) * (o.elx || 1)); }
-    else if (el === 'chill') { if (f.thawAt > this.time) return; f.chill = (f.chill || 0) + (o.elx || 1); f.chillT = 4; if (f.chill >= FORCE.freeze) { const bound = this.flow.chillBoss(f); f.chill = 0; if (!bound) { f.frozen = FORCE.frozen + lv * .06; f.act = null; } f.thawAt = this.time + (bound ? SCHOOLS.jiuyin.thaw : f.frozen + FORCE.thaw); this.school.frozen(f); this.audio.play('freeze', f); this.fx.spawn({ type: T.RING, x: f.x, y: f.gy + .1, z: f.z, w: 1, grow: 3.4, life: .4, color: COL.ice }); this.text(f.x, f.gy + 3, f.z, bound ? '寒缚' : '冻结', { c: '#a8e4ff' }); } }
-    else if (el === 'force') { if (!(f.stagger > 0)) f.poiseV -= (3 + lv) * (f.steady > 0 ? PACE[f.boss ? 'boss' : 'foe'].firm : 1) * grit(f).take; } else if (el === 'poison') { f.poison = 5; f.poisonD = this.stats.atk * .14; }
+    if (el === 'burn') { f.burn = burnTime(lv); f.burnD = Math.max(f.burnD || 0, this.stats.atk * burnPower(lv) * (o.elx || 1)); }
+    else if (el === 'chill') { if (f.thawAt > this.time) return; f.chill = (f.chill || 0) + (o.elx || 1); f.chillT = 4; if (f.chill >= FORCE.freeze) { const bound = this.flow.chillBoss(f); f.chill = 0; if (!bound) { f.frozen = freezeTime(lv); f.act = null; } f.thawAt = this.time + (bound ? SCHOOLS.jiuyin.thaw : f.frozen + FORCE.thaw); this.school.frozen(f); this.audio.play('freeze', f); this.fx.spawn({ type: T.RING, x: f.x, y: f.gy + .1, z: f.z, w: 1, grow: 3.4, life: .4, color: COL.ice }); this.text(f.x, f.gy + 3, f.z, bound ? '寒缚' : '冻结', { c: '#a8e4ff' }); } }
+    else if (el === 'force') { if (!(f.stagger > 0)) f.poiseV -= forcePoise(lv) * (f.steady > 0 ? PACE[f.boss ? 'boss' : 'foe'].firm : 1) * grit(f).take; } else if (el === 'poison') { f.poison = 5; f.poisonD = this.stats.atk * .14; }
   },
   /** 绝技领悟之前不攒怒气 */
   gainRage(n) { const p = this.player; if (this.hasUlt()) p.rage = Math.min(100, p.rage + n * ULT_RULE.gain); },

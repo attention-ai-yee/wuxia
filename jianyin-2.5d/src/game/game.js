@@ -38,7 +38,7 @@ import { SIDE } from '../data/side.js';
 import { T } from '../engine/fx.js';
 import { A } from '../engine/assets.js';
 import { makeMap, isBuilding, ATLAS, MAP_IDS } from '../data/maps.js';
-import { SKILLS, INNER, WEAPONS, JADES, RESO, RESONANCE, COL, INNER_GROW, SKILL_GROW, ART_RULE, xpNeed, reso, NEED_NAME } from '../data/arts.js';
+import { SKILLS, INNER, WEAPONS, JADES, RESO, RESONANCE, COL, SKILL_GROW, ART_RULE, xpNeed, reso, NEED_NAME } from '../data/arts.js';
 import { foeXp, taleRate, training } from './growth.js';
 import { MAIN, NPC, UNLOCK, BOSS, END, talk } from '../data/story.js';
 import { Combat, scr } from './combat.js';
@@ -48,6 +48,7 @@ import { makeFoe, stepFoe, stepFoeCoord } from './foe.js';
 import { breakSnare, stepPlayerSnare } from './foe_pair.js';
 import { drawActor } from './actor.js';
 import { Loot } from './loot.js';
+import { innerHp, innerRegen } from '../data/innerLevels.js';
 import { prepareGear, worn, drop, weaponAtk } from './gear.js';
 import { TIERS, GEAR_RULE } from '../data/gear.js';
 import { dropMedicine } from './medicine.js';
@@ -90,8 +91,8 @@ export class Game {
   persist(quiet) { if (this.rematch || this.arena || this.escort || this.quests.duel) return; const s = this.save; stashSet(s); s.time = Math.round(s.time); s.at = this.map.safe || !this.foes.some(f => f.aggro && !f.dead) ? [this.player.x, this.player.z] : s.at; s.map = this.map.id; s.when = Date.now(); s.v = SAVE; try { localStorage.setItem('jianyin25-' + this.slot, JSON.stringify(this.loot.snapshot(s))); if (!quiet) this.toast('已存档'); } catch { this.toast('存档失败：浏览器禁止了本地存储'); } }
   calc() {
     const s = this.save, inn = INNER[s.inner], w = WEAPONS[s.armed ? s.weapon : this.fistWeapon()], ref = s.weapons[s.armed ? s.weapon : this.fistWeapon()] || 0, j = JADES[s.jade] || {}, p = this.player;
-    const il = 1 + INNER_GROW * ((s.inners[s.inner] || 1) - 1), low = p && this.stats && p.hp < this.stats.maxHp * .4, q = worn(s), ml = mealEffect(s, this.buffs);
-    this.stats = { maxHp: Math.round((110 + s.lv * 16) * (inn.hp || 1) * il * (1 + q.hpMul) + q.hp), maxQi: Math.round(90 + s.lv * 4 + (j.qi || 0) + q.qi), atk: (11 + s.lv * 2.3 + weaponAtk(w, ref) + q.atk) * (1 + q.atkMul), def: Math.min(GEAR_RULE.cap.def, Math.min(.4, s.lv * .009) + q.def), crit: .08 + (w.crit || 0) + (j.crit || 0) + q.crit, dmg: (1 + (j.dmg || 0) + q.dmg) * (this.buffs.wine ? 1.1 : 1) * (1 + (ml.dmg || 0)) * (j.rage && low ? 1 + j.rage : 1), leech: (w.leech || 0) + q.leech, regen: 5.2 * (inn.regen ?? 1) * il * (1 + q.regenMul + (ml.regen || 0)), cdr: 1 - Math.min(GEAR_RULE.cap.cdr, (j.cdr || 0) + q.cdr), speed: 5.1 * (1 + (j.speed || 0) + q.speed + (ml.speed || 0)), dash: 1.5 * (1 - (j.dash || 0) - q.dash) * (SCHOOLS[s.inner]?.dash || 1), hpRegen: (j.hpRegen || 0) + (ml.hpRegen || 0), parry: .2 * (inn.parry || 1), dashes: 1 + (s.cycle ? DODGE.learn.length : DODGE.learn.filter(q => s.main >= q.main).length) };
+    const level = s.inners[s.inner] || 1, low = p && this.stats && p.hp < this.stats.maxHp * .4, q = worn(s), ml = mealEffect(s, this.buffs);
+    this.stats = { maxHp: innerHp(s.lv, inn, level, q), maxQi: Math.round(90 + s.lv * 4 + (j.qi || 0) + q.qi), atk: (11 + s.lv * 2.3 + weaponAtk(w, ref) + q.atk) * (1 + q.atkMul), def: Math.min(GEAR_RULE.cap.def, Math.min(.4, s.lv * .009) + q.def), crit: .08 + (w.crit || 0) + (j.crit || 0) + q.crit, dmg: (1 + (j.dmg || 0) + q.dmg) * (this.buffs.wine ? 1.1 : 1) * (1 + (ml.dmg || 0)) * (j.rage && low ? 1 + j.rage : 1), leech: (w.leech || 0) + q.leech, regen: innerRegen(inn, level, q, ml), cdr: 1 - Math.min(GEAR_RULE.cap.cdr, (j.cdr || 0) + q.cdr), speed: 5.1 * (1 + (j.speed || 0) + q.speed + (ml.speed || 0)), dash: 1.5 * (1 - (j.dash || 0) - q.dash) * (SCHOOLS[s.inner]?.dash || 1), hpRegen: (j.hpRegen || 0) + (ml.hpRegen || 0), parry: .2 * (inn.parry || 1), dashes: 1 + (s.cycle ? DODGE.learn.length : DODGE.learn.filter(q => s.main >= q.main).length) };
     if (p) { p.dye = deedDyeOf(s) || TIERS[s.gear.on.body?.tier || 0].dye || undefined; p.hp = Math.min(p.hp, this.stats.maxHp); p.qi = Math.min(p.qi, this.stats.maxQi); }
   }
   fistWeapon() { const w = this.save.weapons; return Object.keys(w).filter(k => WEAPONS[k].kind === 'fist').sort((a, b) => WEAPONS[b].atk - WEAPONS[a].atk)[0] || 'fist'; }
