@@ -107,7 +107,7 @@ export function readyCases({ J, begin, full, steps }) {
   g.place(f, p.x + SKILLS.luohan.reach + 2, p.z);
   feedback('再靠近');
   setup(['saotang'], 'off');
-  feedback('没有对应收尾');
+  feedback('没有对应招式');
   setup(['podao'], 'bleed');
   feedback('需要刀');
   ({ p } = setup(['luohan'], 'off'));
@@ -129,12 +129,12 @@ export function readyCases({ J, begin, full, steps }) {
   g.press('KeyE');
   steps(6);
   const left = g.want?.t;
-  if (!(left > 0) || !read().labels.some(s => s.includes('待收尾'))) bad.push('提前按键没有回音');
+  if (!(left > 0) || !read().labels.some(s => s.includes('待接招'))) bad.push('提前按键没有回音');
   g.paused = true;
   steps(30);
   if (g.want?.t !== left) bad.push('暂停时收尾还在倒数');
   g.paused = false;
   steps(28);
-  if (g.want || !(p.cds.luohan > 2) || read().labels.some(s => s.includes('待收尾'))) bad.push('提前按键没有及时出招或提示未消失');
+  if (g.want || !(p.cds.luohan > 2) || read().labels.some(s => s.includes('待接招'))) bad.push('提前按键没有及时出招或提示未消失');
   return bad;
 }

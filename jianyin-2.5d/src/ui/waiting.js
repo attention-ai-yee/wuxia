@@ -8,7 +8,7 @@ export function drawWaiting(h, game, u, width, y) {
   const notice = !pending && game.texts.findLast(t => t.input);
   if (!pending && !free && !notice) return;
   const parts = [];
-  if (pending) parts.push(game.controls.name('close') + '  待收尾');
+  if (pending) parts.push(game.controls.name('close') + '  待接招');
   if (notice) parts.push(notice.s);
   if (free) parts.push('借力 · 下招免耗');
   const label = parts.join('　'), g = h.g;

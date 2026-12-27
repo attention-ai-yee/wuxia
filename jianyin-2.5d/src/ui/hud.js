@@ -37,7 +37,7 @@ export class Hud {
   bar(x, y, w, h, k, k2, c0, c1) { const g = this.g; g.save(); g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y); g.lineTo(x + w - h * .8, y + h); g.lineTo(x, y + h); g.closePath(); g.fillStyle = 'rgba(28,22,17,.72)'; g.fill(); g.strokeStyle = 'rgba(226,206,160,.55)'; g.lineWidth = 1.2; g.stroke(); g.clip(); g.fillStyle = 'rgba(255,240,205,.55)'; g.fillRect(x, y, w * clamp(k2, 0, 1), h); const l = g.createLinearGradient(x, y, x, y + h); l.addColorStop(0, c0); l.addColorStop(1, c1); g.fillStyle = l; g.fillRect(x, y, w * clamp(k, 0, 1), h); g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(x, y + 1, w * clamp(k, 0, 1), h * .28); g.restore(); }
   /** 能收尾的敌人头顶：该按的键、招名和剩下的时间 */
   cue({ id, f, blood }, key, v, u) {
-    const g = this.g, o = this.o, M = MARKS[f.mark.k], name = FINISH[id].name + (blood ? ' · 血−' + blood : ''); v.project(f.x, f.gy + 2.25 * (f.scale || 1) * STRETCH + (f.air || 0), f.z, o);
+    const g = this.g, o = this.o, M = MARKS[f.mark.k], name = SKILLS[id].name + (blood ? ' · 血−' + blood : ''); v.project(f.x, f.gy + 2.25 * (f.scale || 1) * STRETCH + (f.air || 0), f.z, o);
     g.font = `600 ${17 * u}px ${NO}`; const kw = Math.max(26 * u, g.measureText(key).width + 14 * u), nw = g.measureText(name).width, w = kw + nw + 22 * u;
     const at = this.field.fit(o.x, o.y - 41 * u, w + 6 * u, 40 * u, LABELS.reach.prompt);
     if (!at) return;
@@ -197,9 +197,14 @@ export class Hud {
       }
       // 有共鸣：右下角叠一枚小的内功图标
       if (!G.guide.plain && G.ui.reso(s.inner, id)) this.icons.blit(s.inner, x + S * .36, cy + S * .36, S * .42);
-      // 左下角的色点认搭配：空心是铺垫，实心是收尾，同色就能接
+      // 色点只标破绽种类。实际下一招由亮框和头顶提示指出。
       const role = roleOf(id); if (role?.mark) { g.beginPath(); g.arc(x - S * .36, cy + S * .36, S * .09, 0, 7); g.fillStyle = role.kind === '收尾' ? MARKS[role.mark].c : 'rgba(24,18,14,.85)'; g.fill(); g.strokeStyle = role.kind === '收尾' ? 'rgba(24,18,14,.85)' : MARKS[role.mark].c; g.lineWidth = S * .05; g.stroke(); }
-      if (hot) this.text(FINISH[id].name, x, y + S + 17 * u, 13 * u, MARKS[FINISH[id].mark].c, { al: 'center', w: 700 }); else under(d.name, x);
+      if (hot) {
+        const mark = state.target.f.mark;
+        // 中段只接招，真正收尾时才显示变化后的招名。
+        const name = mark.path?.length > 1 ? d.name : FINISH[id]?.name || d.name;
+        this.text(name, x, y + S + 17 * u, 13 * u, MARKS[mark.k].c, { al: 'center', w: 700 });
+      } else under(d.name, x);
     }
 
     const w = WEAPONS[s.armed ? s.weapon : G.fistWeapon()], lx = x0 - 52 * u, rx = x0 + tot + 52 * u, nx = lx - 66 * u;

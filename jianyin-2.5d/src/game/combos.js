@@ -3,7 +3,8 @@ import { detonate } from './embers.js';
 import { T } from '../engine/fx.js';
 import { SKILLS, NEED_NAME } from '../data/arts.js';
 import { readiness, cooldown } from './readiness.js';
-import { MARKS, MAKE, FINISH, PAYOFF, SPREAD, CHAIN, CLOSER, PAIRS } from '../data/combos.js';
+import { MARKS, MAKE, FINISH, PAYOFF, SPREAD, CHAIN, CLOSER, PAIRS, ROUTES, RELAY } from '../data/combos.js';
+import { route, relayGrowth } from './routes.js';
 import { noteFinish, notePair } from './deeds.js';
 
 let casts = 0;
@@ -24,20 +25,62 @@ export function beginCast(g, id) {
   return { id, n: ++casts, paid: false };
 }
 
-/** 给敌人留下破绽。同时只留一种，后来的盖过先前的 */
-export function brand(g, f, k, quiet, weak) {
-  if (f.dead || f.practice || (weak && live(f) && f.mark.k !== k)) return;
+/** 普攻只续同类破绽，不改掉已经排好的下一手。 */
+export function brand(g, f, k, quiet, weak, from) {
+  if (f.dead || f.practice) return;
   const M = MARKS[k], fresh = !live(f) || f.mark.k !== k;
-  f.mark = { k, t: M.life, life: M.life, tick: .5 }; if (closer(g)) g.tip('close');
+  if (weak && live(f)) {
+    if (!fresh) { f.mark.t = M.life; f.mark.tick = .5; }
+    return;
+  }
+  const src = g.src;
+  // 飞行中的前一招或场地后续命中不能让已经接好的连招从头再来。
+  if (src && f.mark?.cast >= src.n) return;
+  const path = route(g.save, from);
+  f.mark = { k, t: M.life, life: M.life, tick: .5, from, path, cast: src?.n };
+  if (closer(g)) g.tip('close');
   if (fresh && !quiet) g.text(f.x, f.gy + 3.1, f.z, M.name, { c: M.c });
 }
 
-/** 收尾：同一招对同一个人的每一下都享受加成，破绽只吃一次。返回威力倍数 */
+function advanceRoute(g, f, m) {
+  const path = m.path.slice(1), k = FINISH[path[0]]?.mark || m.k, life = MARKS[k].life;
+  f.mark = { ...m, k, t: life, life, path, cast: g.src.n, follow: true };
+}
+
+/** 每招对同一人只接一次，余下几拳沿用第一次的威力，补伤不再吃收尾。 */
 export function finish(g, f, o) {
-  const src = g.src, F = src && FINISH[src.id], m = f.mark; if (!F || o.type === 'dot' || !m || m.k !== F.mark) return 1;
-  if (m.spent) return m.spent === src.n && m.t > 0 ? F.mul : 1;
-  if (m.t <= 0) return 1;
-  m.spent = src.n; m.t = 1.2;
+  const src = g.src, F = src && FINISH[src.id], m = f.mark;
+  if (!F || o.type === 'dot' || o.payoff) return 1;
+  const repeat = src.links?.get(f);
+  if (repeat) return repeat;
+  if (!live(f) || m.cast >= src.n) return 1;
+  const next = m.path?.[0], pending = FINISH[next];
+  if (m.k !== F.mark && next !== src.id) return 1;
+  // 手动可以省去聚敌和击飞。其余连续收尾按同一顺序结算，提前按只出普通招式。
+  const required = m.follow || (m.path?.length > 1 && pending && !pending.bowl);
+  if (required && next !== src.id) return 1;
+  if (m.from && !ROUTES[m.from]?.some(line => line.includes(src.id))) return 1;
+  const { early, bonus } = RELAY;
+  const k = relayGrowth(g.save.lv, src);
+  const mul = k === 1 ? F.mul : early[src.id] + (F.mul - early[src.id]) * k;
+  if (next === src.id && m.path.length > 1) {
+    advanceRoute(g, f, m);
+    if (F.bowl) {
+      o.kb = RELAY.push;
+      bowl(g, f, F.bowl, o.dir);
+    }
+    if (F.stun) o.stun = Math.max(o.stun || 0, F.stun);
+    const middle = F.bowl ? RELAY.middle : mul;
+    (src.links ??= new Map()).set(f, middle);
+    return middle;
+  }
+  // 高阶招式的补伤保留各招原本的强度，靠山崩侧重击飞。
+  const impact = PAYOFF.mul * (src.id === 'tieshan' && !src.lent ? 1 : F.mul);
+  const extra = bonus + (impact - bonus) * k * (m.follow ? RELAY.follow : 1);
+  (src.links ??= new Map()).set(f, mul);
+  m.spent = src.n;
+  m.cast = src.n;
+  m.t = 1.2;
   detonate(g, f, o);
   const p = g.player, M = MARKS[m.k];
   const recent = (p.recentArts || []).map(q => q.id);
@@ -51,7 +94,7 @@ export function finish(g, f, o) {
   if (!src.paid) {
     src.paid = true;
     for (const k in p.cds) if (MAKE[k]) p.cds[k] = Math.max(0, p.cds[k] - PAYOFF.trim);
-    g.after(.09, () => g.hitFoe(f, { mul: PAYOFF.mul, type: 'move', dir: Math.atan2(f.z - p.z, f.x - p.x), color: M.color, poise: PAYOFF.poise, pierce: true, el: null }));
+    g.after(.09, () => g.hitFoe(f, { mul: extra, payoff: true, type: 'move', dir: Math.atan2(f.z - p.z, f.x - p.x), color: M.color, poise: PAYOFF.poise, pierce: true, el: null }));
     if (F.qi) p.qi = Math.min(g.stats.maxQi, p.qi + F.qi);
     if (F.cd) p.cds[src.id] = Math.max(0, p.cds[src.id] - F.cd);
     if (F.trim) for (const k in p.cds) if (k !== src.id) p.cds[k] = Math.max(0, p.cds[k] - F.trim);
@@ -60,7 +103,7 @@ export function finish(g, f, o) {
   if (F.venom) f.venom = F.venom;
   if (F.burst) g.after(.05, () => { g.fx.spawn({ type: T.CRACK, x: f.x, y: f.gy + .06, z: f.z, w: 4.6, life: .8, color: M.color }); g.area(f.x, f.z, 2.6, q => { if (q !== f) g.hitFoe(q, { mul: F.burst, type: 'saber', dir: Math.atan2(q.z - f.z, q.x - f.x), kb: 5, color: M.color }); }); });
   if (F.bowl) bowl(g, f, F.bowl, o.dir);
-  return F.mul;
+  return mul;
 }
 
 /** 靠山崩：飞出去的人撞到谁，谁也失衡 */
@@ -73,13 +116,32 @@ function bowl(g, f, mul, dir) {
 
 /** 命中之后：铺垫招留破绽，飞蝗石传破绽，两门武学互相接应 */
 export function afterHit(g, f, o) {
-  const id = g.src?.id; if (!id || o.type === 'dot' || f.dead) return;
+  const src = g.src, id = src?.id;
+  if (!id || o.type === 'dot' || o.payoff || f.dead) return;
   if (f.venom) { if (o.el === 'poison' || o.type === 'hidden') f.poisonD = Math.max(f.poisonD || 0, g.stats.atk * .14 * f.venom); f.venom = 0; }
-  if (MAKE[id]) brand(g, f, MAKE[id]);
-  else if (id === SPREAD.id && live(f)) {
-    const k = f.mark.k; brand(g, f, k, true);
-    g.foes.filter(q => q !== f && !q.dead && !q.hidden && !live(q) && Math.hypot(q.x - f.x, q.z - f.z) < SPREAD.range).sort((a, b) => Math.hypot(a.x - f.x, a.z - f.z) - Math.hypot(b.x - f.x, b.z - f.z)).slice(0, SPREAD.n).forEach(q => brand(g, q, k));
+  const first = !src.struck?.has(f);
+  if (first) (src.struck ??= new Set()).add(f);
+  const m = f.mark;
+  if (!first && MAKE[id] && live(f) && m.cast === src.n && !m.follow) {
+    m.t = m.life;
+    m.tick = .5;
+  } else if (first && live(f) && m.path?.[0] === id && !FINISH[id]) {
+    advanceRoute(g, f, m);
+  } else if (first && MAKE[id]) {
+    brand(g, f, MAKE[id], false, false, id);
   }
+  if (id === SPREAD.id && live(f) && !['chaoshui', 'xuefeng', 'saber'].includes(f.mark.from)) {
+    const mark = f.mark;
+    mark.t = mark.life;
+    mark.tick = .5;
+    g.foes.filter(q => q !== f && !q.dead && !q.hidden && !live(q) && Math.hypot(q.x - f.x, q.z - f.z) < SPREAD.range)
+      .sort((a, b) => Math.hypot(a.x - f.x, a.z - f.z) - Math.hypot(b.x - f.x, b.z - f.z))
+      .slice(0, SPREAD.n).forEach(q => {
+        brand(g, q, mark.k, false, false, mark.from);
+        if (q.mark?.cast === src.n) q.mark = { ...mark, tick: .5, cast: src.n };
+      });
+  }
+  if (!first) return;
   const prev = f.lastArt;
   if (prev && prev.t > 0 && prev.id !== id) {
     const key = prev.id + '+' + id, P = PAIRS[key];
@@ -126,7 +188,7 @@ function triggerPair(g, f, P, key) {
       const pull = Math.min(2.4, Math.max(0, d - 1.1));
       if (pull > 0 && !q.boss) g.move(q, dx / d * pull, dz / d * pull);
       q.slow = Math.max(q.slow || 0, P.slow);
-      brand(g, q, 'bleed');
+      brand(g, q, 'bleed', false, false, 'bow');
     }
   }
 }
@@ -153,40 +215,54 @@ export function drawMarks(g) {
   }
 }
 
-function target(g, id) {
-  const mark = FINISH[id].mark, p = g.player;
-  let distance = SKILLS[id].reach || CLOSER.range, f = null;
-  for (const other of g.foes) {
-    if (other.dead || other.hidden || !live(other) || other.mark.k !== mark) continue;
-    const d = Math.hypot(other.x - p.x, other.z - p.z);
-    if (d < distance) { f = other; distance = d; }
+function option(g, f, states) {
+  const ids = g.save.slots;
+  // 武学留下的路数只认下一招。普通失衡（例如弹反）按固定轻重挑选，不因冷却跳到另一招。
+  if (f.mark.path) return f.mark.path.length ? ids.indexOf(f.mark.path[0]) : -1;
+  let best = -1, priority = -1;
+  for (let i = 0; i < ids.length; i++) {
+    const F = FINISH[ids[i]], q = states[i];
+    if (!F || F.mark !== f.mark.k) continue;
+    const rank = q.need ? 0 : q.blood ? 1 : 2;
+    if (rank < priority || (rank === priority && F.mul <= FINISH[ids[best]].mul)) continue;
+    best = i;
+    priority = rank;
   }
-  return f && { f, distance };
+  return best;
 }
 
-// 头顶和武学栏共用这一帧的距离、兵器和消耗。实际按键仍按出手时的状态重算。
+// 只选定一个人和一招。先定路数再查冷却、距离和内力，让等待中的提示也能指向原招。
 export function slotStates(g) {
-  return g.save.slots.map(id => {
-    if (!id) return null;
-    const q = readiness(g, id);
-    if (q.ready && FINISH[id]) q.target = target(g, id);
-    return q;
-  });
+  const states = g.save.slots.map(id => id ? readiness(g, id) : null);
+  const p = g.player;
+  if (!p || g.guide.active) return states;
+  let best = null;
+  for (const f of g.foes) {
+    if (f.dead || f.hidden || f.friendly || !live(f)) continue;
+    const distance = Math.hypot(f.x - p.x, f.z - p.z);
+    if (distance >= CLOSER.range && !f.aggro) continue;
+    const i = option(g, f, states);
+    if (i < 0) continue;
+    const id = g.save.slots[i], q = states[i];
+    const far = distance >= (SKILLS[id].reach || CLOSER.range);
+    const rank = f === p.autoTarget ? 0 : f.mark.follow ? 1 : 2;
+    const near = !far && q.ready && !q.blood;
+    if (best && (rank > best.rank || (rank === best.rank &&
+        (near !== best.near ? !near : distance >= best.distance)))) continue;
+    best = { i, id, f, far, distance, rank, near, blood: q.blood };
+  }
+  if (best) {
+    const q = states[best.i];
+    q.plan = best;
+    if (q.ready && !best.far) q.target = best;
+  }
+  return states;
 }
 
 export function closer(g, slots, manual = false) {
   if (!g.player || g.guide.active) return null;
-  let best = null, top = -1;
-  g.save.slots.forEach((id, i) => {
-    if (!FINISH[id]) return;
-    const q = slots ? slots[i] : readiness(g, id);
-    if (!q.ready || (!manual && q.blood)) return;
-    const aim = slots ? q.target : target(g, id);
-    if (!aim) return;
-    const n = FINISH[id].mul - aim.distance * CLOSER.distanceWeight;
-    if (n > top) { top = n; best = { i, id, f: aim.f, blood: q.blood }; }
-  });
-  return best;
+  const c = (slots || slotStates(g)).find(q => q?.target)?.target;
+  return c && (manual || !c.blood) ? c : null;
 }
 
 /** 按下收尾键。没在交手时当交互键用；早按了就等一等 */
@@ -206,31 +282,22 @@ function closeReason(g) {
     if (p.hurt > 0) return '受击中';
     if (p.dashT > 0) return '闪避中';
     if (p.act) return '还在出招';
-    return '再按 ' + g.controls.name('close') + ' 收尾';
+    return '再按 ' + g.controls.name('close') + ' 接招';
   }
   const hand = closer(g, slots, true);
   if (hand) return '逆脉需手动按 ' + g.controls.name('art' + (hand.i + 1));
 
-  let open = false, weapon = '', gap = Infinity, cd = Infinity, far = false;
-  for (const f of g.foes) {
-    if (f.dead || f.hidden || !live(f)) continue;
-    const d = Math.hypot(f.x - p.x, f.z - p.z);
-    if (d >= CLOSER.range && !f.aggro) continue;
-    open = true;
-    g.save.slots.forEach((id, i) => {
-      if (FINISH[id]?.mark !== f.mark.k) return;
-      const q = slots[i];
-      if (q.need) weapon ||= NEED_NAME[q.need];
-      else if (q.cd) cd = Math.min(cd, q.cd);
-      else if (q.gap && !q.blood) gap = Math.min(gap, q.gap);
-      else if (d >= (SKILLS[id].reach || CLOSER.range)) far = true;
-    });
+  const q = slots.find(s => s?.plan);
+  if (q) {
+    const name = SKILLS[q.plan.id].name + ' ';
+    if (q.need) return name + '需要' + NEED_NAME[q.need];
+    if (q.cd) return name + '还需冷却 ' + cooldown(q.cd) + ' 息';
+    if (q.gap && !q.blood) return name + (g.flow.has('nimai') ? '逆脉气血不足' : '内力还差 ' + q.gap);
+    return name + '再靠近些';
   }
-  if (far) return '再靠近些';
-  if (cd < Infinity) return '还需冷却 ' + cooldown(cd) + ' 息';
-  if (gap < Infinity) return g.flow.has('nimai') ? '逆脉气血不足' : '内力还差 ' + gap;
-  if (weapon) return '收尾需要' + weapon;
-  return open ? '栏里没有对应收尾' : '还没有破绽';
+  const open = g.foes.some(f => !f.dead && !f.hidden && live(f) &&
+    (f.aggro || Math.hypot(f.x - p.x, f.z - p.z) < CLOSER.range));
+  return open ? '栏里没有对应招式' : '还没有破绽';
 }
 
 export function missClose(g) {

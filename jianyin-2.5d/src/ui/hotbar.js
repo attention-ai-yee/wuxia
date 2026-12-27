@@ -1,7 +1,8 @@
 // 鼠标与底部技能栏：悬停看说明，点一下换招。位置由 hud.slots 每帧登记
 import { SKILLS, INNER, WEAPONS, NEED_NAME } from '../data/arts.js';
 import { readiness } from '../game/readiness.js';
-import { MARKS, MAKE, FINISH, SPREAD, PAIRS, roleOf } from '../data/combos.js';
+import { partners, route } from '../game/routes.js';
+import { MARKS, PAIRS, roleOf } from '../data/combos.js';
 import { REMEDIES, pickHeal } from '../data/medicine.js';
 
 const HOVER = .25, PAD = 7;
@@ -48,7 +49,9 @@ export class Hotbar {
       }
       if (state.blood) extra.push(['逆脉耗' + state.blood + '气血，只能手动出招', '#ffb4ab']);
       if (role) extra.push([`${role.kind}　${role.text}`, role.mark ? MARKS[role.mark].c : '#bff4e4']);
-      if (role?.mark) extra.push([mates.length ? `栏里能接：${mates.map(k => `${SKILLS[k].name}（${g.controls.name('art' + (v.slots.indexOf(k) + 1))}）`).join('、')}` : '栏里还没有能接的招', '#ffe2a0']);
+      const path = route(v, id);
+      if (path?.length) extra.push(['连招　' + [id, ...path].map(k => SKILLS[k].name).join(' → '), '#ffe2a0']);
+      else if (role?.mark) extra.push([mates.length ? `栏里搭配：${mates.map(k => `${SKILLS[k].name}（${g.controls.name('art' + (v.slots.indexOf(k) + 1))}）`).join('、')}` : '栏里还没有能接的招', '#ffe2a0']);
       return out(d.name, `内力 ${state.cost}　冷却 ${+(d.cd * g.stats.cdr).toFixed(1)} 息`, d.desc, [...extra, ['点一下换招', '#bfb294']]);
     }
     if (s.act === 'set') return out(INNER[v.inner].name, '内功', INNER[v.inner].desc, [['点一下打开武学', '#bfb294']]);
@@ -68,8 +71,7 @@ export class Hotbar {
   }
 }
 
-const marked = id => MAKE[id] ? Object.keys(FINISH).filter(k => FINISH[k].mark === MAKE[id]) : FINISH[id] ? Object.keys(MAKE).filter(k => MAKE[k] === FINISH[id].mark) : id === SPREAD.id ? Object.keys(MAKE) : [];
 /** 接应：前后两门连着打中才触发的变化 */
 export const linksOf = id => Object.values(PAIRS).filter(P => P.first === id || P.second === id);
 /** 能和这门武学接上的其他武学 */
-export const pairs = id => [...new Set([...marked(id), ...linksOf(id).map(P => (P.first === id ? P.second : P.first))])];
+export const pairs = id => [...new Set([...partners(id), ...linksOf(id).map(P => (P.first === id ? P.second : P.first))])];
