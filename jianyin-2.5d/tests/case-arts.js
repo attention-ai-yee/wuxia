@@ -63,7 +63,49 @@ export function sets({ J, begin, full, steps }) {
   return bad;
 }
 
-/** 武学窗口：一屏放得下，悬停和点击都能看详情，搭得上的会标出来 */
+// 标准窗口默认一屏放下。缩短两栏，实际读到半页后再滚另一边。
+function checkReading(ui, check) {
+  const root = ui.win, pool = root.querySelector('.pool'), info = root.querySelector('.info');
+  const cols = root.querySelector('.arts .cols'), before = cols.style.height;
+  cols.style.height = '10em';
+  const key = (node, code) => node.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true, cancelable: true }));
+  const point = (node, type, y = 80) => node.dispatchEvent(new PointerEvent(type, {
+    bubbles: true, pointerId: 5, pointerType: 'touch', isPrimary: true, clientX: 75, clientY: y,
+  }));
+  for (const [list, confirm] of [['skills', 'Enter'], ['inners', ui.set.keys.use[0]]]) {
+    const [a, b] = pool.querySelectorAll('.' + list + ' .tile');
+    a.click();
+    const detail = info.firstElementChild, id = a.dataset.k;
+    info.scrollTop = (info.scrollHeight - info.clientHeight) / 2;
+    const top = info.scrollTop, text = detail.textContent;
+    const same = event => check(ui.art === id && info.firstElementChild === detail && detail.textContent === text &&
+      info.scrollTop === top && a.getAttribute('aria-pressed') === 'true', id + event + '改变了详情或阅读位置');
+    check(top > 0 && top < info.scrollHeight - info.clientHeight && pool.scrollHeight > pool.clientHeight, id + ' 没有读到中段');
+    for (const y of [0, pool.scrollHeight, 0]) {
+      pool.scrollTop = y;
+      pool.dispatchEvent(new WheelEvent('wheel', { deltaY: y ? 120 : -120, bubbles: true }));
+      point(b, 'pointerover'); same('滚动或悬停');
+    }
+    a.focus(); key(a, 'ArrowRight');
+    check(document.activeElement === b, id + ' 方向键没有移动焦点');
+    same('移动焦点');
+    point(b, 'pointerdown'); point(b, 'pointermove', 46); point(b, 'pointerup', 46);
+    b.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    same('拖动松手');
+    point(b, 'pointerdown'); point(b, 'pointercancel');
+    b.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    same('取消触摸');
+    a.click(); same('重选本条');
+    key(b, confirm);
+    check(ui.art === b.dataset.k && info.firstElementChild.dataset.show === b.dataset.k && info.scrollTop === 0,
+      id + ' 确认后没从新详情开头阅读');
+    a.click();
+    check(ui.art === id && info.firstElementChild.dataset.show === id, id + ' 点击选定无效');
+  }
+  cols.style.height = before;
+}
+
+/** 武学窗口：一屏放得下，选定后看详情，搭得上的会标出来 */
 export function panel({ J, begin, full }) {
   const { game: g, ui, SKILLS, INNER } = J(), bad = [], check = (ok, m) => { if (!ok) bad.push(m); };
   const all = o => Object.fromEntries(Object.keys(o).map(k => [k, 1]));
@@ -84,9 +126,12 @@ export function panel({ J, begin, full }) {
     tile(k).click(); check(shown() === k, k + ' 点了不出详情');
     const b = $('.body'); check(b.scrollHeight <= b.clientHeight + 1, k + ' 的详情让窗口出现滚动条');
   }
-  tile('luohan').click(); over($('.sl[data-i="2"]')); check(shown() === 'dianxue', '悬停已装配的武学不出详情');
-  over($('.set-tab [data-k="yijin"]')); check(shown() === 'yijin', '悬停套路里的内功不出详情');
-  over($('.info')); check(shown() === 'luohan', '移到详情上没有回到固定的那一门');
+  checkReading(ui, check);
+  tile('luohan').click(); over($('.sl[data-i="2"]')); check(shown() === 'luohan', '悬停已装配的武学换了详情');
+  over($('.set-tab [data-k="yijin"]')); check(shown() === 'luohan', '悬停套路里的内功换了详情');
+  over($('.info')); check(shown() === 'luohan', '移到详情上换了条目');
+  $('.sl[data-i="2"]').click(); check(shown() === 'dianxue', '点击已装配的武学没换详情');
+  tile('luohan').click();
   const lit = k => tile(k).classList.contains('mate');
   check(lit('saotang') && lit('qinna') && !lit('dianxue') && lit('yijin') && !lit('zixia'), '搭得上的标得不对');
   $('[data-f="seal"]').click(); check(!tile('jingang').classList.contains('fade') && tile('luohan').classList.contains('fade'), '筛选封穴不对');

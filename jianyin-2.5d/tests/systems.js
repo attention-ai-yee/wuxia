@@ -29,6 +29,7 @@ import { arts, sets, panel } from './case-arts.js';
 import { hard } from './case-hard.js';
 import { barMouse, guardStance } from './case-hotbar.js';
 import { profileCheck } from './case-profile.js';
+import { recovery } from './case-recovery.js';
 import { starters } from './case-starters.js';
 import { combos, styles, closing } from './case-combos.js';
 import { detour, terrain } from './case-maps.js';
@@ -117,6 +118,7 @@ export const tests = {
   心诀文字() { return heartLore({ J }); },
   敌人配合() { return foePair({ J, begin, full, steps }); },
   人物与版本() { return profileCheck({ J, begin, full }); },
+  普攻收招() { return recovery({ J, begin, full, steps }); },
   入门拳脚() { return starters({ J, begin, steps, until }); },
   破绽搭配() { return combos({ J, begin, full, steps }); },
   弓() { return bow({ J, begin, full, steps }); },
