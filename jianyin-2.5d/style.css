@@ -133,12 +133,17 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 .pref-bar h3{margin:0}
 
 /* 武学：套路页签、拖动换位 */
-.sets-row{display:flex;gap:.6em;align-items:stretch;margin-bottom:.5em}
-.sets-row p{margin:0 0 0 auto;align-self:center;max-width:15em;font-size:.9em}
-.set-tab{display:grid;gap:.25em;justify-items:start;background:rgba(255,250,235,.5);color:var(--ink);border-color:#cdb88a;padding:.4em .7em;min-width:11.5em}
+.arts-summary { display: flex; align-items: center; gap: 1.4em; margin: 0 auto 0 1.25em; color: var(--dim); }
+.arts-summary span { border-left: 1px solid #b59c6e; padding-left: 1.1em; }
+.arts-summary b { font-size: 1.18em; color: var(--red); margin-left: .15em; }
+.sets-row { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .55em; margin-bottom: .5em; }
+.set-tab { display: grid; position: relative; min-width: 0; gap: .25em; justify-items: start; background: rgba(255,250,235,.5); color: var(--ink); border-color: #cdb88a; padding: .4em .55em; }
+.set-tab kbd { position: absolute; top: .42em; right: 0; font-size: .77em; }
+.set-tab .ic { width: 1.22em; height: 1.22em; }
+.set-tab span { display: flex; gap: .1em; }
+.set-tab small { color: var(--dim); }
+.arts .sl[data-k], .arts .skills .tile:not(.off) { cursor: grab; touch-action: none; }
 .set-tab:hover:not(:disabled){background:#ead9ae}.set-tab.on{border-color:var(--red);background:#f7edd2}
-.set-tab .ic{width:1.5em;height:1.5em;margin-right:.12em}.set-tab span{display:flex}.set-tab small{color:var(--dim)}
-.arts .sl[data-k],.arts .skills .tile:not(.off){cursor:grab;touch-action:none}.arts .bar .sl{padding:.4em .5em;min-width:5.9em}
 .dragging,.dragging *{cursor:grabbing!important;user-select:none}
 .bar .sl.drop{border-color:var(--red);background:#ead9ae;box-shadow:0 0 0 2px var(--red) inset}
 .drag{position:fixed;z-index:60;transform:translate(-50%,-50%) scale(1.15);filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
@@ -160,8 +165,10 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
   .arts .tiles:last-child { margin-bottom: 0; }
   .arts .info p { line-height: 1.36; margin-top: .27em; }
 }
-.arts .bar{margin-bottom:.5em}.arts .bar p{font-size:.88em;line-height:1.5}
-.arts .cols{display:grid;grid-template-columns:minmax(0,1fr) 19.5em;gap:1.2em}.arts h3{font-size:1.25em;margin:0 0 .25em}
+.arts .bar { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: .36em; margin-bottom: .55em; }
+.arts .cols { grid-template-columns: minmax(0,1fr) 20em; gap: 1em; }
+.arts .pool { padding-right: 0; }
+.arts h3 { font-size: 1.25em; margin: 0 0 .25em; }
 .tiles{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:.3em;margin-bottom:.6em}
 .tile{position:relative;display:grid;justify-items:center;gap:.2em;padding:.4em 0 .3em;background:rgba(255,250,235,.5);color:var(--ink);border-color:#cdb88a}
 .tile span:not(.ic){font-size:.84em}.tile span.long-name{font-size:.74em;letter-spacing:-.04em}.tile .ic{width:2.8em;height:2.8em}.tile:hover:not(:disabled){background:#ead9ae}
@@ -182,6 +189,13 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 .info .inner-actions .ghost:disabled{opacity:1;color:#705c45;border-color:#b4a07d;border-style:dashed}
 .info .bs{display:flex;gap:.5em;margin-top:.5em}.info .to{display:flex;gap:.25em;align-items:center;margin-top:.35em;font-size:.88em}.info .to button{padding:.15em .6em}.info .to .on{background:var(--red);color:#fff8e6}
 .set-tab u{text-decoration:none}
+.arts .layers { width: 100%; margin: .78em 0; font-size: .87em; border-collapse: collapse; color: var(--ink); text-align: center; font-variant-numeric: tabular-nums; }
+.arts .layers th, .arts .layers td { border-block: 1px solid #9d74452e; padding: .27em .1em; white-space: nowrap; }
+.arts .layers thead { background: #966c3814; }
+.arts .layers th:first-child { width: 4.55em; color: var(--dim); text-align: left; font-weight: 400; }
+.arts .layers .current { background: #b0692818; color: var(--red); font-weight: 600; }
+.arts .layers thead .current { color: var(--paper); background: var(--red); }
+.arts .layers tbody tr:nth-last-child(2) { border-top: 1px solid #ac895a; }
 
 /* 舆图待办、药材分组 */
 .pin{max-width:13em}.pin .pin-meta{font:600 .44em Noto,sans-serif;color:#ffd88c;margin-top:.12em;white-space:nowrap}
@@ -214,7 +228,7 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 .arts .bar .sl.lock{opacity:.45;cursor:default;border-style:dashed}
 .arts .info .lesson-action{background:var(--red);color:#fff8e6;border-color:#74311d;box-shadow:0 0 0 .12em #ebc37f}
 .arts .info .lesson-action:hover{background:#9c482d}
-.arts .bar .sl{min-width:5.2em;padding:.4em .3em}
+.arts .bar .sl { min-width: 0; padding: .4em .12em; font-size: .96em; }
 
 /* 钓鱼窗口与行囊鱼篓：宣纸墨框、水墨动态池塘 */
 .fish-ui{display:grid;gap:.55em;user-select:none}

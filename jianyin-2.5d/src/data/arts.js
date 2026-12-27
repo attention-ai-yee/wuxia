@@ -41,7 +41,7 @@ export const ULT_RULE = { main: 14, gain: .55, inv: .7 };
 /** el: 命中附带的劲力 */
 export const INNER = {
   chunyang: { name: '纯阳功', glyph: '纯', color: gold, desc: '普攻回气，内力回复快 25%。八成内力使出满劲，武学打得更远，附带余劲。', el: null, regen: 1.25 },
-  zixia:    { name: '紫霞神功', glyph: '霞', color: COL.fire, desc: '三步半外点火，武学追击，收尾引爆。六步外火种亮金，威力最强。', el: null },
+  zixia:    { name: '紫霞神功', glyph: '霞', color: COL.fire, desc: '三步半外点火，灼伤按攻击力算。武学追击，收尾引爆。六步起火种亮金，威力最强。', el: null },
   jiuyin:   { name: '九阴真经', glyph: '阴', color: COL.ice, desc: '积寒八重冻结，首领受寒缚。另出重招碎冰，一息内接上可回气、削韧。', el: 'chill' },
   yijin:    { name: '易筋经', glyph: '易', color: [1, .82, .4], desc: '气血上限 +12%。受击或重击命中攒劲。攒满三点，下一招开碑，威力翻倍、削韧三倍。闪避调息多 25%。', el: 'force', hp: 1.12 },
   taijixin: { name: '太极心法', glyph: '极', color: cyan, desc: '格挡耗气减半，弹反更易。弹反或贴身闪避得势，四息内抢招免耗气、威力加八成。', el: null, regen: 1.15, parry: 1.35 },

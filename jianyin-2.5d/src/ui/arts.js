@@ -1,5 +1,6 @@
 // 武学窗口：所有武学和内功摆成一屏图标。悬停看详情，点一下固定，右侧按钮只作用于固定的那一门
-import { SKILLS, INNER, RESO, INNER_SRC, INNER_GROW, SKILL_MAX } from '../data/arts.js';
+import { SKILLS, INNER, RESO, INNER_SRC } from '../data/arts.js';
+import { layerTable } from './innerLevels.js';
 import { SET_NAMES, switchSet, putArt, stashSet, canChange, SLOT_OPEN } from '../game/sets.js';
 import { MARKS, roleOf } from '../data/combos.js';
 import { pairs, linksOf } from './hotbar.js';
@@ -68,9 +69,10 @@ function tile(k, s, on) {
 function detail(ui, k, act) {
   const G = ui.G, s = G.save, skill = SKILLS[k], d = skill || INNER[k], lv = skill ? s.skills[k] : s.inners[k];
   const have = q => (SKILLS[q] ? s.skills[q] : s.inners[q]), at = s.slots.indexOf(k), role = skill && roleOf(k);
-  const box = el(`<div class="info-in" data-show="${k}"><div class="top">${iconHtml(k)}<div><b>${d.name}</b><small>${skill ? TYPE[d.type] : '内功'}${skill && d.need ? '，' + NEED[d.need] : ''}　${lv ? lv + ' 层' + (skill ? '' : '（六派共用）') : '未学会'}</small>${skill ? `<small>内力 ${d.cost}　调息 ${d.cd} 息</small>` : ''}</div></div><p>${d.desc}</p></div>`);
+  const box = el(`<div class="info-in ${skill ? 'skill' : 'inner'}" data-show="${k}"><div class="top">${iconHtml(k)}<div><b>${d.name}</b><small>${skill ? TYPE[d.type] : '内功'}${skill && d.need ? '，' + NEED[d.need] : ''}　${lv ? lv + ' 层' + (skill ? '' : '（六派共用）') : '未学会'}</small>${skill ? `<small>内力 ${d.cost}　调息 ${d.cd} 息</small>` : ''}</div></div><p>${d.desc}</p></div>`);
   const add = h => { const n = el(h); box.append(n); return n; };
   if (!lv) add(`<p class="dim">来历：${(skill ? d.src : INNER_SRC[k]) || '自幼所学'}</p>`);
+  if (!skill) add(layerTable(G, k));
   if (role) add(`<p class="rs role"><b class="${role.mark || ''}">${role.kind}</b>${role.text}</p>`);
   const row = (name, ids) => {
     if (!ids.length) return;
@@ -103,18 +105,13 @@ function detail(ui, k, act) {
     }
     bs.classList.add('inner-actions');
     bs.append(q, up, hearts);
-    const bonus = n => '+' + Math.round((n - 1) * INNER_GROW * 100) + '%';
-    const growth = d.regen === 0 ? '气血上限' : '气血上限、回气';
-    const next = lv < SKILL_MAX ? ' → ' + bonus(lv + 1) : '';
-    const gain = lv === 1 ? `下一层　${growth} ${bonus(2)}` : `层数加成　${growth} ${bonus(lv)}${next}`;
-    add(`<p class="dim">${gain}</p>`);
   }
   return box;
 }
 
 export function artsPanel(ui) {
   const G = ui.G, s = G.save, practice = G.guide.stage === 'pair', running = practice ? null : s.inner;
-  const b = el('<div class="arts"><div class="sets-row"></div><div class="bar"></div><div class="cols"><div class="pool"><h3>内功</h3><div class="tiles inners"></div><h3>武学</h3><div class="picks"></div><div class="tiles skills"></div></div><div class="info"></div></div></div>');
+  const b = el('<div class="arts"><div class="cols"><div class="pool"><div class="sets-row"></div><div class="bar"></div><h3>内功</h3><div class="tiles inners"></div><h3>武学</h3><div class="picks"></div><div class="tiles skills"></div></div><div class="info"></div></div></div>');
   const row = b.querySelector('.sets-row'), bar = b.querySelector('.bar'), info = b.querySelector('.info'), inners = b.querySelector('.inners'), skills = b.querySelector('.skills'), picks = b.querySelector('.picks');
   stashSet(s);
   const lesson = G.guide.lessonArt;
@@ -144,11 +141,10 @@ export function artsPanel(ui) {
 
   SET_NAMES.forEach((name, i) => {
     const t = s.sets.list[i], on = s.sets.at === i;
-    const q = el(`<button class="set-tab ${on ? 'on' : ''}"><b>${name}</b>${t ? `<span>${[t.inner, ...t.slots.filter(Boolean)].map(k => `<u data-k="${k}">${iconHtml(k)}</u>`).join('')}</span>` : '<small>空，点此新建</small>'}</button>`);
+    const q = el(`<button class="set-tab ${on ? 'on' : ''}"><b>${name}</b>${on ? `<kbd data-hint="set" title="换套路">${G.controls.name('set')}</kbd>` : ''}${t ? `<span>${[t.inner, ...t.slots.filter(Boolean)].map(k => `<u data-k="${k}">${iconHtml(k)}</u>`).join('')}</span>` : '<small>新建</small>'}</button>`);
     q.onclick = () => { if (switchSet(G, i)) { ui.sel = null; ui.redo('arts'); } };
     row.append(q);
   });
-  row.append(el(`<p class="dim"><kbd data-hint="set">${G.controls.name('set')}</kbd> 切换整套武学、内功和兵器。换内功须先脱战。</p>`));
 
   s.slots.forEach((id, i) => {
     const d = SKILLS[id], q = el(`<button class="sl ${!d && ui.sel === i ? 'on' : ''}" data-i="${i}" ${d ? `data-k="${id}"` : ''}><kbd data-hint="art${i + 1}">${G.controls.name('art' + (i + 1))}</kbd>${d ? iconHtml(id) : '<span class="ic none"></span>'}${d?.name || '空'}</button>`);
@@ -161,8 +157,7 @@ export function artsPanel(ui) {
   });
   SLOT_OPEN.slice(s.slots.length).forEach(lv => bar.append(el(`<span class="sl lock"><kbd>${lv} 重</kbd><span class="ic none"></span>未开</span>`)));
   const tip = lesson === 'luohan' ? '点罗汉拳，再点右侧的「放入」。'
-    : practice ? '点纯阳功，再点右侧的「运转」。' : '悬停查看，点击固定。<br>拖动换位，双击装卸。';
-  bar.append(el(`<p class="dim">${tip}<br>修为 <b>${s.sp}</b></p>`));
+    : practice ? '点纯阳功，再点右侧的「运转」。' : '';
 
   for (const k in INNER) { const t = tile(k, s, running === k); t.onclick = () => act.pin(k); inners.append(t); }
   for (const k in SKILLS) {
@@ -189,6 +184,9 @@ export function artsPanel(ui) {
   b.addEventListener('pointerover', peek); b.addEventListener('focusin', peek);
   b.addEventListener('pointerleave', () => { clearTimeout(back); show(ui.art); });
   show(ui.art);
-  ui.frame('武学', b, 'wide');
+  const header = ui.frame('武学', b, 'wide').querySelector('header');
+  header.querySelector('.arts-summary')?.remove();
+  const summary = el(`<div class="arts-summary"><span>修为 <b>${s.sp}</b></span>${tip}</div>`);
+  header.querySelector('h2').after(summary);
   if (lesson && G.controls.device === 'pad') info.querySelector('.lesson-action')?.focus();
 }
