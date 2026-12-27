@@ -85,9 +85,10 @@ export const BOW = { shots: [[.62, .44, .17, 1.4], [.62, .44, .17, 1.4], [1.15, 
 
 /** 敌人等级。每张图一段固定的区间，从 maps.js 的 lv 起，不随主角的境界或主线进度变。deep 离入口最远的小兵高几重，camp 营地、boss 首领、top 守关强敌高几重
  *  again 再入江湖时敌人从几重起，round 之后每一轮再加几重，spread 各图原来的差距留几成
+ *  opening 首轮镇里起步和听竹林杀敌的历练成数，sp 每升一重所得修为
  *  tale 主线一步、败一位首领、了结一件支线，各给升一重所需的几成；stage 是主线每一步大致该有的境界，支线对手照它定等级
  *  fade 敌人低过主角 slack 重之后，每再低一重历练少几成，最少留 least */
-export const LEVEL = { deep: 2, camp: 2, boss: 2, top: 3, again: 26, round: 12, spread: .5, slack: 3, fade: .15, least: .2, tale: { talk: .35, boss: 1.1, side: .35 }, stage: [1, 1, 1, 2, 4, 5, 5, 7, 8, 11, 13, 15, 15, 19, 19, 24, 26] };
+export const LEVEL = { opening: .5, sp: 2, deep: 2, camp: 2, boss: 2, top: 3, again: 26, round: 12, spread: .5, slack: 3, fade: .15, least: .2, tale: { talk: .35, boss: 1.1, side: .35 }, stage: [1, 1, 1, 2, 3, 5, 5, 7, 8, 11, 13, 15, 15, 19, 19, 24, 26] };
 export const foeLevel = (base, cycle = 0) => cycle ? LEVEL.again + LEVEL.round * (cycle - 1) + Math.round(base * LEVEL.spread) : base;
 export const bossLevel = (base, cycle) => foeLevel(base, cycle) + LEVEL.boss;
 /** 支线对手的等级，按这件支线几时能接来定 */

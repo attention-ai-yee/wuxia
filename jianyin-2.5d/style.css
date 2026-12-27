@@ -148,6 +148,18 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 .rs.role b{display:inline-block;font-size:.92em;padding:0 .45em;margin-right:.5em;border-radius:.2em;background:#7d6a4a;color:#fff8e6}.rs.link b{display:inline-block;font-size:.92em;padding:0 .45em;margin-right:.5em;border-radius:.2em;background:#34695a;color:#fff8e6}.rs.role b.off{background:#a86a1c}.rs.role b.seal{background:#6a4fa8}.rs.role b.bleed{background:#a8332a}
 
 /* 武学：一屏图标，右侧详情 */
+/* 满八格时要能同时看见套路、详情和提升条件。先收边距，再按窗口限制字号。 */
+@media (min-width: 901px) {
+  .win.wide:has(.arts) { font-size: min(1em, 2.30vh, 1.42vw); }
+}
+.arts .cols > div { max-height: none; }
+@media (max-height: 800px) {
+  .win:has(.arts) header { padding-block: .35em .25em; }
+  .win:has(.arts) .body { padding-block: .55em .5em; }
+  .win .arts .bar .sl { padding-block: .18em; }
+  .arts .tiles:last-child { margin-bottom: 0; }
+  .arts .info p { line-height: 1.36; margin-top: .27em; }
+}
 .arts .bar{margin-bottom:.5em}.arts .bar p{font-size:.88em;line-height:1.5}
 .arts .cols{display:grid;grid-template-columns:minmax(0,1fr) 19.5em;gap:1.2em}.arts h3{font-size:1.25em;margin:0 0 .25em}
 .tiles{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:.3em;margin-bottom:.6em}
@@ -166,6 +178,8 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 .info .top{display:flex;gap:.7em;align-items:center}.info .top .ic{width:3.6em;height:3.6em}.info .top b{font-size:1.2em}.info small{display:block;color:var(--dim);font-size:.85em}
 .mates{display:flex;flex-wrap:wrap;gap:.3em;margin-top:.5em;align-items:center;font-size:.84em}.mates>span{color:var(--dim)}
 .mates button{display:flex;align-items:center;gap:.25em;padding:.1em .45em .1em .15em;background:rgba(255,250,235,.6);color:var(--ink);border-color:#cdb88a}.mates .ic{width:1.6em;height:1.6em}.mates .off{opacity:.5}.mates button:hover:not(:disabled){background:#ead9ae}
+.info .inner-actions button{padding-inline:.5em}
+.info .inner-actions .ghost:disabled{opacity:1;color:#705c45;border-color:#b4a07d;border-style:dashed}
 .info .bs{display:flex;gap:.5em;margin-top:.5em}.info .to{display:flex;gap:.25em;align-items:center;margin-top:.35em;font-size:.88em}.info .to button{padding:.15em .6em}.info .to .on{background:var(--red);color:#fff8e6}
 .set-tab u{text-decoration:none}
 

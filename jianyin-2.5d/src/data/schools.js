@@ -1,50 +1,50 @@
 // 流派：内功自带的心法，和能装上去的心诀。数值只放这里，效果在 src/game/schools.js
 
-/** 心法。how 一句话打法，short 脚边提示的字，max 攒几重 */
+/** 心法。how 一句话打法，max 攒几重，mark 脚下颜色 */
 export const SCHOOLS = {
   chunyang: {
-    name: '纯阳', how: '普攻命中回气。蓄到八成，下一招满劲，打得更远，还能震出一道余劲。',
-    cost: '连着出招，气没聚好就没有余劲。',
-    short: '满', max: 0, color: [1, .77, .31], c: '#ffcf70',
+    name: '纯阳', how: '普攻命中回气。内力达八成，武学打得更远，命中震出余劲。',
+    cost: '连招耗气，难以维持满劲。',
+    mark: '#e8c27f', max: 0, color: [1, .77, .31], c: '#ffcf70',
     threshold: .8, qi: 1.25, reach: .38, radius: 2.4, after: .16,
     pulse: .48, focus: 1.02, poise: 9,
   },
   beiming: {
-    name: '北冥', how: '命中吸取内力。三步内吸满三口，反推一道掌劲。气血越低，吸得越多。',
-    cost: '内力不会自行回复。离开对手就要靠普攻再起手。',
-    short: '吸', max: 0, color: [.71, .58, 1], c: '#ceb0ff',
+    name: '北冥', how: '命中吸气回血。三步内连吸三口，反推一掌。气血越低，吸气越多。',
+    cost: '内力不自回，耗尽时靠普攻接续。',
+    mark: '#c5a4e8', max: 0, color: [.71, .58, 1], c: '#ceb0ff',
     qi: 5.6, low: 1.4, wait: .24, blood: .45, close: 3, heal: .002,
     surge: { charges: 3, life: 2.2, mul: 1.75, poise: 16, wait: .1 },
   },
   yijin: {
-    name: '易筋', how: '以硬碰硬：挨打、重手打中都攒劲，有劲在身出招不断。三重劲满，下一门武学化为开碑，威力翻倍，震开一圈。',
-    cost: '闪避回得慢两成半。',
-    short: '劲', max: 3, color: [1, .82, .4], c: '#ffd76a',
+    name: '易筋', how: '受击或重击命中攒劲。有劲不断招，三重后出招开碑，威力翻倍，震开四周。',
+    cost: '闪避调息多两成半。',
+    mark: '#efa466', max: 3, color: [1, .82, .4], c: '#ffd76a',
     /** heavy 削韧到这个数或倍率到 mul 算重手；fade 脱战几秒后散去 */
     heavy: 30, mul: 1.4, fade: 8, dash: 1.25,
     // 首领已有单独的击退抵抗。只收住小怪的余波，避免连弓手也被抛到拳路之外。
     open: { power: 2, poise: 3, range: 3.2, self: .5, mul: .9, shock: 24, kb: 7, mobKb: 5 },
   },
   taijixin: {
-    name: '太极', how: '后发先至：弹反或贴身闪过得一重势，下一门武学不耗内力、威力加八成，还能打断自己的动作抢先出手。',
-    cost: '四息不用就散。',
-    short: '势', max: 1, color: [.55, .95, .92], c: '#a8f0e6',
+    name: '太极', how: '弹反或贴身闪避得势。下一招可中断自身动作，免耗气、威力加八成。',
+    cost: '势留四息。',
+    mark: '#8cddd3', max: 1, color: [.55, .95, .92], c: '#a8f0e6',
     life: 4, mul: 1.8,
     /** 闪避起步时，这么近、再过这么久就要打到的招，躲开也算贴身闪过 */
     slip: { range: 1.2, soon: .42 },
   },
   jiuyin: {
-    name: '九阴', how: '先冻后碎：命中积寒，八重冻住。另起重招碎冰，能更早积寒。冻住后立刻接上，削韧回气，伤害更高。冰片伤及周围。首领受寒缚，出手变慢。',
-    cost: '单打一个硬对手时来得慢。',
-    short: '寒', max: 0, color: [.62, .86, 1], c: '#a8e4ff',
+    name: '九阴', how: '积寒八重冻结，首领受寒缚。另出重招碎冰，伤及四周，还能提早积寒。',
+    cost: '一息内碎冰才有额外削韧和回气。',
+    max: 0, color: [.62, .86, 1], c: '#a8e4ff',
     heavy: 30, mul: 1.5, bind: 5, thaw: 7.5, slow: .62,
     /** boss 打碎首领身上的寒缚，比冻住的杂兵伤得更重 */
     shatter: { self: 1.2, boss: 8, range: 3.4, mul: .85, follow: 1.1, incidental: .74, trim: 3, early: 1, quick: 1.6, regain: 8, poise: 48 },
   },
   zixia: {
-    name: '紫霞', how: '三步半外可点燃和引爆火种。距离越远，追击和爆燃越强。六步时火种亮金。',
-    cost: '贴身命中会散掉火种，原有灼烧留下。',
-    short: '火', max: 0, color: [1, .46, .16], c: '#ffaf65',
+    name: '紫霞', how: '三步半外点火，越远追击和爆燃越强。六步外火种亮金。',
+    cost: '贴身命中会散去火种，灼烧仍在。',
+    max: 0, color: [1, .46, .16], c: '#ffaf65',
     reach: 3.5, range: 3.15, mul: 1.85, boss: 3.65, fullRange: 6, far: .96, sparks: .98, qi: 11, splash: 1.05, poise: 18,
     volley: { step: 1.25, spark: 1.1 }, arrow: { range: 1.14, life: 1.95, every: .5, mul: .13, gap: 1.95 },
   },

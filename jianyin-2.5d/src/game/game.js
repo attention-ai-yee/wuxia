@@ -38,8 +38,8 @@ import { SIDE } from '../data/side.js';
 import { T } from '../engine/fx.js';
 import { A } from '../engine/assets.js';
 import { makeMap, isBuilding, ATLAS, MAP_IDS } from '../data/maps.js';
-import { SKILLS, INNER, WEAPONS, JADES, RESO, RESONANCE, COL, SKILL_MAX, SKILL_GROW, ART_RULE, xpNeed, reso, NEED_NAME } from '../data/arts.js';
-import { FOES, foeScale } from '../data/foes.js';
+import { SKILLS, INNER, WEAPONS, JADES, RESO, RESONANCE, COL, INNER_GROW, SKILL_GROW, ART_RULE, xpNeed, reso, NEED_NAME } from '../data/arts.js';
+import { foeXp, taleRate, training } from './growth.js';
 import { MAIN, NPC, UNLOCK, BOSS, END, talk } from '../data/story.js';
 import { Combat, scr } from './combat.js';
 import { drawNock } from './archery.js';
@@ -56,7 +56,7 @@ import { fall, stepImpact } from './impact.js';
 import { Paths } from './paths.js';
 import { walk, guard } from './footwork.js';
 import { INPUT } from '../data/timing.js';
-import { TIER, PACE, MODE, DODGE, AIM, LEVEL, foeLevel, bossLevel, xpFade } from '../data/rules.js';
+import { TIER, PACE, MODE, DODGE, AIM, LEVEL, foeLevel, bossLevel } from '../data/rules.js';
 import { isAutoAim, pickAutoTarget, pickGuardTarget, stepAim, cycleTarget, drawAimTarget } from './aim.js';
 import { ACTIONS } from '../data/controls.js';
 import { startEscort, stepEscort, endEscort, drawEscort } from './escort.js';
@@ -90,7 +90,7 @@ export class Game {
   persist(quiet) { if (this.rematch || this.arena || this.escort || this.quests.duel) return; const s = this.save; stashSet(s); s.time = Math.round(s.time); s.at = this.map.safe || !this.foes.some(f => f.aggro && !f.dead) ? [this.player.x, this.player.z] : s.at; s.map = this.map.id; s.when = Date.now(); s.v = SAVE; try { localStorage.setItem('jianyin25-' + this.slot, JSON.stringify(this.loot.snapshot(s))); if (!quiet) this.toast('已存档'); } catch { this.toast('存档失败：浏览器禁止了本地存储'); } }
   calc() {
     const s = this.save, inn = INNER[s.inner], w = WEAPONS[s.armed ? s.weapon : this.fistWeapon()], ref = s.weapons[s.armed ? s.weapon : this.fistWeapon()] || 0, j = JADES[s.jade] || {}, p = this.player;
-    const il = 1 + .06 * ((s.inners[s.inner] || 1) - 1), low = p && this.stats && p.hp < this.stats.maxHp * .4, q = worn(s), ml = mealEffect(s, this.buffs);
+    const il = 1 + INNER_GROW * ((s.inners[s.inner] || 1) - 1), low = p && this.stats && p.hp < this.stats.maxHp * .4, q = worn(s), ml = mealEffect(s, this.buffs);
     this.stats = { maxHp: Math.round((110 + s.lv * 16) * (inn.hp || 1) * il * (1 + q.hpMul) + q.hp), maxQi: Math.round(90 + s.lv * 4 + (j.qi || 0) + q.qi), atk: (11 + s.lv * 2.3 + weaponAtk(w, ref) + q.atk) * (1 + q.atkMul), def: Math.min(GEAR_RULE.cap.def, Math.min(.4, s.lv * .009) + q.def), crit: .08 + (w.crit || 0) + (j.crit || 0) + q.crit, dmg: (1 + (j.dmg || 0) + q.dmg) * (this.buffs.wine ? 1.1 : 1) * (1 + (ml.dmg || 0)) * (j.rage && low ? 1 + j.rage : 1), leech: (w.leech || 0) + q.leech, regen: 5.2 * (inn.regen ?? 1) * il * (1 + q.regenMul + (ml.regen || 0)), cdr: 1 - Math.min(GEAR_RULE.cap.cdr, (j.cdr || 0) + q.cdr), speed: 5.1 * (1 + (j.speed || 0) + q.speed + (ml.speed || 0)), dash: 1.5 * (1 - (j.dash || 0) - q.dash) * (SCHOOLS[s.inner]?.dash || 1), hpRegen: (j.hpRegen || 0) + (ml.hpRegen || 0), parry: .2 * (inn.parry || 1), dashes: 1 + (s.cycle ? DODGE.learn.length : DODGE.learn.filter(q => s.main >= q.main).length) };
     if (p) { p.dye = deedDyeOf(s) || TIERS[s.gear.on.body?.tier || 0].dye || undefined; p.hp = Math.min(p.hp, this.stats.maxHp); p.qi = Math.min(p.qi, this.stats.maxQi); }
   }
@@ -141,7 +141,44 @@ export class Game {
   place(a, x, z) { for (let r = 0; r < 9; r += .5) for (let i = 0; i < (r ? 12 : 1); i++) { const px = x + Math.cos(i / 12 * 6.283) * r, pz = z + Math.sin(i / 12 * 6.283) * r, [qx, qz] = this.tryPos(a, px, pz); if (Math.hypot(qx - px, qz - pz) < .02 && this.walkable(px, pz)) { a.x = px; a.z = pz; a.gy = this.view.ground(px, pz); return true; } } a.x = x; a.z = z; a.gy = this.view.ground(x, z); return false; }
   dashTo(x, z) { const p = this.player, ox = p.x, oz = p.z; for (let t = 1; t > 0; t -= .1) { const px = lerp(ox, x, t), pz = lerp(oz, z, t); if (this.walkable(px, pz) && !this.solidAt(px, pz) && Math.abs(this.view.ground(px, pz) - p.gy) < 2) { p.x = px; p.z = pz; p.gy = this.view.ground(px, pz); return; } } }
   // ---------- 成长 ----------
-  gainXp(n) { const s = this.save; if (s.lv >= LIMIT) return; s.xp += Math.round(n); while (s.lv < LIMIT && s.xp >= xpNeed(s.lv)) { s.xp -= xpNeed(s.lv); s.lv++; s.sp += 2; if (fitSlots(s)) this.toast(`武学栏多出一格，按 ${this.controls.name('art' + s.slots.length)} 施放`, 'gold'); this.calc(); const p = this.player; p.hp = this.stats.maxHp; p.qi = this.stats.maxQi; this.audio.play('good'); this.fx.spawn({ type: T.LOTUS, x: p.x, y: p.gy + .08, z: p.z, w: 5, grow: 1.4, life: 1.2, color: COL.gold }); this.fx.spawn({ type: T.RING, x: p.x, y: p.gy + .1, z: p.z, w: 1, grow: 7, life: .8, color: COL.gold }); this.toast(`境界提升至第 ${s.lv} 重，修为 +2`, 'gold'); this.tip('level'); } if (s.lv >= LIMIT) s.xp = 0; }
+  gainXp(n) {
+    const s = this.save, before = s.lv;
+    if (before >= LIMIT) return;
+    s.xp += Math.round(n);
+    while (s.lv < LIMIT && s.xp >= xpNeed(s.lv)) {
+      s.xp -= xpNeed(s.lv);
+      s.lv++;
+    }
+    if (s.lv === before) return;
+    if (s.lv >= LIMIT) s.xp = 0;
+
+    // 同一笔历练只报一次，跨过的修为和武学栏照给。
+    const earned = (s.lv - before) * LEVEL.sp;
+    s.sp += earned;
+    const from = s.slots.length;
+    if (fitSlots(s)) {
+      const keys = s.slots.slice(from).map((_, i) => this.controls.name('art' + (from + i + 1)));
+      this.toast('新开武学栏　' + keys.join('、'), 'gold');
+    }
+    this.calc();
+    const p = this.player;
+    p.hp = this.stats.maxHp;
+    p.qi = this.stats.maxQi;
+
+    // 首领和拆招可能在同一帧各升一重，合报修为，只放一次声光。
+    const prev = this.toasts.find(t => !t.t && t.level === before);
+    const total = (prev?.earned || 0) + earned;
+    const label = `第 ${s.lv} 重　修为 +${total}`;
+    if (prev) {
+      Object.assign(prev, { s: label, level: s.lv, earned: total });
+      return;
+    }
+    this.toast(label, 'gold', { level: s.lv, earned });
+    this.audio.play('good');
+    this.fx.spawn({ type: T.LOTUS, x: p.x, y: p.gy + .08, z: p.z, w: 5, grow: 1.4, life: 1.2, color: COL.gold });
+    this.fx.spawn({ type: T.RING, x: p.x, y: p.gy + .1, z: p.z, w: 1, grow: 7, life: .8, color: COL.gold });
+    this.tip('level');
+  }
   give(o, where) {
     const s = this.save;
     if (o.silver) { s.silver += o.silver; this.toast(`银两 +${o.silver}`); this.audio.play('coins'); }
@@ -177,14 +214,28 @@ export class Game {
     if (id in s.weapons || this.loot.ground.some(d => d.weapon === id)) return this.give({ silver: 150 });
     if (where) return this.loot.scatter({ weapon: id }, where);
     s.weapons[id] = 0; const w = WEAPONS[id]; this.toast(`得兵器「${w.name}」`, 'gold'); if (w.kind !== 'fist' && (s.weapon === 'fist' || w.kind === WEAPONS[s.weapon].kind && w.atk > WEAPONS[s.weapon].atk)) { s.weapon = id; s.armed = true; } this.calc(); }
-  upgrade(kind, id) { const s = this.save, t = kind === 'skill' ? s.skills : s.inners, c = t[id]; if (!c || c >= SKILL_MAX || s.sp < c || (t === s.inners && this.arena)) return false; s.sp -= c; t[id]++; if (t === s.inners) shareLevels(s); this.calc(); this.audio.play('learn'); return true; }
+  upgrade(kind, id) {
+    const { levels, cost, ready } = training(this, kind, id);
+    if (!ready) return false;
+    this.save.sp -= cost;
+    levels[id]++;
+    if (kind === 'inner') shareLevels(this.save);
+    this.calc();
+    this.audio.play('learn');
+    return true;
+  }
   sellHerbs() { const s = this.save; if (!s.herbs) { this.toast('身上没有草药'); return; } this.give({ silver: sellHerbs(s) }); }
   rest(here) { this.ui.fade(true); setTimeout(() => { const p = this.player; p.hp = this.stats.maxHp; p.qi = this.stats.maxQi; p.poison = p.burn = 0; this.audio.play('heal'); this.ui.fade(false); this.toast(here ? '伤势痊愈' : '一夜好眠'); this.persist(true); }, 500); }
   buff(id, t, name) { this.buffs[id] = { t, max: t, name }; }
   // ---------- 主线 ----------
   advance() { const s = this.save, was = s.main; s.main++; s.mainN = 0; const step = DODGE.learn.find(q => q.main === s.main); if (step) { this.calc(); this.player.dashN = this.stats.dashes; this.ui.scroll('领悟身法', step.name, 'lingbo', `${step.from}，能连着闪避${'一两'[this.stats.dashes - 1]}次。`, '按 ' + this.controls.name('dash') + ' 闪避'); } const stage = LEVEL.stage[was];
     const level = stage ? foeLevel(stage, s.cycle) : s.lv;
-    this.gainXp(xpNeed(level) * LEVEL.tale[MAIN[was]?.type === 'boss' ? 'boss' : 'talk']); const m = MAIN[s.main]; if (m) { this.toast(`新的目标：${m.title}`, 'gold'); this.audio.play('page'); } this.spawnBoss(); this.persist(true); }
+    this.gainXp(xpNeed(level) * taleRate(s, MAIN[was], stage));
+    const m = MAIN[s.main];
+    if (m) { this.toast(`目标　${m.title}`, 'gold'); this.audio.play('page'); }
+    this.spawnBoss();
+    this.persist(true);
+  }
   progress(type, kind) {
     if (this.rematch || this.escort || this.arena || this.quests.duel) return;
     const s=this.save, m=MAIN[s.main];
@@ -207,8 +258,22 @@ export class Game {
   claimBounty() { const b = this.save.bounty; if (!b || b.failed || b.k<b.n) return; this.save.bounty = null; this.offers = null; this.give({ silver: b.silver }); this.gainXp(b.xp); this.save.sp++; this.toast('修为 +1', 'gold'); noteStat(this, 'bounties'); this.persist(true); }
   ending() { this.save.flags.end = 1; this.persist(true); setTimeout(() => this.ui.ending(), 900); }
   tip(k) { if(this.guide.active) return; const key=id=>this.controls.name(id);
-    const T2 = { skill: '按 '+key('skills')+' 出招。按 '+key('arts')+' 调整。', weapon: '按 '+key('arm')+' 切换兵器与空手。剑法、刀法会自动拔出对应兵器。', inner: '按 '+key('arts')+' 换内功，按 '+key('notebook')+' 查看共鸣搭配。', level: '按 '+key('arts')+' 用修为提升武学与内功。', parry: '弹反成功后，下一击威力大增。', close: '敌人露出破绽，按 '+key('close')+' 趁机收尾。' }; if (this.save.flags['tip_' + k]) return; this.save.flags['tip_' + k] = 1; this.toast(T2[k], 'tip'); }
-  toast(s, c = '') { this.toasts.push({ s, c, t: 0 }); if (this.toasts.length > 6) this.toasts.shift(); }
+    const tips = {
+      skill: key('skills') + ' 出招，' + key('arts') + ' 调整武学。',
+      weapon: key('arm') + ' 切换空手和兵器。刀剑招式会自动拔刃。',
+      inner: key('arts') + ' 换内功，' + key('notebook') + ' 看共鸣。',
+      level: '按 ' + key('arts') + ' 分配修为。',
+      parry: '弹反后，下一击威力大增。',
+      close: '破绽已现，按 ' + key('close') + ' 收尾。'
+    };
+    if (this.save.flags['tip_' + k]) return;
+    this.save.flags['tip_' + k] = 1;
+    this.toast(tips[k], 'tip');
+  }
+  toast(s, c = '', extra) {
+    this.toasts.push({ s, c, t: 0, ...extra });
+    if (this.toasts.length > 6) this.toasts.shift();
+  }
   // ---------- 护镖 ----------
   startEscort(kind) { return startEscort(this, kind); }
   stepEscort(dt) { stepEscort(this, dt); }
@@ -237,7 +302,8 @@ export class Game {
     }
     countOrder(this,f);
     this.quests.kill(f);
-    const xs = foeScale(f.lv).xp; this.gainXp(f.xp * (f.boss ? 1 : xs * (this.arena ? 1 : xpFade(f.lv, this.save.lv)))); if (f.silver && !f.minion) { const n = Math.round(f.silver * (.7 + Math.random() * .6) * (f.boss ? 1 : 1 + f.lv * .08)); this.save.silver += n; this.text(f.x, f.gy + 1.6, f.z, `银 +${n}`, { c: '#ecd28a' }); this.audio.play('coins', f, { v: -3 }); }
+    this.gainXp(foeXp(this, f));
+    if (f.silver && !f.minion) { const n = Math.round(f.silver * (.7 + Math.random() * .6) * (f.boss ? 1 : 1 + f.lv * .08)); this.save.silver += n; this.text(f.x, f.gy + 1.6, f.z, `银 +${n}`, { c: '#ecd28a' }); this.audio.play('coins', f, { v: -3 }); }
     if (!f.minion && !this.arena) {
       dropMedicine(this, f);
       dropOre(this, f);

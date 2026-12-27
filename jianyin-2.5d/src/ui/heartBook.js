@@ -95,8 +95,8 @@ export function fillHearts(ui, index, page, target, manual) {
         page.append(row);
       }
       page.append(node('p', def.how), node('p', def.cost, 'dim'),
-        node('p', record ? '此派论剑最好成绩　' + record + ' 阵' : '此派尚无论剑战绩。'),
-        node('p', '点心诀看出处。小成以后，可把这一派的心诀带到别派。各派共用内功层数。', 'dim'));
+        node('p', record ? '论剑最高　' + record + ' 阵' : '尚未论剑。'),
+        node('p', '点心诀看出处。小成后可跨派兼修。', 'dim'));
       return;
     }
     const q = HEARTS[chosen], where = origin(g, chosen);
