@@ -16,6 +16,8 @@ import { SET_NAMES } from '../game/sets.js';
 import { MAIN } from '../data/story.js';
 import { TRANSITS } from '../data/zones.js';
 import { transitOpen } from '../game/zones.js';
+import { drawFloor, drawNames } from './loot.js';
+import { drawCard } from './lootCard.js';
 import { LABELS } from '../data/labels.js';
 import { LabelField } from './labelField.js';
 import { interact, notices, menuKeys } from './notices.js';
@@ -58,6 +60,8 @@ export class Hud {
     const u = Math.min(W/1130,H/690,clamp(H / 900, .74, 1.4)*G.ui.set.scale/100), p = G.player, s = G.save, st = G.stats, v = G.view, o = this.o, sh = this.show; this.u = u; g.save();
     const field = this.field;
     field.reset(W, H, u);
+    this.icons ||= new IconBar(g);
+    drawFloor(this, G);
     this.states = slotStates(G);
     this.next = closer(G, this.states);
     const cue = this.next || closer(G, this.states, true);
@@ -112,10 +116,12 @@ export class Hud {
     }
     if (cue) this.cue(cue, G.controls.name(cue.blood ? 'art' + (cue.i + 1) : 'close'), v, u);
     interact(this, G);
+    drawCard(this, G);
     notices(this, G);
     direction(this, G, mk);
     enemyBars(this, G, G.paused ? 0 : dt);
     floating(this, G);
+    drawNames(this, G);
     landmarks(this, G);
     this.hotbar.update(this, G, dt);
     g.restore();
@@ -132,7 +138,7 @@ export class Hud {
       this.text(t, x, cy - size / 2 - 6 * u, font * u * scale, color, { al: 'center', w: 700 });
     };
     const blank = (x, size) => { g.fillStyle = 'rgba(30,24,19,.5)'; g.beginPath(); g.roundRect(x - size / 2, cy - size / 2, size, size, size * .15); g.fill(); };
-    this.icons ||= new IconBar(g); const spots = this.hotbar; spots.begin(u);
+    const spots = this.hotbar; spots.begin(u);
 
     // 收尾或接应打中时，在技能栏上方显示最近三招图标，两息后淡去
     const trail = p.comboTrail;
@@ -197,7 +203,7 @@ export class Hud {
     }
 
     const w = WEAPONS[s.armed ? s.weapon : G.fistWeapon()], lx = x0 - 52 * u, rx = x0 + tot + 52 * u, nx = lx - 66 * u;
-    spots.add('arm', lx, cy, side); spots.add('set', nx, cy, side); this.icons.draw('weapon', w.kind, lx, cy, side, {}, now); over(G.controls.name('attack'), lx);
+    spots.add('arm', lx, cy, side); spots.add('set', nx, cy, side); this.icons.draw('weapon', w.kind, lx, cy, side, {}, now); over(G.controls.hint('attack'), lx);
     under(`${w.name}${s.weapons[s.weapon] && s.armed ? '+' + s.weapons[s.weapon] : ''}`, lx);
     this.icons.draw('inner', s.inner, nx, cy, side, {}, now);
     const setKey = G.controls.name('set'), set = SET_NAMES[s.sets.at];

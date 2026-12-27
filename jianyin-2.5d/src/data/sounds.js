@@ -31,6 +31,8 @@ export const SOUNDS = {
   // 脚步：按脚下的地面
   step_soil: S('step_soil', 3, -23, { c: 'step' }), step_tile: S('step_tile', 3, -23, { c: 'step' }), step_wood: S('step_wood', 3, -22, { c: 'step' }), step_snow: S('step_snow', 3, -23, { c: 'step' }), step_water: S('step_water', 3, -22, { c: 'step' }),
   // 拾取与界面
+  chime: S('loot_chime', 0, -10, { c: 'world', j: 0, gap: .22, max: 1 }),
+  jadeChime: S('loot_jade', 0, -7, { c: 'world', j: 0, gap: .4, max: 1 }),
   pluck: S('pluck', 0, -10, { c: 'world' }), chest: S('chest', 0, -8, { c: 'world' }), coins: S('coins', 0, -13, { c: 'world', gap: .25 }), learn: S('learn', 0, -8, { c: 'world', j: 0 }), good: S('good', 0, -8, { c: 'world', j: 0 }), forge: S('block', 3, -8, { c: 'world', rate: .8 }),
   hover: S('ui_hover', 0, -21, { c: 'ui', j: .02, gap: .05 }), click: S('ui_click', 0, -13, { c: 'ui', j: .02 }), deny: S('ui_deny', 0, -12, { c: 'ui', j: 0, gap: .3 }), page: S('page', 0, -13, { c: 'ui' }),
   // 四时虫鸟，由环境声随机点缀

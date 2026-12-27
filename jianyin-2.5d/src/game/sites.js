@@ -49,7 +49,7 @@ export function stepSites(g) {
     c.done = true; const k = c.type === 'camp' && !c.first ? SITE.again : 1, loot = { silver: Math.round(c.loot.silver * k) }; if (k === 1 && c.loot.pill) loot.pill = c.loot.pill;
     if (c.type === 'camp') book(s).camp[c.id] = book(s).trips; else { book(s).guard[c.id] = 1; guardHearts(g, c.id); }
     g.banner = { name: c.type === 'camp' ? '营地拔除' : '守关已破', sub: c.name, t: 0 }; g.audio.play('good'); g.give(loot); g.gainXp((SITE.xp.base + g.foeLv() * SITE.xp.lv) * k);
-    if (k === 1) { s.sp += c.type === 'camp' ? SITE.sp.camp : SITE.sp.guard; g.toast(`修为 +${c.type === 'camp' ? SITE.sp.camp : SITE.sp.guard}`, 'gold'); drop(g, SITE.gear[c.type]); }
+    if (k === 1) { s.sp += c.type === 'camp' ? SITE.sp.camp : SITE.sp.guard; g.toast(`修为 +${c.type === 'camp' ? SITE.sp.camp : SITE.sp.guard}`, 'gold'); drop(g, SITE.gear[c.type], c.lastFall || c); }
     g.persist(true);
   }
 }

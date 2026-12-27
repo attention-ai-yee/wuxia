@@ -79,21 +79,38 @@ export function forgeGear(g, it) {
   g.save.silver -= c; it.plus++; g.calc(); return true;
 }
 
-/** 收进行囊。装不下就把最不值钱的一件折成银两 */
+/** 地上拾取和读档代收都要按原来的背包上限与折价顺序结算。 */
+export function stow(s, it) {
+  const bag = s.gear.bag;
+  bag.push(it);
+  if (bag.length <= R.bag) return 0;
+  let low = 0;
+  for (let i = 1; i < bag.length; i++) if (score(bag[i]) < score(bag[low])) low = i;
+  const silver = price(bag.splice(low, 1)[0]);
+  s.silver += silver;
+  return silver;
+}
+
 export function gain(g, it) {
-  const G = g.save.gear, now = G.on[it.slot]; G.bag.push(it);
+  const now = g.save.gear.on[it.slot], silver = stow(g.save, it);
   g.toast(`得${QUALITY[it.q].name}「${base(it).name}」${!now || score(it) > score(now) ? '，比身上的好' : ''}`, it.q > 1 ? 'gold' : '');
-  if (G.bag.length > R.bag) { const low = [...G.bag].sort((a, b) => score(a) - score(b))[0]; sellGear(g, [low]); }
+  if (silver) {
+    g.toast(`银两 +${silver}`);
+    g.audio.play('coins');
+  }
 }
 
 /** 按来源掉一件。档次和品质都跟着境界走，早早闯进后面的图也捡不到一步登天的东西。首领优先补上还空着的部位 */
-export function drop(g, from) {
+export function drop(g, from, where) {
   const L = LOOT[from], s = g.save;
   if (Math.random() >= L.chance) return;
   let r = Math.random(), q = 0; while (q < L.odds.length - 1 && (r -= L.odds[q]) >= 0) q++;
   if (!s.cycle) while (q > 0 && s.lv < FINE[q]) q--;
   const top = TIERS.filter(t => s.cycle || s.lv >= t.lv - 1).length - 1, tier = Math.min(top, MAP_TIER[g.map.id] + (Math.random() < R.up ? 1 : 0)), bare = Object.keys(SLOTS).filter(k => !s.gear.on[k]);
-  gain(g, makeGear(s, tier, q, from === 'boss' && bare.length ? pick(bare) : undefined));
+  const it = makeGear(s, tier, q, from === 'boss' && bare.length ? pick(bare) : undefined);
+  if (!where) return gain(g, it);
+  g.loot.scatter({ gear: it }, where);
+  return it;
 }
 
 /** 新行迹给一身合境界的起手护具 */
