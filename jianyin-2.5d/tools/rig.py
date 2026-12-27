@@ -209,7 +209,7 @@ def animate(cell, name, fight=False):
         S = 50 if robe else 96
         for i in range(10):
             p = i / 10; a, b = foot(p, S, 56, .38), foot(p + .5, S, 56, .38); c = np.cos(2 * np.pi * p - .25)
-            add(a, b, lean=12.5, sway=-9.5 - 2.0 * np.sin(4 * np.pi * p - .4), spread=6 * np.cos(4 * np.pi * p), swing=c * 10, bob=8 * (.5 - .5 * np.cos(4 * np.pi * p)), arm=(24 - 22 * c) if 'cut' in s and not s.get('art') else None)
+            add(a, b, lean=8, sway=-9.5 - 2.0 * np.sin(4 * np.pi * p - .4), spread=6 * np.cos(4 * np.pi * p), swing=c * 10, bob=8 * (.5 - .5 * np.cos(4 * np.pi * p)), arm=(24 - 22 * c) if 'cut' in s and not s.get('art') else None)
         bow = name == 'scout'
         # 蓄势 3 帧：逐步后蓄抬臂
         if bow:
@@ -234,6 +234,26 @@ def animate(cell, name, fight=False):
         add((-20, 0, 0), (16, 0, -4), lean=-7, sway=4, arm=22)
         meta |= {'run': [13, 10], 'rcycle': round(2 * S / .38), 'wind': [23, 3], 'strike': [26, 3], 'hurt': [29, 2]}
     return F, H, meta
+
+
+def depth_run(cell, name):
+    """只有侧身原画的敌人纵向追击时，缩短横向步幅，保留抬腿、摆臂和衣摆开合。"""
+    s = RIG[name]
+    puppet = Puppet(cell, s)
+    stride = 26 if s.get('robe') else 46
+    frames, hands = [], []
+    for i in range(8):
+        p = i / 8
+        c = np.cos(2 * np.pi * p - .25)
+        wave = np.cos(4 * np.pi * p)
+        arm = 24 - 22 * c if 'cut' in s and not s.get('art') else None
+        frame, hand = puppet.pose(
+            foot(p, stride, 44, .42), foot(p + .5, stride, 44, .42),
+            sway=3 * np.sin(2 * np.pi * p), spread=5 * wave,
+            swing=10 * c, bob=4 * (1 - wave), arm=arm)
+        frames.append(frame)
+        hands.append(hand)
+    return frames, hands
 
 
 def layer(a, m): return np.dstack([a[..., :3], np.where(m, a[..., 3], 0)]).astype(np.uint8)

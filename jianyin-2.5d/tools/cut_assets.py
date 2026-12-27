@@ -278,12 +278,18 @@ def rigged(name, art, cols, fight=False, extra=0):
     """手绘的原画排在前面，后面接骨骼算出的走路（和跑步、出招）帧"""
     F, H, m = rig.animate(cell(art[0]), name, fight); n0 = len(art) - 1
     if extra: F, H = F[:extra], H[:extra]                    # 出招有手绘原画的，只补走路和跑步
+    if fight:
+        # 纵跑帧放在原动作之后，已有招式帧号和兵器手位不变。
+        depth, grips = rig.depth_run(cell(art[0]), name)
+        depth_run = [len(art) + len(F), len(depth)]
+        F.extend(depth)
+        H.extend(grips)
     cells = [cell(p) for p in art] + F; r = -(-len(cells) // cols); S = np.zeros((r * CH, cols * CW, 4), np.uint8)
     for k, c in enumerate(cells): S[k // cols * CH:(k // cols + 1) * CH, k % cols * CW:(k % cols + 1) * CW] = c
     save(resize(S, .6), f'char/{name}')
     out = {'cols': cols, 'rows': r, 'n': len(cells), 'h': int(art[0].shape[0]), 'walk': [m['walk'][0] + n0, m['walk'][1]], 'wcycle': m['wcycle']}
     if fight:
-        out |= {'run': [m['run'][0] + n0, m['run'][1]], 'rcycle': m['rcycle']}
+        out |= {'run': [m['run'][0] + n0, m['run'][1]], 'rcycle': m['rcycle'], 'depthRun': depth_run}
         if not extra:
             for k in ('wind', 'strike', 'hurt'):
                 v = m[k]; out[k] = [v[0] + n0, v[1]] if isinstance(v, list) else v + n0

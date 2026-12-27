@@ -52,6 +52,7 @@ import { deeds } from './case-deeds.js';
 import { heartLore } from './case-lore.js';
 import { blend } from './case-blend.js';
 import { motion } from './case-motion.js';
+import { posture } from './case-posture.js';
 import { footwork } from './case-footwork.js';
 import { directions } from './case-directions.js';
 import { zonesAndAggro } from './case-zones.js';
@@ -64,6 +65,7 @@ export const tests = {
   走路平稳() { return steady({ J }); },
   转身不变薄() { return solid({ J, begin, full }); },
   动作流畅() { return motion({ J, begin, full, steps }); },
+  纵向跑姿() { return posture({ J, begin, full, steps }); },
   剧情() { return story({ J, begin, full }); },
   护具() { return gear({ J, begin, full }); },
   掉落() { return lootCases({ J, begin, full, steps }); },

@@ -14,7 +14,7 @@ const ATTRS = /* glsl */`
 attribute vec4 aPos;   // 脚底 xyz + 投影面高度
 attribute vec4 aSize;  // 宽(负数=朝左) 高 旋转 前后偏移
 attribute vec4 aUv;    // 图集偏移与缩放
-attribute vec4 aFx;    // 摆动 倾斜 受击闪白 不透明度
+attribute vec4 aFx;    // 摆动 站立投影 受击闪白 不透明度
 attribute vec4 aTint;  // 染色 rgb + 换衣强度
 attribute vec4 aFall;  // 落地的方向、屈膝进度、淡墨消散
 float fallZ; varying float vAsh;
@@ -36,7 +36,6 @@ vec2 pose(){
   float hemBand=sin(clamp((y-.06)/.38,0.,1.)*3.14159);
   float torsoBand=smoothstep(.34,.76,y)*(1.-.22*smoothstep(.80,1.,y));
   p.x+=(aPup.x*hemBand+aPup.y*torsoBand)*s*w;
-  p.x+=aFx.y*s*y*aSize.y;
 #endif
   float ph=aPos.x*.7+aPos.z*.9;
   float gust=sin(uTime*1.1+ph)*.6+sin(uTime*2.3+ph*1.7+y*2.)*.4;
@@ -70,6 +69,17 @@ vec2 pose(){
   return vec2(p.x*c+p.y*n, p.y*c-p.x*n);
 #endif
 }
+vec4 projectSprite(vec3 w){
+  vec4 clip=projectionMatrix*viewMatrix*vec4(w,1.);
+#ifndef PROP
+  // 俯视时头部比脚更近，屏幕两侧会向外倒。人物和手中兵器都按脚下的距离投影横坐标。
+  if(aFx.y>0.){
+    float footW=clip.w+(w.y-aPos.w)*${SIN};
+    clip.x*=mix(1.,clip.w/max(.001,footW),aFx.y);
+  }
+#endif
+  return clip;
+}
 void common_(){ vAsh=aFall.w; vUv=aUv.xy+uv*aUv.zw; vTint=aTint; vFx=aFx; vH=position.y; vFoot=aPos.xz; vGlow=aPup.w; vS=sign(aSize.x); vW2=min(abs(aSize.x),3.); }
 `;
 const VARY = `varying float vAsh; varying vec2 vUv; varying vec4 vTint; varying vec4 vFx; varying vec3 vW; varying float vH; varying vec2 vFoot; varying float vGlow; varying float vS; varying float vW2; uniform float uKind; uniform sampler2D map;`;
@@ -98,7 +108,7 @@ void main(){
 #ifdef VEIL
   if(gl_InstanceID<${SIGHT.windows}) vFx.w=uOpacity[gl_InstanceID];
 #endif
-  vec2 p=pose(); float d=deep(p); vec3 w=vec3(aPos.x+p.x, aPos.y+p.y*${STRETCH.toFixed(5)}-d*${TAN}, aPos.z+aSize.w-d+fallZ); vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
+  vec2 p=pose(); float d=deep(p); vec3 w=vec3(aPos.x+p.x, aPos.y+p.y*${STRETCH.toFixed(5)}-d*${TAN}, aPos.z+aSize.w-d+fallZ); vW=w; gl_Position=projectSprite(w);
   // 进深只用来分自身的前后，和地面、人物比前后时仍按立面算，免得墙脚被坡地吃掉
   if(uDeep>0.){ vec4 q=projectionMatrix*viewMatrix*vec4(w+vec3(0.,d*${TAN},d)*.97,1.); gl_Position.z=q.z/q.w*gl_Position.w; } }`;
 const RECOLOR = `
@@ -219,7 +229,7 @@ const BASE_F = VARY + `varying float vH1; float at(float h){ return h<0.?0.:step
 void main(){ float h=vUv.y*vH1-${FWD}/${DROP}; if(h>${WALL.height}) discard; float a=at(h)*(1.-at(h-.12)); for(int i=1;i<=6;i++){ float o=float(i)/6.; if(at(h)<.5) a=max(a,at(h+o*${FWD}/${DROP})*(1.-o)*(1.-o*.5)); } gl_FragColor=vec4(0.,a*.85*vFx.w,0.,0.); }`;
 const REFL_V = ATTRS + `uniform float uWater;
 void main(){ common_(); vec2 p=pose(); float y=uWater-(aPos.y-uWater)-p.y*${STRETCH.toFixed(5)}*.8;
-  vec3 w=vec3(aPos.x+p.x+sin(y*5.+uTime*2.2)*.07, y, aPos.z+aSize.w+fallZ-deep(p)); vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`;
+  vec3 w=vec3(aPos.x+p.x+sin(y*5.+uTime*2.2)*.07, y, aPos.z+aSize.w+fallZ-deep(p)); vW=w; gl_Position=projectSprite(w); }`;
 const REFL_F = LIGHT_GLSL + VARY + RECOLOR + `void main(){ vec4 t=texture2D(map,vUv); if(t.a*vFx.w<.4) discard; gl_FragColor=vec4(fogged(lit(dress(t.rgb,vTint),.25,vec3(0.)),vW),1.); }`;
 
 /** 地面反光色，换图时更新：人物下半身会沾上脚下土地的颜色 */
@@ -332,7 +342,7 @@ export class SpriteBatch {
     a.aPos.setXYZW(i, s.x, s.y || 0, s.z, s.ground ?? s.y ?? 0);
     a.aSize.setXYZW(i, s.w * (s.face || 1), s.h, s.rot || 0, s.dz || 0);
     const u = s.uv; if (u) a.aUv.setXYZW(i, u[0], u[1], u[2], u[3]); else a.aUv.setXYZW(i, 0, 0, 1, 1);
-    a.aFx.setXYZW(i, s.sway || 0, s.lean || 0, s.flash || 0, s.alpha ?? 1);
+    a.aFx.setXYZW(i, s.sway || 0, s.upright || 0, s.flash || 0, s.alpha ?? 1);
     const t = s.tint; if (t) a.aTint.setXYZW(i, t[0], t[1], t[2], t[3] || 0); else a.aTint.setXYZW(i, 1, 1, 1, 0);
     const fall = s.fall;
     a.aFall.setXYZW(i, fall?.dx ?? 0, fall?.dz ?? 0, fall?.turn ?? 0, fall ? 1 - (s.alpha ?? 1) : 0);

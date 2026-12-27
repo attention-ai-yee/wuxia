@@ -6,3 +6,6 @@ export const INPUT = {
   dashDuration: .22, dashStart: 27, dashEnd: 8,
   slice: 1 / 120, start: 21, steer: 30, reverse: 58, stop: 35, idle: .3, run: 3.6,
 };
+
+// 衣摆横移占立绘宽度的比例。纵向只跟左右脚交替，不向一边拖。
+export const HEM = { walk: .01, run: .016, trail: .032, flutter: .013 };
