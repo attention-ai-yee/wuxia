@@ -3,9 +3,11 @@ import { SCENERY, ARCH_POSTS, FLAG_SHIFT } from '../data/scenery.js';
 import * as THREE from 'three';
 import { G, bakeNoise, PITCH, FOV, CAM_DIST, VIEW_W, VIEW_N, VIEW_S, STRETCH, clamp, lerp, rng, pathDist } from './common.js';
 import { A } from './assets.js';
-import { SpriteBatch, BOUNCE } from './sprites.js';
+import { SpriteBatch, BOUNCE, prepareLayers } from './sprites.js';
 import { buildTerrain, buildWater, buildDeck, deckHeight, buildStairs, stairHeight } from './terrain.js';
 import { Fx } from './fx.js';
+import { occlude } from './occlusion.js';
+import { SCENERY_BOUNDS } from '../data/visibility.js';
 import { sceneryVisibility } from './visibility.js';
 
 THREE.ColorManagement.enabled = false;
@@ -124,7 +126,7 @@ export class View {
     }
     for (const key in by) {
       const L2 = by[key], big = key.startsWith('b_'), flat = key === 'bg_hills';
-      const b = new SpriteBatch(A.tex[key], { cap: L2.length, shadow: flat ? 0 : big ? .3 : .75, base: big && key !== 'b_archway' && key !== 'b_gate_fort', reflect: !!map.water && !flat, deep: A.tex['deep_' + key] }).attach(this);
+      const b = new SpriteBatch(A.tex[key], { cap: L2.length, veil: this.layers.veil[key], foot: this.layers.foot[key], shadow: flat ? 0 : big ? .3 : .75, base: big && key !== 'b_archway' && key !== 'b_gate_fort', reflect: !!map.water && !flat, deep: A.tex['deep_' + key] }).attach(this);
       L2.sort((a, c) => c[0].z - a[0].z);
       for (const [p, def] of L2) {
         const y = p.y ?? this.ground(p.x, p.z);
@@ -133,7 +135,10 @@ export class View {
         const posts = p.k === 'archway' ? ARCH_POSTS : p.k === 'lanterns' ? [-.43, .43] : null;
         if (posts) for (const offset of posts) this.feet.push([p.x + offset * p.w, p.z - .1, .55, .35, .7]);
         else if (!flat && !p.float && !big) this.feet.push([p.x, p.z - .1, p.w * (def[2] ? .2 : .52), def[2] ? .7 : .6, .7]);
-        if (p.H > 2.6 && !flat) this.occl.push({ b, i, x, z: p.z, w: p.w, h: p.H, y, a: 1, big });
+        if (!flat) {
+          const sway = (def[2] || 0) * G.uWind.value * p.H * SCENERY_BOUNDS.lateralSway;
+          this.occl.push({ b, i, x, z: p.z, w: p.w, h: p.H, y: y - .06, a: 1, sway });
+        }
         if (p.float) this.occl.push({ b, i, bob: true, y, ph: p.x });
       }
       b.flush(); this.static.push(b);
@@ -158,7 +163,7 @@ export class View {
     for (const k of m.stairs || []) if (stairHeight(k, x, z) !== null) return 'tile'; if (m.water && y < m.water.y + .3) return 'water'; return this.ter.slab(x, z) > .5 ? 'tile' : m.snow ? 'snow' : 'soil';
   }
   /** 每帧更新的立绘批次（人物、兵器、掉落物） */
-  batch(key, opt) { return this.dyn[key] ||= new SpriteBatch(opt?.tex || A.tex[key], { cap: 48, dynamic: true, kind: 1, shadow: 1, reflect: !!this.map.water, ...opt }).attach(this); }
+  batch(key, opt) { return this.dyn[key] ||= new SpriteBatch(opt?.tex || A.tex[key], { cap: 48, dynamic: true, fade: this.layers.fade[key], kind: 1, shadow: 1, reflect: !!this.map.water, ...opt }).attach(this); }
   sprite(key, s) { this.batch(key).add(s); }
 
   // ---------- 每帧 ----------
@@ -177,17 +182,15 @@ export class View {
   kick(dir, k) { const s = .13 * k; this.kx = clamp(this.kx + Math.cos(dir) * s, -.32, .32); this.kz = clamp(this.kz + Math.sin(dir) * s, -.32, .32); }
   /** 开局在读条里先编译着色器、上传贴图，进图和首次出招就不会顿一下 */
   warm(map, keys) {
-    for (const k in A.tex) this.r.initTexture(A.tex[k]); this.r.initTexture(G.uNoise.value); this.load(map); this.look(0, 0, 0, 0, true); for (const [k, tex] of keys) this.batch(k, tex && { tex, cap: 32 }).add({ x: 0, z: 0, w: 1, h: 1 });
+    this.layers = prepareLayers(A.meta, keys.map(([key]) => key));
+    for (const k in A.tex) this.r.initTexture(A.tex[k]); this.r.initTexture(G.uNoise.value); this.load(map); this.look(0, 0, 0, 0, true); for (const [k, tex] of keys) this.batch(k, tex && { tex, cap: 32 }).add({ x: 0, z: 0, w: 1, h: 1, alpha: .5 });
+    // 进图前把遮挡和残影用到的透明材质也编译好。
+    const prop = this.occl.find(o => !o.bob);
+    if (prop) this.occlude([{ x: prop.x, z: prop.z - 1, gy: prop.y }], 0, true);
     this.fx.put(0, 0, 1, 0, 1, 1); this.lamp(0, 0, 2, [1, 1, 1]); this.render(true); this.keep = true;
   }
   /** who: 要保证看得见的人。前面的树木房屋在画面上挡住了他们就变透明；snap 用于刚进图，立即到位 */
-  occlude(who, dt, snap) {
-    for (const o of this.occl) {
-      if (o.bob) { o.b.a.aPos.setY(o.i, o.y + Math.sin(G.uTime.value * 1.1 + o.ph) * .06); o.b.a.aPos.needsUpdate = true; continue; }
-      const hide = who.some(p => { const dz = o.z - p.z; return dz > .15 && dz < (o.h + Math.max(0, o.y - (p.gy ?? o.y))) * 1.5 && Math.abs(o.x - p.x) < o.w * .52 + .25; });
-      const t = hide ? (o.big ? .38 : .34) : 1; if (Math.abs(o.a - t) < .01) continue; o.a = snap ? t : lerp(o.a, t, 1 - Math.exp(-dt * 9)); if (Math.abs(o.a - t) < .012) o.a = t; o.b.setAlpha(o.i, o.a);
-    }
-  }
+  occlude(who, dt, snap) { occlude(this, who, dt, snap); }
   project(x, y, z, out = { x: 0, y: 0 }) { const v = _v.set(x, y, z).project(this.cam); out.x = (v.x * .5 + .5) * this.w; out.y = (.5 - v.y * .5) * this.h; return out; }
   pick(mx, my, y) { _v.set(mx / this.w * 2 - 1, 1 - my / this.h * 2, .5).unproject(this.cam); const o = this.cam.position, t = (y - o.y) / (_v.y - o.y); return { x: o.x + (_v.x - o.x) * t, z: o.z + (_v.z - o.z) * t }; }
   _pass(mat, src, dst, px, py) { this.quad.material = mat; mat.uniforms.t.value = src.texture; mat.uniforms.px?.value.set(px / src.width, py / src.height); this.r.setRenderTarget(dst); this.r.render(this.ps, this.pc); }
@@ -198,7 +201,9 @@ export class View {
     for (const f of this.feet) if (Math.abs(f[0] - this.focus.x) < 34 && Math.abs(f[1] - this.focus.z) < 40) this.contact(...f);
     this.cgeo.instanceCount = this.cn; this.ca.needsUpdate = this.cb.needsUpdate = true;
     this.lgeo.instanceCount = this.ln; this.lp.needsUpdate = this.lc.needsUpdate = true;
-    this.fx.draw(); this.fx.flush(); for (const k in this.dyn) this.dyn[k].flush();
+    this.fx.draw(); this.fx.flush();
+    const coverage = !warm && this.rtMain.samples > 0 && r.capabilities.maxSamples > 0;
+    for (const k in this.dyn) this.dyn[k].flush(coverage);
     const cc = _d.copy(r.getClearColor(_c));
     r.setClearColor(0, 0); r.setRenderTarget(this.rtShadow); r.clear(); r.render(this.shadowScene, this.top);
     r.setRenderTarget(this.rtLight); r.clear(); r.render(this.lightScene, this.top); r.setClearColor(cc, 1);

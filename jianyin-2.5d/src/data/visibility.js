@@ -8,3 +8,13 @@ export const SCENERY_BOUNDS = {
   verticalSway: .02,
   contact: 1,
 };
+
+// 墙脚只取原画底部，前晕和截取范围要和着色器共用。
+export const WALL = { forward: .9, height: 1.1 };
+
+// 从镜头投到布景立面的护身范围。只淡开人物周围，保留远处的树冠和屋脊。
+export const SIGHT = {
+  windows: 16, near: 10, knee: .55,
+  shoulder: .37, foot: .15, head: 2.1, feather: 2.45,
+  opacity: .1, low: .26, enter: 20, leave: 8, settle: .01,
+};

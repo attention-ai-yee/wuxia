@@ -168,7 +168,7 @@ function drawDrop(view, a, fall, scale) {
   const y = Math.max(ground + Math.abs(Math.cos(rot)) * L * .5 * STRETCH, lerp(w.y, ground, t * t)) + rise;
   view.batch('wpn_' + w.id, { tex, cap: 32 }).add({
     x: x - w.face * Math.sin(rot) * L * .5, y: y - Math.cos(rot) * L * STRETCH * .5,
-    z, ground: floor, face: w.face, rot, alpha, w: L * 2 * tex.image.width / tex.image.height, h: L, uv: looseUV,
+    z, ground: floor, face: w.face, rot, alpha, w: L * 2 * tex.image.width / tex.image.height, h: L, uv: looseUV, loose: true,
   });
   if (t > .8) view.contact(x, z, L * .43, .12, (t - .8) * 2.6 * alpha);
 }

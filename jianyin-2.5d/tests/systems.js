@@ -17,6 +17,7 @@ import { bow } from './case-bow.js';
 import { reach } from './case-reach.js';
 import { sites, still } from './case-sites.js';
 import { visibility } from './case-visibility.js';
+import { occlusion } from './case-occlusion.js';
 import { schools, power } from './case-schools.js';
 import { post } from './case-post.js';
 import { escort } from './case-escort.js';
@@ -92,6 +93,7 @@ export const tests = {
   野地() { return sites({ J, begin, full, steps }); },
   物件不闪() { return still({ J, begin, full }); },
   视野裁剪() { return visibility({ J, begin, full }); },
+  前景遮挡() { return occlusion({ J, begin, full, steps }); },
   地势() { return terrain({ J }); },
   镇上日常() { return townDaily({ J, begin, full, steps }); },
   舆图指路() { return directions({ J, begin, full }); },
