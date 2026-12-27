@@ -4,8 +4,8 @@ export const ACTIONS = {
   left: ['向左','KeyA','左摇杆','ArrowLeft'],
   right: ['向右','KeyD','左摇杆','ArrowRight'],
   sprint: ['疾跑','ShiftLeft','L3','ShiftRight'],
-  attack: ['普攻','Mouse0','RB','KeyG'],
-  guard: ['格挡','Mouse2','LB','KeyH'],
+  attack: ['普攻','Mouse0','RB','KeyK'],
+  guard: ['格挡','Mouse2','LB','KeyL'],
   dash: ['闪避','Space','LT'],
   ult: ['绝技','KeyR','R3'],
   arm: ['换兵器','KeyX','X'],
@@ -25,7 +25,7 @@ export const ACTIONS = {
   equip: ['换上拾取物','KeyY','RT+L3'],
   use: ['交互','KeyF','A'],
   bag: ['行囊','Tab','B','KeyB'],
-  arts: ['武学','KeyK','Y'],
+  arts: ['武学','KeyU','Y'],
   journal: ['任务簿','KeyJ','十字右'],
   notebook: ['见闻录','KeyN','RT+十字右'],
   map: ['舆图','KeyM','十字左'],
@@ -40,7 +40,7 @@ export const PAD = {
 };
 export const DEFAULTS = {
   diff:1, q:2, music:50, sfx:80, amb:70, shake:100, scale:100,
-  numbers:true, dim:false, hold:true, autoAim:false,
+  numbers:true, dim:false, hold:true, autoAim:true,
 };
 const names = {
   Mouse0:'左键',Mouse1:'中键',Mouse2:'右键',Mouse3:'侧键一',Mouse4:'侧键二',
@@ -57,29 +57,17 @@ export const defaultKeys=()=>Object.fromEntries(Object.entries(ACTIONS).map(([id
 export function readSettings(raw) {
   let saved;
   try { saved=JSON.parse(raw); } catch { saved=null; }
-  const result={...DEFAULTS,...saved,keys:defaultKeys()};
+  // 键位整体改版时一起重置瞄准方式，保留音量、画质等设置。
+  const result = { ...DEFAULTS, ...saved, keys: defaultKeys(), combatKeys: 2 };
+  if (saved?.combatKeys !== result.combatKeys) {
+    result.autoAim = DEFAULTS.autoAim;
+    return result;
+  }
   for (const [id,keys] of Object.entries(result.keys)) {
     const pair=saved?.keys?.[id];
     if (Array.isArray(pair) && pair[0] && pair.every(code=>typeof code==='string' && /^\w*$/.test(code))) {
       keys[0]=pair[0]; keys[1]=pair[1] || '';
     }
-  }
-  // 只给尚未提供攻防副键的旧设置补一次。玩家主动清空、占用或改过主键的都保留。
-  if (saved?.keys && !saved.combatKeys) {
-    for (const id of ['attack', 'guard']) {
-      if (saved.keys[id]?.[1]) continue;
-      const [, primary, , secondary] = ACTIONS[id], keys = result.keys[id];
-      const taken = Object.entries(result.keys).some(([k, pair]) => k !== id && pair.includes(secondary));
-      keys[1] = keys[0] === primary && !taken ? secondary : '';
-    }
-  }
-  result.combatKeys = true;
-  // 旧设置里没有的新动作：默认键若已被别的动作占用，就换一个空键，保留玩家的旧改键
-  // E 从交互的副键改成收尾键
-  if(saved && !saved.keys?.close && result.keys.use[1]==='KeyE') result.keys.use[1]='';
-  for(const id of ['notebook','art6','art7','art8','set','close','target','equip']) if(saved && !saved.keys?.[id]) {
-    const used=new Set(Object.entries(result.keys).filter(([k])=>k!==id).flatMap(([,pair])=>pair));
-    result.keys[id][0]=[ACTIONS[id][1],...[...'NLOGHPIUYVZ'].map(k=>'Key'+k)].find(k=>!used.has(k)) || '';
   }
   return result;
 }

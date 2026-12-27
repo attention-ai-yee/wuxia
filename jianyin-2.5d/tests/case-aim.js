@@ -22,6 +22,7 @@ export function aim({ J, begin, full, steps }) {
     g.mouse.l = g.mouse.r = false;
   };
   const origAuto = ui.set.autoAim;
+  check(origAuto === true, '新设置没有默认开启自动瞄准');
 
   try {
     ui.set.autoAim = false;
@@ -113,6 +114,32 @@ export function aim({ J, begin, full, steps }) {
       check(fB.hp === b0, '连段期间误切换到了更近的 B');
     }
 
+    // 行走后停在空地。鼠标坐标没变，镜头移动不能让人物转身。
+    {
+      begin(full({ map: 'fort', main: 12, slots: [] }));
+      clearInput();
+      const p = g.player;
+      g.place(p, -26, 1);
+      g.foes = [];
+      for (const [key, sign] of [['KeyD', 1], ['KeyA', -1]]) {
+        setMouse(p.x - sign * 6, p.z);
+        g.keys.add(key);
+        steps(9);
+        g.keys.delete(key);
+        steps(60);
+        check(p.face === sign, key + ' 停步后被旧光标拉回');
+        setMouse(p.x - sign * 5, p.z + 1);
+        steps(2);
+        check(p.face === -sign, '停步后主动移动鼠标不能转身');
+      }
+      g.press('Backquote');
+      check(!p.autoTarget && g.toasts.some(t => t.s.includes('自动瞄准')), '关闭自动瞄准时切换目标没有说明');
+      ui.set.autoAim = true;
+      g.press('Backquote');
+      check(!p.autoTarget && g.toasts.some(t => t.s === '附近没有目标'), '空地切换目标没有说明');
+      ui.set.autoAim = false;
+    }
+
     // 3. 走左看左；出招转向目标；收招约 0.3s 后转回；站定朝鼠标；闪避方向不变
     {
       begin(full({ map: 'fort', main: 12, weapon: 'iron', armed: true, inner: 'chunyang', slots: [] }));
@@ -181,7 +208,7 @@ export function aim({ J, begin, full, steps }) {
       check(p.x < x0 - 2, `按左闪避方向异常（${x0.toFixed(1)} -> ${p.x.toFixed(1)}）`);
     }
 
-    // 4. 默认关闭自动瞄准时，弓仍听鼠标（身后不射、小角度内轻微对准）
+    // 4. 关闭自动瞄准时，弓仍听鼠标（身后不射、小角度内轻微对准）
     {
       begin(full({ map: 'fort', main: 12, weapon: 'hunt', armed: true, inner: 'chunyang', slots: [], weapons: { fist: 0, hunt: 0 } }));
       clearInput();
@@ -198,7 +225,7 @@ export function aim({ J, begin, full, steps }) {
         setMouse(p.x + 6, p.z);
       });
       g.mouse.l = false;
-      check(back.hp === 1e6, '默认关自动瞄准时，弓不应回头射身后敌人');
+      check(back.hp === 1e6, '关闭自动瞄准时，弓不应回头射身后敌人');
 
       // 鼠标在敌人方向小角度（0.2 rad）内轻微对准命中
       const front = makeDummyFoe('brute', p.x + 7, p.z);
@@ -226,7 +253,7 @@ export function aim({ J, begin, full, steps }) {
       clearInput();
       ui.settings();
       const sel = ui.win?.querySelector('[data-setting="autoAim"]');
-      check(!!sel && ui.set.autoAim === false, '设置中缺少自动瞄准开关或默认未关闭');
+      check(!!sel && ui.set.autoAim === false, '设置中缺少自动瞄准开关或关闭后未保留');
       if (sel) {
         sel.value = 'true';
         sel.dispatchEvent(new Event('change', { bubbles: true }));
@@ -250,9 +277,27 @@ export function aim({ J, begin, full, steps }) {
       setMouse(p.x - 10, p.z - 6);
       steps(2, () => { p.inv = 1; f1.stun = f2.stun = 9; });
 
-      // 按切换目标从最近 f1 切到 f2
+      // 两侧敌人距离仅差一点，保持原目标，按键必须从眼下选中的人开始切。
+      const x2 = f2.x, z2 = f2.z;
+      g.place(f2, p.x - 4.8, p.z);
+      steps(3, () => { p.inv = 1; f1.stun = f2.stun = 9; });
+      check(p.autoFocus === f1, '敌人只近一点就跳目标');
       g.press('Backquote');
+      check(p.autoTarget === f2, '两敌等距时未从当前目标切换');
+      p.autoTarget = null;
+      g.place(f2, x2, z2);
+      steps(2, () => { p.inv = 1; f1.stun = f2.stun = 9; });
+      check(p.autoFocus === f1, '目标远离后没有转向近敌');
+
+      // 按切换目标从最近 f1 切到 f2
+      const switchKey = () => {
+        for (const type of ['keydown', 'keyup'])
+          window.dispatchEvent(new KeyboardEvent(type, { code: 'Backquote', cancelable: true }));
+      };
+      switchKey();
       check(p.autoTarget === f2, '按切换目标未轮换到第二名敌人');
+      steps(30, () => { p.inv = 1; f1.stun = f2.stun = 9; });
+      check(p.face === 1 && p.autoTarget === f2, '切换目标后站定又转回旧鼠标方向');
       const f1hp0 = f1.hp;
       const f2hp0 = f2.hp;
       g.cast(0); // 飞蝗石
