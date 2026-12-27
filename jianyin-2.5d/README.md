@@ -126,6 +126,12 @@ Windows 版入口为 `dist/desktop/剑隐千山-win32-x64/剑隐千山.exe`，�
 
 开发进度见 [DEVLOG.md](DEVLOG.md)。
 
+### 自动检查
+
+提交合并请求和推送到主线时，GitHub 分六组并行检查。第 1 组还会核对剧情与地图数据、字库、图标和云存档。所有组成功后，「构建与浏览器检查」才通过。
+
+本地仍用 `npm run build && npm test` 跑整套，或构建后用 `npm test 悬赏` 按名筛选。要复现某组，给 `npm test` 同时设置 `JY_SHARD_INDEX`（从 0 开始）和 `JY_SHARD_TOTAL`（总组数），不再传名称。新检查自动参加。某组长期偏慢时，可按日志里的用时调整 `tests/shards.mjs` 的权重。
+
 新增人物、武学、敌招或地图前先读 [制作规范](docs/规范.md)，做完跑 `npm test`。
 
 本轮任务和验收进度见 [Codex 任务](docs/Codex任务.md)，编码代理的通用规则见根目录 [AGENTS.md](../AGENTS.md)。

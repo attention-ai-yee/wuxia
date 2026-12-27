@@ -19,10 +19,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
-    name: 构建与浏览器检查
+  checks:
+    name: 分组检查 ${{ matrix.group }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [1, 2, 3, 4, 5, 6]
     defaults:
       run:
         working-directory: jianyin-2.5d
@@ -30,12 +34,27 @@ jobs:
       ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
     steps:
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: jianyin-2.5d
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: jianyin-2.5d/package-lock.json
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps --only-shell chromium
       - run: npm run build
       - run: npm test
+        env:
+          JY_SHARD_INDEX: ${{ strategy.job-index }}
+          JY_SHARD_TOTAL: ${{ strategy.job-total }}
+
+  test:
+    name: 构建与浏览器检查
+    needs: checks
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: 核实各组结果
+        run: test "${{ needs.checks.result }}" = success
