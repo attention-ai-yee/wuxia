@@ -17,6 +17,7 @@ export function drawWaiting(h, game, u, width, y) {
   const bw = g.measureText(label).width + 22 * u;
   const x = h.trailBox ? Math.max(6 * u, h.trailBox.x - bw - 10 * u) : (width - bw) / 2;
   const top = y - 56 * u;
+  h.field.keep(x - 3 * u, top - 3 * u, bw + 6 * u, 38 * u);
   if (notice && !free) g.globalAlpha = clamp((1 - notice.t) * 4, 0, 1);
   g.fillStyle = 'rgba(26,20,15,.82)';
   g.beginPath();
