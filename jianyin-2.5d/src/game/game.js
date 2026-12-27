@@ -85,7 +85,11 @@ export class Game {
     this.buffs = {}; this.want = null; this.offers = null; this.save = save; this.slot = slot; const s = save;
     this.loot.start(s);
     this.player = makePlayer(s);
-    prepareGear(s); this.calc(); this.player.hp = this.stats.maxHp; this.player.qi = this.stats.maxQi; this.enter(s.map, s.at); this.paused = false;
+    prepareGear(s); this.calc();
+    this.player.hp = this.stats.maxHp;
+    this.player.qi = this.stats.maxQi;
+    this.player.dashN = this.stats.dashes;
+    this.enter(s.map, s.at); this.paused = false;
     if (s.guide) this.guide.begin(s.guide);
   }
   persist(quiet) { if (this.rematch || this.arena || this.escort || this.quests.duel) return; const s = this.save; stashSet(s); s.time = Math.round(s.time); s.at = this.map.safe || !this.foes.some(f => f.aggro && !f.dead) ? [this.player.x, this.player.z] : s.at; s.map = this.map.id; s.when = Date.now(); s.v = SAVE; try { localStorage.setItem('jianyin25-' + this.slot, JSON.stringify(this.loot.snapshot(s))); if (!quiet) this.toast('已存档'); } catch { this.toast('存档失败：浏览器禁止了本地存储'); } }
@@ -229,7 +233,18 @@ export class Game {
   rest(here) { this.ui.fade(true); setTimeout(() => { const p = this.player; p.hp = this.stats.maxHp; p.qi = this.stats.maxQi; p.poison = p.burn = 0; this.audio.play('heal'); this.ui.fade(false); this.toast(here ? '伤势痊愈' : '一夜好眠'); this.persist(true); }, 500); }
   buff(id, t, name) { this.buffs[id] = { t, max: t, name }; }
   // ---------- 主线 ----------
-  advance() { const s = this.save, was = s.main; s.main++; s.mainN = 0; const step = DODGE.learn.find(q => q.main === s.main); if (step) { this.calc(); this.player.dashN = this.stats.dashes; this.ui.scroll('领悟身法', step.name, 'lingbo', `${step.from}，能连着闪避${'一两'[this.stats.dashes - 1]}次。`, '按 ' + this.controls.name('dash') + ' 闪避'); } const stage = LEVEL.stage[was];
+  advance() {
+    const s = this.save, was = s.main;
+    s.main++; s.mainN = 0;
+    const step = DODGE.learn.find(q => q.main === s.main);
+    if (step) {
+      this.calc();
+      this.player.dashN = this.stats.dashes;
+      // 补满时清掉上次进度，避免下一次闪避刚用就恢复。
+      this.player.dashCd = 0;
+      this.ui.scroll('领悟身法', step.name, 'lingbo', `${step.from}，能连着闪避${'一两'[this.stats.dashes - 1]}次。`, '按 ' + this.controls.name('dash') + ' 闪避');
+    }
+    const stage = LEVEL.stage[was];
     const level = stage ? foeLevel(stage, s.cycle) : s.lv;
     this.gainXp(xpNeed(level) * taleRate(s, MAIN[was], stage));
     const m = MAIN[s.main];
