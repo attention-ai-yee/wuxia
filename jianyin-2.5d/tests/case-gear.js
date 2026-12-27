@@ -8,6 +8,13 @@ export function gear({ J, begin, full }) {
   begin(full({ ore: { shengtie: 9, shutie: 9, tuangang: 9, bintie: 9, niupi: 9, shengqi: 9, cansi: 9 } })); const s = g.save, base = { ...g.stats };
   // 首领必掉，而且先补空着的部位
   g.enter('fort'); for (let i = 0; i < 4; i++) { const f = g.foes.find(q => q.boss) || g.foes[0]; f.boss = true; f.dead = false; g.killFoe(f, {}); }
+  check(g.loot.ground.length === 4 && !s.gear.bag.length, '四件首领奖励没有先留在地上');
+  for (let i = 0; i < 30; i++) g.loot.step(1 / 60);
+  for (const d of [...g.loot.ground]) {
+    g.place(g.player, d.x, d.z);
+    g.loot.step(1 / 60);
+  }
+  check(!g.loot.ground.length, '走到首领奖励处没收完');
   check(s.gear.bag.length >= 4 && s.gear.bag.every(q => q.q >= 2 && q.tier >= 2), '首领掉的护具不对 ' + JSON.stringify(s.gear.bag));
   s.gear.bag = [['head', 1], ['body', 1], ['wrist', 1], ['boots', 1], ['body', 0]].map(([slot, tier], i) => ({ id: 100 + i, slot, tier, q: i === 4 ? 0 : 1, plus: 0, lines: slot === 'wrist' ? [['crit', .02]] : [] }));
   ui.close(); ui.open('bag'); check(!!ui.win?.querySelector('.doll canvas'), '行囊首屏不是装备');

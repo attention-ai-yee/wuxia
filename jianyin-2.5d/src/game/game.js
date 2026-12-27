@@ -47,6 +47,7 @@ import { CAST, ULT, normalAttack, dust } from './skills.js';
 import { makeFoe, stepFoe, stepFoeCoord } from './foe.js';
 import { breakSnare, stepPlayerSnare } from './foe_pair.js';
 import { drawActor } from './actor.js';
+import { Loot } from './loot.js';
 import { prepareGear, worn, drop, weaponAtk } from './gear.js';
 import { TIERS, GEAR_RULE } from '../data/gear.js';
 import { dropMedicine } from './medicine.js';
@@ -74,18 +75,19 @@ const COLLIDE = { ...SMALL_PROP, pine: .5, ginkgo: .45, bamboo: .75, bamboo2: .7
 const FACE = (a, dir) => { const c = Math.cos(dir), s = Math.sin(dir), edge = a.dir === 'side' ? .82 : .72; if (Math.abs(c) > .1) a.face = c > 0 ? 1 : -1; a.dir = s > edge ? 'front' : s < -edge ? 'back' : 'side'; };
 
 export class Game {
-  constructor(view, audio) { this.quests = new Quests(this); this.scenes = new Scenes(this); this.school = new Arena(this); this.flow = new Flow(this); this.guide = new Guide(this); this.paths = new Paths(this); this.view = view; this.fx = view.fx; this.audio = audio; this.foes = []; this.npcs = []; this.glows = []; this.time = 0; this.hurtV = 0; this.paused = true; this.initCombat(); this.keys = new Set(); this.mouse = { x: 0, y: 0 }; this.toasts = []; this.buffs = {}; this.banner = null; }
+  constructor(view, audio) { this.loot = new Loot(this); this.quests = new Quests(this); this.scenes = new Scenes(this); this.school = new Arena(this); this.flow = new Flow(this); this.guide = new Guide(this); this.paths = new Paths(this); this.view = view; this.fx = view.fx; this.audio = audio; this.foes = []; this.npcs = []; this.glows = []; this.time = 0; this.hurtV = 0; this.paused = true; this.initCombat(); this.keys = new Set(); this.mouse = { x: 0, y: 0 }; this.toasts = []; this.buffs = {}; this.banner = null; }
   // ---------- 开局与存档 ----------
   start(save, slot) {
     this.rematch = this.kit = null;
     this.guide.reset(); this.initCombat(); this.src = null; prepareBook(save); prepareSets(save); shareLevels(save);
     this.keys.clear(); this.mouse.l = this.mouse.r = false;
     this.buffs = {}; this.want = null; this.offers = null; this.save = save; this.slot = slot; const s = save;
+    this.loot.start(s);
     this.player = makePlayer(s);
     prepareGear(s); this.calc(); this.player.hp = this.stats.maxHp; this.player.qi = this.stats.maxQi; this.enter(s.map, s.at); this.paused = false;
     if (s.guide) this.guide.begin(s.guide);
   }
-  persist(quiet) { if (this.rematch || this.arena || this.escort || this.quests.duel) return; const s = this.save; stashSet(s); s.time = Math.round(s.time); s.at = this.map.safe || !this.foes.some(f => f.aggro && !f.dead) ? [this.player.x, this.player.z] : s.at; s.map = this.map.id; s.when = Date.now(); s.v = SAVE; try { localStorage.setItem('jianyin25-' + this.slot, JSON.stringify(s)); if (!quiet) this.toast('已存档'); } catch { this.toast('存档失败：浏览器禁止了本地存储'); } }
+  persist(quiet) { if (this.rematch || this.arena || this.escort || this.quests.duel) return; const s = this.save; stashSet(s); s.time = Math.round(s.time); s.at = this.map.safe || !this.foes.some(f => f.aggro && !f.dead) ? [this.player.x, this.player.z] : s.at; s.map = this.map.id; s.when = Date.now(); s.v = SAVE; try { localStorage.setItem('jianyin25-' + this.slot, JSON.stringify(this.loot.snapshot(s))); if (!quiet) this.toast('已存档'); } catch { this.toast('存档失败：浏览器禁止了本地存储'); } }
   calc() {
     const s = this.save, inn = INNER[s.inner], w = WEAPONS[s.armed ? s.weapon : this.fistWeapon()], ref = s.weapons[s.armed ? s.weapon : this.fistWeapon()] || 0, j = JADES[s.jade] || {}, p = this.player;
     const il = 1 + .06 * ((s.inners[s.inner] || 1) - 1), low = p && this.stats && p.hp < this.stats.maxHp * .4, q = worn(s), ml = mealEffect(s, this.buffs);
@@ -99,6 +101,7 @@ export class Game {
   // ---------- 地图 ----------
   async travel(id, at) { if (this.moving || this.rematch || this.arena) return; if (this.save.main < UNLOCK[id]) { this.toast('后山有白衣剑谢孤鸿守着，胜过他才能过去'); return; } this.moving = true; this.ui.fade(true); await wait(420); this.enter(id, at); this.persist(true); await wait(120); this.ui.fade(false); this.moving = false; }
   enter(id, at) {
+    this.loot.gather();
     this.quests.duel = null;
     const m = this.map = makeMap(id), s = this.save; this.view.load(m); s.map = id; if (!s.seen.includes(id)) s.seen.push(id);
     this.shots = []; this.zones = []; this.queue = []; this.boss = null; this.arena = null; this.mapZone = null; this.pin = this.trail = null; this.zoneBanner = null; endEscort(this); this.cine = false; this.foePair = null; this.flow.reset(); this.pairCd = 1.5; this.pairLog = []; this.buildColliders(); this.paths.reset();
@@ -139,7 +142,25 @@ export class Game {
   dashTo(x, z) { const p = this.player, ox = p.x, oz = p.z; for (let t = 1; t > 0; t -= .1) { const px = lerp(ox, x, t), pz = lerp(oz, z, t); if (this.walkable(px, pz) && !this.solidAt(px, pz) && Math.abs(this.view.ground(px, pz) - p.gy) < 2) { p.x = px; p.z = pz; p.gy = this.view.ground(px, pz); return; } } }
   // ---------- 成长 ----------
   gainXp(n) { const s = this.save; if (s.lv >= LIMIT) return; s.xp += Math.round(n); while (s.lv < LIMIT && s.xp >= xpNeed(s.lv)) { s.xp -= xpNeed(s.lv); s.lv++; s.sp += 2; if (fitSlots(s)) this.toast(`武学栏多出一格，按 ${this.controls.name('art' + s.slots.length)} 施放`, 'gold'); this.calc(); const p = this.player; p.hp = this.stats.maxHp; p.qi = this.stats.maxQi; this.audio.play('good'); this.fx.spawn({ type: T.LOTUS, x: p.x, y: p.gy + .08, z: p.z, w: 5, grow: 1.4, life: 1.2, color: COL.gold }); this.fx.spawn({ type: T.RING, x: p.x, y: p.gy + .1, z: p.z, w: 1, grow: 7, life: .8, color: COL.gold }); this.toast(`境界提升至第 ${s.lv} 重，修为 +2`, 'gold'); this.tip('level'); } if (s.lv >= LIMIT) s.xp = 0; }
-  give(o) { const s = this.save; if (o.silver) { s.silver += o.silver; this.toast(`银两 +${o.silver}`); this.audio.play('coins'); } if (o.pill) { s.pill += o.pill; this.toast(`金创药 +${o.pill}`); } if (o.herbs) { s.herbs += o.herbs; this.toast(`草药 +${o.herbs}`); } if (o.item) { if (!s.jades.includes(o.item)) { s.jades.push(o.item); if (!s.jade) s.jade = o.item; this.toast(`得玉佩「${JADES[o.item].name}」`, 'gold'); this.calc(); } else this.give({ silver: 120 }); } if (o.book) this.learn(o.book); if (o.inner) this.learnInner(o.inner); }
+  give(o, where) {
+    const s = this.save;
+    if (o.silver) { s.silver += o.silver; this.toast(`银两 +${o.silver}`); this.audio.play('coins'); }
+    if (o.pill) { s.pill += o.pill; this.toast(`金创药 +${o.pill}`); }
+    if (o.herbs) { s.herbs += o.herbs; this.toast(`草药 +${o.herbs}`); }
+    if (o.item) {
+      if (s.jades.includes(o.item) || this.loot.ground.some(d => d.jade === o.item)) this.give({ silver: 120 });
+      else if (where) this.loot.scatter({ jade: o.item }, where);
+      else {
+        s.jades.push(o.item);
+        if (!s.jade) s.jade = o.item;
+        this.toast(`得玉佩「${JADES[o.item].name}」`, 'gold');
+        this.calc();
+      }
+    }
+    if (o.weapon) this.giveWeapon(o.weapon, where);
+    if (o.book) this.learn(o.book);
+    if (o.inner) this.learnInner(o.inner);
+  }
   learn(id) { const s = this.save; if (s.skills[id]) { s.sp++; this.toast(`重温《${SKILLS[id].name}》，修为 +1`); return; } s.skills[id] = 1; const i = s.slots.indexOf(null); if (i >= 0) s.slots[i] = id; this.audio.play('learn'); this.ui.scroll('习得武学', SKILLS[id].name, id, SKILLS[id].desc, i >= 0 ? `已放入 ${i + 1} 号位` : '按 '+this.controls.name('arts')+' 打开武学，调整招式栏'); }
   learnInner(id) {
     const s = this.save;
@@ -151,7 +172,11 @@ export class Game {
     this.ui.scroll('习得内功', INNER[id].name, id, INNER[id].desc,
       arts.length ? '可搭配「' + arts.join('」「') + '」' : '');
   }
-  giveWeapon(id) { const s = this.save; if (id in s.weapons) { this.give({ silver: 150 }); return; } s.weapons[id] = 0; const w = WEAPONS[id]; this.toast(`得兵器「${w.name}」`, 'gold'); if (w.kind !== 'fist' && (s.weapon === 'fist' || w.kind === WEAPONS[s.weapon].kind && w.atk > WEAPONS[s.weapon].atk)) { s.weapon = id; s.armed = true; } this.calc(); }
+  giveWeapon(id, where) {
+    const s = this.save;
+    if (id in s.weapons || this.loot.ground.some(d => d.weapon === id)) return this.give({ silver: 150 });
+    if (where) return this.loot.scatter({ weapon: id }, where);
+    s.weapons[id] = 0; const w = WEAPONS[id]; this.toast(`得兵器「${w.name}」`, 'gold'); if (w.kind !== 'fist' && (s.weapon === 'fist' || w.kind === WEAPONS[s.weapon].kind && w.atk > WEAPONS[s.weapon].atk)) { s.weapon = id; s.armed = true; } this.calc(); }
   upgrade(kind, id) { const s = this.save, t = kind === 'skill' ? s.skills : s.inners, c = t[id]; if (!c || c >= SKILL_MAX || s.sp < c || (t === s.inners && this.arena)) return false; s.sp -= c; t[id]++; if (t === s.inners) shareLevels(s); this.calc(); this.audio.play('learn'); return true; }
   sellHerbs() { const s = this.save; if (!s.herbs) { this.toast('身上没有草药'); return; } this.give({ silver: sellHerbs(s) }); }
   rest(here) { this.ui.fade(true); setTimeout(() => { const p = this.player; p.hp = this.stats.maxHp; p.qi = this.stats.maxQi; p.poison = p.burn = 0; this.audio.play('heal'); this.ui.fade(false); this.toast(here ? '伤势痊愈' : '一夜好眠'); this.persist(true); }, 500); }
@@ -206,11 +231,23 @@ export class Game {
     if (this.arena) this.school.kill(f);
     if (f.duel) { this.quests.settle(true); return; }
     if (f.elite) ash(this,f);
+    if (f.site) {
+      const site = this.sites.find(q => q.id === f.site);
+      if (site) site.lastFall = { x: f.x, z: f.z };
+    }
     countOrder(this,f);
     this.quests.kill(f);
     const xs = foeScale(f.lv).xp; this.gainXp(f.xp * (f.boss ? 1 : xs * (this.arena ? 1 : xpFade(f.lv, this.save.lv)))); if (f.silver && !f.minion) { const n = Math.round(f.silver * (.7 + Math.random() * .6) * (f.boss ? 1 : 1 + f.lv * .08)); this.save.silver += n; this.text(f.x, f.gy + 1.6, f.z, `银 +${n}`, { c: '#ecd28a' }); this.audio.play('coins', f, { v: -3 }); }
-    if (!f.minion && !this.arena) { dropMedicine(this, f); dropOre(this, f); drop(this, f.boss ? 'boss' : f.elite ? 'elite' : 'foe'); } if (!f.boss) this.progress('kill', f.kind);
-    if (f.boss) { this.slow = 1.1; this.view.shake = 1.2; for (const q of this.foes) if (q.minion && !q.dead) this.killFoe(q, {}); if (this.boss === f) this.boss = null; if (this.arena) return; this.audio.music(this.map.music); const m = MAIN[this.save.main]; if (m?.type === 'boss' && m.to === f.kind) { collectReview(this, reviewOf(this, f)); this.cine = true; setTimeout(() => { const B = BOSS[f.kind]; this.ui.dialogue(B.pages.map(([who, say]) => ({ who, say })), null, () => this.scenes.fate(f.kind, () => { this.cine = false; B.reward(this); this.save.sp += 2; this.advance(); })); }, 1900); } }
+    if (!f.minion && !this.arena) {
+      dropMedicine(this, f);
+      dropOre(this, f);
+      const dropped = drop(this, f.boss ? 'boss' : f.elite ? 'elite' : 'foe', this.escort ? null : f);
+      // 营地清完与主线首领随事件一次存妥。中途打掉的装备要先收进行迹。
+      if (dropped && !f.boss && (!f.site || this.foes.some(q => q.site === f.site && !q.dead)))
+        this.persist(true);
+    }
+    if (!f.boss) this.progress('kill', f.kind);
+    if (f.boss) { this.slow = 1.1; this.view.shake = 1.2; for (const q of this.foes) if (q.minion && !q.dead) this.killFoe(q, {}); if (this.boss === f) this.boss = null; if (this.arena) return; this.audio.music(this.map.music); const m = MAIN[this.save.main]; if (m?.type === 'boss' && m.to === f.kind) { collectReview(this, reviewOf(this, f)); this.cine = true; setTimeout(() => { const B = BOSS[f.kind]; this.ui.dialogue(B.pages.map(([who, say]) => ({ who, say })), null, () => this.scenes.fate(f.kind, () => { this.cine = false; B.reward(this, f); this.save.sp += 2; this.advance(); })); }, 1900); } }
   }
   playerDown() {
     if (this.rematch) {
@@ -218,7 +255,9 @@ export class Game {
       this.audio.play('fall', this.player);
       return;
     }
-    if (this.school.survive()) return; breakOrder(this,'alive'); if (this.quests.duel) { this.quests.settle(false); return; } const p = this.player; this.kit = this.boss?.kit; if (this.kit) this.kit.review = reviewOf(this, this.boss); p.hp = 0; p.act = null; p.deadT = 0; this.slow = .8; this.audio.play('stagger', p, { rate: .75 }); this.audio.play('fall', p); this.audio.music(null); setTimeout(() => this.ui.death(), 1600); }
+    if (this.school.survive()) return; breakOrder(this,'alive'); if (this.quests.duel) { this.quests.settle(false); return; }
+    this.loot.gather();
+    const p = this.player; this.kit = this.boss?.kit; if (this.kit) this.kit.review = reviewOf(this, this.boss); p.hp = 0; p.act = null; p.deadT = 0; this.slow = .8; this.audio.play('stagger', p, { rate: .75 }); this.audio.play('fall', p); this.audio.music(null); setTimeout(() => this.ui.death(), 1600); }
   revive() { if (this.arena) { this.school.leave(); this.player.inv=2; return; } const p = this.player, s = this.save; const l = Math.round(s.silver * .08); s.silver -= l; if (l) this.toast(`遗失银两 ${l}`); const kit = this.kit; this.kit = null; if (kit) { s.pill = Math.max(s.pill, kit.pill); for (const k in kit.meds) s.meds[k] = Math.max(s.meds[k] || 0, kit.meds[k]); this.toast('这一战用掉的药已补回'); }   // 首领难打，重来时不必先去攒药
     p.hp = this.stats.maxHp; p.qi = this.stats.maxQi; p.rage = 0; p.poison = p.burn = p.shield = 0; this.enter(this.map.id, this.entry); p.inv = 2; collectReview(this, kit?.review); }
   // ---------- 操作 ----------
@@ -280,8 +319,8 @@ export class Game {
     this.toast('按 '+this.controls.name('bag')+' 在行囊选一种副药');
   }
   input() { const analog=this.controls?.stick(); if (analog) return analog; const k = this.keys; let x = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0), z = (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) - (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0); const l = Math.hypot(x, z); return { x: l ? x / l : 0, z: l ? z / l : 0, l, a: Math.atan2(z, x) }; }
-  press(c) { if (this.paused || !this.player) return; const n = ART_KEYS.indexOf(c); if (n >= 0) return this.pressArt(n); switch (c) { case 'Space': return this.dash(); case 'KeyR': return this.ult(); case 'KeyQ': return this.drink(); case 'KeyT': return this.second(); case 'KeyX': return this.toggleArm(); case 'KeyC': return switchSet(this); case 'Backquote': return cycleTarget(this); case 'KeyE': return pressCloser(this); case 'KeyF': return this.interact(); } }
-  interact() { if (this.rematch || this.guide.active || this.escort || this.arena || this.quests.duel) return; const n = this.near; if (!n || this.cine || this.player.hp <= 0) return; if (n.t === 'memory') return this.ui.reprise(); if (n.t === 'stone') return study(this, n.o); if (n.t === 'npc') { const q = n.o, p = this.player; if (this.foes.some(f => f.aggro && !f.dead && Math.hypot(f.x - p.x, f.z - p.z) < 10)) { this.toast('强敌在侧，无暇闲谈'); return; } q.face = p.x > q.x ? 1 : -1; p.face = -q.face; this.save.book.people[q.talk] ??= this.map.id; const d = talk(this, q.talk); this.audio.play('click'); this.ui.dialogue(d.pages.map(x => ({ who: x.who || q.talk, say: x.say })), d.choices, d.done); } else if (n.t === 'stall') { useTownStall(this, n.o); } else if (n.t === 'transit') { openTransit(this, n.o); } else if (n.t === 'enc') { triggerEncounter(this, n.o); } else if (n.t === 'fish') { this.ui.openFishing(n.o); } else if (n.t === 'herb') { if (!n.o.on) return; n.o.on = false; n.o.wait = MEDICINE_RULE.regrow; addHerb(this.save, n.o.kind); noteHerbPick(this, n.o.idx, n.o.kind); this.audio.play('pluck', n.o); this.toast(`采得${HERBS[n.o.kind].name}（${this.save.herb[n.o.kind]}）`); this.progress('herb'); } else if (n.t === 'rest') { restAt(this, n.o); } else if (n.t === 'chest') { const c = n.o; c.open = true; this.save.flags['chest_' + c.id] = 1; this.audio.play('chest', c); this.audio.play('good', null, { v: -3 }); this.fx.spawn({ type: T.STAR, x: c.x, y: c.gy + 1, z: c.z, w: 3, life: .5, up: 1, color: COL.gold }); this.give(c.loot); drop(this, 'chest'); syncDeeds(this); this.persist(true); } else if (n.t === 'exit') { this.travel(n.o.to, n.o.at); } }
+  press(c) { if (this.paused || !this.player) return; const n = ART_KEYS.indexOf(c); if (n >= 0) return this.pressArt(n); switch (c) { case 'Space': return this.dash(); case 'KeyR': return this.ult(); case 'KeyQ': return this.drink(); case 'KeyT': return this.second(); case 'KeyX': return this.toggleArm(); case 'KeyC': return switchSet(this); case 'Backquote': return cycleTarget(this); case 'KeyE': return pressCloser(this); case 'KeyY': return this.loot.equip(); case 'KeyF': return this.interact(); } }
+  interact() { if (this.rematch || this.guide.active || this.escort || this.arena || this.quests.duel) return; const n = this.near; if (!n || this.cine || this.player.hp <= 0) return; if (n.t === 'memory') return this.ui.reprise(); if (n.t === 'stone') return study(this, n.o); if (n.t === 'npc') { const q = n.o, p = this.player; if (this.foes.some(f => f.aggro && !f.dead && Math.hypot(f.x - p.x, f.z - p.z) < 10)) { this.toast('强敌在侧，无暇闲谈'); return; } q.face = p.x > q.x ? 1 : -1; p.face = -q.face; this.save.book.people[q.talk] ??= this.map.id; const d = talk(this, q.talk); this.audio.play('click'); this.ui.dialogue(d.pages.map(x => ({ who: x.who || q.talk, say: x.say })), d.choices, d.done); } else if (n.t === 'stall') { useTownStall(this, n.o); } else if (n.t === 'transit') { openTransit(this, n.o); } else if (n.t === 'enc') { triggerEncounter(this, n.o); } else if (n.t === 'fish') { this.ui.openFishing(n.o); } else if (n.t === 'herb') { if (!n.o.on) return; n.o.on = false; n.o.wait = MEDICINE_RULE.regrow; addHerb(this.save, n.o.kind); noteHerbPick(this, n.o.idx, n.o.kind); this.audio.play('pluck', n.o); this.toast(`采得${HERBS[n.o.kind].name}（${this.save.herb[n.o.kind]}）`); this.progress('herb'); } else if (n.t === 'rest') { restAt(this, n.o); } else if (n.t === 'chest') { const c = n.o; if (c.open) return; c.open = true; this.save.flags['chest_' + c.id] = 1; this.audio.play('chest', c); this.audio.play('good', null, { v: -3 }); this.fx.spawn({ type: T.STAR, x: c.x, y: c.gy + 1, z: c.z, w: 3, life: .5, up: 1, color: COL.gold }); this.give(c.loot, c); drop(this, 'chest', c); syncDeeds(this); this.persist(true); } else if (n.t === 'exit') { this.travel(n.o.to, n.o.at); } }
 
   // ---------- 每帧 ----------
   update(real) {
@@ -294,6 +333,7 @@ export class Game {
       this.save.time += real;
       if (!this.rematch) timeBoss(this, real);
       this.stepPlayer(dt);
+      this.loot.step(Math.min(real, .05));
       if (!this.rematch && !this.arena) {
         regrow(this.herbs, dt);
         this.stepWorld(dt);

@@ -37,6 +37,7 @@ import { bindings } from './case-bindings.js';
 import { lessons, rebirth } from './case-lessons.js';
 import { notebook } from './case-notebook.js';
 import { guide } from './case-guide.js';
+import { lootCases } from './case-loot.js';
 import { gear, heals, roam, strides } from './case-gear.js';
 import { solid, steady, story } from './case-story.js';
 import { townDaily } from './case-town.js';
@@ -61,6 +62,7 @@ export const tests = {
   动作流畅() { return motion({ J, begin, full, steps }); },
   剧情() { return story({ J, begin, full }); },
   护具() { return gear({ J, begin, full }); },
+  掉落() { return lootCases({ J, begin, full, steps }); },
   疗伤药() { return heals({ J, begin, full, steps }); },
   自由行走() { return roam({ J, begin, full, steps }); },
   上下走步态() { return strides({ J }); },

@@ -29,6 +29,12 @@ export class Controls {
     if (this.device==='pad') return ACTIONS[id][2];
     return keyName(this.set.keys[id]?.[0]);
   }
+  hint(id, separator = '/') {
+    const main = this.name(id);
+    if (this.device === 'pad' || (id !== 'attack' && id !== 'guard')) return main;
+    const alt = this.set.keys[id]?.[1];
+    return alt ? main + separator + keyName(alt) : main;
+  }
   action(code) {return Object.keys(this.set.keys).find(k=>this.set.keys[k].includes(code));}
   bind(id,index,code) {
     if(!ACTIONS[id] || (index!==0 && index!==1)) return '无此操作';
@@ -98,7 +104,10 @@ export class Controls {
     }
     if(windows.includes(id) && !u.title) { u.open(id);return; }
     if(u.busy || u.title || g.paused) return;
+    // 鼠标、键盘同时按住同一招，只认第一次按下和最后一次松开。
+    const held = (id === 'attack' || id === 'guard') && this.holding(id);
     this.held.set(key,id);
+    if (held) return;
     if(id==='attack') { g.mouse.l=this.set.hold; g.tap(); }
     else if(id==='guard') { g.mouse.r=true; tapGuard(g); }
     else {

@@ -8,6 +8,26 @@ export function bindings({J,begin,full,steps}) {
   g.foes=[];
   const p=g.player;
   g.place(p,32,0);
+  expect(c.action('KeyG')==='attack' && c.action('KeyH')==='guard','默认副键没有普攻或防御');
+  expect(c.bind('dash',0,'KeyG').includes('普攻'),'没有保护已有的普攻副键');
+  tap('KeyG'); steps(1);
+  expect(g.mouse.l && p.act?.normal,'G 没有普攻');
+  tap('KeyG','keyup'); steps(48);
+  expect(!g.mouse.l && !p.act,'松开 G 还在出拳');
+  tap('KeyH'); steps(1);
+  expect(p.guard && p.parry>0,'H 没有进入格挡和弹反');
+  const gl=document.getElementById('gl');
+  const rest = p.parryCd;
+  gl.dispatchEvent(new MouseEvent('mousedown',{button:2,bubbles:true}));
+  expect(!p.guardTap && p.gHeld && rest === p.parryCd,'两键重合又触发了一次防御');
+  tap('KeyH','keyup'); steps(2);
+  expect(p.guard && g.mouse.r,'松开 H 误松了仍按住的右键');
+  gl.dispatchEvent(new MouseEvent('mouseup',{button:2,bubbles:true})); steps(2);
+  expect(!g.mouse.r && !p.guard,'格挡未结束');
+  ui.help();
+  expect(ui.win.textContent.includes('左键/G') && ui.win.textContent.includes('右键/H'),'帮助缺少攻防副键');
+  ui.close();
+  expect(!c.bind('attack',1,'') && !c.action('KeyG'),'没有清空副键');
   expect(!c.bind('dash',0,'KeyG'),'改键失败');
   expect(c.bind('guard',0,'KeyG').includes('闪避'),'冲突未提示');
   tap('Space');expect(!p.dashT,'解绑仍能闪避');tap('Space','keyup');
@@ -42,6 +62,6 @@ export function bindings({J,begin,full,steps}) {
   c.poll(1/60,null);
   expect(c.device==='keys' && !c.padMove && !g.mouse.r,'手柄断开后仍有输入');
   c.restore();
-  expect(c.name('attack')==='左键' && c.name('dash')==='空格','未恢复默认');
+  expect(c.name('attack')==='左键' && c.name('dash')==='空格' && c.hint('attack')==='左键/G' && c.hint('guard')==='右键/H','未恢复默认');
   return bad;
 }

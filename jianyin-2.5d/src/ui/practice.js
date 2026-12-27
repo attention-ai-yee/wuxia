@@ -20,7 +20,7 @@ export function lessonStrip(ui) {
       const id=stage+slot+cue+g.controls.device;
       if(!force && id===shown) return;
       shown=id;
-      const key=k=>g.controls.name(k);
+      const key=k=>g.controls.hint(k,' 或 ');
       const texts={
         walk:['走近两步','用 '+key('move')+' 走到我身边，陪我过两招。'],
         hit:['先递一拳','用 '+key('aim')+' 对准我，按 '+key('attack')+' 打中我。'],

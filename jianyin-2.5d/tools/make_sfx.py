@@ -458,6 +458,25 @@ def _(i):  # 降龙掌：兽吼压低，叠大鼓和掌风
     return tail(mix(1.6, (0, 0.7, roar), (0, 1, tape("drum-center-loud", speed=0.8, dur=1.4)), (0, 0.9, staff(3, 0.6, 0.8)), (0, 0.5, tape("impactMining_003", speed=0.6, dur=0.7))), 0.9, 0.2, 129)
 
 
+@sound("loot_chime")
+def _(i):
+    # 磬声只留一记，压低锣边的杂响，让落地那一瞬清楚。
+    bell = tape("gong-1", speed=2.55, dur=1.65, lo=380, hi=4300)
+    bell *= np.exp(-np.arange(len(bell)) / SR * 2.75)
+    tip = tape("impactMining_002", speed=1.8, dur=0.13, lo=1500, hi=6500)
+    return tail(mix(1.7, (0, 1, norm(bell)), (0, 0.16, norm(tip))), 0.55, 0.14, 752)
+
+
+@sound("loot_jade")
+def _(i):
+    # 绝品用较厚的锣心，竖琴泛音随铜声一起消散。单独留给这一档。
+    bell = tape("gong-1", speed=1.74, dur=2.35, lo=275, hi=3900)
+    bell *= np.exp(-np.arange(len(bell)) / SR * 1.65)
+    ring = tape("hp-e5", dur=2.5, lo=480, hi=4600)
+    tip = tape("impactMining_004", speed=1.3, dur=0.22, lo=900, hi=5200)
+    return tail(mix(2.6, (0, 0.21, norm(tip)), (0, 1, norm(bell)), (0.012, 0.58, norm(ring))), 1.05, 0.22, 753)
+
+
 @sound("skill_bell")
 def _(i):  # 金钟罩：铜锣轻击，去掉炸响的头
     g = tape("gong-1", speed=1.5, dur=2.4)
