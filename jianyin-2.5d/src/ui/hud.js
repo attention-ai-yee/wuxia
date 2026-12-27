@@ -1,3 +1,4 @@
+import { drawPressure } from './pressure.js';
 import { LIMIT } from '../data/summit.js';
 import { reprisePoint } from '../game/reprise.js';
 import { forbidden } from '../game/challenge.js';
@@ -155,6 +156,7 @@ export class Hud {
     field.keep(W - 212 * u, 0, 212 * u, 238 * u);
     // 首领
     if (G.boss && !G.boss.dead) { const f = G.boss, w = Math.min(620 * u, W * .5, W - 2 * (bx + bw + 16 * u)), x = W / 2 - w / 2, y = 46 * u, q = f.hp / f.maxHp; sh.boss = sh.bf === f ? Math.max(q, sh.boss - dt * .25) : 1; sh.bf = f; field.keep(x, 0, w, 73 * u); this.text(f.name, W / 2, y - 8 * u, 25 * u, '#fbe9c4', { al: 'center', f: BR, st: 4 }); this.bar(x, y, w, 15 * u, q, sh.boss, '#c8452f', '#7a1c14'); g.fillStyle = 'rgba(28,22,17,.6)'; g.fillRect(x, y + 18 * u, w * .97, 4 * u); g.fillStyle = f.stagger > 0 ? '#ff9b3a' : '#e8c97a'; g.fillRect(x, y + 18 * u, w * .97 * (f.stagger > 0 ? 1 : clamp(f.poiseV / f.poise, 0, 1)), 4 * u); }
+    if (G.boss) drawPressure(this, G, W / 2, u);
     if (p.combo > 3) { field.keep(W - 278 * u, H * .44 - 58 * u, 220 * u, 74 * u); const c = clamp(p.comboT / .5, 0, 1); g.globalAlpha = c; this.text(`${p.combo}`, W - 150 * u, H * .44, 58 * u, '#ffe0a0', { al: 'right', f: BR, st: 5 }); this.text('连击', W - 142 * u, H * .44, 24 * u, '#fbf1d8', { f: BR, st: 4 }); g.globalAlpha = 1; }
     if (G.banner) { const b = G.banner, a = clamp(b.t * 2.2, 0, 1) * clamp((3.2 - b.t) * 1.6, 0, 1), y = H * (b.boss ? .21 : .3); field.keep(W / 2 - 190 * u, y - 56 * u, 380 * u, 104 * u); g.globalAlpha = a; const gr = g.createLinearGradient(W * .25, 0, W * .75, 0); gr.addColorStop(0, 'rgba(24,18,14,0)'); gr.addColorStop(.5, 'rgba(24,18,14,.62)'); gr.addColorStop(1, 'rgba(24,18,14,0)'); g.fillStyle = gr; g.fillRect(W * .25, y - 56 * u, W * .5, 104 * u); this.text(b.name, W / 2, y + 8 * u, 58 * u, b.boss ? '#ffb48f' : '#fdf3da', { al: 'center', f: BR, st: 5 }); this.text(b.sub, W / 2, y + 37 * u, 17 * u, '#ead9b0', { al: 'center', st: 3 }); g.globalAlpha = 1; }
     if (G.ultT) {

@@ -27,6 +27,7 @@ import { escort } from './case-escort.js';
 import { side } from './case-side.js';
 import { arts, sets, panel } from './case-arts.js';
 import { hard } from './case-hard.js';
+import { pressureTests } from './case-pressure.js';
 import { barMouse, guardStance } from './case-hotbar.js';
 import { profileCheck } from './case-profile.js';
 import { recovery } from './case-recovery.js';
@@ -126,6 +127,7 @@ export const tests = {
   弓() { return bow({ J, begin, full, steps }); },
   兵器距离() { return reach({ J, begin, full, steps }); },
   难度() { return hard({ J, begin, full }); },
+  首领攻势() { return pressureTests({ J, begin, full, steps }); },
   收尾键() { return closing({ J, begin, full, steps }); },
   战斗文字() { return labelCases({ J, begin, full }); },
   出招提示() { return readyCases({ J, begin, full, steps }); },
