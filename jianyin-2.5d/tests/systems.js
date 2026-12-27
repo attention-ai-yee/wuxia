@@ -171,9 +171,25 @@ export const tests = {
   },
   闪避次数() {
     const bad = [], g = J().game, count = (over) => { begin(full({ map: 'grove', ...over })); g.foes = []; const p = g.player; let n = 0; steps(5); p.dashN = g.stats.dashes; for (let i = 0; i < 60; i++) { p.dashT = 0; const k = p.dashN; g.dash(); n += p.dashN < k; } return n; };
-    for (const [main, want] of [[0, 1], [8, 1], [9, 2], [17, 2]]) { const n = count({ main }); if (n !== want) bad.push(`主线第 ${main} 步能连闪 ${n} 次，应为 ${want}`); }
+    for (const [main, want] of [[0, 1], [8, 1], [9, 1], [10, 1], [11, 1], [12, 2], [13, 2], [17, 2]]) { const n = count({ main }); if (n !== want) bad.push(`主线第 ${main} 步能连闪 ${n} 次，应为 ${want}`); }
     if (count({ main: 0, cycle: 1 }) !== 2) bad.push('再入江湖没有保留身法');
-    begin(full({ map: 'valley', main: 8 })); g.advance(); if (g.stats.dashes !== 2 || g.player.dashN !== 2) bad.push('学到踏水步后没有马上多一次闪避'); return bad;
+    begin(full({ map: 'valley', main: 8 }));
+    g.advance();
+    if (g.stats.dashes !== 1 || g.player.dashN > 1) bad.push('见过段公子就能连闪');
+    begin(full({ map: 'temple', main: 11 }));
+    g.player.dashN = 0;
+    g.player.dashCd = g.stats.dash - .01;
+    g.advance();
+    if (g.stats.dashes !== 2 || g.player.dashN !== 2) bad.push('学到踏水步后没有马上多一次闪避');
+    if (g.player.dashCd !== 0) bad.push('领悟时沿用了上一次闪避的恢复进度');
+    g.foes = [];
+    g.dash(); steps(22); g.dash(); steps(22); g.dash();
+    if (g.player.dashN || g.player.dashT > 0) bad.push('领悟踏水步后能立刻连闪三次');
+    for (const over of [{ main: 12 }, { main: 0, cycle: 1 }]) {
+      begin(full({ map: 'town', ...over }));
+      if (g.player.dashN !== 2 || g.player.dashCd) bad.push('读档时没有补满两次闪避');
+    }
+    return bad;
   },
   转向与急停() { return footwork({ J, begin, full, steps }); },
   预输入与取消() {

@@ -36,7 +36,7 @@ export const PARRY = { rest: .9, hit: .25, rash: .5 };
 export const DODGE = {
   inv: .2,
   learn: [
-    { main: 9, name: '踏水步', from: '段公子传你踏水步' },
+    { main: 12, name: '踏水步', from: '圆觉首座传你踏水步' },
   ],
 };
 /** 瞄准与朝向：hold 收招后保持朝向的秒数；meleePad 近战选人比攻击半径多出的余量；comboStick 连段保持同一目标的距离宽容；prefer 多目标时优先鼠标方向的半角；rangedSpread 远程轻微对准的半角；pointSnap 落点武学吸附半径 */
