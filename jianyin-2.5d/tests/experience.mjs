@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { installDuelist } from './arena-player.js';
-import { withGame } from './browser.mjs';
+import { withGames } from './browser.mjs';
 
 const cases = {};
 const dir = new URL(process.argv.includes('--docs')?'../docs/checks/':'../dist/qa/screens/',import.meta.url);
@@ -283,9 +283,9 @@ cases.skip=async page=>{
   await page.waitForFunction(()=>window.__jy.game.player && !window.__jy.ui.title);
   assert.equal(await page.locator('.practice,.dlg,.win').count(),0);
 };
-for (const name of process.argv.slice(2).filter(k=>k!=='--docs')) {
+const runs = process.argv.slice(2).filter(k=>k!=='--docs').map(name => {
   assert.ok(cases[name],name);
-  await withGame(async page=>{
+  return async page=>{
     page.setDefaultTimeout(8000);
     await button(page,'新的旅程');
     await page.locator('.dlg').waitFor();
@@ -294,5 +294,6 @@ for (const name of process.argv.slice(2).filter(k=>k!=='--docs')) {
     if(name!=='guide' && name!=='skip') await page.locator('[data-skip]').click();
     await cases[name](page);
     console.log('浏览器操作通过',name);
-  });
-}
+  };
+});
+await withGames(runs);

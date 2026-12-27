@@ -1,8 +1,8 @@
 // 按 GitHub 上的相对耗时分组。普通检查权重为 1，新检查自动参加。
 const weights = new Map([
-  ['人物融入', 21], ['物件不闪', 17], ['支线', 11], ['门派强弱', 8],
-  ['六派实战', 6], ['打斗节奏', 5], ['转身不变薄', 3], ['武学获取', 3],
-  ['野地', 3], ['地势', 2], ['两种打法', 2], ['前景遮挡', 2],
+  ['人物融入', 16], ['物件不闪', 15], ['武学窗口缩放', 11], ['场景规范', 10],
+  ['前景遮挡', 9], ['视野裁剪', 7], ['战斗特效', 4], ['收尾键', 3],
+  ['战斗收势', 3], ['门派强弱', 3], ['六派实战', 2], ['打斗节奏', 2],
 ]);
 const weight = name => weights.get(name) ?? 1;
 
@@ -17,9 +17,9 @@ export function readShard(env, filters) {
 }
 
 export function selectTests(names, filters, shard) {
-  if (!names.length) throw new Error('没有找到浏览器检查');
+  if (!names.length) throw new Error('没有找到系统检查');
   if (!shard) return names.filter(n => !filters.length || filters.some(f => n.includes(f)));
-  if (shard.total > names.length) throw new Error('分组数超过浏览器检查数');
+  if (shard.total > names.length) throw new Error('分组数超过系统检查数');
 
   // 各台机器用同一份清单。先安排耗时最长的检查，再往预计最快结束的组里填。
   const groups = Array.from({ length: shard.total }, () => ({ cost: 0, names: [] }));

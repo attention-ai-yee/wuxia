@@ -24,7 +24,13 @@ export function recovery({ J, begin, full, steps }) {
     return p;
   };
   const tick = () => { frame++; steps(1); };
-  const key = (down, code = 'KeyK') => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code }));
+  // DOM 按下和松开的映射在「键位」里实测。这里覆盖各兵器的真实输入队列。
+  const key = (down, code = 'KeyK') => {
+    if (down) {
+      c.deviceIs('keys');
+      c.perform(c.action(code), code);
+    } else c.release(code);
+  };
   const pad = down => c.poll(1 / 60, { axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: down && i === 5 })) });
   try {
     Math.random = () => .5;

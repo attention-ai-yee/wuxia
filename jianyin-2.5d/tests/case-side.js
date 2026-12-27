@@ -1,14 +1,17 @@
-export function side({J,begin,full,steps}) {
+export function side({J,begin,full,steps}, menu = false) {
   const {game:g,ui,SIDE,TRACES,makeFoe,tick}=J();
   const bad=[], expect=(ok,m)=>{if(!ok) bad.push(m);};
   const save=()=>JSON.parse(localStorage.getItem('jianyin25-3'));
   function option(label) {
-    for(let i=0;ui.dlg && !ui.dlg.querySelector('.ch button') && i<30;i++) ui.dlgNext();
+    const choices = menu ? buttons() : ui.options();
     if (!label) return;
-    const buttons=[...(ui.dlg?.querySelectorAll('.ch button') || [])];
-    const b=buttons.find(q=>q.textContent.includes(label));
-    if(!b) throw Error(label+' 未出现，可选 '+buttons.map(q=>q.textContent).join('、'));
-    b.click();
+    const choice = choices.find(([text]) => text.includes(label));
+    if (!choice) throw Error(label + ' 未出现，可选 ' + choices.map(([text]) => text).join('、'));
+    choice[1]();
+  }
+  function buttons() {
+    for (let i = 0; ui.dlg && !ui.dlg.querySelector('.ch button') && i < 30; i++) ui.dlgNext();
+    return [...(ui.dlg?.querySelectorAll('.ch button') || [])].map(b => [b.textContent, () => b.click()]);
   }
   function talk(npc,...labels) {
     g.near={t:'npc',o:g.npcs.find(n=>n.talk===npc)};
@@ -46,12 +49,11 @@ export function side({J,begin,full,steps}) {
         else {
           if(step.type==='herbs') g.save.herbs=step.n;
           home(step.npc);talk(step.npc,'续谈 · '+q.title);
-          for(let i=0;ui.dlg && !ui.dlg.querySelector('.ch button') && i<30;i++) ui.dlgNext();
-          ui.dlg?.querySelector('.ch button')?.click();
+          ui.options()[0]?.[1]();
           if(step.type==='duel') { g.foes[0].block=0;g.hitFoe(g.foes[0],{mul:1000,type:step.allow?.[0] || 'sword'});steps(30);
             if(g.save.side[id].step===now) { talk(step.npc,'续谈 · '+q.title);option(); } }
         }
-        while(ui.dlg && !ui.dlg.querySelector('.ch button')) ui.dlgNext();
+        ui.options();
         expect(g.save.side[id].step>now || g.save.side[id].done,id+' 停在第 '+(now+1)+' 步');
       }
       expect(g.save.side[id].done && g.save[reward[0]][reward[1]]>0,id+' 没学到 '+reward[1]);
@@ -60,14 +62,19 @@ export function side({J,begin,full,steps}) {
   }
   const first=full({escorts:1,flags:{granny:1}});delete first.skills.qinna;begin(first);
   for(const id of ['letter','blade','dregs','flag']) accept(id);
-  ui.open('journal');
-  expect(ui.win.querySelector('.completed').textContent.includes('采药阿婆'),'已了结里缺少阿婆');
-  expect(ui.win.querySelectorAll('.quest-row button').length===4,'多件任务未共存');
-  const buttons=ui.win.querySelectorAll('.quest-row button');
-  buttons[2].click();
-  expect(g.save.tracked==='dregs' && g.quests.target()?.to==='valley','追踪换图标记错误');
-  expect(g.quests.detail().includes('0/3'),'追踪目标未显示初始计数');
-  ui.close(); tick(1/60);
+  if (menu) {
+    ui.open('journal');
+    expect(ui.win.querySelector('.completed').textContent.includes('采药阿婆'),'已了结里缺少阿婆');
+    expect(ui.win.querySelectorAll('.quest-row button').length===4,'多件任务未共存');
+    const buttons=ui.win.querySelectorAll('.quest-row button');
+    buttons[2].click();
+    expect(g.save.tracked==='dregs' && g.quests.target()?.to==='valley','追踪换图标记错误');
+    expect(g.quests.detail().includes('0/3'),'追踪目标未显示初始计数');
+    ui.close(); tick(1/60);
+    return bad;
+  }
+  g.save.tracked = 'dregs';
+  steps(1);
   meet('blade','keeper');
   g.enter('valley');
   win('poison');
@@ -169,7 +176,7 @@ export function side({J,begin,full,steps}) {
           meet(id, step.npc);
           option();
         }
-        while (ui.dlg && !ui.dlg.querySelector('.ch button')) ui.dlgNext();
+        ui.options();
         expect(g.save.side[id].step > now || g.save.side[id].done, `${id} 停在第 ${now + 1} 步`);
       }
       expect(g.save.side[id].done, id + ' 未了结');
@@ -229,7 +236,7 @@ export function side({J,begin,full,steps}) {
             meet(id, step.npc);
             option();
           }
-          while (ui.dlg && !ui.dlg.querySelector('.ch button')) ui.dlgNext();
+          ui.options();
           expect(g.save.side[id].step > now || g.save.side[id].done, `${id}(${opt.key}) 停在第 ${now + 1} 步`);
         }
         expect(g.save.side[id].done && g.save.side[id].choice === opt.key, `${id}(${opt.key}) 未正确记录结局`);

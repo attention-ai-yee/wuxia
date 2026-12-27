@@ -13,6 +13,10 @@
     "site": "node tools/build.mjs && node tools/site.mjs",
     "package": "node tools/build.mjs && node tools/package.mjs",
     "test": "node tests/run.mjs",
+    "test:quick": "node tests/run.mjs --quick",
+    "test:logic": "node tests/run.mjs --logic",
+    "test:balance": "node tests/run.mjs --balance",
+    "test:smoke": "node tests/run.mjs --smoke",
     "playthrough": "node tests/playthrough.mjs"
   },
   "dependencies": {

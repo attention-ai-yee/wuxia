@@ -7,6 +7,9 @@ export function bindings({J,begin,full,steps}) {
   begin(full({map:'grove'}));
   g.foes=[];
   const p=g.player;
+  p.hurt=.1; g.cast(0); c.perform('guard','Mouse2'); c.release('Mouse2');
+  ui.open('map'); ui.close(); steps(12);
+  expect(!p.act && !p.guard && !(p.parry>0),'关窗口后带出了旧指令');
   g.place(p,32,0);
   expect(c.action('KeyG')==='ult' && c.name('ult')==='G','绝技默认键应为 G');
   expect(c.actions('KeyF').includes('use') && c.actions('KeyF').includes('close3'),'F 应同时绑定交互与接招三');

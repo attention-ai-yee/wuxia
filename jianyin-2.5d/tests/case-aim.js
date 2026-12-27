@@ -1,5 +1,5 @@
 // 瞄准、朝向与自动瞄准切换目标检查
-export function aim({ J, begin, full, steps }) {
+export function aim({ J, begin, full, steps }, menu = false) {
   const { game: g, ui, view, makeFoe } = J();
   const bad = [];
   const check = (ok, msg) => { if (!ok) bad.push(msg); };
@@ -26,7 +26,42 @@ export function aim({ J, begin, full, steps }) {
 
   try {
     ui.set.autoAim = false;
-    ui.applySet2();
+    if (menu) {
+      ui.applySet2();
+      begin(full({ map: 'fort', main: 12, weapon: 'hunt', armed: true, inner: 'chunyang', slots: ['feihuang', 'luohan', null, null, null, null], weapons: { fist: 0, iron: 2, hunt: 1 } }));
+      clearInput();
+      ui.settings();
+      const sel = ui.win?.querySelector('[data-setting="autoAim"]');
+      check(!!sel && ui.set.autoAim === false, '设置中缺少自动瞄准开关或关闭后未保留');
+      if (sel) {
+        sel.value = 'true';
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      check(ui.set.autoAim === true, '切换自动瞄准开关未生效');
+      const stored = JSON.parse(localStorage.getItem('jianyin25-set') || '{}');
+      check(stored.autoAim === true, '自动瞄准开关未持久化');
+      // 切到按键页签确认存在「切换目标」
+      const keyTab = [...(ui.win?.querySelectorAll('.pref-tabs button') || [])].find(b => b.textContent === '按键');
+      keyTab?.click();
+      check(!!ui.win?.querySelector('[data-bind="target-0"]'), '设置按键页签缺少「切换目标」');
+      ui.close();
+
+      const switchKey = () => {
+        for (const type of ['keydown', 'keyup'])
+          window.dispatchEvent(new KeyboardEvent(type, { code: 'Backquote', cancelable: true }));
+      };
+      const p = g.player;
+      g.place(p, -26, 1);
+      const a = makeDummyFoe('brute', p.x + 5, p.z);
+      const b = makeDummyFoe('brute', p.x + 4.5, p.z + 5.5);
+      g.foes = [a, b];
+      steps(2);
+      switchKey();
+      check(p.autoTarget === b, '按键没有切换到第二名敌人');
+      switchKey();
+      check(p.autoTarget === a, '再次按键没有切回第一名敌人');
+      return bad;
+    }
 
     // 1. 敌人贴在身后、鼠标指着另一边：普攻与近战武学都能自动转身命中
     for (const [label, weapon, armed, slot, fn] of [
@@ -251,22 +286,12 @@ export function aim({ J, begin, full, steps }) {
     {
       begin(full({ map: 'fort', main: 12, weapon: 'hunt', armed: true, inner: 'chunyang', slots: ['feihuang', 'luohan', null, null, null, null], weapons: { fist: 0, iron: 2, hunt: 1 } }));
       clearInput();
-      ui.settings();
-      const sel = ui.win?.querySelector('[data-setting="autoAim"]');
-      check(!!sel && ui.set.autoAim === false, '设置中缺少自动瞄准开关或关闭后未保留');
-      if (sel) {
-        sel.value = 'true';
-        sel.dispatchEvent(new Event('change', { bubbles: true }));
-      }
-      check(ui.set.autoAim === true, '切换自动瞄准开关未生效');
-      const stored = JSON.parse(localStorage.getItem('jianyin25-set') || '{}');
-      check(stored.autoAim === true, '自动瞄准开关未持久化');
-      // 切到按键页签确认存在「切换目标」
-      const keyTab = [...(ui.win?.querySelectorAll('.pref-tabs button') || [])].find(b => b.textContent === '按键');
-      keyTab?.click();
-      check(!!ui.win?.querySelector('[data-bind="target-0"]'), '设置按键页签缺少「切换目标」');
-      ui.close();
-
+      ui.set.autoAim = true;
+      const switchKey = () => {
+        const c = g.controls;
+        c.perform(c.action('Backquote'), 'Backquote');
+        c.release('Backquote');
+      };
       // 鼠标固定在反方向不动，测试切换目标 + 弓 + 飞蝗石（f1 与 f2 错开射线避免遮挡）
       const p = g.player;
       g.place(p, -26, 1);
@@ -290,10 +315,6 @@ export function aim({ J, begin, full, steps }) {
       check(p.autoFocus === f1, '目标远离后没有转向近敌');
 
       // 按切换目标从最近 f1 切到 f2
-      const switchKey = () => {
-        for (const type of ['keydown', 'keyup'])
-          window.dispatchEvent(new KeyboardEvent(type, { code: 'Backquote', cancelable: true }));
-      };
       switchKey();
       check(p.autoTarget === f2, '按切换目标未轮换到第二名敌人');
       steps(30, () => { p.inv = 1; f1.stun = f2.stun = 9; });
@@ -372,7 +393,7 @@ export function aim({ J, begin, full, steps }) {
     clearInput();
     ui.close();
     ui.set.autoAim = origAuto;
-    ui.applySet2();
+    if (menu) ui.applySet2();
   }
   return bad;
 }

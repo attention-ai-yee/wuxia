@@ -32,7 +32,7 @@ export function elites({J,full,begin,steps}) {
       total+=t; check(f.dead,id+' 没打赢，余血 '+f.hp);
       if (n===2) { const mean=total/3; results.push([id,+mean.toFixed(2)]); check(mean>=8 && mean<=28,id+' 平均用时 '+mean.toFixed(2)); }
     } }
-    window.__eliteTimes=results;
+    globalThis.__eliteTimes=results;
     console.info('精英用时',JSON.stringify(results));
     begin(hero());
     const p=g.player;

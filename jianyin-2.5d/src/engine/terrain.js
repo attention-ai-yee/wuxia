@@ -56,12 +56,22 @@ void main(){
   gl_FragColor=vec4(fogged(c,vW),1.);
 }`;
 
-export function buildTerrain(map) {
+// 碰撞、走位和绘制共用同一张浮点高度表与插值。
+export function terrainGrid(map) {
   const x0 = map.ox - map.w / 2 - MARGIN, z0 = map.oz - map.d / 2 - MARGIN, W = map.w + MARGIN * 2, D = map.d + MARGIN * 2;
   const nx = Math.round(W / CELL) + 1, nz = Math.round(D / CELL) + 1;
   const H = new Float32Array(nx * nz);
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) H[j * nx + i] = map.height(x0 + i * CELL, z0 + j * CELL);
   const at = (i, j) => H[clamp(j, 0, nz - 1) * nx + clamp(i, 0, nx - 1)];
+  const height = (px, pz) => {
+    const fx = clamp((px - x0) / CELL, 0, nx - 1.001), fz = clamp((pz - z0) / CELL, 0, nz - 1.001), i = fx | 0, j = fz | 0, a = fx - i, b = fz - j;
+    return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b;
+  };
+  return { height, at, H, nx, nz, x0, z0, W, D };
+}
+
+export function buildTerrain(map) {
+  const { height, at, H, nx, nz, x0, z0, W, D } = terrainGrid(map);
   const pos = new Float32Array(nx * nz * 3), nor = new Float32Array(nx * nz * 3), idx = new Uint32Array((nx - 1) * (nz - 1) * 6);
   for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k += 3) {
     pos[k] = x0 + i * CELL; pos[k + 1] = at(i, j); pos[k + 2] = z0 + j * CELL;
@@ -86,10 +96,6 @@ export function buildTerrain(map) {
   // 先画桥、房屋和人物，已被挡住的地表可以跳过混色。同深度时仍让前景盖住地面。
   mat.depthFunc = THREE.LessDepth;
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 7;
-  const height = (px, pz) => {
-    const fx = clamp((px - x0) / CELL, 0, nx - 1.001), fz = clamp((pz - z0) / CELL, 0, nz - 1.001), i = fx | 0, j = fz | 0, a = fx - i, b = fz - j;
-    return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b;
-  };
   return { mesh, height, slab, splat, H, nx, nz, x0, z0, W, D, canvas: c, dispose(keep) { g.dispose(); if (!keep) mat.dispose(); splat.dispose(); } };
 }
 

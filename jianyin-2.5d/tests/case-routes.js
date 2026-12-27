@@ -1,6 +1,7 @@
 // 每段从真实命中开始。验证 E/R/F 固定键位选招、不补位、早按记忆、F 熄灭防误触、G 放绝技、改键手柄及六首领对比。
-export function routeTests({ J, begin, full, steps }) {
-  const { game: g, hud, ui, makeFoe, SKILLS, RULES } = J(), bad = [];
+const sweep = ['saotang', 'luohan', 'tieshan'];
+function routeSetup({ J, begin, full, steps }) {
+  const { game: g, makeFoe } = J();
   const run = n => { for (let i = 0; i < n; i++) { g.freeze = 0; steps(1); } };
   function setup(slots, distance = 2, weapon = 'iron', lv = 20, grade = 1) {
     begin(full({ map: 'fort', main: 14, slots, lv, weapon, armed: weapon !== 'fist',
@@ -28,6 +29,13 @@ export function routeTests({ J, begin, full, steps }) {
     run(1);
     return { p, f };
   }
+  return { run, setup };
+}
+
+export function routeTests(ctx) {
+  const { J, steps, begin, full } = ctx;
+  const { game: g, hud, ui, makeFoe, SKILLS } = J(), bad = [];
+  const { run, setup } = routeSetup(ctx);
   const expectChoices = (expectedIds, label) => {
     hud.draw(g, 0);
     const got = (hud.choices || []).map(c => c.id);
@@ -46,7 +54,6 @@ export function routeTests({ J, begin, full, steps }) {
   };
 
   // --- A. 扫堂腿 → 铁山靠（击飞）→ 罗汉拳（回内力）固定顺序 & 冷却/缺气不补位 ---
-  const sweep = ['saotang', 'luohan', 'tieshan'];
   let { p, f } = setup(sweep);
   g.cast(0);
   run(36);
@@ -247,6 +254,13 @@ export function routeTests({ J, begin, full, steps }) {
     ui.set.autoAim = savedAim;
   }
 
+  return bad;
+}
+
+export function starterRoutes(ctx) {
+  const { J } = ctx, { game: g, ui, SKILLS } = J(), bad = [];
+  const { run, setup } = routeSetup(ctx);
+  let p, f;
   // 以同重刀客实际气血核对开局短线和三招
   const original = g.hitFoe, random = Math.random, { autoAim, diff } = ui.set;
   try {
@@ -294,6 +308,11 @@ export function routeTests({ J, begin, full, steps }) {
     Object.assign(ui.set, { autoAim, diff });
   }
 
+  return bad;
+}
+
+export function routePower({ J, begin, full }) {
+  const { game: g, ui, makeFoe, SKILLS, RULES, closerChoices } = J(), bad = [];
   // --- H. 六首领对比：只按 E 能过全部首领；会选更快但不超两成；无单一选项全最快 ---
   const bosses = [
     ['grove', 'ghost', 6, 6, ['chaoshui', 'tieshan', 'luohan', 'huayu', 'dianxue', 'jingang'], 3],
@@ -336,8 +355,7 @@ export function routeTests({ J, begin, full, steps }) {
         if (g.player.hp < g.stats.maxHp * .4) g.drink();
         if ((think -= 1 / 60) <= 0 && d < 4.5 && g.canAct()) {
           think = .28;
-          hud.draw(g, 0);
-          const cs = hud.choices || [];
+          const cs = closerChoices(g);
           const ready = cs.filter(c => c.ready);
           let pick = null;
           if (ready.length) {
