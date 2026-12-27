@@ -2,12 +2,12 @@ import { cloudWin } from './cloud.js';
 import { at } from '../engine/files.js';
 import { posted, postBlock, ride as rideTo } from '../game/post.js';
 import { pinZone } from '../game/directions.js';
-import { ZONES, TRANSITS } from '../data/zones.js';
-import { transitOpen, transitBlocked, transitTo } from '../game/zones.js';
+import { ZONES } from '../data/zones.js';
 import { REVIEW } from '../data/summit.js';
 import { endReprise, reprisePoint } from '../game/reprise.js';
 import { showReprise } from './reprise.js';
 import { chooseHeart, chooseSchool } from './flow.js';
+import { profile } from './profile.js';
 import { portrait } from './portrait.js';
 import { notebook } from './notebook.js';
 import { chooseLesson, ledger } from './aftergame.js';
@@ -147,8 +147,8 @@ export class UI {
       q.onclick = () => { this.close(); ride && rideTo(G, k); };
       b.append(q);
     }
-    const zones = ZONES[G.map.id] || [], trs = TRANSITS[G.map.id] || [];
-    if (zones.length || trs.length) {
+    const zones = ZONES[G.map.id] || [];
+    if (zones.length) {
       const bar = el('<div class="atlas-local"></div>');
       const zBox = el('<div class="al-zones"><span class="al-lbl">本图片区 · 点选指路</span></div>');
       const point = reprisePoint(G);
@@ -161,15 +161,7 @@ export class UI {
         btn.onclick = () => { this.close(); pinZone(G, z); };
         zBox.append(btn);
       }
-      const tBox = el('<div class="al-trans"><span class="al-lbl">区内中转</span></div>');
-      const canJump = !transitBlocked(G) && (G.map.safe || trs.some(t => Math.hypot(G.player.x - t.x, G.player.z - t.z) <= 6));
-      for (const t of trs) {
-        const open = transitOpen(G, t), near = Math.hypot(G.player.x - t.x, G.player.z - t.z) <= 3.5;
-        const bt = el(`<button class="al-btn ${open ? 'open' : ''} ${near ? 'here' : ''}" data-transit="${t.id}" ${canJump && open && !near ? '' : 'disabled'}>${t.name}<small>${near ? '身在此处' : open ? '已通' : '未到'}</small></button>`);
-        bt.onclick = () => { this.close(); transitTo(G, t); };
-        tBox.append(bt);
-      }
-      bar.append(zBox, tBox);
+      bar.append(zBox);
       b.append(bar);
     }
     this.frame(ride ? '驿站 · 去哪里' : '舆图　远行请到驿站找驿夫', b, 'map'); this.kind = 'map';
@@ -180,7 +172,7 @@ export class UI {
   herbShop() { herbShop(this); }
   grocerShop() { grocerShop(this); }
   // ---------- 菜单 ----------
-  menu() { const b = el('<div class="menu"></div>'), add = (t, f) => { const q = el(`<button>${t}</button>`); q.onclick = f; b.append(q); }; add('继续', () => this.close()); if(this.G.guide.active) add('跳过练习',()=>{this.close();this.G.guide.finish(false);}); if(this.G.rematch) add('收招回身',()=>{ this.close(); endReprise(this.G); }); else if(this.G.arena) add('收剑离台',()=>{this.close();this.G.school.leave();}); else if(!this.G.escort && !this.G.quests.duel) add('存档', () => { this.G.persist(); this.close(); }); if (!this.G.rematch) { add('任务簿', () => this.open('journal')); add('见闻录', () => this.open('notebook')); } add('操作说明', () => this.help()); add('设置', () => this.settings()); add('回到标题', () => { if(this.G.arena)this.G.school.leave(); if(this.G.rematch)endReprise(this.G); this.G.persist(true); this.audio.music(null); this.audio.ambient(null); this.showTitle(); }); this.frame('歇脚', b, 'narrow'); }
+  menu() { const b = el('<div class="menu"></div>'), add = (t, f) => { const q = el(`<button>${t}</button>`); q.onclick = f; b.append(q); }; add('继续', () => this.close()); if(this.G.guide.active) add('跳过练习',()=>{this.close();this.G.guide.finish(false);}); if(this.G.rematch) add('收招回身',()=>{ this.close(); endReprise(this.G); }); else if(this.G.arena) add('收剑离台',()=>{this.close();this.G.school.leave();}); else if(!this.G.escort && !this.G.quests.duel) add('存档', () => { this.G.persist(); this.close(); }); add('人物', () => profile(this)); if (!this.G.rematch) { add('任务簿', () => this.open('journal')); add('见闻录', () => this.open('notebook')); } add('操作说明', () => this.help()); add('设置', () => this.settings()); add('回到标题', () => { if(this.G.arena)this.G.school.leave(); if(this.G.rematch)endReprise(this.G); this.G.persist(true); this.audio.music(null); this.audio.ambient(null); this.showTitle(); }); this.frame('歇脚', b, 'narrow'); this.kind = 'menu'; }
   settings() { settings(this); }
   applySet2() { this.size(); this.refreshHints(); const s = this.set; this.audio.vol = { music: s.music / 100, sfx: s.sfx / 100, amb: s.amb / 100 }; this.audio.setVol(); store.set('jianyin25-set', JSON.stringify(s)); }
 }

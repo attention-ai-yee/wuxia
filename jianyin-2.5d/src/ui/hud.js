@@ -14,8 +14,6 @@ import { Hotbar } from './hotbar.js';
 import { SKILLS, INNER, WEAPONS, xpNeed, NEED_NAME } from '../data/arts.js';
 import { SET_NAMES } from '../game/sets.js';
 import { MAIN } from '../data/story.js';
-import { TRANSITS } from '../data/zones.js';
-import { transitOpen } from '../game/zones.js';
 import { drawFloor, drawNames } from './loot.js';
 import { drawCard } from './lootCard.js';
 import { LABELS } from '../data/labels.js';
@@ -241,7 +239,7 @@ export class Hud {
     }
     const site = reprisePoint(G);
     if (site) dot(site.x, site.z, 4.4, '#ffe6a3');
-    for (const n of G.npcs) if (n.talk) dot(n.x, n.z, 3.2, '#2f6fa0'); for (const h of G.herbs) if (h.on) dot(h.x, h.z, 2.4, '#3f9a4a'); for (const tr of TRANSITS[m.id] || []) { const tx = cx + (tr.x - p.x) * sc, ty = cy + (tr.z - p.z) * sc; g.save(); g.translate(tx, ty); g.rotate(.785); g.fillStyle = transitOpen(G, tr) ? '#7ef5d8' : '#cfc5aa'; g.strokeStyle = '#243a34'; g.lineWidth = 1.2; g.fillRect(-3.6 * u, -3.6 * u, 7.2 * u, 7.2 * u); g.strokeRect(-3.6 * u, -3.6 * u, 7.2 * u, 7.2 * u); g.restore(); } for (const f of G.foes) if (!f.dead) dot(f.x, f.z, f.boss || f.elite ? 5.5 : 3, f.dummy ? '#b89a64' : f.wanted ? '#9942a5' : '#b8372b'); const side = G.quests.target();
+    for (const n of G.npcs) if (n.talk) dot(n.x, n.z, 3.2, '#2f6fa0'); for (const h of G.herbs) if (h.on) dot(h.x, h.z, 2.4, '#3f9a4a'); for (const f of G.foes) if (!f.dead) dot(f.x, f.z, f.boss || f.elite ? 5.5 : 3, f.dummy ? '#b89a64' : f.wanted ? '#9942a5' : '#b8372b'); const side = G.quests.target();
     if (side) {
       const dx = (side.x - p.x) * sc, dz = (side.z - p.z) * sc;
       const k = Math.min(1, (S/2 - 11*u) / (Math.hypot(dx,dz) || 1));
@@ -250,6 +248,6 @@ export class Hud {
       g.strokeStyle = '#87ffe4'; g.lineWidth = 2*u; g.stroke();
     }
     if (mk) { let dx = (mk.x - p.x) * sc, dz = (mk.z - p.z) * sc; const l = Math.hypot(dx, dz), R = S / 2 - 9 * u; if (l > R) { dx *= R / l; dz *= R / l; } g.fillStyle = '#e89a1c'; g.strokeStyle = '#3a2614'; g.lineWidth = 1.4; g.save(); g.translate(cx + dx, cy + dz); g.rotate(.785); g.beginPath(); g.rect(-5 * u, -5 * u, 10 * u, 10 * u); g.fill(); g.stroke(); g.restore(); }
-    g.translate(cx, cy); g.rotate(p.facing ?? p.aim); g.fillStyle = '#fffdf4'; g.strokeStyle = '#2c211a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(8 * u, 0); g.lineTo(-6 * u, -5 * u); g.lineTo(-3 * u, 0); g.lineTo(-6 * u, 5 * u); g.closePath(); g.fill(); g.stroke(); g.restore(); g.lineWidth = 5 * u; g.strokeStyle = 'rgba(38,29,22,.85)'; g.beginPath(); g.arc(cx, cy, S / 2, 0, 7); g.stroke(); g.lineWidth = 1.4; g.strokeStyle = '#c9a862'; g.stroke(); const title = G.mapZone ? `${m.name} · ${G.mapZone.name}` : m.name; this.text(title, cx, y + S + 20 * u, (G.mapZone ? 16.5 : 21) * u, '#fbf1d8', { al: 'center', f: BR, st: 4 }); if (G.pin && G.trail) this.text(G.pin.label, cx, y + S + 40 * u, 14 * u, '#ffe29c', { al: 'center', st: 3 }); else if (G.zoneBanner) { const zb = G.zoneBanner; g.globalAlpha = clamp(zb.t * 4, 0, 1) * clamp((2.6 - zb.t) * 1.8, 0, 1); this.text(zb.name, cx, y + S + 40 * u, 14 * u, '#98f5df', { al: 'center', st: 3 }); g.globalAlpha = 1; }
+    g.translate(cx, cy); g.rotate(p.facing ?? p.aim); g.fillStyle = '#fffdf4'; g.strokeStyle = '#2c211a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(8 * u, 0); g.lineTo(-6 * u, -5 * u); g.lineTo(-3 * u, 0); g.lineTo(-6 * u, 5 * u); g.closePath(); g.fill(); g.stroke(); g.restore(); g.lineWidth = 5 * u; g.strokeStyle = 'rgba(38,29,22,.85)'; g.beginPath(); g.arc(cx, cy, S / 2, 0, 7); g.stroke(); g.lineWidth = 1.4; g.strokeStyle = '#c9a862'; g.stroke(); const title = G.mapZone ? `${m.name} · ${G.mapZone.name}` : m.name; this.text(title, cx, y + S + 20 * u, (G.mapZone ? 16.5 : 21) * u, '#fbf1d8', { al: 'center', f: BR, st: 4 }); if (G.pin && G.trail) this.text(G.pin.label, cx, y + S + 40 * u, 14 * u, '#ffe29c', { al: 'center', st: 3 });
   }
 }

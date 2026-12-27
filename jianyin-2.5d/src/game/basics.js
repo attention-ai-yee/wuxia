@@ -18,7 +18,16 @@ export const BASICS = {
     g.act({ dur: .46, wind: .12, spin: true, super: true, aimLock: true });
     g.after(.12, () => {
       const R = 2.7; g.audio.play('sweep', p); g.fx.spawn({ type: T.SHOCK, x: p.x, y: p.gy + .1, z: p.z, w: 2, grow: R * .95, life: .34, color: [1, .86, .6] });
-      arc(g, p, p.aim - 1.2, R, [1, .86, .6], { life: .26, y: .22, a: .8 }); g.after(.07, () => arc(g, p, p.aim + 1.9, R, [1, .86, .6], { life: .26, y: .22, a: .6 }));
+      arc(g, p, p.aim - 1.2, R, [1, .86, .6], { life: .26, y: .22, a: .8 });
+      g.after(.07, () => {
+        arc(g, p, p.aim + 1.9, R, [1, .86, .6], { life: .26, y: .22, a: .6 });
+        const back = g.src.level.sweep;
+        if (!back) return;
+        g.area(p.x, p.z, R, f => {
+          if (!g.src.struck?.has(f)) return;
+          g.hitFoe(f, { mul: g.sk('saotang') * back, type: 'fist', dir: Math.atan2(f.z - p.z, f.x - p.x), kb: 0, poise: 0, echo: true, el: null, color: COL.gold });
+        });
+      });
       for (let i = 0; i < 9; i++) { const a = p.aim + i / 9 * 6.28, [x, z] = at(p, a, R * .72); g.fx.spawn({ type: T.SMOKE, x, y: p.gy + .2, z, w: .8, grow: 2, up: 1, life: .5, color: DUST, a: .3, add: 0, v: [Math.cos(a) * 3, .8, Math.sin(a) * 3], drag: 3 }); }
       g.area(p.x, p.z, R, f => { const a = Math.atan2(f.z - p.z, f.x - p.x); if (g.hitFoe(f, { mul: g.sk('saotang'), type: 'fist', dir: a, kb: 2.4, color: COL.gold, poise: 16 }) && !f.boss && !f.armor) { f.vy = 2.4; f.hurt = Math.max(f.hurt || 0, .45); } });
     });

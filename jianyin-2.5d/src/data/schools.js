@@ -3,7 +3,7 @@
 /** 心法。how 一句话打法，max 攒几重，mark 脚下颜色 */
 export const SCHOOLS = {
   chunyang: {
-    name: '纯阳', how: '普攻命中回气。内力达八成，武学打得更远，命中震出余劲。',
+    name: '纯阳', how: '普攻回气。八成内力出满劲，打得更远，命中有余劲。入门拳脚三层起才有余劲。',
     cost: '连招耗气，难以维持满劲。',
     mark: '#e8c27f', max: 0, color: [1, .77, .31], c: '#ffcf70',
     threshold: .8, qi: 1.25, reach: .38, radius: 2.4, after: .16,

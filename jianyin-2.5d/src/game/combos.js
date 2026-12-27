@@ -4,7 +4,7 @@ import { T } from '../engine/fx.js';
 import { SKILLS, NEED_NAME } from '../data/arts.js';
 import { readiness, cooldown } from './readiness.js';
 import { MARKS, MAKE, FINISH, PAYOFF, SPREAD, CHAIN, CLOSER, PAIRS, ROUTES, RELAY } from '../data/combos.js';
-import { route, relayGrowth } from './routes.js';
+import { route } from './routes.js';
 import { noteFinish, notePair } from './deeds.js';
 
 let casts = 0;
@@ -22,7 +22,8 @@ export function beginCast(g, id) {
     g.text(p.x, p.gy + 3.7, p.z, '三招连环', { c: '#bff4e4' });
     g.fx.spawn({ type: T.RING, x: p.x, y: p.gy + .1, z: p.z, w: 1, grow: 4, life: .4, color: [.6, .95, .82] });
   }
-  return { id, n: ++casts, paid: false };
+  const level = SKILLS[id].levels?.[(g.save.skills[id] || 1) - 1];
+  return { id, n: ++casts, paid: false, level };
 }
 
 /** 普攻只续同类破绽，不改掉已经排好的下一手。 */
@@ -60,9 +61,10 @@ export function finish(g, f, o) {
   const required = m.follow || (m.path?.length > 1 && pending && !pending.bowl);
   if (required && next !== src.id) return 1;
   if (m.from && !ROUTES[m.from]?.some(line => line.includes(src.id))) return 1;
-  const { early, bonus } = RELAY;
-  const k = relayGrowth(g.save.lv, src);
-  const mul = k === 1 ? F.mul : early[src.id] + (F.mul - early[src.id]) * k;
+  // 练到能补伤，太极借力才按完整反击结算。
+  const level = src.lent && src.level?.extra ? null : src.level;
+  const k = level?.link ?? 1, base = RELAY.early[src.id];
+  const mul = k === 1 ? F.mul : base + (F.mul - base) * k;
   if (next === src.id && m.path.length > 1) {
     advanceRoute(g, f, m);
     if (F.bowl) {
@@ -74,9 +76,6 @@ export function finish(g, f, o) {
     (src.links ??= new Map()).set(f, middle);
     return middle;
   }
-  // 高阶招式的补伤保留各招原本的强度，靠山崩侧重击飞。
-  const impact = PAYOFF.mul * (src.id === 'tieshan' && !src.lent ? 1 : F.mul);
-  const extra = bonus + (impact - bonus) * k * (m.follow ? RELAY.follow : 1);
   (src.links ??= new Map()).set(f, mul);
   m.spent = src.n;
   m.cast = src.n;
@@ -94,7 +93,11 @@ export function finish(g, f, o) {
   if (!src.paid) {
     src.paid = true;
     for (const k in p.cds) if (MAKE[k]) p.cds[k] = Math.max(0, p.cds[k] - PAYOFF.trim);
-    g.after(.09, () => g.hitFoe(f, { mul: extra, payoff: true, type: 'move', dir: Math.atan2(f.z - p.z, f.x - p.x), color: M.color, poise: PAYOFF.poise, pierce: true, el: null }));
+    if (!level || level.extra) {
+      const impact = PAYOFF.mul * (level?.extra[src.id] ?? F.mul);
+      const extra = RELAY.bonus + (impact - RELAY.bonus) * k * (m.follow ? RELAY.follow : 1);
+      g.after(.09, () => g.hitFoe(f, { mul: extra, payoff: true, type: 'move', dir: Math.atan2(f.z - p.z, f.x - p.x), color: M.color, poise: PAYOFF.poise, pierce: true, el: null }));
+    }
     if (F.qi) p.qi = Math.min(g.stats.maxQi, p.qi + F.qi);
     if (F.cd) p.cds[src.id] = Math.max(0, p.cds[src.id] - F.cd);
     if (F.trim) for (const k in p.cds) if (k !== src.id) p.cds[k] = Math.max(0, p.cds[k] - F.trim);
@@ -108,9 +111,17 @@ export function finish(g, f, o) {
 
 /** 靠山崩：飞出去的人撞到谁，谁也失衡 */
 function bowl(g, f, mul, dir) {
-  const hit = new Set([f]);
+  const src = g.src;
+  if (!src.level?.extra) return;
+  // 同一靠撞飞多人时共用名单。撞伤不能再收尾，也不能盖掉下一拳。
+  const hit = src.bowled ??= new Set();
   g.zone({ life: .45, every: 9, follow: f, step() {
-    g.area(f.x, f.z, .9, q => { if (hit.has(q)) return; hit.add(q); g.hitFoe(q, { mul, type: 'fist', dir, kb: 7, poise: 25 }); brand(g, q, 'off'); });
+    g.area(f.x, f.z, .9, q => {
+      if (q === f || hit.has(q)) return;
+      hit.add(q);
+      const hurt = g.hitFoe(q, { mul, type: 'fist', dir, kb: 7, poise: 25, echo: true, el: null });
+      if (hurt && !live(q)) brand(g, q, 'off');
+    });
   } });
 }
 

@@ -3,7 +3,6 @@ import { joint } from './joint.js';
 import { HEARTS as H, SCHOOLS } from '../data/schools.js';
 import { PRACTICE } from '../data/pilgrimage.js';
 import { T } from '../engine/fx.js';
-import { relayGrowth } from './routes.js';
 
 const sun = SCHOOLS.chunyang, sea = SCHOOLS.beiming;
 const restore = (g, n) => { g.player.qi = Math.min(g.stats.maxQi, g.player.qi + n); };
@@ -22,8 +21,7 @@ export function sunCast(flow, src, cost) {
 
 function pulse(g, f, src) {
   const { x, z, gy } = f;
-  // 初期拳靠的满劲按余波算，避免每段对同一人再补一记重手。
-  const growth = relayGrowth(g.save.lv, src);
+  const growth = src.level?.link ?? 1;
   const focus = growth === 1 ? sun.focus : sun.pulse + (sun.focus - sun.pulse) * growth;
   g.after(sun.after, () => {
     if (g.player.hp <= 0) return;
@@ -64,7 +62,8 @@ export function sunHit(flow, f, o, src, finish) {
     }
   }
   if (!src?.sun) return;
-  if (!src.pulsed && flow.is('chunyang')) {
+  // 入门拳脚先得满劲的距离，练成后才补伤。
+  if (!src.pulsed && flow.is('chunyang') && (!src.level || src.level.extra)) {
     src.pulsed = true;
     pulse(g, f, src);
   }

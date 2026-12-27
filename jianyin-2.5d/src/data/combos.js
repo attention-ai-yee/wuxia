@@ -10,8 +10,8 @@ export const MAKE = { saotang: 'off', qinna: 'off', taiji: 'off', dianxue: 'seal
 export const STRIKE = { fist: 'off', sword: 'seal', saber: 'bleed', bow: 'bleed' };
 /** 收尾：遇到对应破绽就吃掉它。mul 这一招对他的威力；其余是各招自己的好处 */
 export const FINISH = {
-  luohan:    { mark: 'off',   name: '趁虚而入', mul: 2.2, qi: 14, desc: '拳拳到肉，并收回十四点内力。' },
-  tieshan:   { mark: 'off',   name: '靠山崩', mul: 2.3, bowl: .7, desc: '撞飞对手，沿途撞倒的人也会失衡。' },
+  luohan:    { mark: 'off',   name: '趁虚而入', mul: 2.2, qi: 14, desc: '收回十四点内力。三层起补一击。' },
+  tieshan:   { mark: 'off',   name: '靠山崩', mul: 2.3, bowl: .7, desc: '沿途撞伤的人也会失衡。三层起收尾补一击。' },
   xianglong: { mark: 'off',   name: '亢龙有悔', mul: 1.7, cd: 3, desc: '威力大增，本招冷却缩短三息。' },
   jingang:   { mark: 'seal',  name: '破穴穿石', mul: 1.75, stun: 1, desc: '指力透穴，再定住一息。' },
   liumai:    { mark: 'seal',  name: '剑走空门', mul: 1.8, qi: 12, desc: '剑气循穴而入，并收回十二点内力。' },
@@ -38,14 +38,14 @@ export const ROUTES = {
 export const RELAY = {
   // 中段要让对手飞起来，横向不能把人一直撞出拳距。
   push: 9, middle: 1.12,
-  // 按顺序打完第三招才增加末段补伤，前八重不加。
+  // 按顺序打完第三招才增加末段补伤。
   follow: 1.2,
-  // 前八重以击飞和回气为主，之后六重逐步恢复收尾威力。
+  // 未精进仍能击飞、回气和缩短调息。
   early: { luohan: 1.15, tieshan: 1.12 },
-  first: 8, full: 14, bonus: .25,
+  bonus: .25,
 };
 
-/** 每次收尾都有的回报：再补一记重创（倍数按攻击算，只算一次）、削韧，并让铺垫类武学早些转好 */
+/** 收尾缩短铺垫招的调息。可补伤时，每招只补一次，按攻击力算。 */
 export const PAYOFF = { mul: 3.3, poise: 22, trim: 3.5 };
 /** 飞蝗石不制造也不消耗破绽，只把已有的破绽续上，并传给身边的人 */
 export const SPREAD = { id: 'feihuang', name: '飞石传讯', range: 4.5, n: 2, desc: '接连珠箭聚敌，延长破绽并传给身边两人。' };

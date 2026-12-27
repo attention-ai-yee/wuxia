@@ -41,8 +41,11 @@ export const Combat = {
     const crit = o.type !== 'dot' && (Math.random() < st.crit + (o.crit || 0) || (f.stagger > 0 && Math.random() < .25)); if (crit) d *= 1.7;
     if (f.stagger > 0) d *= 1.35; if (f.frozen > 0 || f.bind > 0) d *= 1.25; if (f.armor && !(f.stagger > 0) && !o.pierce && !(f.sunder > 0)) d *= .72;
     if (f.elite) d *= eliteGuard(this,f,o); d *= this.mode.dealt;
-    d = Math.max(1, Math.round(d)); f.hp -= d; if (f.boss) f.lowest = Math.min(f.lowest ?? f.maxHp, f.hp); f.flash = 1; if (!f.dummy) { f.aggro = true; f.back = null; f.seen = f.boss ? AGGRO.bossSeen : AGGRO.seen; }
-    this.text(f.x, f.gy + 2.5, f.z, d, { c: crit ? '#ffce54' : o.type === 'dot' ? (o.tc || '#ff9b52') : '#fff8e8', big: crit });
+    // 致命一击只显示实际扣掉的气血。练习木桩仍显示整招威力。
+    d = Math.max(1, Math.round(d));
+    const loss = f.dummy || f.practice ? d : Math.min(d, f.hp);
+    f.hp -= loss; if (f.boss) f.lowest = Math.min(f.lowest ?? f.maxHp, f.hp); f.flash = 1; if (!f.dummy) { f.aggro = true; f.back = null; f.seen = f.boss ? AGGRO.bossSeen : AGGRO.seen; }
+    this.text(f.x, f.gy + 2.5, f.z, Math.round(loss), { c: crit ? '#ffce54' : o.type === 'dot' ? (o.tc || '#ff9b52') : '#fff8e8', big: crit });
     if (st.leech && !f.dummy) this.heal(d * st.leech, true);
     if (o.type !== 'dot') {
       if (!f.dummy) this.gainRage(o.ult ? 0 : clamp(o.mul * 2.2, .8, 6)); p.combo++; p.comboT = 2.6;

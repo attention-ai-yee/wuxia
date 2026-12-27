@@ -1,4 +1,4 @@
-import { SKILL_MAX, INNER_OPEN } from '../data/arts.js';
+import { SKILL_MAX, INNER_OPEN, SKILLS } from '../data/arts.js';
 import { foeScale } from '../data/foes.js';
 import { LEVEL, xpFade } from '../data/rules.js';
 
@@ -22,7 +22,9 @@ export function training(g, kind, id) {
   const inner = kind === 'inner', s = g.save;
   const levels = inner ? s.inners : s.skills;
   const cost = levels[id], max = cost >= SKILL_MAX;
-  const need = inner && !max ? INNER_OPEN[cost] : 0;
-  const ready = !!cost && !max && s.sp >= cost && (!inner || (!g.arena && s.lv >= need));
+  // 入门拳脚的第二层随时可学。新增余劲和追击后，沿用内功的境界要求。
+  const gated = inner || (cost >= 2 && SKILLS[id]?.levels);
+  const need = gated && !max ? INNER_OPEN[cost] : 0;
+  const ready = !!cost && !max && s.sp >= cost && (!inner || !g.arena) && s.lv >= need;
   return { levels, cost, max, need, ready };
 }

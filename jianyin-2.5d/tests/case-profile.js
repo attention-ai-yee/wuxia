@@ -1,0 +1,64 @@
+export async function profileCheck({ J, begin, full }) {
+  const { game: g, ui } = J(), bad = [];
+  const size = [innerWidth, innerHeight], scale = ui.set.scale;
+  const check = (v, m) => { if (!v) bad.push(m); };
+  const click = label => [...ui.win.querySelectorAll('button')].find(b => b.textContent === label)?.click();
+  const read = k => ui.win.querySelector('[data-stat="' + k + '"]')?.textContent;
+  function inspect() {
+    ui.open('menu');
+    click('人物');
+    const p = g.player, st = g.stats;
+    check(g.paused && ui.kind === 'profile', '菜单没打开人物页');
+    check(read('hp') === Math.ceil(p.hp) + ' / ' + st.maxHp && read('qi') === Math.ceil(p.qi) + ' / ' + st.maxQi, '气血或内力错误');
+    check(+read('atk') === +st.atk.toFixed(2) && +read('regen') === +g.qiRegen().toFixed(2), '攻击或回气与实战不符');
+    check(ui.win.textContent.includes('第 ' + g.save.lv + ' 重'), '境界未更新');
+    const body = ui.win.querySelector('.body');
+    check(body.scrollWidth <= body.clientWidth + 1, '人物页横向溢出');
+  }
+  try {
+    if (window.__setViewport) await window.__setViewport(1024, 600);
+    ui.set.scale = 125;
+    ui.size();
+    begin(full({ lv: 2, inner: 'chunyang', map: 'grove', main: 3 }));
+    const p = g.player;
+    p.qi = 43;
+    g.hurtPlayer(24, { x: p.x + 1, z: p.z }, { el: 'poison' });
+    g.buff('wine', 20, '杏花酒');
+    g.calc();
+    inspect();
+    check(ui.win.textContent.includes('中毒') && ui.win.textContent.includes('杏花酒') && p.hp < g.stats.maxHp, '伤势和增减益缺失');
+    click('返回菜单');
+    check(g.paused && ui.kind === 'menu', '返回未保持暂停');
+    click('继续');
+    check(!g.paused, '无法继续');
+    const atk = g.stats.atk;
+    g.toggleArm();
+    inspect();
+    check(+read('atk') < atk, '收剑后攻击未变');
+    ui.close();
+    g.gainXp(240);
+    inspect();
+    check(g.save.lv > 2 && read('sp') === String(g.save.sp), '升级后修为未更新');
+    ui.close();
+    g.persist(true);
+    begin(JSON.parse(localStorage.getItem('jianyin25-3')));
+    inspect();
+    check(!ui.win.textContent.includes('杏花酒') && !ui.win.textContent.includes('中毒'), '读档带回了过期状态');
+    ui.close();
+    ui.settings();
+    const version = ui.win.querySelector('.build-version');
+    check(version?.textContent === '当前版本 v' + window.__buildVersion, '版本不符');
+    const body = ui.win.querySelector('.body');
+    check(body.scrollHeight <= body.clientHeight + 1, '小窗口设置首页有控件被遮挡');
+    if (version) {
+      const rect = version.getBoundingClientRect(), close = ui.win.querySelector('.x').getBoundingClientRect();
+      check(rect.top >= 0 && rect.right < close.left && rect.bottom <= ui.win.querySelector('.body').getBoundingClientRect().top, '版本遮挡控件');
+    }
+  } finally {
+    ui.close();
+    if (window.__setViewport) await window.__setViewport(...size);
+    ui.set.scale = scale;
+    ui.size();
+  }
+  return bad;
+}

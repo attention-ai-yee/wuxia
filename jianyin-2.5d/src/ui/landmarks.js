@@ -1,8 +1,6 @@
 import { LABELS } from '../data/labels.js';
 import { TOWN_STALLS } from '../data/town.js';
-import { TRANSITS } from '../data/zones.js';
 import { STRETCH, clamp } from '../engine/common.js';
-import { transitOpen } from '../game/zones.js';
 import { say } from './battleText.js';
 
 // 箭头和步数一起让开小地图、任务和招式栏。仍按目标的方向旋转。
@@ -83,7 +81,6 @@ export function landmarks(h, game) {
   }
   if (game.map.id === 'town') for (const n of TOWN_STALLS) place(n, 2.05, '#f3dfab');
   for (const n of game.fishSpots || []) place(n, 1.8, '#96f1da');
-  for (const n of TRANSITS[game.map.id] || []) place(n, 1.85, transitOpen(game, n) ? '#98f5df' : '#e6d8b8');
   for (const f of game.foes) {
     if (f.dummy && !f.dead && !f.hidden && (f.alpha ?? 1) >= .3) place(f, 2.25 * (f.scale || 1), '#f3dfab');
   }
