@@ -1,5 +1,6 @@
 // 鼠标与底部技能栏：悬停看说明，点一下换招。位置由 hud.slots 每帧登记
-import { SKILLS, INNER, WEAPONS } from '../data/arts.js';
+import { SKILLS, INNER, WEAPONS, NEED_NAME } from '../data/arts.js';
+import { readiness } from '../game/readiness.js';
 import { MARKS, MAKE, FINISH, SPREAD, PAIRS, roleOf } from '../data/combos.js';
 import { REMEDIES, pickHeal } from '../data/medicine.js';
 
@@ -40,9 +41,15 @@ export class Hotbar {
     if (s.act === 'art') {
       const id = v.slots[s.i]; if (!id) return out('空位', '', '点一下打开武学，挑一门放进来。');
       const d = SKILLS[id], role = roleOf(id), mates = pairs(id).filter(k => v.slots.includes(k)), extra = [];
+      const state = readiness(g, id);
+      if (state.need) extra.push(['需要' + NEED_NAME[state.need] + '，行囊里还没有', '#ffb4ab']);
+      else if (d.need && (!v.armed || state.weapon !== v.weapon)) {
+        extra.push(['出招时自动取用' + WEAPONS[state.weapon].name, '#ffe2a0']);
+      }
+      if (state.blood) extra.push(['逆脉耗' + state.blood + '气血，只能手动出招', '#ffb4ab']);
       if (role) extra.push([`${role.kind}　${role.text}`, role.mark ? MARKS[role.mark].c : '#bff4e4']);
       if (role?.mark) extra.push([mates.length ? `栏里能接：${mates.map(k => `${SKILLS[k].name}（${g.controls.name('art' + (v.slots.indexOf(k) + 1))}）`).join('、')}` : '栏里还没有能接的招', '#ffe2a0']);
-      return out(d.name, `内力 ${d.cost}　冷却 ${+(d.cd * g.stats.cdr).toFixed(1)} 息`, d.desc, [...extra, ['点一下换招', '#bfb294']]);
+      return out(d.name, `内力 ${state.cost}　冷却 ${+(d.cd * g.stats.cdr).toFixed(1)} 息`, d.desc, [...extra, ['点一下换招', '#bfb294']]);
     }
     if (s.act === 'set') return out(INNER[v.inner].name, '内功', INNER[v.inner].desc, [['点一下打开武学', '#bfb294']]);
     if (s.act === 'arm') { const w = WEAPONS[v.armed ? v.weapon : g.fistWeapon()]; return out(w.name, '兵器', w.desc, [['点一下打开行囊', '#bfb294']]); }

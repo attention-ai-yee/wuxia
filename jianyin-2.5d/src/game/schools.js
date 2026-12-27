@@ -33,12 +33,18 @@ export class Flow {
     return this.is(school) || this.hearts.some(k => k && HEARTS[k]?.school === school);
   }
   regen() { return this.focus >= HEARTS.ningshen.wait && this.has('ningshen') ? HEARTS.ningshen.mul : 1; }
-  cost(cost, pay = false) {
+  blood(cost) {
     const g = this.g, p = g.player, missing = cost - p.qi, q = HEARTS.nimai;
-    if (missing <= 0) return true;
-    const blood = Math.ceil(missing * q.cost);
-    if (!this.has('nimai') || p.hp - blood < g.stats.maxHp * q.floor) return false;
-    if (pay) {
+    if (missing <= 0) return 0;
+    const hp = Math.ceil(missing * q.cost);
+    if (!this.has('nimai') || p.hp - hp < g.stats.maxHp * q.floor) return null;
+    return hp;
+  }
+  cost(cost, pay = false) {
+    const blood = this.blood(cost);
+    if (blood == null) return false;
+    if (blood && pay) {
+      const g = this.g, p = g.player;
       p.hp -= blood;
       g.text(p.x, p.gy + 2.6, p.z, '逆脉 −' + blood, { c: '#ffaaa6' });
     }

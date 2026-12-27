@@ -28,7 +28,7 @@ export const SPREAD = { id: 'feihuang', name: '飞石传讯', range: 4.5, n: 2, 
 export const CHAIN = { gap: 4, qi: [0, 0, 5, 12], trim: 1, max: 3 };
 
 /** 收尾键。wait 早按几息内破绽一露就接上；lock 出手时盯住那个敌人几息，不必先对准 */
-export const CLOSER = { wait: .8, lock: .45 };
+export const CLOSER = { wait: .8, lock: .45, range: 9, distanceWeight: .01 };
 /** 两门武学互相接应的变化：各自带不同的实战效果，不靠单纯加伤害 */
 export const PAIRS = {
   'qinna+saotang': {

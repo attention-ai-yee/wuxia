@@ -4,12 +4,14 @@ import { forbidden } from '../game/challenge.js';
 import { challengeHud } from './summit.js';
 import { drawFlow } from './flow.js';
 import { FINISH, MARKS, roleOf } from '../data/combos.js';
-import { ripe, closer } from '../game/combos.js';
+import { closer, slotStates } from '../game/combos.js';
+import { cooldown } from '../game/readiness.js';
+import { drawWaiting } from './waiting.js';
 import { MEDICINE_RULE, REMEDIES, stock, pickHeal } from '../data/medicine.js';
 import { IconBar } from './icons.js';
 import { Hotbar } from './hotbar.js';
 // 平视界面：气血、武学栏、首领血条、飘字、小地图，全部画在一张画布上
-import { SKILLS, INNER, WEAPONS, xpNeed } from '../data/arts.js';
+import { SKILLS, INNER, WEAPONS, xpNeed, NEED_NAME } from '../data/arts.js';
 import { SET_NAMES } from '../game/sets.js';
 import { MAIN } from '../data/story.js';
 import { TOWN_STALLS } from '../data/town.js';
@@ -28,8 +30,8 @@ export class Hud {
   text(s, x, y, size, col, o = {}) { const g = this.g; g.font = `${o.w || ''} ${size}px ${o.f || NO}`; g.textAlign = o.al || 'left'; g.textBaseline = o.bl || 'alphabetic'; if (o.st !== 0) { g.lineWidth = o.st || 3; g.strokeStyle = o.sc || 'rgba(26,20,15,.8)'; g.lineJoin = 'round'; g.strokeText(s, x, y); } g.fillStyle = col; g.fillText(s, x, y); }
   bar(x, y, w, h, k, k2, c0, c1) { const g = this.g; g.save(); g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y); g.lineTo(x + w - h * .8, y + h); g.lineTo(x, y + h); g.closePath(); g.fillStyle = 'rgba(28,22,17,.72)'; g.fill(); g.strokeStyle = 'rgba(226,206,160,.55)'; g.lineWidth = 1.2; g.stroke(); g.clip(); g.fillStyle = 'rgba(255,240,205,.55)'; g.fillRect(x, y, w * clamp(k2, 0, 1), h); const l = g.createLinearGradient(x, y, x, y + h); l.addColorStop(0, c0); l.addColorStop(1, c1); g.fillStyle = l; g.fillRect(x, y, w * clamp(k, 0, 1), h); g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(x, y + 1, w * clamp(k, 0, 1), h * .28); g.restore(); }
   /** 能收尾的敌人头顶：该按的键、招名和剩下的时间 */
-  cue({ id, f }, key, v, u) {
-    const g = this.g, o = this.o, M = MARKS[f.mark.k], name = FINISH[id].name; v.project(f.x, f.gy + 2.25 * (f.scale || 1) * STRETCH + (f.air || 0), f.z, o);
+  cue({ id, f, blood }, key, v, u) {
+    const g = this.g, o = this.o, M = MARKS[f.mark.k], name = FINISH[id].name + (blood ? ' · 血−' + blood : ''); v.project(f.x, f.gy + 2.25 * (f.scale || 1) * STRETCH + (f.air || 0), f.z, o);
     g.font = `600 ${17 * u}px ${NO}`; const kw = Math.max(26 * u, g.measureText(key).width + 14 * u), nw = g.measureText(name).width, w = kw + nw + 22 * u, x = o.x - w / 2, y = o.y - 58 * u;
     g.fillStyle = 'rgba(24,18,14,.86)'; g.beginPath(); g.roundRect(x, y, w, 34 * u, 6 * u); g.fill();
     g.fillStyle = '#ffd76a'; g.beginPath(); g.roundRect(x + 5 * u, y + 4 * u, kw, 22 * u, 4 * u); g.fill();
@@ -60,10 +62,12 @@ export class Hud {
     for (const e of G.map.exits) { v.project(e.x, v.ground(e.x, e.z) + 1.9, e.z, o); if (Math.hypot(e.x - p.x, e.z - p.z) < 18) this.text(e.label, o.x, o.y, 21 * u, '#f6ead0', { al: 'center', f: BR, st: 4 }); }
     for (const f of G.foes) { if (f.dead || f.hidden || (f.alpha ?? 1) < .3) continue; const y = f.gy + (2.25 * (f.scale || 1)) * STRETCH + (f.air || 0); v.project(f.x, y, f.z, o); if (f.dummy) { const dd = Math.hypot(f.x - p.x, f.z - p.z); if (dd < 14) { g.globalAlpha = clamp((14 - dd) / 4, 0, 1); this.text(f.name, o.x, o.y - 4 * u, 14 * u, '#f3dfab', { al: 'center', w: 600 }); g.globalAlpha = 1; } continue; } if (f.say && f.say.t < 4.5) { f.say.t += dt; g.font = `${16 * u}px ${NO}`; const w = g.measureText(f.say.s).width + 26 * u; g.globalAlpha = clamp((4.5 - f.say.t) * 2, 0, 1); g.fillStyle = 'rgba(247,237,212,.94)'; g.strokeStyle = 'rgba(70,50,34,.8)'; g.lineWidth = 1.4; g.beginPath(); g.roundRect(o.x - w / 2, o.y - 48 * u, w, 32 * u, 5); g.fill(); g.stroke(); this.text(f.say.s, o.x, o.y - 27 * u, 16 * u, '#3a2a1e', { al: 'center', st: 0 }); g.globalAlpha = 1; } if(f.practice) { this.text(f.cued?'现在弹反':f.name,o.x,o.y-8*u,17*u,f.cued?'#ffdb78':'#fff4dc',{al:'center',w:650});continue; } if (!f.boss && (f.aggro || f.hp < f.maxHp)) { if (f.elite) this.text(f.name,o.x,o.y-11*u,15*u,'#ffe2a0',{al:'center',w:650});
       const w = 58 * u, k = f.hp / f.maxHp; f.hs = f.hs === undefined ? k : Math.max(k, f.hs - dt * .7); g.fillStyle = 'rgba(24,18,14,.75)'; g.fillRect(o.x - w / 2 - 1, o.y - 1, w + 2, 6 * u + 2); g.fillStyle = '#f4dfae'; g.fillRect(o.x - w / 2, o.y, w * f.hs, 6 * u); g.fillStyle = f.spare ? '#c9953a' : '#b8372b'; g.fillRect(o.x - w / 2, o.y, w * k, 6 * u); if (f.poise > 40) { g.fillStyle = '#e8c97a'; g.fillRect(o.x - w / 2, o.y + 7.5 * u, w * clamp(f.poiseV / f.poise, 0, 1), 2 * u); } } }
-    const next = this.next = closer(G);
-    if (next) this.cue(next, G.controls.name('close'), v, u);
+    this.states = slotStates(G);
+    this.next = closer(G, this.states);
+    const cue = this.next || closer(G, this.states, true);
+    if (cue) this.cue(cue, G.controls.name(cue.blood ? 'art' + (cue.i + 1) : 'close'), v, u);
     if (G.escort) { const e = G.escort; v.project(e.x, e.gy + 3, e.z, o); this.bar(o.x - 60 * u, o.y, 120 * u, 9 * u, e.hp / e.max, 0, '#d9b45e', '#9c7428'); const n = e.left > 0 ? `　${Math.floor(e.left / 60)}:${String(Math.floor(e.left % 60)).padStart(2, '0')}` : ''; this.text('镖车' + n, o.x, o.y - 6 * u, 14 * u, '#fbf1d8', { al: 'center' }); }
-    for (const t of G.texts) { if (!G.ui.set.numbers && typeof t.s==='number') continue; const k = t.t, y = t.y + (t.slow ? k * .5 : (1 - (1 - k) ** 3) * 1.3); v.project(t.x, y * 1, t.z, o); const pop = k < .12 ? 1 + (1 - k / .12) * .7 : 1; g.globalAlpha = clamp((1 - k) * 3, 0, 1); this.text(t.s, o.x, o.y, (typeof t.s === 'number' ? (t.big ? 30 : 21) : t.big ? 27 : 17) * u * pop, t.c || '#fff', { al: 'center', f: typeof t.s === 'number' ? '"Georgia",serif' : BR, w: typeof t.s === 'number' ? 'bold' : '', st: 4 }); } g.globalAlpha = 1;
+    for (const t of G.texts) { if (t.input) continue; if (!G.ui.set.numbers && typeof t.s==='number') continue; const k = t.t, y = t.y + (t.slow ? k * .5 : (1 - (1 - k) ** 3) * 1.3); v.project(t.x, y * 1, t.z, o); const pop = k < .12 ? 1 + (1 - k / .12) * .7 : 1; g.globalAlpha = clamp((1 - k) * 3, 0, 1); this.text(t.s, o.x, o.y, (typeof t.s === 'number' ? (t.big ? 30 : 21) : t.big ? 27 : 17) * u * pop, t.c || '#fff', { al: 'center', f: typeof t.s === 'number' ? '"Georgia",serif' : BR, w: typeof t.s === 'number' ? 'bold' : '', st: 4 }); } g.globalAlpha = 1;
     // 左上：头像与气血
     const k = 1 - Math.exp(-dt * 5); sh.hp = Math.max(p.hp / st.maxHp, sh.hp + (p.hp / st.maxHp - sh.hp) * k * .6); sh.qi += (p.qi / st.maxQi - sh.qi) * k * 2; const px = 62 * u, py = 62 * u, R = 38 * u;
     g.fillStyle = 'rgba(28,22,17,.75)'; g.beginPath(); g.arc(px, py, R + 5 * u, 0, 7); g.fill(); g.save(); g.beginPath(); g.arc(px, py, R, 0, 7); g.clip(); g.drawImage(this.portrait(), px - R, py - R, R * 2, R * 2); g.restore(); g.lineWidth = 2; g.strokeStyle = '#c9a862'; g.beginPath(); g.arc(px, py, R, 0, 7); g.stroke();
@@ -74,7 +78,6 @@ export class Hud {
     { const x = bx + bw * .74 + (18 + st.dashes * 16) * u, y = 78 * u, r = 6 * u; g.fillStyle = p.parryCd > 0 ? 'rgba(30,24,18,.6)' : '#ffd76a'; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); g.fill(); g.stroke(); }   // 金菱亮着才弹得出来
     let ix = bx; for (const id in G.buffs) { const b = G.buffs[id]; this.text(`${b.name} ${Math.ceil(b.t)}`, ix, 98 * u, 13 * u, '#ffe2a0'); ix += 96 * u; } if (p.snare > 0) { this.text('被绊', ix, 98 * u, 13 * u, '#ff9b52'); ix += 56 * u; } if (p.poison > 0) this.text('中毒', ix, 98 * u, 13 * u, '#b4e57a'); if (s.sp > 0 && !G.guide.active) this.text(`修为 ${s.sp}　按 ${G.controls.name('arts')} 提升`, bx, 117 * u, 13 * u, '#ffd76a');
     // 主线
-    if(G.arena?.free) this.text('借力 · 下招免耗',W/2,H-111*u,16*u,'#ffe6a3',{al:'center'});
     challengeHud(this, G, u, bx);
     const m = G.guide.active || G.rematch || G.arena ? null : MAIN[s.main], qy = 142 * u; if (m) { g.fillStyle = 'rgba(28,22,17,.5)'; g.beginPath(); g.roundRect(20 * u, qy, 330 * u, 56 * u, 3); g.fill(); g.fillStyle = '#b23a2c'; g.fillRect(20 * u, qy, 3.5 * u, 56 * u); this.text(m.title, 36 * u, qy + 24 * u, 20 * u, '#fbe9c4', { f: BR, st: 0 }); this.text(m.n ? `${m.text}（${s.mainN}/${m.n}）` : m.text, 36 * u, qy + 44 * u, 12.5 * u, '#e9dcc0', { st: 0 }); }
     if (s.tracked && !G.quests.blocked && G.quests.objective()) this.text('支线　' + (G.quests.target()?G.quests.detail():'此地已清，离开后再来'), 24 * u, qy + (s.bounty ? 101 : 79) * u, 13 * u, '#96f1da');
@@ -96,7 +99,13 @@ export class Hud {
     const g = this.g, s = G.save, p = G.player, now = G.time, warm = '#ffe2a0', plain = '#f1e4c6';
     const S = 58 * u, side = 48 * u, gap = 12 * u, n = s.slots.length, tot = n * S + (n - 1) * gap, x0 = W / 2 - tot / 2, y = H - S - 34 * u, cy = y + S / 2;
     const under = (t, x, size = 12) => this.text(t, x, y + S + 17 * u, size * u, plain, { al: 'center' });
-    const over = (t, x, size = side) => this.text(t, x, cy - size / 2 - 6 * u, 12 * u, warm, { al: 'center', w: 700 });
+    const over = (t, x, size = side, font = 12, color = warm) => {
+      if (t.length < 4) return this.text(t, x, cy - size / 2 - 6 * u, font * u, color, { al: 'center', w: 700 });
+      g.font = `700 ${font * u}px ${NO}`;
+      const width = size + gap * .5;
+      const scale = Math.min(1, width / g.measureText(t).width);
+      this.text(t, x, cy - size / 2 - 6 * u, font * u * scale, color, { al: 'center', w: 700 });
+    };
     const blank = (x, size) => { g.fillStyle = 'rgba(30,24,19,.5)'; g.beginPath(); g.roundRect(x - size / 2, cy - size / 2, size, size, size * .15); g.fill(); };
     this.icons ||= new IconBar(g); const spots = this.hotbar; spots.begin(u);
 
@@ -137,11 +146,23 @@ export class Hud {
     }
 
     for (let i = 0; i < n; i++) {
-      const id = s.slots[i], x = x0 + i * (S + gap) + S / 2; if (this.next?.i === i) this.text(G.controls.name('close'), x, cy - S / 2 - 6 * u, 17 * u, '#ffd76a', { al: 'center', w: 700 }); else over(G.controls.name('art' + (i + 1)), x, S);
+      const id = s.slots[i], x = x0 + i * (S + gap) + S / 2;
+      if (this.next?.i === i) over(G.controls.name('close'), x, S, 17, '#ffd76a');
+      else over(G.controls.name('art' + (i + 1)), x, S);
       spots.add('art', x, cy, S, i); if (!id) { blank(x, S); continue; }
-      const d = SKILLS[id], cd = Math.max(0, p.cds[id] || 0), qi = G.arena?.free || G.flow.free() || G.flow.cost(d.cost), hot = qi && cd <= 0 && ripe(G, id);
-      this.icons.draw('art' + i, id, x, cy, S, { ready: qi && cd <= 0, left: clamp(cd / (d.cd * G.stats.cdr), 0, 1), glow: hot ? .3 + .2 * Math.sin(now * 9) : 0 }, now);
-      if (cd > 0) this.text(cd > 1 ? Math.ceil(cd) : cd.toFixed(1), x, cy + 1, 19 * u, '#fff', { al: 'center', bl: 'middle', w: 700 });
+      const d = SKILLS[id], state = this.states[i];
+      const { cd, ready, need, blood } = state, hot = !!state.target;
+      this.icons.draw('art' + i, id, x, cy, S, {
+        ready, left: clamp(cd / (d.cd * G.stats.cdr), 0, 1),
+        glow: hot ? .3 + .2 * Math.sin(now * 9) : 0,
+      }, now);
+      const label = need ? '缺' + NEED_NAME[need] : cd ? cooldown(cd) : blood ? '血−' + blood : '';
+      if (label) {
+        const size = need || !cd ? (label.length > 3 ? 12 : 14) : 19;
+        this.text(label, x, cy, size * u, need ? '#f1debf' : cd ? '#fff' : '#ffb4ab', {
+          al: 'center', bl: 'middle', w: 700, st: 4 * u,
+        });
+      }
       // 有共鸣：右下角叠一枚小的内功图标
       if (!G.guide.plain && G.ui.reso(s.inner, id)) this.icons.blit(s.inner, x + S * .36, cy + S * .36, S * .42);
       // 左下角的色点认搭配：空心是铺垫，实心是收尾，同色就能接
@@ -152,7 +173,12 @@ export class Hud {
     const w = WEAPONS[s.armed ? s.weapon : G.fistWeapon()], lx = x0 - 52 * u, rx = x0 + tot + 52 * u, nx = lx - 66 * u;
     spots.add('arm', lx, cy, side); spots.add('set', nx, cy, side); this.icons.draw('weapon', w.kind, lx, cy, side, {}, now); over(G.controls.name('attack'), lx);
     under(`${w.name}${s.weapons[s.weapon] && s.armed ? '+' + s.weapons[s.weapon] : ''}`, lx);
-    this.icons.draw('inner', s.inner, nx, cy, side, {}, now); over(`${G.controls.name('set')} ${SET_NAMES[s.sets.at]}`, nx); under(INNER[s.inner].name, nx);
+    this.icons.draw('inner', s.inner, nx, cy, side, {}, now);
+    const setKey = G.controls.name('set'), set = SET_NAMES[s.sets.at];
+    const long = setKey.length > 3;
+    over(long ? setKey : setKey + ' ' + set, nx);
+    under(long ? set.slice(-1) + '·' + INNER[s.inner].name : INNER[s.inner].name, nx, long ? 11 : 12);
+    drawWaiting(this, G, u, W, y);
 
     // 没领悟绝技之前不露这一格，后面的药往前靠
     const known = G.hasUlt(), full = known && p.rage >= 100;

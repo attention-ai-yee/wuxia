@@ -114,6 +114,7 @@ export const WEAPONS = {
 /** 兵器卡片上的一句：够得着多远 */
 export const reachWord = w => w.kind === 'bow' ? '远射' : w.reach < .8 ? '距离短' : w.reach < .92 ? '距离中等' : w.reach < 1.05 ? '距离长' : '距离很长';
 /** 这类兵器使不使得出这门武学。「刀剑」不含弓 */
+export const NEED_NAME = { sword: '剑', saber: '刀', blade: '刀或剑', bow: '弓' };
 export const fits = (kind, need) => !need || (need === 'blade' ? kind === 'sword' || kind === 'saber' : kind === need);
 export const JADES = {
   jade_wind:  { name: '竹风佩', desc: '身法 +12%，闪避回复更快。', speed: .12, dash: .3, price: 220 },

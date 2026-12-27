@@ -18,6 +18,7 @@ import { reach } from './case-reach.js';
 import { sites, still } from './case-sites.js';
 import { visibility } from './case-visibility.js';
 import { occlusion } from './case-occlusion.js';
+import { readyCases } from './case-ready.js';
 import { schools, power } from './case-schools.js';
 import { post } from './case-post.js';
 import { escort } from './case-escort.js';
@@ -111,6 +112,7 @@ export const tests = {
   兵器距离() { return reach({ J, begin, full, steps }); },
   难度() { return hard({ J, begin, full }); },
   收尾键() { return closing({ J, begin, full, steps }); },
+  出招提示() { return readyCases({ J, begin, full, steps }); },
   格挡架势() { return guardStance({ J, begin, full, steps }); },
   技能栏鼠标() { return barMouse({ J, begin, full, steps }); },
   两种打法() { return styles({ J, begin, full }); },
