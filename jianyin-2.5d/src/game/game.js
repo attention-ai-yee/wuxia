@@ -473,7 +473,7 @@ export class Game {
     const p = this.player, st = this.stats, m = this.input(); p.gy = this.view.ground(p.x, p.z); stepAim(this); this.controls?.aim(); this.aimAt = this.view.pick(this.mouse.x, this.mouse.y, p.gy + .6); if (p.lock && ((p.lock.t -= dt) <= 0 || p.lock.f.dead)) p.lock = null; if (p.lock) this.aimAt = { x: p.lock.f.x, z: p.lock.f.z };
     else if (this.controls?.device !== 'pad' && p.look && this.hotbar?.over(this.mouse.x, this.mouse.y)) this.aimAt = { x: p.x + p.look.x, z: p.z + p.look.z };   // 鼠标去点技能栏，朝向先不动
     else p.look = { x: this.aimAt.x - p.x, z: this.aimAt.z - p.z };
-    for (const k of ['inv', 'hurt', 'parry', 'riposte', 'pillCd', 'chill', 'burn', 'poison', 'comboT', 'combatT', 'shieldT']) if (p[k] > 0) p[k] -= dt; for (const k in p.cds) if (p.cds[k] > 0) p.cds[k] -= dt; for (const k in this.buffs) { this.buffs[k].t -= dt; if (this.buffs[k].t <= 0) { delete this.buffs[k]; if (k === 'jinzhong' && p.shield > 0) this.bellBurst(); if (k === 'wine' || k === 'meal') this.calc(); } }
+    for (const k of ['normalRest', 'inv', 'hurt', 'parry', 'riposte', 'pillCd', 'chill', 'burn', 'poison', 'comboT', 'combatT', 'shieldT']) if (p[k] > 0) p[k] -= dt; for (const k in p.cds) if (p.cds[k] > 0) p.cds[k] -= dt; for (const k in this.buffs) { this.buffs[k].t -= dt; if (this.buffs[k].t <= 0) { delete this.buffs[k]; if (k === 'jinzhong' && p.shield > 0) this.bellBurst(); if (k === 'wine' || k === 'meal') this.calc(); } }
     if (!this.mouse.r) { p.guard = false; p.gHeld = false; }
     this.flow.step(dt);
     stepImpact(p, dt);
@@ -543,8 +543,12 @@ export class Game {
     p.aim = mouseA;
     guard(this, p);
     if ((p.guard || p.parry > 0) && p.snare > 0) breakSnare(this, '挣脱');
-    const tap = this.want?.k === 'atk'; if (tap && !p.guard) this.want = null;
-    if ((this.mouse.l || tap) && !this.cine && !p.guard) { normalAttack(this, p); return; }
+    const tap = this.want?.k === 'atk';
+    if ((this.mouse.l || tap) && !this.cine && !p.guard && !(p.normalRest > 0)) {
+      if (tap) this.want = null;
+      normalAttack(this, p);
+      return;
+    }
     const sprint = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') ? 1.4 : 1, sp = this.walkSpeed() * (p.guard ? 1 : sprint) * Math.min(1,m.l || 1);
     walk(this, p, m, sp, dt);
     if (p.pose === 'run' && sprint > 1 && this.fx.random() < dt * 3) dust(this, p.x, p.z, 1);

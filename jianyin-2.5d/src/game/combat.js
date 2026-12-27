@@ -57,7 +57,7 @@ export const Combat = {
       else if (!heavy || (!f.act && !f.boss)) {
         // 蓄势过半（好手只要起了手）的敌人不会被轻招打断；连续受击后会短暂稳住身形，不能一直压着打
         const late = f.act && f.act.t > f.act.wind * (f.poise >= 70 ? .2 : .5) && o.mul < 1.4; if (this.time - (f.hurtAt ?? -9) > 1.6) f.hurtN = 0;
-        if (!f.act?.super && !late && (f.hurtN || 0) < PACE.foe.flinch) { f.act = null; if (o.dir !== undefined && Math.abs(Math.cos(o.dir)) > .25) f.face = Math.cos(o.dir) > 0 ? -1 : 1; f.hurt = .28; f.hurtN = (f.hurtN || 0) + 1; f.hurtAt = this.time; }
+        if (!f.act?.super && !late && (f.hurtN || 0) < PACE.foe.flinch) { retryMelee(f, o); f.act = null; if (o.dir !== undefined && Math.abs(Math.cos(o.dir)) > .25) f.face = Math.cos(o.dir) > 0 ? -1 : 1; f.hurt = .28; f.hurtN = (f.hurtN || 0) + 1; f.hurtAt = this.time; }
       }
       const kb = f.dummy ? 0 : (o.kb ?? 2.2) * (f.boss ? .25 : f.armor ? .5 : 1); if (kb && o.dir !== undefined) { f.kx = Math.cos(o.dir) * kb; f.kz = Math.sin(o.dir) * kb; if (kb > 6 && !heavy) f.vy = 3.4; }
       if (!o.echo) pull(this.flow, f);
@@ -169,7 +169,16 @@ export const Combat = {
     for (const q of this.glows) { q.t += dt; this.view.lamp(q.x, q.z, q.r, q.c, q.k * Math.max(0, 1 - q.t / q.life)); } this.glows = this.glows.filter(q => q.t < q.life);
   },
 };
-/** 贴地剑弧 */
+// 小兵起手便记了整招冷却，硬直时又停表。普攻打断尚未出手的近身招时，
+// 等一段前摇就可重试，重试仍要完整蓄势。
+function retryMelee(f, o) {
+  const a = f.act;
+  if (!o.normal || !a || a.t >= a.wind || f.boss || f.armor || f.elite || f.practice) return;
+  if (a.m.t !== 'slash' && a.m.t !== 'combo') return;
+  const i = f.moves.indexOf(a.m);
+  if (f.cds[i] > a.wind) f.cds[i] = a.wind;
+}
+
 const FREE = { take: 1, hold: 1, yield: true };
 /** 首领各有各的下盘，小兵一律照常 */
 export const grit = f => PACE.grit[f.grit] || FREE;
@@ -179,5 +188,6 @@ function openUp(g, f, extra = 0) {
   clash(g, f, f.impact?.dir ?? Math.atan2(f.z - g.player.z, f.x - g.player.x), 'break');
   g.audio.play('stagger', f); g.text(f.x, f.gy + 3.1, f.z, '破绽', { c: '#ffb13d', big: true });
 }
+/** 贴地剑弧 */
 export const arc = (g, a, dir, r, color, o = {}) => g.fx.spawn({ type: T.SLASH, x: a.x + Math.cos(dir) * .25, y: a.gy + (o.y ?? 1.05) + (a.air || 0) * STRETCH, z: a.z + Math.sin(dir) * .25, w: r * 2.15, h: r * 2.15 * (o.flip ? -1 : 1), life: o.life || .24, rot: dir, color, zb: .38, fade: 'none', a: o.a ?? 1, add: o.add ?? .9 });
 export { dist, angDiff };

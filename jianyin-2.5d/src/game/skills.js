@@ -5,6 +5,7 @@ import { COL, SKILLS, WEAPONS, normalPower, reso, RESONANCE as LINK, ART_RULE as
 import { aftershock, dragonWake, lineTargets, restoreQi, snowTrail, spinningGuard } from './resonance.js';
 import { Y, scr, arc } from './combat.js';
 import { isAutoAim, pickAutoTarget, pickMeleeTarget, pickRangedTarget, resolvePointAim, resolveRangedAim } from './aim.js';
+import { INPUT } from '../data/timing.js';
 import { AIM } from '../data/rules.js';
 import { crackle, gather, petals, rocks, slam, stroke } from './flair.js';
 import { brand } from './combos.js';
@@ -196,9 +197,13 @@ export function normalAttack(g, p) {
   else { p.comboFoe = null; if (isAutoAim(g)) { const far = pickAutoTarget(g, AIM.autoRange); if (far) p.aim = Math.atan2(far.z - p.z, far.x - p.x); } }
   const a = p.aim, gap = near ? Math.hypot(near.x - p.x, near.z - p.z) : 2.4;
   const lunge = near ? clamp((gap - 1.3) * 9, 0, 7) : 3; p.kx = Math.cos(a) * lunge; p.kz = Math.sin(a) * lunge; g.act({ dur, wind, a0, a1, normal: true, aimLock: true, track: near, trackRange: R + 1.5 });
+  // 收招记在主角身上，取消动作、换兵器都不能清掉。末击判定时再对齐到实际出手帧。
+  const rest = INPUT.normalRest[kind];
+  if (last) p.normalRest = wind + rest;
   const power = mul * normalPower(kind, g.save.lv);
   const rip = p.riposte > 0 ? 1.8 : 1; if (rip > 1) p.riposte = 0;
   g.after(wind, () => {
+    if (last) p.normalRest = rest;
     const c = g.buffs.oil ? COL.fire : V[kind];
     if (kind === 'fist') { const [x, z] = spin(p.x, p.z, a, 1.35); g.fx.spawn({ type: last ? T.PALM : T.STAR, x, y: p.gy + 1.45, z, w: last ? 2.5 : 1.3, life: last ? .28 : .14, up: 1, color: c, rot: last && p.face < 0 ? Math.PI : 0, zb: 3 }); g.audio.play(last ? 'swing_heavy' : 'swing_fist', p, { v: last ? -2 : 0, rate: last ? 1.2 : 1 }); stroke(g, p, a, last ? 2.6 : 1.9, last ? .9 : .5, c, { life: .18, tilt: (i % 2 ? 1 : -1) * .18, flip: i % 2, seed: i, ink: last }); }
     else { arc(g, p, a, R, c, { flip: i % 2, y: last && kind === 'sword' ? 1.2 : 1, life: last ? .3 : .22 }); g.audio.play(last ? 'swing_heavy' : 'swing_' + kind, p, { rate: last && kind === 'sword' ? 1.25 : 1 }); if (last && kind === 'sword') g.fx.spawn({ type: T.TRAIL, x: p.x + Math.cos(a) * R * .6, y: p.gy + 1.2, z: p.z + Math.sin(a) * R * .6, w: R * 1.1, h: .7, rot: a, life: .2, color: c }); if (last && kind === 'saber') { const [x, z] = spin(p.x, p.z, a, 2); dust(g, x, z, 7); g.fx.spawn({ type: T.CRACK, x, y: p.gy + .05, z, w: 3.6, life: .8, color: [.2, .12, .08], add: 0 }); } }
