@@ -3,6 +3,7 @@ import { joint } from './joint.js';
 import { HEARTS as H, SCHOOLS } from '../data/schools.js';
 import { PRACTICE } from '../data/pilgrimage.js';
 import { T } from '../engine/fx.js';
+import { relayGrowth } from './routes.js';
 
 const sun = SCHOOLS.chunyang, sea = SCHOOLS.beiming;
 const restore = (g, n) => { g.player.qi = Math.min(g.stats.maxQi, g.player.qi + n); };
@@ -19,8 +20,11 @@ export function sunCast(flow, src, cost) {
   g.text(p.x, p.gy + 3.65, p.z, '满劲', { c: sun.c });
 }
 
-function pulse(g, f) {
+function pulse(g, f, src) {
   const { x, z, gy } = f;
+  // 初期拳靠的满劲按余波算，避免每段对同一人再补一记重手。
+  const growth = relayGrowth(g.save.lv, src);
+  const focus = growth === 1 ? sun.focus : sun.pulse + (sun.focus - sun.pulse) * growth;
   g.after(sun.after, () => {
     if (g.player.hp <= 0) return;
     g.fx.spawn({ type: T.RING, x, z, y: gy + .31, life: .29, w: .36, grow: sun.radius * 2, color: sun.color });
@@ -32,7 +36,7 @@ function pulse(g, f) {
     g.audio.play('qi_mid', f, { v: -7, rate: 1.15 });
     g.area(x, z, sun.radius, e => {
       if (e.friendly || e.hidden) return;
-      g.hitFoe(e, { mul: e === f ? sun.focus : sun.pulse, type: 'fist', echo: true,
+      g.hitFoe(e, { mul: e === f ? focus : sun.pulse, type: 'fist', echo: true,
         el: null, kb: 0, poise: sun.poise, tc: sun.c });
     });
   });
@@ -62,7 +66,7 @@ export function sunHit(flow, f, o, src, finish) {
   if (!src?.sun) return;
   if (!src.pulsed && flow.is('chunyang')) {
     src.pulsed = true;
-    pulse(g, f);
+    pulse(g, f, src);
   }
   if (!src.returned && flow.has('guiyuan')) {
     (src.touched ??= new Set()).add(f);

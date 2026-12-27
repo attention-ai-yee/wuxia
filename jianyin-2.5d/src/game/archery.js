@@ -43,7 +43,7 @@ export function bowAttack(g, p) {
     if (tight && !(p.tightT > g.time)) { p.tightT = g.time + 4; g.text(p.x, p.gy + 2.8, p.z, '太近，拉不满弓', { c: '#d8c49a' }); }
     loose(g, p, p.aim, { speed: BOW.speed, range: BOW.range, homing: 1.6, target: t, color: last ? EDGE : HORN,
       hit: { normal: n + 1, swing: {}, mul: mul * rip * (tight ? BOW.tight : 1), kb: tight ? 0 : kb, poise: mul * 13 * rip, crit: rip > 1 ? .4 : 0, el: g.buffs.oil ? 'burn' : undefined },
-      onHit(f, s, hit) { if (!hit) return; if (last) { g.school.expose(f); if (!f.practice) brand(g, f, STRIKE.bow, false, true); } if (f.practice) g.guide.trainHit(false, false); } });
+      onHit(f, s, hit) { if (!hit) return; if (last) { g.school.expose(f); if (!f.practice) brand(g, f, STRIKE.bow, false, true, 'bow'); } if (f.practice) g.guide.trainHit(false, false); } });
   });
 }
 

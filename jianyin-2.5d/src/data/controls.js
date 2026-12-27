@@ -17,7 +17,7 @@ export const ACTIONS = {
   art6: ['武学六','Digit6','RT+LB'],
   art7: ['武学七','KeyZ','RT+十字上'],
   art8: ['武学八','KeyV','RT+十字下'],
-  close: ['收尾','KeyE','RT+LT'],
+  close: ['接招','KeyE','RT+LT'],
   set: ['换套路','KeyC','RT+十字左'],
   target: ['切换目标','Backquote','RT+R3'],
   pill: ['疗伤药','KeyQ','十字上'],

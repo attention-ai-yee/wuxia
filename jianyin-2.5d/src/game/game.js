@@ -265,7 +265,7 @@ export class Game {
       inner: key('arts') + ' 换内功，' + key('notebook') + ' 看共鸣。',
       level: '按 ' + key('arts') + ' 分配修为。',
       parry: '弹反后，下一击威力大增。',
-      close: '破绽已现，按 ' + key('close') + ' 收尾。'
+      close: '破绽已现，按 ' + key('close') + ' 接招。'
     };
     if (this.save.flags['tip_' + k]) return;
     this.save.flags['tip_' + k] = 1;

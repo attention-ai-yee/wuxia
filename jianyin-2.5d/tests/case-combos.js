@@ -1,6 +1,8 @@
 // 武学搭配：每一对铺垫与收尾都要接得上；普通打法能赢，按破绽搭配要赢得更快
 
 
+import { routeTests } from './case-routes.js';
+
 const seeded = sd => () => { sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
 export function combos({ J, begin, full, steps }) {
@@ -53,17 +55,23 @@ export function combos({ J, begin, full, steps }) {
     castSlot(b1, 0, 26); p2.dashN = 0; castSlot(b1, 1, 24);
     if (b1.lastPair?.id !== 'qinna+dianxue') bad.push('擒拿接点穴手未触发拿脉破甲');
     if (!(b1.sunder > 0 && p2.dashN >= 1)) bad.push('拿脉破甲未破甲或未恢复闪避');
-    // 3. 燕子抄水 → 飞蝗石：把旁人聚拢并减速
-    const [, c1, c2] = setupPair('chaoshui', 'feihuang', 2.0);
+    // 3. 连珠箭 → 飞蝗石：远处拉近旁人并减速。燕子抄水走近战。
+    const [, old] = setupPair('chaoshui', 'feihuang', 2);
+    castSlot(old, 0, 26);
+    // 抄水穿过两人，自动瞄准会转向第二人。选回第一人再打飞石，排除打错人。
+    if (g.player.autoFocus !== old) g.press('Backquote');
+    if ((g.player.autoTarget || g.player.autoFocus) !== old) bad.push('抄水后切回第一人失败');
+    castSlot(old, 1, 45);
+    if (old.lastPair || old.mark?.path?.includes('feihuang')) bad.push('贴身后还要接远程飞蝗石');
+    const [, c1, c2] = setupPair('lianzhu', 'feihuang', 5);
+    g.save.weapons.hunt = 1;
+    g.save.weapon = 'hunt';
+    g.calc();
     c2.x = c1.x + 3.4; c2.z = c1.z; c2.gy = g.view.ground(c2.x, c2.z);
     const d0 = Math.hypot(c2.x - c1.x, c2.z - c1.z);
-    castSlot(c1, 0, 24);
-    // 抄水穿过两人，落点离第二人近。默认自动瞄准时用切换键明确选回第一人。
-    if (g.player.autoFocus !== c1) g.press('Backquote');
-    if ((g.player.autoTarget || g.player.autoFocus) !== c1) bad.push('抄水后切回第一人失败');
-    castSlot(c1, 1, 28);
+    castSlot(c1, 0, 58); castSlot(c1, 1, 40);
     const d1 = Math.hypot(c2.x - c1.x, c2.z - c1.z);
-    if (c1.lastPair?.id !== 'chaoshui+feihuang') bad.push('抄水接飞蝗石未触发飞石聚影');
+    if (c1.lastPair?.id !== 'lianzhu+feihuang') bad.push('连珠箭接飞蝗石未触发飞石聚影');
     if (!(d1 < d0 - .5 && c2.slow > 0)) bad.push(`飞石聚影未聚拢或减速旁人 (${d0.toFixed(1)} -> ${d1.toFixed(1)})`);
   }
   // 武学窗口里能看到接应变化，点过去就能装上
@@ -173,5 +181,6 @@ export function closing({ J, begin, full, steps }) {
   [p, f] = setup(['saotang', 'tieshan']); g.cast(0); run(1); g.press('KeyE'); run(60); if (!(p.cds.tieshan > 0)) bad.push('铺垫之后马上按收尾键接不上');
   [p, f] = setup(['tieshan']); f.mark = { k: 'off', t: 4, life: 4, tick: 9 }; p.cds.tieshan = 5; g.press('KeyE'); run(5); if (p.cds.tieshan > 5) bad.push('冷却没好也放了收尾');
   g.foes = []; let used = 0; const real = g.interact; g.interact = () => { used++; }; g.near = { t: 'chest', o: {} }; g.press('KeyE'); g.interact = real; if (!used) bad.push('平时按收尾键不能交互');
+  bad.push(...routeTests({ J, begin, full, steps }));
   return bad;
 }

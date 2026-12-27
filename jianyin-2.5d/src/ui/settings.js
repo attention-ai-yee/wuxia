@@ -11,7 +11,7 @@ function element(tag,text,cls) {
 export function help(ui) {
   const box=element('div','','help');
   const rows=[
-    ['身手',['move','移动'],['sprint','疾跑'],['dash','轻功闪避，学到新身法可连闪'],['attack',ui.set.hold?'按住连招':'点按一击'],['close','敌人露出破绽时，自动放出能接的收尾招，鼠标侧键也行'],['guard','面向来招按住格挡，击中前按下弹反，连按弹不出来']],
+    ['身手',['move','移动'],['sprint','疾跑'],['dash','轻功闪避，学到新身法可连闪'],['attack',ui.set.hold?'按住连招':'点按一击'],['close','按提示接下一招，每按一次接一招。也可用鼠标侧键'],['guard','面向来招按住格挡，击中前按下弹反，连按弹不出来']],
     ['武学',['aim',ui.set.autoAim?'无目标时瞄准':'瞄准'],['target',ui.set.autoAim?'切换目标':'需开启自动瞄准'],['skills','施放武学'],['set','换一套武学和内功'],...(ui.G.hasUlt() ? [['ult','怒气满时放绝技']] : []),['arm','换兵器或空手'],['pill','疗伤药'],['second','副药']],
     ['行走',['use','交谈、采药、开匣、换图'],['equip','换上拾到的装备'],['bag','行囊'],['arts','武学与内功'],['map','舆图'],['journal','任务簿与支线追踪'],['notebook','见闻录'],['menu','选单']],
   ];
