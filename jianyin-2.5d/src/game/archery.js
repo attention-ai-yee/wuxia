@@ -2,7 +2,7 @@
 import { T } from '../engine/fx.js';
 import { burnGround, kindle } from './embers.js';
 import { SCHOOLS } from '../data/schools.js';
-import { COL, RESONANCE } from '../data/arts.js';
+import { COL, RESONANCE, WEAPONS } from '../data/arts.js';
 import { INPUT } from '../data/timing.js';
 import { BOW, AIM } from '../data/rules.js';
 import { STRIKE } from '../data/combos.js';
@@ -41,7 +41,7 @@ export function bowAttack(g, p) {
     if (p.hp <= 0 || !p.act?.nock) return;   // 拉弦时被打断或闪开，箭就不离弦
     if (last) p.normalRest = INPUT.normalRest.bow;
     const { target: t, angle } = resolveRangedAim(g, BOW.range, .3); p.aim = angle; p.facing = angle; p.holdAim = angle; p.faceHold = AIM.hold; p.face = Math.cos(angle) >= 0 ? 1 : -1;
-    const tight = t && cramped(g, t); g.audio.play('bow', p, { rate: last ? .88 : 1.08, v: last ? 0 : -3 }); p.kx = -Math.cos(p.aim) * (last ? 2.4 : 1); p.kz = -Math.sin(p.aim) * (last ? 2.4 : 1);
+    const tight = t && cramped(g, t), bleed = !!WEAPONS[p.weapon]?.bleed; g.audio.play('bow', p, { rate: last ? .88 : 1.08, v: last ? 0 : -3 }); p.kx = -Math.cos(p.aim) * (last ? 2.4 : 1); p.kz = -Math.sin(p.aim) * (last ? 2.4 : 1);
     if (tight && !(p.tightT > g.time)) { p.tightT = g.time + 4; g.text(p.x, p.gy + 2.8, p.z, '太近，拉不满弓', { c: '#d8c49a' }); }
     loose(g, p, p.aim, { speed: BOW.speed, range: BOW.range, homing: 0, target: t, color: last ? EDGE : HORN,
       hit: { normal: n + 1, swing: {}, mul: mul * rip * (tight ? BOW.tight : 1), kb: tight ? 0 : kb, poise: mul * 13 * rip, crit: rip > 1 ? .4 : 0, el: g.buffs.oil ? 'burn' : undefined },
@@ -51,7 +51,7 @@ export function bowAttack(g, p) {
           // 离弦先收招。命中时再对齐，飞行时间不占敌人还手的间隔。
           p.normalRest = INPUT.normalRest.bow;
           g.school.expose(f);
-          if (!f.practice) brand(g, f, STRIKE.bow, false, true, 'bow');
+          if (!f.practice && bleed) brand(g, f, STRIKE.bow, false, true, 'bow');
         }
         if (f.practice) g.guide.trainHit(false, false);
       } });

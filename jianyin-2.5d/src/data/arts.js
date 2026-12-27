@@ -123,11 +123,11 @@ export const WEAPONS = {
   heaven:  { name: '倚天', kind: 'sword', atk: 27, reach: 1.14, price: 2400, crit: .14, desc: '倚天不出，谁与争锋。会心 +14%。' },
   wild:    { name: '雁翎刀', kind: 'saber', atk: 10, reach: .74, price: 160, desc: '走镖人常用的快刀。' },
   sand:    { name: '赤沙断岳', kind: 'saber', atk: 18, reach: .88, leech: .02, desc: '雷震天的佩刀。命中吸血 2%。' },
-  dragon:  { name: '屠龙', kind: 'saber', atk: 31, reach: 1.08, price: 2600, leech: .04, desc: '武林至尊。命中吸血 4%。' },
+  dragon:  { name: '屠龙', kind: 'saber', atk: 31, reach: 1.08, price: 2600, leech: .04, bleed: true, desc: '武林至尊。命中吸血 4%，末刀附流血。' },
   hunt:    { name: '猎弓', kind: 'bow', atk: 5, price: 120, desc: '听竹林猎户的旧弓。远射，近身吃亏。' },
   horn:    { name: '角弓', kind: 'bow', atk: 12, price: 460, crit: .05, desc: '牛角贴胎，弦响箭到。会心 +5%。' },
   iron_bow:{ name: '铁胎弓', kind: 'bow', atk: 20, price: 1380, crit: .08, desc: '军中强弓，寻常人拉不开。会心 +8%。' },
-  sunset:  { name: '落日', kind: 'bow', atk: 28, price: 2600, crit: .1, desc: '一箭出，江面静。会心 +10%。' },
+  sunset:  { name: '落日', kind: 'bow', atk: 28, price: 2600, crit: .1, bleed: true, desc: '一箭出，江面静。会心 +10%，末箭附流血。' },
   glove:   { name: '缠丝铁手', kind: 'fist', atk: 11, reach: .86, price: 260, desc: '精铁护手，仍算徒手。' },
   vajra:   { name: '伏魔金刚拳套', kind: 'fist', atk: 21, reach: .96, price: 1650, crit: .08, desc: '少室山重宝。会心 +8%。' },
 };

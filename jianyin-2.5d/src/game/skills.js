@@ -190,7 +190,7 @@ const NORMAL = {
   saber: { reset: .9, steps: [[1.15, 2.9, 1.4, 3, .4, .13, -.8, 2.3], [1.15, 2.9, 1.4, 3, .4, .12, 2.6, -.1], [2.1, 3.3, 1.7, 8, .58, .22, -1.3, 2.4]] },
 };
 export function normalAttack(g, p) {
-  const { kind, reach = 1 } = WEAPONS[p.armed ? p.weapon : g.fistWeapon()], N = NORMAL[kind]; if (kind === 'bow') return bowAttack(g, p); if (p.comboGap > N.reset) { p.step = 0; p.comboFoe = null; } const i = p.step % N.steps.length, [mul, R0, half, kb, dur, wind, a0, a1] = N.steps[i], R = R0 * reach, last = i === N.steps.length - 1; p.step++; p.comboGap = 0;
+  const { kind, reach = 1, bleed } = WEAPONS[p.armed ? p.weapon : g.fistWeapon()], N = NORMAL[kind]; if (kind === 'bow') return bowAttack(g, p); if (p.comboGap > N.reset) { p.step = 0; p.comboFoe = null; } const i = p.step % N.steps.length, [mul, R0, half, kb, dur, wind, a0, a1] = N.steps[i], R = R0 * reach, last = i === N.steps.length - 1; p.step++; p.comboGap = 0;
   g.orderAction(kind);
   const near = pickMeleeTarget(g, R, { combo: true });
   if (near) { p.comboFoe = near; p.aim = Math.atan2(near.z - p.z, near.x - p.x); }
@@ -208,7 +208,7 @@ export function normalAttack(g, p) {
     if (kind === 'fist') { const [x, z] = spin(p.x, p.z, a, 1.35); g.fx.spawn({ type: last ? T.PALM : T.STAR, x, y: p.gy + 1.45, z, w: last ? 2.5 : 1.3, life: last ? .28 : .14, up: 1, color: c, rot: last && p.face < 0 ? Math.PI : 0, zb: 3 }); g.audio.play(last ? 'swing_heavy' : 'swing_fist', p, { v: last ? -2 : 0, rate: last ? 1.2 : 1 }); stroke(g, p, a, last ? 2.6 : 1.9, last ? .9 : .5, c, { life: .18, tilt: (i % 2 ? 1 : -1) * .18, flip: i % 2, seed: i, ink: last }); }
     else { arc(g, p, a, R, c, { flip: i % 2, y: last && kind === 'sword' ? 1.2 : 1, life: last ? .3 : .22 }); g.audio.play(last ? 'swing_heavy' : 'swing_' + kind, p, { rate: last && kind === 'sword' ? 1.25 : 1 }); if (last && kind === 'sword') g.fx.spawn({ type: T.TRAIL, x: p.x + Math.cos(a) * R * .6, y: p.gy + 1.2, z: p.z + Math.sin(a) * R * .6, w: R * 1.1, h: .7, rot: a, life: .2, color: c }); if (last && kind === 'saber') { const [x, z] = spin(p.x, p.z, a, 2); dust(g, x, z, 7); g.fx.spawn({ type: T.CRACK, x, y: p.gy + .05, z, w: 3.6, life: .8, color: [.2, .12, .08], add: 0 }); } }
     const swing = {};
-    g.cone(p.x, p.z, a, R, half, f => { const hit=g.hitFoe(f, { normal: i + 1, swing, mul: power * rip, type: kind, el: g.buffs.oil ? 'burn' : undefined, dir: a, kb, color: c, poise: power * 15 * rip, crit: rip > 1 ? .4 : 0 }); if(hit && last) { g.school.expose(f); if (!f.practice) brand(g, f, STRIKE[kind], false, true, kind); } if(hit && f.practice)g.guide.trainHit(false,false); });
+    g.cone(p.x, p.z, a, R, half, f => { const hit=g.hitFoe(f, { normal: i + 1, swing, mul: power * rip, type: kind, el: g.buffs.oil ? 'burn' : undefined, dir: a, kb, color: c, poise: power * 15 * rip, crit: rip > 1 ? .4 : 0 }); if(hit && last) { g.school.expose(f); const mark = STRIKE[kind]; if (!f.practice && mark && (mark !== 'bleed' || bleed)) brand(g, f, mark, false, true, kind); } if(hit && f.practice)g.guide.trainHit(false,false); });
     for (const s of g.shots) if (s.team !== 'p' && !s.big && Math.hypot(s.x - p.x, s.z - p.z) < R && Math.abs(angDiff(Math.atan2(s.z - p.z, s.x - p.x), a)) < half) { s.dead = true; g.audio.play('deflect', s); g.fx.spawn({ type: T.STAR, x: s.x, y: p.gy + Y, z: s.z, w: 1.2, life: .15, up: 1, color: COL.white }); }
   });
 }
