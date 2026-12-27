@@ -1,4 +1,4 @@
-// 武学窗口：所有武学和内功摆成一屏图标。悬停看详情，点一下固定，右侧按钮只作用于固定的那一门
+// 武学和内功只在选定后更换详情。操作按钮始终对应正在阅读的条目。
 import { SKILLS, INNER, RESO, INNER_SRC } from '../data/arts.js';
 import { layerTable } from './innerLevels.js';
 import { SET_NAMES, switchSet, putArt, stashSet, canChange, SLOT_OPEN } from '../game/sets.js';
@@ -11,16 +11,30 @@ const el = h => { const t = document.createElement('template'); t.innerHTML = h.
 const NEED = { sword: '需剑', saber: '需刀', blade: '需刀剑', bow: '需弓' };
 const TYPE = { fist: '拳掌', finger: '指法', sword: '剑法', saber: '刀法', hidden: '暗器', bow: '箭术', blade: '兵器', move: '身法', guard: '护体' };
 
-/** 按住图标拖动。松手落在格子上就放进那一格；从格子拖到栏外就卸下。只点不拖交给 click 处理 */
-function draggable(node, id, ui, from) {
+// 拖动和点选共用一次手势。滚动后浏览器可能补发 click，键盘确认仍要能用。
+function tileInput(node, id, ui, from) {
+  const canDrag = from !== undefined || !!ui.G.save.skills[id];
+  let moved = false;
+  const ignoreDrag = e => {
+    if (moved && e.detail) { e.preventDefault(); e.stopImmediatePropagation(); }
+  };
+  node.addEventListener('click', ignoreDrag, true);
+  node.addEventListener('dblclick', ignoreDrag, true);
   node.addEventListener('pointerdown', e => {
-    if (e.button || e.target.closest('.bs')) return;
-    const x0 = e.clientX, y0 = e.clientY, win = ui.win;
+    if (e.button || (e.isTrusted && !e.isPrimary)) return;
+    moved = false;
+    const x0 = e.clientX, y0 = e.clientY, win = ui.win, pool = node.closest('.pool');
+    const top = pool.scrollTop;
     let ghost;
     const over = q => document.elementFromPoint(q.clientX, q.clientY)?.closest?.('.sl');
     const move = q => {
+      if (q.pointerId !== e.pointerId || (moved && !ghost)) return;
       if (!ghost) {
-        if (Math.hypot(q.clientX - x0, q.clientY - y0) < 6) return;
+        const dx = q.clientX - x0, dy = q.clientY - y0;
+        if (Math.hypot(dx, dy) < 6) return;
+        moved = true;
+        // 列表上纵向滑动交给浏览器。横拖仍能装入招式栏。
+        if (!canDrag || (from === undefined && e.pointerType === 'touch' && Math.abs(dy) >= Math.abs(dx))) return;
         ghost = el(`<div class="drag">${iconHtml(id)}</div>`); ui.root.append(ghost); win.classList.add('dragging');
       }
       ghost.style.left = q.clientX + 'px'; ghost.style.top = q.clientY + 'px';
@@ -28,19 +42,50 @@ function draggable(node, id, ui, from) {
       win.querySelectorAll('.sl').forEach(b => b.classList.toggle('drop', b === hit));
     };
     const stop = () => {
-      removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', stop); removeEventListener('blur', stop);
+      removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', cancel); removeEventListener('blur', cancel);
       ghost?.remove(); win.classList.remove('dragging'); win.querySelectorAll('.drop').forEach(b => b.classList.remove('drop'));
     };
+    const cancel = q => {
+      if (q.type === 'pointercancel' && q.pointerId !== e.pointerId) return;
+      moved = true; stop();
+    };
     const up = q => {
+      if (q.pointerId !== e.pointerId) return;
+      moved ||= pool.scrollTop !== top || Math.hypot(q.clientX - x0, q.clientY - y0) >= 6;
       const hit = ghost && over(q), out = ghost && !hit && from !== undefined && !document.elementFromPoint(q.clientX, q.clientY)?.closest?.('.bar');
-      const moved = !!ghost; stop();
+      stop();
       if (ui.win !== win) return;
       if (hit) { putArt(ui.G.save, id, +hit.dataset.i); ui.sel = null; }
       else if (out) ui.G.save.slots[from] = null;
-      if (moved) { node.dataset.moved = 1; setTimeout(() => delete node.dataset.moved); }
       if (hit || out) { ui.audio.play('click'); ui.redo('arts'); }
     };
-    addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', stop); addEventListener('blur', stop);
+    addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', cancel); addEventListener('blur', cancel);
+  });
+}
+
+// 方向键只移焦点。两列各自滚动，不重建正在阅读的详情。
+function browse(pool, controls) {
+  pool.addEventListener('keydown', e => {
+    const tile = e.target.closest('.tile');
+    if (!tile || e.altKey || e.ctrlKey || e.metaKey) return;
+    const action = controls.action(e.code);
+    if (action === 'use' || e.code === 'Enter' || e.code === 'NumpadEnter') {
+      e.preventDefault(); e.stopPropagation();
+      if (!e.repeat) tile.click();
+      return;
+    }
+    if (!['left', 'right', 'up', 'down'].includes(action)) return;
+    e.preventDefault(); e.stopPropagation();
+    const items = [...pool.querySelectorAll('.tile')], i = items.indexOf(tile);
+    let next;
+    if (action === 'left' || action === 'right') next = items[i + (action === 'left' ? -1 : 1)];
+    else {
+      const rows = [...new Set(items.map(t => t.offsetTop))];
+      const y = rows[rows.indexOf(tile.offsetTop) + (action === 'up' ? -1 : 1)];
+      next = items.filter(t => t.offsetTop === y)
+        .sort((a, b) => Math.abs(a.offsetLeft - tile.offsetLeft) - Math.abs(b.offsetLeft - tile.offsetLeft))[0];
+    }
+    if (next) { next.focus({ preventScroll: true }); next.scrollIntoView({ block: 'nearest' }); }
   });
 }
 
@@ -53,7 +98,6 @@ const FILTERS = [
   ['blade', '刀剑', id => !!SKILLS[id].need && SKILLS[id].need !== 'bow'], ['hidden', '弓与暗器', id => ['hidden', 'bow'].includes(SKILLS[id].type)],
   ['body', '身法护体', id => ['move', 'guard'].includes(SKILLS[id].type)],
 ];
-const BACK = 160;   // 鼠标离开图标多少毫秒后，详情回到固定的那一门。扫过图标间的空隙时不闪
 
 /** 能和它搭上的：武学看破绽和共鸣，内功看共鸣 */
 function matesOf(k) {
@@ -125,13 +169,18 @@ export function artsPanel(ui) {
   if (!SKILLS[ui.art] && !INNER[ui.art]) ui.art = s.slots.find(Boolean) || s.inner;
   if (s.slots[ui.sel]) ui.sel = null;
 
-  let back;
   const show = k => {
-    clearTimeout(back);
-    if (info.firstChild?.dataset.show !== k) info.replaceChildren(detail(ui, k, act));
+    if (info.firstChild?.dataset.show !== k) {
+      info.replaceChildren(detail(ui, k, act));
+      info.scrollTop = 0;
+    }
     if (lesson === k) info.querySelector('.bs button')?.classList.add('lesson-action');
     const mates = matesOf(k);
-    b.querySelectorAll('.tile, .sl').forEach(t => { t.classList.toggle('mate', mates.includes(t.dataset.k)); t.classList.toggle('held', t.dataset.k === ui.art); });
+    b.querySelectorAll('.tile, .sl').forEach(t => {
+      t.classList.toggle('mate', mates.includes(t.dataset.k));
+      t.classList.toggle('held', t.dataset.k === ui.art);
+      if (t.matches('.tile')) t.setAttribute('aria-pressed', String(t.dataset.k === ui.art));
+    });
   };
   const done = () => { ui.sel = null; ui.audio.play('click'); ui.redo('arts'); if (G.controls.device === 'pad') ui.win.querySelector('.info .bs button').focus(); };
   const act = {
@@ -155,21 +204,21 @@ export function artsPanel(ui) {
   s.slots.forEach((id, i) => {
     const d = SKILLS[id], q = el(`<button class="sl ${!d && ui.sel === i ? 'on' : ''}" data-i="${i}" ${d ? `data-k="${id}"` : ''}><kbd data-hint="art${i + 1}">${G.controls.name('art' + (i + 1))}</kbd>${d ? iconHtml(id) : '<span class="ic none"></span>'}${d?.name || '空'}</button>`);
     q.onclick = () => {
-      if (q.dataset.moved) return;
       if (d) act.pin(id); else { ui.sel = ui.sel === i ? null : i; ui.redo('arts'); }
     };
-    if (d) { q.ondblclick = () => act.toggle(id); draggable(q, id, ui, i); }
+    if (d) { q.ondblclick = () => act.toggle(id); tileInput(q, id, ui, i); }
     bar.append(q);
   });
   SLOT_OPEN.slice(s.slots.length).forEach(lv => bar.append(el(`<span class="sl lock"><kbd>${lv} 重</kbd><span class="ic none"></span>未开</span>`)));
   const tip = lesson === 'luohan' ? '点罗汉拳，再点右侧的「放入」。'
     : practice ? '点纯阳功，再点右侧的「运转」。' : '';
 
-  for (const k in INNER) { const t = tile(k, s, running === k); t.onclick = () => act.pin(k); inners.append(t); }
+  for (const k in INNER) { const t = tile(k, s, running === k); t.onclick = () => act.pin(k); tileInput(t, k, ui); inners.append(t); }
   for (const k in SKILLS) {
     const t = tile(k, s, s.slots.includes(k)); skills.append(t);
-    t.onclick = () => { if (!t.dataset.moved) act.pin(k); };
-    if (s.skills[k]) { t.ondblclick = () => act.toggle(k); draggable(t, k, ui); }
+    t.onclick = () => act.pin(k);
+    tileInput(t, k, ui);
+    if (s.skills[k]) t.ondblclick = () => act.toggle(k);
   }
   const sift = () => {
     const f = FILTERS.find(q => q[0] === ui.artFilter) || FILTERS[0];
@@ -179,20 +228,12 @@ export function artsPanel(ui) {
   for (const [k, name, , mark] of FILTERS) { const q = el(`<button data-f="${k}">${mark ? `<i class="dot end ${mark}"></i>` : ''}${name}</button>`); q.onclick = () => { ui.artFilter = ui.artFilter === k ? 'all' : k; sift(); }; picks.append(q); }
   sift();
 
-  const peek = e => {
-    // 瞄准陪练后开窗，指针常停在另一门武学上。教学这一步只在点选后换详情。
-    if (lesson || ui.win?.classList.contains('dragging')) return;
-    const t = e.target.closest('[data-k]');
-    if (t) show(t.dataset.k);
-    else if (info.contains(e.target)) show(ui.art);
-    else { clearTimeout(back); back = setTimeout(() => b.isConnected && show(ui.art), BACK); }
-  };
-  b.addEventListener('pointerover', peek); b.addEventListener('focusin', peek);
-  b.addEventListener('pointerleave', () => { clearTimeout(back); show(ui.art); });
+  browse(b.querySelector('.pool'), G.controls);
   show(ui.art);
   const header = ui.frame('武学', b, 'wide').querySelector('header');
   header.querySelector('.arts-summary')?.remove();
   const summary = el(`<div class="arts-summary"><span>修为 <b>${s.sp}</b></span>${tip}</div>`);
   header.querySelector('h2').after(summary);
+  if (G.controls.device !== 'pad') b.querySelector('.tile.held')?.focus({ preventScroll: true });
   if (lesson && G.controls.device === 'pad') info.querySelector('.lesson-action')?.focus();
 }
