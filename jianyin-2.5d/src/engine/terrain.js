@@ -83,7 +83,9 @@ export function buildTerrain(map) {
   const col = v => ({ value: new THREE.Vector3(...(v || [1, 1, 1])) }), t = map.ground || {};
   const u = { ...G, uRock: { value: map.rock ? 1 : 0 }, tSlab: { value: A.tex[t.slab || 'slabs'] }, tDirt: { value: A.tex.dirt }, tGrass: { value: A.tex.grass }, tMoss: { value: A.tex.moss }, tWall: { value: A.tex.brick }, tSplat: { value: splat }, uExt: { value: new THREE.Vector4(x0, z0, W, D) }, cSlab: col(t.cSlab), cDirt: col(t.cDirt), cGrass: col(t.cGrass), cMoss: col(t.cMoss), cWall: col(t.cWall) };
   const mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: 'varying vec3 vW,vN; void main(){ vW=position; vN=normal; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }', fragmentShader: GROUND });
-  const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 2;
+  // 先画桥、房屋和人物，已被挡住的地表可以跳过混色。同深度时仍让前景盖住地面。
+  mat.depthFunc = THREE.LessDepth;
+  const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 7;
   const height = (px, pz) => {
     const fx = clamp((px - x0) / CELL, 0, nx - 1.001), fz = clamp((pz - z0) / CELL, 0, nz - 1.001), i = fx | 0, j = fz | 0, a = fx - i, b = fz - j;
     return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b;

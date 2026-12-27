@@ -201,8 +201,9 @@ export class SpriteBatch {
     this.mesh.renderOrder = 5;
     this.shadow = opt.shadow === 0 ? null : mk(SHADOW_V, SHADOW_F, { depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
     this.base = opt.base ? mk(BASE_V, BASE_F, { depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }) : null;
-    this.refl = opt.reflect ? mk(REFL_V, REFL_F, {}) : null;
-    if (this.refl) this.refl.renderOrder = 1;
+    // 人物和兵器的倒影常重合，保留原来的覆盖顺序。静景倒影在地面之后补，等深处保留前景。
+    this.refl = opt.reflect ? mk(REFL_V, REFL_F, this.dynamic ? {} : { depthFunc: THREE.LessDepth }) : null;
+    if (this.refl) this.refl.renderOrder = this.dynamic ? 1 : 8;
   }
   reset() { this.n = 0; }
   add(s) {
