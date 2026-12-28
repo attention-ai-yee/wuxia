@@ -17,6 +17,16 @@ export const WIT = {
   master: 1.35,
 };
 
+/** 小兵与精英的应对，从 from 重的敌人起用全套，低重的只会还手 */
+export const MOB_WIT = {
+  from: 4,
+  /** 还手：被打断过还在挨普攻，多半立刻抢攻，否则跳开。wait 同一人隔几息才再来一次，soft 低重敌人的几率 */
+  answer: { odds: .75, soft: .4, wait: 2.6, cap: .8, hop: 10, rest: .2 },
+  hold: { kinds: ['slash', 'combo'], odds: .16, elite: .24, time: [.16, .34] },
+  /** 绕后：轮不到出手时往侧后走，side 是侧后算到位的角度 */
+  flank: { side: 2.1, turn: 1.25 },
+};
+
 /** 各人的连环路数：前一招 → 后一招。没写的招不接 */
 export const CHAINS = {
   ghost:   { combo: ['blink'], blink: ['combo', 'fan'], fan: ['blink'] },

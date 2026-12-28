@@ -16,7 +16,7 @@ const live = f => f.mark && f.mark.t > 0 && !f.mark.spent;
 const NEXT_MARK = {
   tieshan: 'off', luohan: 'off',
   xuefeng: 'bleed', feihuang: 'bleed',
-  jingang: 'seal', liumai: 'seal',
+  jingang: 'seal', liumai: 'seal', huagu: 'seal', qishang: 'off',
 };
 
 /** 施展武学时调用：登记这一招，并结算连环 */

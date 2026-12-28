@@ -5,7 +5,7 @@ export const MARKS = {
   bleed: { name: '流血', life: 5, color: [.95, .2, .16], c: '#ff8a78', desc: '伤口不收，每息掉一点气血，刀剑见血更狠。' },
 };
 /** 铺垫：这些武学命中后留下破绽 */
-export const MAKE = { saotang: 'off', qinna: 'off', taiji: 'off', dianxue: 'seal', yiyang: 'seal', chaoshui: 'bleed', xuefeng: 'bleed', lianzhu: 'bleed' };
+export const MAKE = { saotang: 'off', qinna: 'off', taiji: 'off', dianxue: 'seal', yiyang: 'seal', chaoshui: 'bleed', xuefeng: 'bleed', lianzhu: 'bleed', jili: 'bleed', shihou: 'seal' };
 /** 普攻连招的最后一下也留破绽，但不盖掉武学铺好的，不记搭配的人照样能打出收尾 */
 export const STRIKE = { fist: 'off', sword: 'seal', saber: 'bleed', bow: 'bleed' };
 /** 收尾：遇到对应破绽就吃掉它。mul 这一招对他的威力；其余是各招自己的好处 */
@@ -18,6 +18,8 @@ export const FINISH = {
   podao:     { mark: 'bleed', name: '血溅江心', mul: 1.7, burst: .6, desc: '伤口迸裂，伤及周围的人。' },
   dugu:      { mark: 'bleed', name: '寻隙而进', mul: 1.45, trim: 2, desc: '其余武学的冷却各缩短两息。' },
   chuanyun:  { mark: 'bleed', name: '血引长虹', mul: 1.6, qi: 10, desc: '箭循血气而至，并收回十点内力。' },
+  qishang:   { mark: 'off',   name: '七伤俱至', mul: 1.7, desc: '三重劲一齐透过护体。' },
+  huagu:     { mark: 'seal',  name: '透骨', mul: 1.9, qi: 8, desc: '掌劲循穴而入，发作更重。' },
   huayu:     { mark: 'bleed', name: '见血封喉', mul: 1.22, venom: 2.1, desc: '针毒随血而行，毒伤翻倍有余。' },
 };
 
@@ -40,39 +42,46 @@ export const ACTION_TAG = {
   feihuang:  { mid: '聚敌', end: '聚敌' },
   saotang:   { mid: '绊倒', end: '绊倒' },
   dianxue:   { mid: '破甲回闪', end: '破甲回闪' },
+  qishang:   { mid: '伤己破护', end: '伤己破护' },
+  huagu:     { mid: '种劲', end: '种劲' },
 };
 
 // 按表中固定顺序分配给 E、R、F（最多亮三条）。冷却、内力和距离不改变位置。
 // 抄水：E 铁山靠→罗汉拳（主路线），R 漫天花雨（见血封喉），F 合用刀剑招（吸血/震伤/全招缩冷）。
 export const ROUTES = {
   saotang:  [['tieshan', 'luohan'], ['xianglong'], ['luohan']],
-  qinna:    [['tieshan', 'xianglong'], ['saotang', 'luohan'], ['dianxue', 'jingang'], ['luohan']],
-  taiji:    [['luohan', 'xianglong'], ['tieshan']],
-  dianxue:  [['jingang', 'liumai']],
-  yiyang:   [['liumai', 'jingang']],
+  qinna:    [['tieshan', 'xianglong'], ['saotang', 'luohan'], ['dianxue', 'jingang'], ['qishang'], ['luohan']],
+  taiji:    [['luohan', 'xianglong'], ['tieshan'], ['qishang']],
+  dianxue:  [['jingang', 'liumai'], ['huagu', 'jingang'], ['liumai']],
+  yiyang:   [['liumai', 'jingang'], ['huagu', 'liumai'], ['jingang']],
+  shihou:   [['jingang', 'liumai'], ['huagu', 'jingang'], ['liumai']],
+  douzhuan: [['tieshan', 'luohan'], ['xianglong'], ['qishang']],
+  jili:     [['huayu'], ['podao'], ['dugu'], ['chuanyun']],
   chaoshui: [['tieshan', 'luohan'], ['huayu'], ['xuefeng', 'podao'], ['dugu'], ['chuanyun']],
   xuefeng:  [['podao'], ['dugu'], ['huayu'], ['chuanyun']],
   lianzhu:  [['feihuang', 'chuanyun'], ['chuanyun'], ['huayu']],
-  fist:     [['tieshan', 'luohan'], ['xianglong']],
-  sword:    [['jingang'], ['liumai']],
+  fist:     [['tieshan', 'luohan'], ['xianglong'], ['qishang']],
+  sword:    [['jingang'], ['liumai'], ['huagu']],
   bow:      [['chuanyun'], ['huayu'], ['dugu'], ['podao']],
   saber:    [['podao'], ['dugu'], ['huayu'], ['chuanyun']],
 };
 
 /** 接完中段招后，下一步重新按固定顺序选招（作用各不相同） */
 export const NEXT_ROUTES = {
-  tieshan:  [['luohan'], ['xianglong']],
-  luohan:   [['xianglong'], ['tieshan']],
+  tieshan:  [['luohan'], ['xianglong'], ['qishang']],
+  luohan:   [['xianglong'], ['tieshan'], ['qishang']],
   xuefeng:  [['podao'], ['dugu'], ['huayu']],
   feihuang: [['chuanyun'], ['huayu']],
-  jingang:  [['liumai']],
-  liumai:   [['jingang']],
+  jingang:  [['liumai'], ['huagu']],
+  liumai:   [['jingang'], ['huagu']],
+  // 掌劲种下之后要抢着多打几下，三息内打得越多发作越重
+  huagu:    [['jingang'], ['liumai']],
 };
 
 /** 无明确起手招的通用破绽（例如弹反失衡、靠山崩溅射、直接挂破绽） */
 export const MARK_ROUTES = {
-  off:   [['tieshan'], ['luohan'], ['xianglong']],
-  seal:  [['jingang'], ['liumai']],
+  off:   [['tieshan'], ['luohan'], ['xianglong'], ['qishang']],
+  seal:  [['jingang'], ['liumai'], ['huagu']],
   bleed: [['podao'], ['dugu'], ['huayu'], ['chuanyun']],
 };
 
@@ -116,4 +125,5 @@ export const PAIRS = {
 
 export const roleOf = id => MAKE[id] ? { kind: '铺垫', text: `留下「${MARKS[MAKE[id]].name}」。${MARKS[MAKE[id]].desc}`, mark: MAKE[id] }
   : FINISH[id] ? { kind: '收尾', text: `遇「${MARKS[FINISH[id].mark].name}」化为「${FINISH[id].name}」：${FINISH[id].desc}`, mark: FINISH[id].mark }
+  : id === 'douzhuan' ? { kind: '反制', text: '奉还之后，对手「失衡」。' + MARKS.off.desc, mark: 'off' }
   : id === SPREAD.id ? { kind: '承接', text: SPREAD.desc } : null;

@@ -10,6 +10,8 @@ import { clamp } from '../engine/common.js';
 
 const at = (p, a, r) => [p.x + Math.cos(a) * r, p.z + Math.sin(a) * r];
 const DUST = [.66, .57, .44], STEEL = [.82, .93, 1], VIOLET = [.74, .6, 1];
+/** 飞蝗石打得断的蓄势 */
+const CASTS = new Set(['shoot', 'fan', 'summon', 'heal']);
 const puff = (g, x, z, n, s = 3, w = .8) => { const y = g.view.ground(x, z); g.fx.burst(n, (i, r) => ({ type: T.SMOKE, x: x + (r() - .5) * .8, y: y + .25, z: z + (r() - .5) * .5, w: w * (.7 + r() * .7), grow: 2.1, up: 1, life: .45 + r() * .35, color: DUST, a: .26, add: 0, v: [(r() - .5) * s * 2, r() * 1.2, (r() - .5) * s], drag: 3 })); };
 
 export const BASICS = {
@@ -73,7 +75,16 @@ export const BASICS = {
     for (let i = 0; i < 3; i++) g.after(.08 + i * .07, () => {
       const aim = resolveRangedAim(g, 12.5, .42); p.aim = aim.angle;
       const [x, z] = at(p, aim.angle, .9), a = aim.angle + (i - 1) * .035; g.audio.play('pebble', p);
-      g.shoot({ team: 'p', x, z, vx: Math.cos(a) * 21, vz: Math.sin(a) * 21, homing: 0, target: aim.target, life: .6, r: .35, color: [.86, .82, .72], o: { mul: g.sk('feihuang'), type: 'hidden', color: [.95, .9, .78], kb: 1.4, poise: 10, el: null },
+      g.shoot({ team: 'p', x, z, vx: Math.cos(a) * 21, vz: Math.sin(a) * 21, homing: 0, target: aim.target, life: .6, r: .35, color: [.86, .82, .72],
+        // 命中结算会先清掉挨打的人手上的招，所以飞行时记下他正在蓄什么
+        wake(g, s) { s.casting = new Map(g.foes.filter(f => f.act && f.act.t < f.act.wind && CASTS.has(f.act.m.t)).map(f => [f, f.act])); },
+        onHit(f, s, dealt) {
+          if (!dealt || f.dead || !s.casting?.has(f)) return;
+          if (f.act === s.casting.get(f)) f.act = null;
+          f.hurt = Math.max(f.hurt || 0, .35);
+          f.rest = Math.max(f.rest || 0, .8);
+          g.text(f.x, f.gy + 3.1, f.z, '打断', { c: '#efe3c8' });
+        }, o: { mul: g.sk('feihuang'), type: 'hidden', color: [.95, .9, .78], kb: 1.4, poise: 10, el: null },
         draw(s, fx) { const d = Math.atan2(s.vz, s.vx); fx.put(T.INK, s.x, s.wy, s.z, .34, .3, { up: 1, color: [.3, .28, .25], add: 0, seed: i }); fx.put(T.SPARK, s.x - Math.cos(d) * .5, s.wy, s.z - Math.sin(d) * .5, 1.3, .1, { rot: d, color: [.95, .92, .8], a: .55 }); },
         onEnd(s) { g.fx.burst(4, (k, r) => ({ type: T.SPARK, x: s.x, y: (s.wy ?? 1), z: s.z, w: .24, h: .12, up: 1, life: .25, color: [.8, .76, .66], add: .2, rot: r() * 6, v: [(r() - .5) * 6, r() * 4, (r() - .5) * 4], g: 12 })); } });
     });

@@ -15,14 +15,14 @@ const M = {
   heal: (cd = 16) => ({ t: 'heal', wind: 1.4, cd, range: 20 }),
 };
 export const FOES = {
-  thug:     { name: '劫道刀客', sheet: 'thug', wpn: 'saber', hp: 72, atk: 12, spd: 3.3, xp: 9, silver: 6, moves: [M.slash(1, 2.3, .6)] },
-  archer:   { name: '林中弓手', sheet: 'scout', wpn: 'bow', hp: 46, atk: 11, spd: 3, xp: 11, silver: 7, keep: 7.5, moves: [M.shoot(), M.slash(.7, 1.9, .5, 3)] },
-  blade:    { name: '赤沙刀手', sheet: 'blade', wpn: 'saber', hp: 74, atk: 13, spd: 4, poise: 58, xp: 14, silver: 9, moves: [M.combo(.65, 2), M.charge(1.1, 6, 6)] },
+  thug:     { name: '劫道刀客', sheet: 'thug', wpn: 'saber', hp: 72, atk: 14, spd: 3.3, xp: 9, silver: 6, moves: [M.slash(1, 2.3, .6)] },
+  archer:   { name: '林中弓手', sheet: 'scout', wpn: 'bow', hp: 46, atk: 15, spd: 3, xp: 11, silver: 7, keep: 7.5, moves: [M.shoot(), M.slash(.7, 1.9, .5, 3)] },
+  blade:    { name: '赤沙刀手', sheet: 'blade', wpn: 'saber', hp: 74, atk: 15, spd: 4, poise: 58, xp: 14, silver: 9, moves: [M.combo(.65, 2), M.charge(1.1, 6, 6)] },
   brute:    { name: '赤沙悍匪', sheet: 'raider', wpn: 'staff', scale: 1.12, hp: 130, atk: 16, spd: 2.7, xp: 24, silver: 16, armor: 1, poise: 70, moves: [M.slam(1.4, 3, 4), M.slash(1.1, 2.7, .75)] },
   assassin: { name: '血衣刺客', sheet: 'blade', dye: [.55, .5, .72, 0], wpn: 'dagger', hp: 58, atk: 16, spd: 4.8, poise: 50, xp: 20, silver: 12, moves: [M.blink(1, 4.5), M.slash(.9, 2.1, .4)] },
-  poison:   { name: '五毒门人', sheet: 'youth', dye: [.72, .98, .7, 0], wpn: 'dagger', hp: 68, atk: 13, spd: 3.6, xp: 17, silver: 11, keep: 5, moves: [M.fan(3, .6, 3.2, 'poison'), M.slash(.9, 2)] },
-  monk:     { name: '少林俗家弟子', sheet: 'hero', dye: [.95, .7, .3, 1], wpn: 'staff', hp: 152, atk: 23, spd: 3.6, poise: 95, xp: 26, silver: 0, moves: [M.combo(.6, 3, 2.7), M.slam(1.2, 3, 7)], spare: 1 },
-  disciple: { name: '武当弟子', sheet: 'hero', dye: [.5, .72, .85, 1], wpn: 'sword', hp: 184, atk: 27, spd: 4.2, poise: 110, xp: 30, silver: 0, block: .3, moves: [M.combo(.55, 3, 2.7), M.charge(1.1, 7, 6)], spare: 1 },
+  poison:   { name: '五毒门人', sheet: 'youth', dye: [.72, .98, .7, 0], wpn: 'dagger', hp: 68, atk: 24, spd: 3.6, xp: 17, silver: 11, keep: 5, moves: [M.fan(3, .6, 3.2, 'poison'), M.slash(.9, 2)] },
+  monk:     { name: '少林俗家弟子', sheet: 'hero', dye: [.95, .7, .3, 1], wpn: 'staff', hp: 152, atk: 29, spd: 3.6, poise: 95, xp: 26, silver: 0, moves: [M.combo(.6, 3, 2.7), M.slam(1.2, 3, 7)], spare: 1 },
+  disciple: { name: '武当弟子', sheet: 'hero', dye: [.5, .72, .85, 1], wpn: 'sword', hp: 184, atk: 37, spd: 4.2, poise: 110, xp: 30, silver: 0, block: .3, moves: [M.combo(.55, 3, 2.7), M.charge(1.1, 7, 6)], spare: 1 },
   blood:    { name: '血衣卫', sheet: 'hero', dye: [.72, .16, .16, 1], wpn: 'saber', hp: 220, atk: 31, spd: 4.3, poise: 126, xp: 34, silver: 20, moves: [M.combo(.6, 3), M.charge(1.2, 7, 5), M.fan(5, .5, 8)] },
   // 首领
   ghost:    { name: '鬼手 · 杜三更', title: '听竹林', boss: 1, grit: 'loose', sheet: 'blade', dye: [.7, .75, .95, 0], wpn: 'dagger', scale: 1.06, hp: 420, atk: 25, spd: 4.8, xp: 90, silver: 80, poise: 120, moves: [M.combo(.7, 3, 2.5, 2.2), M.blink(1.1, 4), M.fan(7, .6, 5)], rage: [M.summon('thug', 2, 22), M.nova(14, .6, 7)] },

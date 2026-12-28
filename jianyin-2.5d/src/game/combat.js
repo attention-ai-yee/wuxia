@@ -1,5 +1,6 @@
 import { checkPressure, counterPower, pursuing, recordStrike, resistance, seizeOpening, stealRate } from './pressure.js';
-import { crush, softened } from './wit.js';
+import { answer, crush, softened } from './wit.js';
+import { returnSpeed, stepPalms, storePalm, turnAside } from './newarts.js';
 import { passFire } from './embers.js';
 import { strikeBell } from './bell.js';
 import { BEARING } from '../data/effects.js';
@@ -9,7 +10,7 @@ import { notice } from './notebook.js';
 import { eliteGuard, struck } from './elites.js';
 // 交手规则：命中结算、劲力状态、飞行物、场地与定时招式
 import { T } from '../engine/fx.js';
-import { afterHit, finish, stepMarks } from './combos.js';
+import { afterHit, brand, finish, stepMarks } from './combos.js';
 import { burnTime, burnPower, freezeTime, forcePoise } from '../data/innerLevels.js';
 import { COL, INNER, FORCE, ULT_RULE } from '../data/arts.js';
 import { AGGRO } from '../data/foes.js';
@@ -49,7 +50,7 @@ export const Combat = {
     // 致命一击只显示实际扣掉的气血。练习木桩仍显示整招威力。
     d = Math.max(1, Math.round(d));
     const loss = f.dummy || f.practice ? d : Math.min(d, f.hp);
-    f.hp -= loss; if (f.boss) f.lowest = Math.min(f.lowest ?? f.maxHp, f.hp); f.flash = 1; if (!f.dummy) { f.aggro = true; f.back = null; f.seen = f.boss ? AGGRO.bossSeen : AGGRO.seen; }
+    f.hp -= loss; storePalm(f, loss, o); if (f.boss) f.lowest = Math.min(f.lowest ?? f.maxHp, f.hp); f.flash = 1; if (!f.dummy) { f.aggro = true; f.back = null; f.seen = f.boss ? AGGRO.bossSeen : AGGRO.seen; }
     this.text(f.x, f.gy + 2.5, f.z, Math.round(loss), { c: crit ? '#ffce54' : o.type === 'dot' ? (o.tc || '#ff9b52') : '#fff8e8', big: crit });
     const leech = st.leech + (o.leech || 0);
     if (leech && !f.dummy) this.heal(loss * leech * stealRate(this, f), true);
@@ -68,6 +69,7 @@ export const Combat = {
         // 蓄势过半（好手只要起了手）的敌人不会被轻招打断；连续受击后会短暂稳住身形，不能一直压着打
         const late = f.act && f.act.t > f.act.wind * (f.poise >= 70 ? .2 : .5) && o.mul < 1.4; if (this.time - (f.hurtAt ?? -9) > 1.6) f.hurtN = 0;
         if (!f.act?.super && !late && (f.hurtN || 0) < PACE.foe.flinch) { retryMelee(f, o); f.act = null; if (o.dir !== undefined && Math.abs(Math.cos(o.dir)) > .25) f.face = Math.cos(o.dir) > 0 ? -1 : 1; f.hurt = .28; f.hurtN = (f.hurtN || 0) + 1; f.hurtAt = this.time; }
+        else answer(this, f, o);
       }
       const kb = f.dummy ? 0 : (o.kb ?? 2.2) * (f.boss ? .25 : f.armor ? .5 : 1); if (kb && o.dir !== undefined) { f.kx = Math.cos(o.dir) * kb; f.kz = Math.sin(o.dir) * kb; if (kb > 6 && !heavy) f.vy = 3.4; }
       if (!o.echo) pull(this.flow, f);
@@ -104,6 +106,8 @@ export const Combat = {
     const dir = from ? Math.atan2(p.z - from.z, p.x - from.x) : 0, front = !from || Math.abs(angDiff(dir + Math.PI, p.aim)) < 1.9;
     const projectile = !!(o.shot && (from?.vx || from?.vz));
     const incoming = projectile ? Math.atan2(from.vz, from.vx) : dir;
+    const turned = turnAside(this, p, from, o, dir);
+    if (turned) return turned === 'shot' ? 'turn' : 'turned';
     if (p.parry > 0 && front && !o.unblock) {
       checkPressure(this, source, move);
       return this.parried(from, o, dir, dmg, incoming);
@@ -153,7 +157,10 @@ export const Combat = {
     return 'parry';
   },
   flashLight(x, z, c, k = 1.2, r = 5, life = .25) { this.glows.push({ x, z, c, k, r, t: 0, life }); },
-  bellBurst() { const p = this.player, big = !!p.bellWide; p.shield = 0; const r = big ? 5.4 : 4; this.audio.play('bell', p); this.audio.play('burst', p, { v: -5 }); this.view.shake = .7; this.fx.spawn({ type: T.RING, x: p.x, y: p.gy + .15, z: p.z, w: 2, grow: r, life: .45, color: COL.gold }); this.fx.spawn({ type: T.CRACK, x: p.x, y: p.gy + .06, z: p.z, w: r * 1.8, life: 1.2, color: COL.gold }); this.flashLight(p.x, p.z, COL.gold, 2, 7); this.area(p.x, p.z, r, f => this.hitFoe(f, { mul: this.sk('jinzhong') * 1.6, type: 'fist', kb: 9, dir: Math.atan2(f.z - p.z, f.x - p.x), color: COL.gold, poise: 50 })); },
+  bellBurst() { const p = this.player, big = !!p.bellWide; p.shield = 0; const r = big ? 5.4 : 4; this.audio.play('bell', p); this.audio.play('burst', p, { v: -5 }); this.view.shake = .7; this.fx.spawn({ type: T.RING, x: p.x, y: p.gy + .15, z: p.z, w: 2, grow: r, life: .45, color: COL.gold }); this.fx.spawn({ type: T.CRACK, x: p.x, y: p.gy + .06, z: p.z, w: r * 1.8, life: 1.2, color: COL.gold }); this.flashLight(p.x, p.z, COL.gold, 2, 7); this.area(p.x, p.z, r, f => {
+    // 钟声震得人立足不稳，正好接铁山靠。已有的破绽留着不盖。
+    if (this.hitFoe(f, { mul: this.sk('jinzhong') * 1.6, type: 'fist', kb: 9, dir: Math.atan2(f.z - p.z, f.x - p.x), color: COL.gold, poise: 50 }) && !(f.mark?.t > 0 && !f.mark.spent)) brand(this, f, 'off');
+  }); },
   area(x, z, r, fn) { r += this.src?.reach || 0; let n = 0; for (const f of [...this.foes]) if (!f.dead && Math.hypot(f.x - x, f.z - z) < r + f.rad) { fn(f); n++; } return n; },
   cone(x, z, dir, r, half, fn) { r += this.src?.reach || 0; let n = 0; for (const f of [...this.foes]) { if (f.dead || f.hidden) continue; const dx = f.x - x, dz = f.z - z, d = Math.hypot(dx, dz); if (d < r + f.rad && (d < .9 || Math.abs(angDiff(Math.atan2(dz, dx), dir)) < half)) { fn(f); n++; } } return n; },
   shoot(o) {
@@ -182,6 +189,7 @@ export const Combat = {
         if (touches(p)) {
           const h = this.hurtPlayer(s.dmg, s, { shot: true, el: s.el });
           if (h === 'parry') { s.team = 'p'; s.vx *= -1.5; s.vz *= -1.5; s.t = 0; s.o = { mul: 1.4, type: 'finger', color: COL.gold }; s.hit = new Set(); s.color = COL.gold; this.flow.reflect(s); }
+          else if (h === 'turn') { s.team = 'p'; s.vx *= -returnSpeed; s.vz *= -returnSpeed; s.t = 0; s.homing = 4; s.target = s.sender?.dead ? null : s.sender; s.o = { mul: 1, type: 'finger', color: s.color, el: null }; s.hit = new Set(); }
           else if (h || (p.dashT > 0 && p.inv > 0 && s.attack?.checked)) s.dead = true;
         } else if (s.sender?.boss && !s.attack?.checked) {
           // 闪出原位后要等飞刃真正越过身侧，顺着飞刃退仍可能被追上。
@@ -194,7 +202,7 @@ export const Combat = {
     }
     this.src = null; this.shots = this.shots.filter(s => !s.dead);
     for (const z of this.zones) { this.src = z.src; z.t += dt; if (z.follow) { z.x = z.follow.x; z.z = z.follow.z; } if (z.t >= z.life) { z.dead = true; z.onEnd?.(z); continue; } z.acc += dt; if (z.acc >= z.every) { z.acc -= z.every; z.tick?.(z); } z.step?.(z, dt); z.draw?.(z, fx); }
-    this.src = null; this.zones = this.zones.filter(z => !z.dead); stepMarks(this, dt);
+    this.src = null; this.zones = this.zones.filter(z => !z.dead); stepMarks(this, dt); stepPalms(this, dt);
     for (const t of this.texts) t.t += dt; this.texts = this.texts.filter(t => t.t < 1);
     for (const q of this.glows) { q.t += dt; this.view.lamp(q.x, q.z, q.r, q.c, q.k * Math.max(0, 1 - q.t / q.life)); } this.glows = this.glows.filter(q => q.t < q.life);
   },

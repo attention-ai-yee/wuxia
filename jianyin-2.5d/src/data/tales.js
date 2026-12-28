@@ -35,7 +35,7 @@ export const TALES = {
   },
 
   tale_tea_smuggle: {
-    title: '私茶旧账', npc: 'ferryman', gate: 5, reward: { silver: 60, ore: { shengtie: 2 } },
+    title: '私茶旧账', npc: 'ferryman', gate: 5, reward: { silver: 60, ore: { shengtie: 2 }, learn: 'jili' },
     intro: [
       '前天夜里有几只蒙布货箱从竹林运到渡口，箱缝里掉出一撮陈年老茶，却连船钱都不肯留名。',
       '听竹林北道那辆翻倒的旧车旁，怕还藏着账本。少侠帮我查明白，免得渡口吃官司。',
@@ -49,7 +49,8 @@ export const TALES = {
       ]),
       hunt('grove', 'blade', 2, '击退听竹林里押送私茶的刀手'),
       visit('ferryman', '回青溪渡找船家商议私茶去处', [
-        '刀手跑了，那几箱茶砖还压在渡口棚下。少侠拿个主意吧？',
+        '刀手落下一袋铁蒺藜，撒法我教你，专治那些横冲直撞的。',
+        '那几箱茶砖还压在渡口棚下。少侠拿个主意吧？',
       ], {
         pick: [
           { text: '送交官府领一笔查赃赏银', key: 'official', bonus: { silver: 55 },
@@ -168,7 +169,7 @@ export const TALES = {
 
   // ================= 少室山（2） =================
   tale_bell_crack: {
-    title: '裂钟余响', npc: 'monk', gate: 11, reward: { silver: 140, sp: 1 },
+    title: '裂钟余响', npc: 'monk', gate: 11, reward: { silver: 140, learn: 'qishang' },
     intro: [
       '寺中晨钟近年敲起来总带一丝沙哑，前日检视才发现钟裙裂了三寸细纹。',
       '偏偏山腰近来有血衣卫潜行，采铁的僧人不敢下山。施主能否代查裂痕并寻补钟之法？',
@@ -190,12 +191,13 @@ export const TALES = {
       }),
       visit('monk', '回少室山向知客弟子复命', [
         '钟声又稳了。山寺千年，声响有缺有圆，皆是因缘。',
+        '撞钟的人留下一套七伤拳，先伤己，再伤人。寺里没人敢练，施主自己掂量。',
       ]),
     ],
   },
 
   tale_night_sutra: {
-    title: '暗夜抄经', npc: 'abbot', gate: 13, reward: { silver: 150, ore: { cansi: 2 } },
+    title: '暗夜抄经', npc: 'abbot', gate: 13, reward: { silver: 150, ore: { cansi: 2 }, learn: 'shihou' },
     intro: [
       '藏经阁西墙前日渗了雨水，几卷前朝拳理残稿受了潮，急需艾草防虫，还得防着暗中窥探的刺客。',
       '老僧腿脚不便，烦请施主先去西侧石阶拾起晒散的经纸。',
@@ -207,7 +209,8 @@ export const TALES = {
         lines: ['草香清正，正好铺在经匣底下。只是夜里林间仍有黑影晃动，施主替寺里清一清西坡吧。'] },
       hunt('temple', 'assassin', 2, '击退少室山潜伏的血衣刺客'),
       visit('abbot', '回大殿前与扫地老僧商议残稿去处', [
-        '残稿已晾干。这几页只论拳理、不涉杀招，施主看该收进阁里，还是传给山下的书生？',
+        '残稿已晾干。老僧把里头那门狮子吼念给你听，记住了，要趁人起手时吼。',
+        '余下这几页只论拳理、不涉杀招，施主看该收进阁里，还是传给山下的书生？',
       ], {
         pick: [
           { text: '封存回藏经阁，免再起江湖风波', key: 'store', bonus: { sp: 1, ore: { bintie: 1 } },
@@ -221,7 +224,7 @@ export const TALES = {
 
   // ================= 武当云台（2） =================
   tale_cloud_ink: {
-    title: '云台题壁', npc: 'taoist', gate: 13, reward: { silver: 160, sp: 1 },
+    title: '云台题壁', npc: 'taoist', gate: 13, reward: { silver: 160, learn: 'huagu' },
     intro: [
       '武当试剑石旁最近多了几行新刻的狂草，落款虽无名，剑意却带着血衣楼的戾气。',
       '山中弟子看了心神不宁。你去查查是谁刻的，顺道把那份躁气按下去。',
@@ -233,7 +236,7 @@ export const TALES = {
       spot('wudang', 24, 18, '东峰古松下', '去武当东峰古松下寻访题壁人遗留的物件',
         '松根石桌上放着半锭干裂的徽墨与一张字条：「既败于云台，前狂自消。」'),
       visit('scholar', '把抄下的字迹带回青溪镇请陆书生评说', [
-        '字虽狂，收笔却藏着悔意。少侠是想把这几行字拓下来警世，还是干脆请道长磨平？',
+        '这字条背面画着一路绵掌，掌劲入骨，过几息才发作，你收着。字虽狂，收笔却藏着悔意。少侠是想把这几行字拓下来警世，还是干脆请道长磨平？',
       ], {
         pick: [
           { text: '拓印留存，记作武林一桩公案', key: 'rubbing', bonus: { sp: 1, ore: { cansi: 2 } },
@@ -246,7 +249,7 @@ export const TALES = {
   },
 
   tale_sword_sheath: {
-    title: '无主剑鞘', npc: 'taoist', gate: 15, reward: { silver: 180, ore: { bintie: 1 } },
+    title: '无主剑鞘', npc: 'taoist', gate: 15, reward: { silver: 180, ore: { bintie: 1 }, learn: 'douzhuan' },
     intro: [
       '前日云海散开，道童在西桥边捡到一只黑漆鲨鱼皮剑鞘，鞘口镶着半圈褪色的金丝。',
       '鞘里无剑，却沾着青溪镇特有的桐油味。你拿去镇上问问，兴许能找到失主。',

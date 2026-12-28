@@ -18,7 +18,7 @@ export const PACE = {
   /** 越往后的地图，默认主角护具越好，敌人每一重多加几成气血和伤害 */
   gear: { hp: .024, atk: .022 },
   /** hp、atk 倍率；rest 收招后歇多久；flinch 连着能被轻招打断几次；grow 首领每高出本图一重再加几成气血、伤害，免得练高了首领就成了靶子 */
-  foe: { hp: 2.5, atk: 2, rest: .6, flinch: 1, stagger: 1.6, steady: 3, firm: .5 },
+  foe: { hp: 2.5, atk: 2.8, rest: .55, flinch: 1, stagger: 1.6, steady: 3, firm: .5 },
   boss: { hp: 4.9, atk: 2, grow: { hp: .022, atk: .012 }, stagger: 2, steady: 9, firm: .2, parry: 48 },
   /** 首领的下盘：take 吃进几成削韧，hold 破绽留几成时间，yield 弹反能不能打断他正在出的招 */
   grit: {

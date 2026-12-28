@@ -1,5 +1,5 @@
 import { checkPressure, clearPressure, stepPressure } from './pressure.js';
-import { follow, held, pickMove, plan } from './wit.js';
+import { flank, follow, held, pickMove, plan } from './wit.js';
 import { stepFall, stepImpact } from './impact.js';
 import { REACH, TECHNIQUE as V } from '../data/effects.js';
 import { seasoned } from './legacy.js';
@@ -66,7 +66,7 @@ export function stepFoe(g, f, dt) {
   if (!up || (f.seen < 0 && !f.leashless) || (!f.leashless && d > lose && Math.hypot(f.x - f.hx0, f.z - f.hz0) > leash)) { f.aggro = false; f.act = null; f.back = 0; if (f.boss) { if(g.boss===f)g.boss=null; f.hp = f.maxHp; f.phase = f.seasoned ? 1 : 0; if (!f.seasoned) { f.moves = FOES[f.kind].moves; f.spd = FOES[f.kind].spd; } f.link = f.chained = null; f.elapsed=0; f.wounded=false; clearPressure(f); } f.tx = f.hx0; f.tz = f.hz0; f.think = 6; return true; }
   for (const k in f.cds) f.cds[k] -= dt; f.rest = (f.rest || 0) - dt * g.mode.pace;
   if (f.boss && !f.phase && f.hp < f.maxHp * .55) { f.phase = 1; f.invul = .8; if (HALF[f.kind]) f.say = { s: HALF[f.kind], t: 0 }; f.poiseV = f.poise; g.text(f.x, f.gy + 3.4, f.z, '怒！', { c: '#ff5a3c', big: true }); g.fx.spawn({ type: T.RING, x: f.x, y: f.gy + .1, z: f.z, w: 1, grow: 9, life: .6, color: COL.red }); g.view.shake = .9; g.audio.play('rage', f); g.flashLight(f.x, f.z, COL.red, 2, 8, .8); f.moves = [...f.moves, ...(f.rage || [])]; f.spd *= 1.12; g.bossLine?.(f); }
-  const mv = f.moves, way = g.arena ? null : g.paths.steer(f, dt); if (!holdingForPair(g, f) && f.rest <= 0 && (f.boss || g.attackers() < g.maxAttackers())) {
+  const mv = f.moves, way = g.arena ? null : g.paths.steer(f, dt); if (!holdingForPair(g, f) && f.rest <= 0 && (f.boss || f.press > g.time || g.attackers() < g.maxAttackers())) {
     const can = mv.map((m, i) => [m, i]).filter(([m, i]) => !(f.cds[i] > 0) && d < m.range + .4 && d > (m.min || 0) && !(way !== null && d > 3 && m.t !== 'summon' && m.t !== 'heal') && !(m.t === 'summon' && g.foes.filter(q => q.minion && !q.dead).length > 2) && !(m.t === 'heal' && f.hp > f.maxHp * .5));
     const next = way === null || d < 3 ? pickMove(g, f, d) : null;
     if (next) { f.cds[mv.indexOf(next)] = next.cd; begin(g, f, next, ang); return true; }
@@ -74,7 +74,8 @@ export function stepFoe(g, f, dt) {
   }
   // 走位：够不着就靠近，轮不到出手就绕着玩家转
   const want = f.keep || (f.rest > 0 || g.attackers() >= g.maxAttackers() ? 3.6 : Math.min(...mv.filter(m => !m.min).map(m => m.range), 2.4) * .82), sp = f.spd * (f.slow > 0 ? .55 : 1) * (f.chill ? 1 - f.chill * .09 : 1);
-  let mx = 0, mz = 0; if (way !== null) { mx = Math.cos(way); mz = Math.sin(way); } else if (d > want + .3) { mx = Math.cos(ang); mz = Math.sin(ang); } else if (d < want - .8) { mx = -Math.cos(ang); mz = -Math.sin(ang); } if (way === null && d < want + 2) { mx += -Math.sin(ang) * f.orbit * .55; mz += Math.cos(ang) * f.orbit * .55; }
+  let mx = 0, mz = 0; if (way !== null) { mx = Math.cos(way); mz = Math.sin(way); } else if (d > want + .3) { mx = Math.cos(ang); mz = Math.sin(ang); } else if (d < want - .8) { mx = -Math.cos(ang); mz = -Math.sin(ang); } const turn = flank(g, f, ang, f.rest > 0 || g.attackers() >= g.maxAttackers()) || .55;
+  if (way === null && d < want + 2) { mx += -Math.sin(ang) * f.orbit * turn; mz += Math.cos(ang) * f.orbit * turn; }
   for (const q of g.foes) if (q !== f && !q.dead) { const ex = f.x - q.x, ez = f.z - q.z, e = Math.hypot(ex, ez); if (e < 1.5 && e > .01) { mx += ex / e * (1.5 - e); mz += ez / e * (1.5 - e); } }
   if (Math.random() < dt * .3) f.orbit *= -1; if (!go(g, f, mx, mz, sp * (way === null && d < want + 1.5 ? .55 : 1), dt, .15)) f.orbit *= -1; f.face = dx >= 0 ? 1 : -1; if (mx * f.face < -.2) f.dist -= 2 * sp * (d < want + 1.5 ? .55 : 1) * dt; return true;
 }

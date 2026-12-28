@@ -1,6 +1,7 @@
 // 首领的应对：护体与空门、藏锋、连环、抢药、看破。开关和数值见 src/data/wit.js
 import { MODE } from '../data/rules.js';
-import { CHAINS, WIT } from '../data/wit.js';
+import { CHAINS, MOB_WIT, WIT } from '../data/wit.js';
+import { angDiff } from '../engine/common.js';
 
 const on = (g, f) => !!f?.boss && !f.dead && g.mode !== MODE[0];
 const often = g => g.mode === MODE[2] ? WIT.master : 1;
@@ -22,7 +23,7 @@ export function readMove(g, f, move, blocked = false) {
 export function softened(g, f, o, link) {
   if (!on(g, f) || o.type === 'dot') return 1;
   const k = stale(g, f, o);
-  if (o.payoff || o.ult || link > 1) return k;
+  if (o.payoff || o.ult || o.through || link > 1) return k;
   if (exposed(g, f)) return WIT.ward.mul * k;
   if (!warded(g, f)) return k;
   if (!(f.wardNote > g.time)) {
@@ -47,9 +48,49 @@ function stale(g, f, o) {
 
 /** 起手时决定这一招要不要藏一拍 */
 export function plan(g, f, a) {
+  if (!f.boss) return feint(g, f, a);
   const H = WIT.hold;
   if (!on(g, f) || !H.kinds.includes(a.m.t)) return;
   if (Math.random() < H.odds[f.phase ? 1 : 0] * often(g)) a.hold = H.time[0] + Math.random() * (H.time[1] - H.time[0]);
+}
+
+// ---------- 小兵与精英 ----------
+const mob = (g, f) => !f.boss && !f.dead && !f.dummy && !f.practice && !g.guide?.active && g.mode !== MODE[0];
+const seasonedMob = (g, f) => mob(g, f) && (f.lv >= MOB_WIT.from || f.elite);
+
+function feint(g, f, a) {
+  const H = MOB_WIT.hold;
+  if (!seasonedMob(g, f) || !f.wpn || !H.kinds.includes(a.m.t)) return;
+  if (Math.random() < (f.elite ? H.elite : H.odds) * often(g)) a.hold = H.time[0] + Math.random() * (H.time[1] - H.time[0]);
+}
+
+/** 稳住身形后还在挨普攻：抢攻一招，或跳开半步。站桩按左键的人要挨打 */
+export function answer(g, f, o) {
+  const A = MOB_WIT.answer;
+  if (!o.normal || !mob(g, f) || f.act || f.answerAt > g.time || f.stun > 0 || f.frozen > 0) return;
+  f.answerAt = g.time + A.wait;
+  if (Math.random() > (seasonedMob(g, f) ? A.odds : A.soft)) return;
+  const i = f.moves.findIndex(m => ['slash', 'combo', 'slam'].includes(m.t));
+  if (i >= 0 && Math.random() < A.cap) {
+    f.cds[i] = 0;
+    f.rest = 0;
+    f.press = g.time + .5;
+    return;
+  }
+  const a = Math.atan2(f.z - g.player.z, f.x - g.player.x);
+  f.kx = Math.cos(a) * A.hop;
+  f.kz = Math.sin(a) * A.hop;
+  f.rest = Math.min(f.rest || 0, A.rest);
+}
+
+/** 轮不到出手时往玩家侧后绕。返回转圈的快慢，不绕就是 0 */
+export function flank(g, f, ang, waiting) {
+  if (!waiting || !seasonedMob(g, f) || f.keep || !g.foes.some(q => q !== f && q.aggro && !q.dead)) return 0;
+  const side = angDiff(ang + Math.PI, g.player.aim);
+  if (Math.abs(side) > MOB_WIT.flank.side) return 0;
+  // 正对面的两人分左右走，不挤在一条线上
+  f.orbit = Math.abs(side) < .35 ? (f.id % 2 ? 1 : -1) : side > 0 ? -1 : 1;
+  return MOB_WIT.flank.turn;
 }
 
 /** 藏锋期间招式停在举起的那一刻，返回这一帧该走多少 */
