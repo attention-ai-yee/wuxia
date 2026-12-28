@@ -111,7 +111,17 @@ export function segDist(px, pz, ax, az, bx, bz) {
   const t = l ? clamp(((px - ax) * dx + (pz - az) * dz) / l, 0, 1) : 0;
   return Math.hypot(px - ax - dx * t, pz - az - dz * t);
 }
-export const pathDist = (p, x, z) => { let d = 1e9; for (let i = 1; i < p.length; i++) d = Math.min(d, segDist(x, z, p[i - 1][0], p[i - 1][1], p[i][0], p[i][1])); return d; };
+// 撒草木时一张图要问几十万次。先比平方，只给最近的一段开方。
+export const pathDist = (p, x, z) => {
+  let best = 1e18, bx = 0, bz = 0;
+  for (let i = 1; i < p.length; i++) {
+    const a = p[i - 1], b = p[i], dx = b[0] - a[0], dz = b[1] - a[1], l = dx * dx + dz * dz;
+    const t = l ? clamp(((x - a[0]) * dx + (z - a[1]) * dz) / l, 0, 1) : 0;
+    const ox = x - a[0] - dx * t, oz = z - a[1] - dz * t, d = ox * ox + oz * oz;
+    if (d < best) { best = d; bx = ox; bz = oz; }
+  }
+  return best < 1e18 ? Math.hypot(bx, bz) : 1e9;
+};
 
 /** 三个倍频叠成的无缝云纹，周期 32 格 */
 export function bakeNoise() {

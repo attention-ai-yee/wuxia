@@ -2,8 +2,13 @@
 import * as THREE from 'three';
 import { G, LIGHT_GLSL, clamp } from './common.js';
 import { A } from './assets.js';
+import { ridgeRise } from './ridges.js';
 
 export const MARGIN = 26, CELL = .5;
+// 地表笔刷图每米几个像素。图再大也不超过多数显卡都支持的边长。
+const SPLAT = 9, SPLAT_MAX = 4096;
+// 高度只由地图编号和种子决定。算过一次就留着，回到老地方不用重算十几万个点。
+const heights = new Map();
 
 const GROUND = LIGHT_GLSL + /* glsl */`
 varying vec3 vW; varying vec3 vN; uniform sampler2D tSlab, tDirt, tGrass, tMoss, tWall, tCliff, tSplat; uniform vec2 uShadowDir; uniform vec4 uExt; uniform vec3 cSlab, cDirt, cGrass, cMoss, cWall; uniform float uWater, uSnow, uRock;
@@ -61,8 +66,14 @@ void main(){
 export function terrainGrid(map) {
   const x0 = map.ox - map.w / 2 - MARGIN, z0 = map.oz - map.d / 2 - MARGIN, W = map.w + MARGIN * 2, D = map.d + MARGIN * 2;
   const nx = Math.round(W / CELL) + 1, nz = Math.round(D / CELL) + 1;
-  const H = new Float32Array(nx * nz);
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) H[j * nx + i] = map.height(x0 + i * CELL, z0 + j * CELL);
+  if (map.ridges) map.rise = ridgeRise(map.ridges);
+  const key = [map.id, map.seed, x0, z0, nx, nz].join();
+  let H = heights.get(key);
+  if (!H) {
+    H = new Float32Array(nx * nz);
+    for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++) H[k++] = map.height(x0 + i * CELL, z0 + j * CELL);
+    heights.set(key, H);
+  }
   const at = (i, j) => H[clamp(j, 0, nz - 1) * nx + clamp(i, 0, nx - 1)];
   const height = (px, pz) => {
     const fx = clamp((px - x0) / CELL, 0, nx - 1.001), fz = clamp((pz - z0) / CELL, 0, nz - 1.001), i = fx | 0, j = fz | 0, a = fx - i, b = fz - j;
@@ -72,18 +83,25 @@ export function terrainGrid(map) {
 }
 
 export function buildTerrain(map) {
-  const { height, at, H, nx, nz, x0, z0, W, D } = terrainGrid(map);
+  const { height, H, nx, nz, x0, z0, W, D } = terrainGrid(map);
   const pos = new Float32Array(nx * nz * 3), nor = new Float32Array(nx * nz * 3), idx = new Uint32Array((nx - 1) * (nz - 1) * 6);
-  for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k += 3) {
-    pos[k] = x0 + i * CELL; pos[k + 1] = at(i, j); pos[k + 2] = z0 + j * CELL;
-    const a = at(i - 1, j) - at(i + 1, j), b = at(i, j - 1) - at(i, j + 1), l = Math.hypot(a, 2 * CELL, b);
-    nor[k] = a / l; nor[k + 1] = 2 * CELL / l; nor[k + 2] = b / l;
+  for (let j = 0, k = 0, n = 0; j < nz; j++) {
+    const up = j > 0 ? -nx : 0, down = j < nz - 1 ? nx : 0;
+    for (let i = 0; i < nx; i++, k += 3, n++) {
+      pos[k] = x0 + i * CELL; pos[k + 1] = H[n]; pos[k + 2] = z0 + j * CELL;
+      const a = H[i > 0 ? n - 1 : n] - H[i < nx - 1 ? n + 1 : n], b = H[n + up] - H[n + down], l = Math.sqrt(a * a + 4 * CELL * CELL + b * b);
+      nor[k] = a / l; nor[k + 1] = 2 * CELL / l; nor[k + 2] = b / l;
+    }
   }
-  for (let j = 0, k = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i; idx.set([a, a + nx, a + 1, a + 1, a + nx, a + nx + 1], k); k += 6; }
+  for (let j = 0, k = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    const a = j * nx + i, b = a + nx;
+    idx[k++] = a; idx[k++] = b; idx[k++] = a + 1;
+    idx[k++] = a + 1; idx[k++] = b; idx[k++] = b + 1;
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1));
 
-  const PX = 9, c = document.createElement('canvas'); c.width = Math.round(W * PX); c.height = Math.round(D * PX);
+  const PX = Math.min(SPLAT, SPLAT_MAX / W, SPLAT_MAX / D), c = document.createElement('canvas'); c.width = Math.round(W * PX); c.height = Math.round(D * PX);
   const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height);
   x.setTransform(PX, 0, 0, PX, -x0 * PX, -z0 * PX); x.globalCompositeOperation = 'source-over'; x.lineCap = x.lineJoin = 'round';
   map.paint(brush(x));
@@ -120,10 +138,9 @@ function brush(x) {
 }
 
 export function buildWater(map, ter) {
-  const n = ter.nx * ter.nz, d = new Uint8Array(n);
-  for (let i = 0; i < n; i++) d[i] = clamp((ter.H[i] + 4) / 8, 0, 1) * 255;
+  const n = ter.nx * ter.nz;
   // DataTexture 行距按 4 字节对齐会错位，改用 RGBA
-  const px = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { px[i * 4] = d[i]; px[i * 4 + 3] = 255; }
+  const px = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { px[i * 4] = clamp((ter.H[i] + 4) / 8, 0, 1) * 255; px[i * 4 + 3] = 255; }
   const ht = new THREE.DataTexture(px, ter.nx, ter.nz); ht.minFilter = ht.magFilter = THREE.LinearFilter; ht.needsUpdate = true;
   const w = map.water;
   const u = { ...G, tH: { value: ht }, uExt: { value: new THREE.Vector4(ter.x0, ter.z0, ter.W, ter.D) }, uDeep: { value: new THREE.Vector3(...(w.deep || [.16, .38, .37])) }, uShal: { value: new THREE.Vector3(...(w.shallow || [.46, .66, .56])) }, uFlow: { value: new THREE.Vector2(...(w.flow || [0, .5])) }, uIce: { value: w.ice || 0 } };

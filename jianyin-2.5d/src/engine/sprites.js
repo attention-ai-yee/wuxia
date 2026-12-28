@@ -294,16 +294,17 @@ export function prepareLayers(meta, keys) {
     mesh.frustumCulled = false;
     return mesh;
   };
-  const veil = {}, fade = {}, foot = {};
+  const veil = {}, fade = {}, foot = {}, cast = {};
   for (const key in meta.world) {
     veil[key] = alpha(true);
+    cast[key] = new THREE.InstancedBufferGeometry();
     if (key.startsWith('b_')) foot[key] = new THREE.InstancedBufferGeometry();
   }
   const carry = Object.keys(HOLD.carry).map(w => 'wpn_' + w + '_carry');
   for (const key of new Set([...Object.keys(meta.char), ...Object.keys(meta.world), ...keys, ...carry])) {
     fade[key] = alpha(false);
   }
-  return { veil, fade, foot };
+  return { veil, fade, foot, cast };
 }
 
 function attachVeil(mesh, source, cap) {
@@ -318,6 +319,38 @@ function attachVeil(mesh, source, cap) {
   g.instanceCount = 0;
 }
 
+function visibleSet(geometry, source) {
+  const parts = Object.entries(source).map(([key, from]) => {
+    const to = new THREE.InstancedBufferAttribute(new Float32Array(from.array.length), from.itemSize);
+    geometry.setAttribute(key, to.setUsage(THREE.DynamicDrawUsage));
+    return { from, to, version: -1 };
+  });
+  geometry.instanceCount = 0;
+  return { geometry, parts, list: [] };
+}
+
+function pack(set, list) {
+  const { geometry, parts, list: old } = set, n = list.length;
+  let moved = old.length !== n;
+  for (let i = 0; i < n && !moved; i++) moved = old[i] !== list[i];
+  if (moved) {
+    old.length = n;
+    for (let i = 0; i < n; i++) old[i] = list[i];
+    geometry.instanceCount = n;
+  }
+  if (!n) return;
+  for (const part of parts) {
+    const { from, to } = part;
+    if (!moved && part.version === from.version) continue;
+    part.version = from.version;
+    const size = from.itemSize, a = from.array, b = to.array;
+    for (let i = 0, k = 0; i < n; i++) for (let j = list[i] * size, end = j + size; j < end; j++) b[k++] = a[j];
+    to.clearUpdateRanges();
+    to.addUpdateRange(0, n * size);
+    to.needsUpdate = true;
+  }
+}
+
 export class SpriteBatch {
   /** opt: cap 容量, dynamic 每帧更新, shadow 投影长度(0=不投影), reflect 是否倒影, base 墙脚暗部, deep 进深图, kind 1=人物 */
   constructor(tex, opt = {}) {
@@ -330,7 +363,8 @@ export class SpriteBatch {
     for (const f of this.fields) {
       const at = new THREE.InstancedBufferAttribute(new Float32Array(this.cap * 4), 4);
       if (opt.dynamic) at.setUsage(THREE.DynamicDrawUsage);
-      g.setAttribute(f, at); this.a[f] = at;
+      if (this.dynamic) g.setAttribute(f, at);
+      this.a[f] = at;
     }
     g.instanceCount = 0;
     const im = tex.image || { width: 1024, height: 1024 };
@@ -350,6 +384,7 @@ export class SpriteBatch {
     this.mesh = mk(MAIN_V, MAIN_F, { alphaToCoverage: true, defines: opt.dynamic ? {} : { SCENERY: 1 } });
     this.mesh.renderOrder = 5;
     this.layer = opt.dynamic ? opt.fade : opt.veil;
+    if (!this.dynamic) this.veiled = new THREE.InstancedBufferAttribute(new Float32Array(this.cap), 1);
     if (this.layer) {
       Object.assign(this.layer.material.uniforms, u);
       this.layer.visible = false;
@@ -359,8 +394,6 @@ export class SpriteBatch {
         this.layer.material.uniforms.uFade = { value: true };
         this.layer.renderOrder = 3.25;
       } else {
-        this.veiled = new THREE.InstancedBufferAttribute(new Float32Array(this.cap), 1);
-        g.setAttribute('aVeiled', this.veiled);
         this.sources = [];
         this.layer.material.uniforms.uCover = { value: new Float32Array(SIGHT.windows * 4) };
         this.layer.material.uniforms.uOpacity = { value: new Float32Array(SIGHT.windows) };
@@ -369,10 +402,20 @@ export class SpriteBatch {
     }
     this.shadow = opt.shadow === 0 ? null : mk(SHADOW_V, SHADOW_F, { depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
     this.base = opt.base ? mk(BASE_V, BASE_F, { depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }) : null;
+    if (!this.dynamic) {
+      // 影子和墙脚由顶视镜头取舍，与画面里看得见的那批不同，各用一份显存。
+      const cast = this.cast = opt.cast;
+      cast.index = g.index;
+      cast.setAttribute('position', q.attributes.position);
+      cast.setAttribute('uv', q.attributes.uv);
+      if (this.shadow) this.shadow.geometry = cast;
+      this.lens = visibleSet(g, { ...this.a, aVeiled: this.veiled });
+      this.over = visibleSet(cast, this.a);
+    }
     if (this.base) {
       const foot = this.base.geometry = opt.foot;
       foot.index = g.index;
-      for (const k in g.attributes) foot.setAttribute(k, g.attributes[k]);
+      for (const k in this.cast.attributes) foot.setAttribute(k, this.cast.attributes[k]);
       this.grid = q.parameters;
     }
     // 人物和兵器的倒影常重合，保留原来的覆盖顺序。静景倒影在地面之后补，等深处保留前景。
@@ -443,8 +486,12 @@ export class SpriteBatch {
       this.mesh.material.uniforms.uSplit.value = !!split;
       this.layer.visible = !!split;
     }
-    this.geo.instanceCount = this.n;
-    for (const f of this.fields) this.a[f].needsUpdate = true;
+    if (this.dynamic) {
+      this.geo.instanceCount = this.n;
+      for (const f of this.fields) this.a[f].needsUpdate = true;
+      return;
+    }
+    this.showAll();
     if (!this.base) return;
     // 平面索引从屋顶排到墙脚。按最矮的一间房保留底部，边缘多留一行供纹理采样。
     const { widthSegments, heightSegments } = this.grid;
@@ -454,8 +501,18 @@ export class SpriteBatch {
     const top = (WALL.height + FWD / DROP) / height;
     const skip = Math.max(0, Math.floor(heightSegments * (1 - top)) - 1);
     const start = skip * widthSegments * 6;
-    foot.instanceCount = this.n;
     foot.setDrawRange(start, foot.index.count - start);
+  }
+  // 静景的 a 按原顺序存全图，遮挡和布景接管都按它的序号改。显存里只放看得见的几件，
+  // 先后次序不变。看得见的没换、内容也没改时不重传。
+  show(lens, over) {
+    pack(this.lens, lens);
+    pack(this.over, over);
+    if (this.base) this.base.geometry.instanceCount = over.length;
+  }
+  showAll() {
+    const all = Array.from({ length: this.n }, (_, i) => i);
+    this.show(all, all);
   }
   attach(world) { this.focus = world.focus; world.scene.add(this.mesh); if (this.shadow) world.shadowScene.add(this.shadow); if (this.base) world.shadowScene.add(this.base); if (this.refl) world.scene.add(this.refl); return this; }
   dispose(keep) {
@@ -470,6 +527,7 @@ export class SpriteBatch {
       if (!keep) m.material.dispose();
     }
     this.base?.geometry.dispose();
+    this.cast?.dispose();
     this.geo.dispose();
   }
 }

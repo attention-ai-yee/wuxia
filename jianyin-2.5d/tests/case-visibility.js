@@ -12,6 +12,8 @@ function reference(view, THREE, draw) {
     rtMain.resolveDepthBuffer = true;
     ground.geometry.setDrawRange(0, Infinity);
     for (const part of parts) part.visible = true;
+    // 显存里平时只有看得见的几件，参考画面要把全图都交上去。下一次裁剪会重新挑选。
+    for (const batch of view.static) batch.showAll();
     ground.renderOrder = 2;
     ground.material.depthFunc = THREE.LessEqualDepth;
     for (const mirror of mirrors) {
