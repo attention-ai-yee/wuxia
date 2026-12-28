@@ -81,7 +81,7 @@ export const dot = (x, y, radius = 18) => [.5 + x / 640, 1 - y / 512, 640 / radi
 
 // 选用侧跑手绘帧。原先的平移检查即使整张立绘向一边歪也能通过。
 export function checkRunAxis(J, actor, check) {
-  const { view: v, THREE, A, HAND } = J;
+  const { view: v, THREE, A, POSE } = J;
   const batch = v.dyn.hero, blade = v.dyn.wpn_sword;
   if (!batch?.n || blade?.n !== 1) {
     check(false, '没有取到一个持剑侧跑的主角');
@@ -93,8 +93,8 @@ export function checkRunAxis(J, actor, check) {
   camera.updateProjectionMatrix();
   const probe = axisProbe(J, target, camera);
   const samples = [
-    [24,82,-5,227], [26,76,-5,226], [29,72,-5,216],
-    [20,84,-3,227], [28,80,-3,227], [29,80,-5,216],
+    [24,74,0,218], [29,84,2,227], [30,89,3,233], [26,87,2,231],
+    [20,78,0,222], [15,68,-2,213], [15,62,-3,207], [18,65,-2,209],
   ];
   try {
     batch.flush(false);
@@ -102,23 +102,31 @@ export function checkRunAxis(J, actor, check) {
     const { cols, rows } = A.meta.char.hero, uv = batch.a.aUv;
     const i = batch.n - 1;
     const frame = Math.round((1-uv.getY(i)) * rows - 1) * cols + Math.round(uv.getX(i) * cols);
-    if (!samples[frame-9]) {
+    const step = frame - POSE.hero.stride.side[1];
+    if (step < 0 || step >= POSE.hero.stride.count) {
       check(false, '没有取到一个持剑侧跑的主角');
       return;
     }
-    const [x, y, bx, by] = samples[frame-9], h = HAND.hero[frame];
+    const [x, y, bx, by] = samples[step % 8], h = A.meta.char.hero.hand[frame];
     const foot = new THREE.Vector3(actor.x, actor.gy, actor.z).applyMatrix4(camera.matrixWorldInverse);
     const unit = -.5 * target.width * camera.projectionMatrix.elements[0] / foot.z;
-    for (const side of [-1, 1]) {
+    let middle;
+    const measures = [];
+    for (const side of [0, -1, 1]) {
       camera.position.x = actor.x - side * 400 / unit;
       camera.updateMatrixWorld();
       const [head, belt, hand] = probe.read(batch, i,
         [dot(x, y), dot(bx, by), dot(h[0], 500-h[1])]);
       const [grip] = probe.read(blade, 0, [[.5, .13, 5, 29]]);
-      check(Math.abs(head.x - belt.x) < .6 && Math.abs(head.x - (512 + side*400)) < .6,
-        '侧跑头腰没有落在脚下中轴');
+      const width = head.x - belt.x, tilt = Math.atan2(width, belt.y - head.y)*180/Math.PI;
+      if (side === 0) middle = { width, x: head.x, y: head.y };
+      measures.push([side, tilt, width, Math.hypot(grip.x - hand.x, grip.y - hand.y)].map(n=>+n.toFixed(3)));
+      check(tilt >= 6 && tilt <= 13, '侧跑没有自然前倾 ' + tilt.toFixed(2));
+      check(Math.abs(width-middle.width) < .6 && Math.abs(head.x-middle.x-side*400) < .6 &&
+        Math.abs(head.y-middle.y) < .6, '侧跑同一帧在边缘改变了姿势');
       check(Math.hypot(grip.x - hand.x, grip.y - hand.y) < .6, '侧跑握柄偏离拳心');
     }
+    console.log('侧跑 位置、倾角、头腰横差、握点偏差 '+JSON.stringify(measures));
   } finally {
     probe.dispose();
     target.dispose();

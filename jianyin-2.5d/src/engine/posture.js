@@ -1,10 +1,14 @@
 import { PAINTED, PUPPET, RIG_ANGLE as RIG, RUN_DROP, STANCE } from '../data/posture.js';
+import { STRIDE } from '../data/hero-motion.js';
 
 const cache = new WeakMap();
+const STILL = [0, 0, 0, 0];
 const degree = Math.PI / 180;
 const { across, rows, sole, joint, push, hem } = PUPPET;
 
 function measure(key, m, f) {
+  // 新动作的倾角已经由胯、肩、颈分别摆好，不再把头心拉回腰带正上方。
+  if (key === 'hero' && f >= STRIDE.side[0]) return [0, 0, 256, 0];
   const hand = PAINTED[key]?.[f];
   let [head, crown, x, y, root = 0, keep = 0] = hand || STANCE[key];
   let turn = keep * degree - Math.atan2(head - x, y - crown);
@@ -40,6 +44,7 @@ export function frameAxis(key, m, f) {
 // 在原画坐标里扶正躯干。脚下固定，过膝后逐渐跟随腰部。反侧衣袖的下沉量受限，不能把网格折回去。
 export const POSTURE = /* glsl */`
 attribute vec4 aAxis;
+attribute vec4 aPace; // 落脚横差、纵差、腰线升降、起步前倾
 vec2 body(vec2 uv, vec2 size) {
   vec2 p=uv*vec2(640.,512.);
   float foot=aAxis.x, waist=aAxis.y, pivot=aAxis.z, turn=aAxis.w;
@@ -51,7 +56,11 @@ vec2 body(vec2 uv, vec2 size) {
   p.y+=(c-1.)*upper-min(arm*s,${joint}*(pivot-${sole}.0))*k;
   // 转幅越大，衣摆能单独摆动的余地越小。发力时头和腰一同进退。
   cloth*=1.-abs(s);
+  float boot=smoothstep(128.,288.,p.y);
+  if(aPace.y!=0.) cloth*=smoothstep(128.,200.,p.y);
   p.x+=640.*(aPup.x*cloth+${push}*aPup.y*k);
+  p.x+=aPace.x*(1.-boot)+aPace.w*max(0.,p.y-286.)/146.;
+  p.y+=mix(aPace.y,aPace.z,boot);
   p.x*=1.+aPup.z*.6;
   p.y-=(p.y-12.)*aPup.z;
   return p*size/vec2(640.,512.);
@@ -65,14 +74,19 @@ export function gripPoint(sp, hand) {
   const u = (hand[0] / 640 + .5) * across, v = (hand[1] + 12) / 512 * rows;
   const l = Math.floor(u), b = Math.floor(v), fx = u - l, fy = v - b;
   let x = 0, y = 0;
+  const [toe, floor, lift, lean] = sp.pace || STILL;
+  const smooth = t => t <= 0 ? 0 : t >= 1 ? 1 : t*t*(3-2*t);
   function add(i, j, weight) {
     const px = (i / across - .5) * 640, py = j / rows * 512;
     const t = Math.max(0, Math.min(1, (py - sole) / (pivot - sole)));
     const k = t * t * (3 - 2 * t), arm = px - waist, upper = Math.max(0, py - pivot);
     const cloth = Math.sin(Math.PI * Math.max(0, Math.min(1, (py - 32) / (Math.min(hem, pivot) - 32))));
-    x += weight * (px - foot + (foot - waist) * k + (c - 1) * arm * k + upper * s +
-      640 * (sp.hem * cloth * (1 - Math.abs(s)) + push * sp.drive * k));
-    y += weight * (py - 12 + (c - 1) * upper - Math.min(arm * s, joint * (pivot - sole)) * k);
+    const height = py + (c - 1)*upper - Math.min(arm*s, joint*(pivot-sole))*k;
+    const boot = smooth((height-128)/160);
+    const above = floor ? smooth((height-128)/72) : 1;
+    x += weight * (toe*(1-boot) + lean*Math.max(0, height-286)/146 + px - foot + (foot - waist) * k + (c - 1) * arm * k + upper * s +
+      640 * (sp.hem * cloth * above * (1 - Math.abs(s)) + push * sp.drive * k));
+    y += weight * (height - 12 + floor*(1-boot) + lift*boot);
   }
   add(l, b, 1 - Math.max(fx, fy));
   add(l + 1, b + 1, Math.min(fx, fy));

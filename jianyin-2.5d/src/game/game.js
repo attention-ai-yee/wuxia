@@ -46,7 +46,7 @@ import { drawNock } from './archery.js';
 import { CAST, ULT, normalAttack, dust } from './skills.js';
 import { makeFoe, stepFoe, stepFoeCoord } from './foe.js';
 import { breakSnare, stepPlayerSnare } from './foe_pair.js';
-import { drawActor } from './actor.js';
+import { drawActor, drawHero } from './actor.js';
 import { Loot } from './loot.js';
 import { innerHp, innerRegen } from '../data/innerLevels.js';
 import { prepareGear, worn, drop, weaponAtk } from './gear.js';
@@ -355,7 +355,22 @@ export class Game {
   revive() { if (this.arena) { this.school.leave(); this.player.inv=2; return; } const p = this.player, s = this.save; const l = Math.round(s.silver * .08); s.silver -= l; if (l) this.toast(`遗失银两 ${l}`); const kit = this.kit; this.kit = null; if (kit) { s.pill = Math.max(s.pill, kit.pill); for (const k in kit.meds) s.meds[k] = Math.max(s.meds[k] || 0, kit.meds[k]); this.toast('这一战用掉的药已补回'); }   // 首领难打，重来时不必先去攒药
     p.hp = this.stats.maxHp; p.qi = this.stats.maxQi; p.rage = 0; p.poison = p.burn = p.shield = 0; this.enter(this.map.id, this.entry); p.inv = 2; collectReview(this, kit?.review); }
   // ---------- 操作 ----------
-  act(o) { const p = this.player; p.act = { t: 0, wind: 0, ...o }; if (o.inv) p.inv = Math.max(p.inv || 0, o.inv); p.facing = p.aim; p.holdAim = p.aim; p.faceHold = AIM.hold; FACE(p, p.facing); p.dir = 'side'; if (o.leap) { const [x, z] = [p.x + o.leap.dx, p.z + o.leap.dz]; p.leap = { x0: p.x, z0: p.z, x, z, T: o.leap.t, h: o.leap.h, t: 0 }; } }
+  act(o) {
+    const p = this.player;
+    p.act = { t: 0, wind: 0, ...o };
+    const art = SKILLS[this.src?.id];
+    if (art?.type === 'fist' || art?.type === 'finger') p.act.freeHand = true;
+    if (o.inv) p.inv = Math.max(p.inv || 0, o.inv);
+    p.facing = p.aim;
+    p.holdAim = p.aim;
+    p.faceHold = AIM.hold;
+    FACE(p, p.facing);
+    p.dir = 'side';
+    if (o.leap) {
+      const [x, z] = [p.x + o.leap.dx, p.z + o.leap.dz];
+      p.leap = { x0: p.x, z0: p.z, x, z, T: o.leap.t, h: o.leap.h, t: 0 };
+    }
+  }
   aimPoint(max) { const p = this.player, m = this.aimAt, dx = m.x - p.x, dz = m.z - p.z, d = Math.hypot(dx, dz) || 1, k = Math.min(d, max) / d; let x = p.x + dx * k, z = p.z + dz * k; if (!this.walkable(x, z) || Math.abs(this.view.ground(x, z) - p.gy) > 2.2) { x = p.x; z = p.z; } return { x, z }; }
   canAct() { const p = this.player; return !this.rematch?.result && p.hp > 0 && !this.cine && !(p.hurt > 0) && !(p.dashT > 0) && (!p.act || p.act.normal && p.act.t > p.act.wind + .03); }
   pressArt(i) {
@@ -499,7 +514,7 @@ export class Game {
       p.dashT -= slice;
       this.move(p, Math.cos(p.dashA) * d, Math.sin(p.dashA) * d);
       if (p.dashT <= 0) this.flow.land();
-      p.vel = st.speed * 1.15; p.ma = p.dashA; p.pose = 'run'; p.dist += 9 * dt; p.gt = (p.gt || 0) + dt; if (p.gt > .03) { p.gt = 0; p.ghosts.push({ x: p.x, z: p.z, face: p.face, pose: 'run', dir: p.dir, dist: p.dist, gait: p.gait, t: 0, tint: [.6, .85, .95, 0] }); } return; }
+      p.vel = st.speed * 1.15; p.ma = p.dashA; p.pose = 'run'; p.dist += 9 * dt; p.gt = (p.gt || 0) + dt; if (p.gt > .03) { p.gt = 0; p.ghosts.push({ x: p.x, z: p.z, face: p.face, pose: 'run', dir: p.dir, ma: p.ma, dist: p.dist, gait: p.gait, t: 0, tint: [.6, .85, .95, 0] }); } return; }
     const mouseA = Math.atan2(this.aimAt.z - p.z, this.aimAt.x - p.x); p.mouseAim = mouseA;
     const a = p.act; p.wa = undefined; p.hide = false;
     if (a) {
@@ -620,9 +635,10 @@ export class Game {
     const v = this.view, p = this.player, fx = this.fx, inner = this.innerColor();
     const shade = this.flow.shade;
     if (shade) drawActor(v, { ...shade, shade: 1, sheet: 'hero', alpha: .65, dye: [.56, .85, 1.23, 0], glow: .34 }, dt);
-    for (const h of p.ghosts) { drawActor(v, { ...h, shade: 1, sheet: 'hero', alpha: (1 - h.t / .35) * .4, dye: h.tint, glow: .25 }, dt); }
+    for (const h of p.ghosts) { drawActor(v, { ...h, shade: 1, sheet: 'hero', alpha: (1 - h.t / .35) * .4, dye: h.tint, glow: .25 }, dt, true); }
     if (p.combatT > 0) fx.put(T.RING, p.x, p.gy + .06, p.z, 1.9, 1.9, { color: inner, a: .4, t: .4 });
-    p.wpn = this.save.armed && (p.combatT > 0 || p.guard || p.act) ? ({ sword: 'sword', saber: 'saber', bow: 'bow' })[this.kind()] || null : null; if (!p.hide) { drawActor(v, p, dt); drawNock(this, p); }
+    drawHero(v, p, dt, this.kind());
+    if (!p.hide) drawNock(this, p);
     if (this.flow.shell) fx.put(T.SHELL, p.x, p.gy + 1.3, p.z, 2.8, 3, { up: 1, ground: p.gy, color: SCHOOLS.beiming.color, a: .5, z: 1 });
     if (p.shield > 0) drawBell(this, p);
     if (p.guard && p.hp > 0) drawGuard(this, p); if (p.rage >= 100 && this.hasUlt() && dt && this.fx.random() < EMIT.rage * dt) fx.spawn({ type: T.SPARK, x: p.x + (this.fx.random() - .5) * 1.1, y: p.gy + .2, z: p.z - .1, w: .5, h: .07, rot: 1.57, life: .6, up: 1, color: inner, v: [0, 2.6, 0], a: .8 });

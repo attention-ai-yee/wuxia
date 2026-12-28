@@ -8,7 +8,7 @@ import { BRUSH_GLSL } from './brush.js';
 import * as THREE from 'three';
 import { G, LIGHT_GLSL, PITCH, rng } from './common.js';
 
-export const T = { SOFT: 0, RING: 1, SLASH: 2, CONE: 3, LINE: 4, YINYANG: 5, CRACK: 6, BEAM: 7, INK: 8, LEAF: 9, SPARK: 10, PALM: 11, SWORD: 12, STAR: 13, LOTUS: 14, FLAME: 15, RAIN: 16, SMOKE: 17, SHELL: 18, DRAGON: 19, ARROW: 20, CIRCLEFILL: 21, WISP: 22, ROCK: 23, BRUSH: 24, SHOCK: 25, FANG: 26, WARD: 27, TRAIL: 28, IMPACT: 29, BURST: 30, WAKE: 31, CRYSTAL: 32, BEARING: 33, EMBER: 34, NEEDLE: 35, BELL: 36 };
+export const T = { SOFT: 0, RING: 1, SLASH: 2, CONE: 3, LINE: 4, YINYANG: 5, CRACK: 6, BEAM: 7, INK: 8, LEAF: 9, SPARK: 10, PALM: 11, SWORD: 12, STAR: 13, LOTUS: 14, FLAME: 15, RAIN: 16, SMOKE: 17, SHELL: 18, DRAGON: 19, ARROW: 20, CIRCLEFILL: 21, WISP: 22, ROCK: 23, BRUSH: 24, SHOCK: 25, FANG: 26, WARD: 27, TRAIL: 28, IMPACT: 29, BURST: 30, WAKE: 31, CRYSTAL: 32, BEARING: 33, EMBER: 34, NEEDLE: 35, BELL: 36, EDGE: 37 };
 const CAP = 2600;
 
 export class Fx {
@@ -83,6 +83,7 @@ export class Fx {
         else if(k==34){ m=ember(vP,sd,t,c,hot); }
         else if(k==35){ m=needle(vP,t,sd,aa,c,hot); }
         else if(k==36){ m=bell(vP,t,sd,aa,c,hot); }
+        else if(k==37){ m=afterBlade(vP,a,r,t,sd,aa,hot); }
         m=clamp(m,0.,1.)*vC.a; if(m<.004) discard;
         c=mix(c,vec3(1.,.98,.92)*1.12,clamp(hot,0.,1.)*vE.x);
         if(vE.x<.5&&k!=5&&k!=3&&k!=4&&k!=21) c=lit(c,shadowAt(vW.xz,2.)*.6,lampAt(vW.xz)*.6);
@@ -99,7 +100,7 @@ export class Fx {
     if (this.n >= CAP) return; const i = this.n++, c = o.color || [1, 1, 1];
     this.at.iPos.setXYZW(i, x, y, z, o.rot || 0); this.at.iSize.setXYZW(i, w, h, type, o.t || 0);
     const quiet = this.dim && !o.particle && (type === T.DRAGON || type === T.BEAM
-      || type === T.SHELL || type === T.LOTUS || type === T.PALM || type === T.SWORD || type === T.TRAIL || type === T.WISP);
+      || type === T.SHELL || type === T.LOTUS || type === T.PALM || type === T.SWORD || type === T.TRAIL || type === T.WISP || type === T.EDGE);
     // 只校正尚在手上或贴身的光效。离弦后的箭、飞刃和地面预警保持世界投影。
     const up = o.up ? 1 + Math.max(0, y - (o.ground ?? y)) : 0;
     this.at.iCol.setXYZW(i, c[0], c[1], c[2], (o.a ?? 1) * (quiet ? .61 : 1)); this.at.iEx.setXYZW(i, o.add ?? 1, up, o.angle ?? o.seed ?? 0, o.z ?? o.zb ?? depth(type));

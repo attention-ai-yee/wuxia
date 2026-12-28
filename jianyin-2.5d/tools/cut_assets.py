@@ -299,15 +299,24 @@ def rigged(name, art, cols, fight=False, extra=0):
 CHAR_ONLY = '--char' in sys.argv
 meta = json.load(open(f'{OUT}/meta.json', 'r')) if CHAR_ONLY else {'cell': [CW, CH], 'base': BASE, 'char': {}, 'world': {}}
 meta['cell'] = [CW, CH]; meta['base'] = BASE; meta['char'] = {}
-shen, walk, paces, stride = rows('shen', 2), rows('walk', 2), rows('paces', 2), rows('stride', 2)
-# 0 立 1-8 走 9-14 跑 15-17 正面 18-20 背面 21 蓄 22 击 23 受，后面是补的帧：
-# 24-31 正面走 32-39 正面跑 40-47 背面走 48-55 背面跑 56-65 挥兵器 10 帧（躯干随动） 66 备战 67 格挡 68-79 持兵器走 12 帧
-# 80 架住 81 挨打后沉 82-85 架着挪步 86-88 空手蓄势 3 帧 89-91 空手出击 3 帧
-extra, hands = rig.hero([cell(walk[1]), cell(walk[2])], [cell(walk[4]), cell(walk[5])], cell(shen[0]), cell(shen[4]), cell(shen[3]))
-import stance
-for f, h in stance.guard(cell(shen[5])): extra.append(f); hands.append(h)
-uf, uh = rig.hero_unarmed(cell(shen[3]), cell(shen[4])); extra += uf; hands += uh
-meta['char']['hero'] = sheet('hero', [shen[0]] + paces + stride + walk + shen[3:], 10, scale=.6, more=extra, tone=True) | {'wcycle': 530, 'rcycle': 764, 'fcycle': 470, 'frcycle': 640, 'acycle': 167, 'hand': {str(i + 24): [round(h[0]), round(h[1]), h[2]] for i, h in enumerate(hands)}}      # 步幅按原画两脚间距量得
+shen, walk = rows('shen', 2), rows('walk', 2)
+if '--hero-source' in sys.argv:
+    # 先在成品目录外生成旧姿势，不能把游戏使用的完整动作图集截回 92 帧。
+    OUT = os.path.join(HERE, 'dist', 'hero-source')
+    os.makedirs(f'{OUT}/char', exist_ok=True)
+    paces, stride = rows('paces', 2), rows('stride', 2)
+    # 0 立 1-8 走 9-14 跑 15-17 正面 18-20 背面 21 蓄 22 击 23 受，后面是补的帧：
+    # 24-31 正面走 32-39 正面跑 40-47 背面走 48-55 背面跑 56-65 挥兵器 10 帧（躯干随动） 66 备战 67 格挡 68-79 持兵器走 12 帧
+    # 80 架住 81 挨打后沉 82-85 架着挪步 86-88 空手蓄势 3 帧 89-91 空手出击 3 帧
+    extra, hands = rig.hero([cell(walk[1]), cell(walk[2])], [cell(walk[4]), cell(walk[5])], cell(shen[0]), cell(shen[4]), cell(shen[3]))
+    import stance
+    for f, h in stance.guard(cell(shen[5])): extra.append(f); hands.append(h)
+    uf, uh = rig.hero_unarmed(cell(shen[3]), cell(shen[4])); extra += uf; hands += uh
+    meta['char']['hero'] = sheet('hero', [shen[0]] + paces + stride + walk + shen[3:], 10, scale=.6, more=extra, tone=True) | {'wcycle': 530, 'rcycle': 764, 'fcycle': 470, 'frcycle': 640, 'acycle': 167, 'hand': {str(i + 24): [round(h[0]), round(h[1]), h[2]] for i, h in enumerate(hands)}}      # 步幅按原画两脚间距量得
+    json.dump(meta, open(f'{OUT}/meta.json', 'w'), indent=1)
+    sys.exit(0)
+# 主角动作单独由 tools/hero/build.mjs 编排，重切其余角色时保留它。
+meta['char']['hero'] = json.load(open(f'{OUT}/meta.json'))['char']['hero']
 meta['char']['xie'] = rigged('xie', rows('hero', 2), 6, True, 22)   # 0立 1-2疾行 3蓄 4击 5受 6-17走 18-27跑
 act, folk = rows('actors', 2), rows('folk', 2)
 meta['char']['blade'] = rigged('blade', act[:3], 6, True, 22)     # 0立 1跨步 2击 3-14走 15-24跑

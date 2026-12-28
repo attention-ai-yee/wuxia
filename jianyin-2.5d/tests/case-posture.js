@@ -82,7 +82,8 @@ export function posture({ J, begin, full, steps }) {
   };
   try {
     for (const [key, dir] of [['KeyW', 'back'], ['KeyS', 'front']]) {
-      const frames = POSE.hero['r' + dir];
+      const { stride } = POSE.hero;
+      const frames = Array.from({ length: stride.count }, (_, i) => stride[dir][1] + i);
       const runs = ['KeyA', 'KeyD'].map(side => {
         const p = start();
         g.keys.add(side); steps(12);

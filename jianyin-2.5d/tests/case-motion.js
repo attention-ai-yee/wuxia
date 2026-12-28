@@ -11,6 +11,30 @@ export function motion({ J, begin, full, steps }) {
     check(im.width <= 4096 && im.height <= 4096, `${k} 图集尺寸超限 ${im.width}×${im.height}`);
     if (k === 'hero') {
       const P = POSE.hero;
+      const hold = P.hold;
+      check(m.n === hold.bow + hold.count && P.stride.count >= 16 && P.cut.count >= 14,
+        '主角走跑、出招或持械图集不完整');
+      // 量成品纹理的透明度，防止坐标表本身对得上，画出来的拳心却是空的。
+      const canvas = new OffscreenCanvas(im.width, im.height);
+      const ctx = canvas.getContext('2d', {willReadFrequently:true});
+      ctx.translate(0,im.height);
+      ctx.scale(1,-1);
+      ctx.drawImage(im,0,0);
+      const w = im.width/m.cols, h = im.height/m.rows;
+      for (let f = P.stride.side[0]; f < m.n; f++) {
+        const hands = [m.hand[f]];
+        if (f >= P.cut.first && f < P.cut.exit) hands.push(m.off[f]);
+        for (const hand of hands) {
+          if (!hand) { bad.push('主角第 '+f+' 帧缺少手位'); continue; }
+          const x = (f % m.cols + .5 + hand[0]/640)*w;
+          const y = (Math.floor(f/m.cols) + (500-hand[1])/512)*h;
+          const pixels = ctx.getImageData(x-1,y-1,3,3).data;
+          let ink = 0;
+          for (let i=3; i<pixels.length; i+=4) if (pixels[i] > 127) ink++;
+          check(ink >= 6, '主角第 '+f+' 帧手位落到拳心之外');
+        }
+      }
+      canvas.width = 1;
       check(P.warm?.length >= 12, `hero 持兵器走路帧数不足（${P.warm?.length}）`);
       check(P.windSeq?.length >= 3 && P.strikeSeq?.length >= 3, 'hero 空手蓄势/出击缺少多帧序列');
       for (let i = 0; i < 10; i++) {
@@ -72,10 +96,11 @@ export function motion({ J, begin, full, steps }) {
     steps(26);
     const heroAtk = samples.filter(q => q.key === 'hero');
     const widths = new Set(heroAtk.map(q => q.w.toFixed(3)));
-    const swingFrames = new Set(heroAtk.filter(q => q.f >= 56 && q.f <= 65).map(q => q.f));
+    const { first, count } = POSE.hero.cut;
+    const swingFrames = new Set(heroAtk.filter(q => q.f >= first && q.f < first + count).map(q => q.f));
     const drives = heroAtk.map(q => q.drive);
     check(widths.size === 1, `出招时人物宽度发生挤压（${[...widths].join(',')}）`);
-    check(swingFrames.size >= 4, `持剑普攻经过的挥砍帧太少（仅 ${swingFrames.size} 帧：${[...swingFrames]}）`);
+    check(swingFrames.size >= 10, `持剑普攻经过的挥砍帧太少（仅 ${swingFrames.size} 帧：${[...swingFrames]}）`);
     check(Math.min(...drives) < -0.005, `出招蓄势缺少向后蓄力驱动（最小 ${Math.min(...drives).toFixed(3)}）`);
     check(Math.max(...drives) > 0.02, `出手瞬间缺少向前驱动（最大 ${Math.max(...drives).toFixed(3)}）`);
 
@@ -92,8 +117,8 @@ export function motion({ J, begin, full, steps }) {
     samples = [];
     g.tap();
     steps(32);
-    const fistFrames = new Set(samples.filter(q => q.key === 'hero' && q.f >= 86 && q.f <= 91).map(q => q.f));
-    check(fistFrames.size >= 3, `拳掌普攻经过的多帧动作不足（仅 ${fistFrames.size} 帧：${[...fistFrames]}）`);
+    const fistFrames = new Set(samples.filter(q => q.key === 'hero' && q.f >= first + 3*count && q.f < first + 4*count).map(q => q.f));
+    check(fistFrames.size >= 11, `拳掌普攻经过的多帧动作不足（仅 ${fistFrames.size} 帧：${[...fistFrames]}）`);
 
     // 4. 敌人（赤沙寨主）挥刀：经过多帧蓄势与出招
     begin(full({ map: 'fort', main: 9 }));
