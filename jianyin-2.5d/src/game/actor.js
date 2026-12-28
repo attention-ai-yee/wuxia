@@ -1,6 +1,8 @@
 // 角色的姿势与绘制：序列帧、手部挂点、兵器挥动
 import { STRETCH, clamp, lerp } from '../engine/common.js';
 import { A } from '../engine/assets.js';
+import { frameAxis, gripPoint } from '../engine/posture.js';
+import { REST_HAND } from '../data/posture.js';
 import { recoil } from './impact.js';
 import { REACTION, FALL } from '../data/effects.js';
 import { GAIT } from '../data/rules.js';
@@ -12,7 +14,8 @@ export const BODY = 1.92, K = BODY / 480, TALL = .93;
 /** 每帧持兵器的手：横、纵（相对腰线中点与脚底，原图像素），第三个数是小臂指向（0 朝上，朝前为正，弧度）。
  *  骨骼生成的帧由 tools/rig.py 量好写在 meta.json 里 */
 export const HAND = {
-  hero: [[67, 222, 2.7], [112, 250, 2.1], [87, 237, 2.2], [-30, 220, 2.9], [2, 218, 2.9], [105, 257, 2], [101, 270, 2], [16, 225, 2.9], [93, 276, 1.9], [90, 265, 2.1], [85, 252, 2.1], [90, 292, 2.1], [97, 265, 2.1], [95, 262, 2.1], [90, 287, 2.1], [-58, 218, 4.5], [-75, 230, 4.5], [87, 235, 4.5], [60, 224, 4.1], [82, 255, 4.1], [72, 250, 4.1], [47, 467, .35], [212, 315, 1.53], [42, 317, 1.2]],
+  ...REST_HAND,
+  hero: [[67, 222, 2.7], [112, 250, 2.1], [87, 237, 2.2], [-30, 220, 2.9], [2, 218, 2.9], [105, 257, 2], [101, 270, 2], [16, 225, 2.9], [93, 276, 1.9], [90, 265, 2.1], [85, 252, 2.1], [90, 292, 2.1], [97, 265, 2.1], [95, 262, 2.1], [90, 287, 2.1], [-58, 218, 4.5], [-75, 230, 4.5], [74, 241, 4.5], [60, 224, 4.1], [82, 255, 4.1], [72, 250, 4.1], [47, 467, .35], [212, 315, 1.53], [42, 317, 1.2]],
   xie: [[97, 275, 2.1], [115, 270, 2.1], [133, 282, 2.1], [-28, 475, .4], [232, 337, 1.55], [75, 362, 1.4]],
   blade: [[50, 227, 2.9], [143, 277, 1.1], [205, 243, 1.55]], thug: [[67, 222, 2.8], [150, 315, .8], [237, 282, 1.6]],
 };
@@ -79,7 +82,20 @@ export function drawActor(view, a, dt) {
   const running = pose === 'run' && (m.run || P.run);
   const vertical = a.dir === 'front' || a.dir === 'back';
   const facing = vertical && !!P.wfront, armed = P.warm && a.wpn && !facing;
-  if (a.wa !== undefined) { const j = a.sSw === undefined || dt == null; a.sSw = j ? a.wa : lerp(a.sSw, a.wa, 1 - Math.exp(-dt * (pose === 'strike' ? 70 : 24))); } else a.sSw = undefined;
+  const rest = pose === 'idle' && P.front && !armed && !(a.combatT > 0) && !a.aggro && !a.armed;
+  // 只有侧身原画的敌人直追时，横向的微小误差会让战斗朝向反复换边。
+  // 只在同一段纵步里稳住立绘，转向或起手就重新听战斗朝向。
+  const straight = vertical && moving && a.drawMode === a.dir;
+  const face = rest || (facing && (moving || pose === 'idle')) ? 1 :
+    straight ? a.drawFace : a.face || 1;
+  const mode = pose === 'wind' || pose === 'strike' ? 'swing' :
+    pose === 'run' || pose === 'walk' ? a.dir : pose;
+  // 不能把左边蓄下的劲翻到右边，或在闪避第一帧继续挥刀。
+  const reset = a.drawMode !== mode || a.drawFace !== face || a.sWpn !== a.wpn;
+  a.drawMode = mode;
+  a.drawFace = face;
+  a.sWpn = a.wpn;
+  if (a.wa !== undefined && !a.dashT) { const j = reset || a.sSw === undefined || dt == null; a.sSw = j ? a.wa : lerp(a.sSw, a.wa, 1 - Math.exp(-dt * (pose === 'strike' ? 70 : 24))); } else a.sSw = undefined;
   const swing = () => P.swing + Math.round((armFor(a.sSw) - SWING.from) / SWING.step);
   const d = step - (a.gd ?? step); a.gd = step;
   if (moving && dt > 0) { const len = Math.max((facing ? (running ? m.frcycle : m.fcycle) : armed && !running ? m.acycle : running ? m.rcycle : m.wcycle) * k, Math.abs(d) / dt / (running ? GAIT.run : GAIT.walk)); a.gait = (a.gait ?? step) + d / len; }
@@ -95,7 +111,7 @@ export function drawActor(view, a, dt) {
     hem = (running ? HEM.run : HEM.walk) * Math.sin(ph * 2 * Math.PI);
   }
   else if (running) {
-    // 侧跑的前倾已在动作帧里，额外推上身会让头和脚错开。
+    // 侧跑原画的倾角随帧校正，衣摆仍按步点飘动。
     f = m.run ? cyc(m.run) : seq(P.run);
     hem = -HEM.trail - HEM.flutter * Math.sin(ph * 4 * Math.PI);
   }
@@ -116,7 +132,7 @@ export function drawActor(view, a, dt) {
     f = pickArr(metaSeq(P.hurt ?? m.hurt ?? 0), ht);
     drive = -.065 * hk; hem = .045 * hk;
   }
-  else { f = P.front && a.dir === 'front' ? P.front : P.back && a.dir === 'back' ? P.back : armed ? (a.wa < .8 ? P.low : P.ready) : P.front && !(a.combatT > 0) && !a.aggro && !a.armed ? P.front : P.idle; hem = .012 * Math.sin(a.animT * 2.4 + a.x); }   // 平时露正脸，备战时侧身
+  else { f = P.front && a.dir === 'front' ? P.front : P.back && a.dir === 'back' ? P.back : armed ? (a.wa < .8 ? P.low : P.ready) : rest ? P.front : P.idle; hem = .012 * Math.sin(a.animT * 2.4 + a.x); }   // 平时露正脸，备战时侧身
   if (pose === 'idle') squash += Math.sin(a.animT * 2.1 + a.x) * .005;
   let yy = y;
   const fall = pose === 'dead' && a.fall;
@@ -136,13 +152,15 @@ export function drawActor(view, a, dt) {
   hem -= side * .48;
   const flash = (a.flash || 0) * (a.impact || fall ? REACTION.minFlash : 1);
   // 姿势之间平滑过渡。出招、受击的姿态全靠动作帧与细微躯干/衣摆惯性，不把整张图歪过去
-  const e = 1 - Math.exp(-(dt || 0) * (pose === 'strike' ? 38 : 24)); squash = a.sSq = lerp(a.sSq ?? squash, squash, e); squash += Math.abs(depth) * .32;
-  const driveOut = a.sDr = dt != null ? lerp(a.sDr ?? drive, drive, 1 - Math.exp(-dt * (pose === 'strike' ? 32 : 18))) : drive;
-  const hemOut = a.sHm = dt != null ? lerp(a.sHm ?? hem, hem, 1 - Math.exp(-dt * 14)) : hem;
-  // 正背面用同一套握点，不随上一次左右移动翻面。战斗朝向仍由角色自身保管。
-  const face = facing && (moving || pose === 'idle') ? 1 : a.face || 1;
+  const blend = (prev, next, rate) => reset || dt == null ? next :
+    lerp(prev ?? next, next, 1 - Math.exp(-dt * rate));
+  squash = a.sSq = blend(a.sSq, squash, pose === 'strike' ? 38 : 24);
+  squash += Math.abs(depth) * .32;
+  const driveOut = a.sDr = blend(a.sDr, drive, pose === 'strike' ? 32 : 18);
+  const hemOut = a.sHm = blend(a.sHm, hem, 14);
   const ax = a.x + (a.jx || 0);
   const sp = { x: ax, y: yy - 12 * k * TALL * STRETCH, ground: y0, z: a.z, w: 640 * k, h: 512 * k * TALL, face, upright: 1 - (fall?.turn || 0), uv: [(f % m.cols) / m.cols, 1 - (Math.floor(f / m.cols) + 1) / m.rows, 1 / m.cols, 1 / m.rows], tint: a.dye, flash, fall, alpha: a.alpha ?? 1, squash, rot, hem: hemOut, drive: driveOut, glow: a.glow || 0 };
+  sp.axis = frameAxis(key, m, f);
   view.sprite(key, sp);
   if (fall) {
     if (fall.weapon) drawDrop(view, a, fall, s);
@@ -155,19 +173,28 @@ export function drawActor(view, a, dt) {
     }
   } else if (!a.shade) { const air = clamp(1 - (a.air || 0) * .5, .2, 1) * (a.alpha ?? 1), wide = pose === 'dead' ? 1.1 : pose === 'strike' || pose === 'run' ? .72 : .5; view.contact(ax, a.z - .15, wide * s, .25 * s, .78 * air, true); if (pose !== 'dead') view.contact(ax, a.z - .13, .3 * s, .15 * s, .95 * air); }
   a.hx = ax; a.hy = yy + 1.1; a.hz = a.z;
-  const w = a.wpn; if (w && pose !== 'dead') {
-    const h = HAND[key]?.[f] || m.hand?.[f] || HAND[key]?.[0] || [62, 226], L = WLEN[w] * s, tex = WTEX[w], im = tex.image, arm = BLADED[w] ? h[2] : undefined;
+  const w = a.wpn, h = HAND[key]?.[f] || m.hand?.[f] || HAND[key]?.[0];
+  if (pose === 'dead' || !h) return;
+  const [gx, gy] = gripPoint(sp, h);
+  a.hx = ax + face * gx * k;
+  a.hy = yy + gy * k * TALL * STRETCH;
+  if (w) {
+    const L = WLEN[w] * s, tex = WTEX[w], im = tex.image;
+    const arm = BLADED[w] && h[2] !== undefined ? h[2] + sp.axis[3] : undefined;
     // 兵器的角度由小臂决定：平时与小臂成一个自然的夹角，挥动时也不超过手腕能转的范围
-    const to = arm === undefined ? a.wa ?? REST[w] : arm + (a.wa === undefined ? WRIST.rest : clamp(wrap(a.sSw - arm), WRIST.back, WRIST.on));
+    const to = arm === undefined ? (a.dashT ? REST[w] : a.wa ?? REST[w]) : arm + (a.sSw === undefined ? WRIST.rest : clamp(wrap(a.sSw - arm), WRIST.back, WRIST.on));
     // 举刀、收刀走一段弧，不会一帧跳到位；转身和换兵器时直接到位
-    if (a.sWpn !== w || a.sWa === undefined || dt == null) a.sWa = to; else a.sWa += (arm === undefined ? to - a.sWa : wrap(to - a.sWa)) * (1 - Math.exp(-dt * (pose === 'strike' ? 70 : 20))); a.sWpn = w;
-    const ang = a.sWa;
-    const hx = ax + face * (h[0] * k + side * s * 1.4), hy = yy + TALL * h[1] * (1 - squash) * k * STRETCH;
+    const ang = a.sWa = blend(a.sWa, arm === undefined || a.sWa === undefined || reset ?
+      to : a.sWa + wrap(to - a.sWa), pose === 'strike' ? 70 : 20);
+    const hx = a.hx, hy = a.hy;
     const grip = GRIP[w] ?? .13;   // 握点在兵器上的位置
     const back = a.wback ? -.06 : .06;
-    view.batch('wpn_' + w, { tex, cap: 32 }).add({ x: hx - face * Math.sin(ang) * L * grip, y: hy - Math.cos(ang) * L * grip * STRETCH, ground: y0, z: a.z + back, w: L * 2 * im.width / im.height, uv: heldUV, h: L, face, upright: 1, rot: ang, alpha: a.alpha ?? 1, flash, glow: a.wglow || 0 });
-    a.hx = hx + face * Math.sin(ang) * L * .5; a.hy = hy;
-  } else { const h = HAND[key]?.[f] || m.hand?.[f]; if (h) { a.hx = ax + face * h[0] * k; a.hy = yy + h[1] * k * TALL * STRETCH; } }
+    view.batch('wpn_' + w, { tex, cap: 32 }).add({ x: hx - face * Math.sin(ang) * L * grip, y: hy - Math.cos(ang) * L * grip * STRETCH, ground: y0, z: a.z, dz: back, w: L * 2 * im.width / im.height, uv: heldUV, h: L, face, upright: 1, rot: ang, alpha: a.alpha ?? 1, flash, glow: a.wglow || 0 });
+    // 提示光和脱手第一帧都沿用实际兵器中点。弓把在正中，刀柄更靠下。
+    const middle = L * (.5 - grip);
+    a.hx = hx + face * Math.sin(ang) * middle;
+    a.hy = hy + Math.cos(ang) * middle * STRETCH;
+  }
 }
 export { lerp };
 
@@ -189,7 +216,7 @@ function drawDrop(view, a, fall, scale) {
   const y = Math.max(ground + Math.abs(Math.cos(rot)) * L * .5 * STRETCH, lerp(w.y, ground, t * t)) + rise;
   view.batch('wpn_' + w.id, { tex, cap: 32 }).add({
     x: x - w.face * Math.sin(rot) * L * .5, y: y - Math.cos(rot) * L * STRETCH * .5,
-    z, ground: floor, face: w.face, rot, alpha, w: L * 2 * tex.image.width / tex.image.height, h: L, uv: looseUV, loose: true,
+    z, ground: floor, upright: 1, face: w.face, rot, alpha, w: L * 2 * tex.image.width / tex.image.height, h: L, uv: looseUV, loose: true,
   });
   if (t > .8) view.contact(x, z, L * .43, .12, (t - .8) * 2.6 * alpha);
 }

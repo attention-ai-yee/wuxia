@@ -3,7 +3,7 @@ import { readShard, selectTests } from './shards.mjs';
 // 注册表决定全量范围。只有明确列出的纯逻辑项可以离开浏览器。
 const quick = [
   '伤害与冷却', '入门拳脚', '入门连段', '普攻收招', '弹反与格挡', '闪避次数', '预输入与取消',
-  '转向与急停', '开局成长', '首领攻势', '西市布景',
+  '转向与急停', '开局成长', '首领攻势', '西市布景', '人物中轴',
 ];
 const balance = ['难度', '精英', '打斗节奏', '门派强弱', '六派实战', '两种打法', '接招对比'];
 const logic = [
@@ -52,7 +52,7 @@ export function checkPlans(names) {
   const close = plan(names, ['--smoke'], {});
   if (close.logic.length || close.browser.length > 3 || !close.browser.includes('战斗对照'))
     bad.push('收口抽检范围异常');
-  for (const key of ['普攻收招', '开局成长', '难度', '门派强弱', '六派实战', '打斗节奏', '支线', '西市布景']) {
+  for (const key of ['普攻收招', '开局成长', '难度', '门派强弱', '六派实战', '打斗节奏', '支线', '西市布景', '人物中轴']) {
     const one = plan(names, [key], {});
     if (!one.logic.includes(key) || one.browser.length) bad.push(key + ' 没有独立走 Node');
   }

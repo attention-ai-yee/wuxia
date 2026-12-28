@@ -1,3 +1,4 @@
+import { STRETCH } from './common.js';
 import { FOCUS } from '../data/graphics.js';
 
 // 用人物躯干在镜头前的实际距离，不跟随某个像素的深度。经过屋檐或出招时不会抢焦。
@@ -75,8 +76,8 @@ export function finish(view) {
   u.uLens.value.set(cam.near, cam.far, dist);
   if (p && dof) {
     const size = p.scale || 1;
-    const pt = view.project(p.x+(p.jx||0), (p.gy||0)+(p.air||0)+FOCUS.center*size, p.z, center);
-    const unit = 2*dist / (cam.projectionMatrix.elements[5]*size);
+    const pt = view.projectActor(p, FOCUS.center / STRETCH, center);
+    const unit = 2*pt.depth / (cam.projectionMatrix.elements[5]*size);
     u.uHero.value.set(pt.x/view.w, 1-pt.y/view.h, unit*cam.aspect/1.06, unit/1.39);
   } else u.uHero.value.set(-2,-2,1,1);
   view.quad.material = mFinal;

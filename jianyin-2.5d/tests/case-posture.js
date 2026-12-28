@@ -1,3 +1,5 @@
+import { checkRunAxis } from './case-axis.js';
+
 // 在同一帧只平移镜头。读回角色轮廓，头和脚应一起平移，不能越靠屏幕边缘越歪。
 function checkProjection({ THREE, view: v }, actor, check) {
   const r = v.r, batch = v.dyn[actor.sheet], camera = v.cam.clone();
@@ -63,8 +65,8 @@ export function posture({ J, begin, full, steps }) {
     actor = null;
     return samples;
   };
-  const start = () => {
-    begin(full({ map: 'grove', main: 3, lv: 2, armed: false }));
+  const start = (armed = false) => {
+    begin(full({ map: 'grove', main: 3, lv: 2, armed }));
     g.sites = []; g.foes = []; g.keys.clear();
     const p = g.player;
     g.place(p, -12, 4);
@@ -96,6 +98,11 @@ export function posture({ J, begin, full, steps }) {
       check(dash.length && dash.every(r => frames.includes(r.frame)) &&
         g.player.ghosts.length && g.player.ghosts.every(q => q.dir === dir), key + ' 闪避或残影切回了侧身');
     }
+    const runner = start(true);
+    runner.combatT = 3;
+    g.keys.add('KeyD');
+    steps(16);
+    checkRunAxis(J(), runner, check);
     for (const { sheet, wpn } of Object.values(FOES)) {
       if (sheet === 'hero') continue;
       const m = A.meta.char[sheet], [first, n] = m.depthRun || [];

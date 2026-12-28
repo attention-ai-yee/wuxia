@@ -128,5 +128,5 @@ export function meteor(g, p, inv) {
 export function drawNock(g, p) {
   const a = p.act; if (p.wpn !== 'bow' || !a || a.t >= a.wind) return;
   const pull = clamp(a.t / a.wind, 0, 1) * .45, c = Math.cos(p.aim), s = Math.sin(p.aim);
-  g.fx.put(T.ARROW, p.x + c * (.95 - pull), p.gy + Y - .1, p.z + s * (.95 - pull) + .02, 1.25, .28, { up: 1, rot: scr(c, s), color: [.5, .34, .2], add: 0, zb: 3 });
+  g.fx.put(T.ARROW, p.x + c * (.95 - pull), p.gy + Y - .1, p.z + s * (.95 - pull) + .02, 1.25, .28, { up: 1, ground: p.gy, rot: scr(c, s), color: [.5, .34, .2], add: 0, zb: 3 });
 }
