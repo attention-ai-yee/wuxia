@@ -137,6 +137,7 @@ function material(keys) {
       uniform float uWater;
     #endif
     uniform vec2 uShadowDir;
+    uniform float uSnow;
     vec3 painted(){
       vec2 dx=dFdx(vUv), dy=dFdy(vUv);
       ${samples}
@@ -191,12 +192,21 @@ function material(keys) {
         }
         c*=1.-contactAt(p)*mix(.794,0.,smoothstep(0.,.34,vHeight));
       }
+      // 雪压在向上的檐面和栏顶。用地形同一张云纹，避免转镜时雪斑跟着移动。
+      if(uSnow>.5 && vPaint.z>1.1 && vPaint.z<2.5){
+        float cover=smoothstep(.32,.82,normal.y)*smoothstep(.21,.65,fbm(p*1.61));
+        c=mix(c,vec3(.8,.845,.916),cover*.873);
+      }
       float line=1.-smoothstep(.0,1.12,stroke);
       c*=mix(.94+.23*edge,.53+.15*edge,line);
       c+=vec3(.062,.047,.026)*smoothstep(.22,1.,stroke)*(1.-smoothstep(1.,2.4,stroke))*max(0.,edge);
       vec3 lamp=lampAt(p)*clamp(1.-vHeight*.36,.14,1.)+pointLight(vWorld,normal);
       if(vPaint.z>2.5) lamp*=.28;
       c=lit(c,sh,lamp);
+      if(uSnow>.5 && vPaint.z<2.5){
+        float l=dot(c,vec3(.299,.587,.114)), excess=max(0.,l-.71);
+        if(l>.71) c*=(.71+.201*excess/(excess+.201))/l;
+      }
       if(vPaint.z>2.5){
         float flicker=1.+.036*sin(5.*uTime+vWorld.x);
         c+=vec3(1.,.43,.11)*(.42+.14*normal.z)*flicker;
