@@ -61,7 +61,7 @@ import { impact } from './case-impact.js';
 import { aim } from './case-aim.js';
 import { numbers, trace } from './case-numbers.js';
 
-function context(J) {
+export function context(J) {
   const steps = (n, cb) => { for (let i = 0; i < n; i++) { cb?.(i); J().game.update(1 / 60); } };
   function begin(save, slot = 3) { const { game, ui } = J(); ui.close(); ui.dlg?.remove(); ui.dlg = null; ui.tEl?.remove(); ui.tEl = null; ui.title = false; game.start(save, slot); game.cine = false; game.scenes.off = true; }
   const nearest = () => { const g = J().game; let b, d = 1e9; for (const f of g.foes) { const e = Math.hypot(f.x - g.player.x, f.z - g.player.z); if (!f.dead && e < d) { d = e; b = f; } } return b; };

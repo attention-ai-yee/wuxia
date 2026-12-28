@@ -4,6 +4,16 @@ import { withBrowser } from './browser.mjs';
 import { NEW } from '../src/game/game.js';
 
 const cases={
+  peaks:[
+    ['door','wudang',-27,16.6],
+    ['span','wudang',3.72,1,'KeyD'],
+    ['south','wudang',22,10.89],
+    ['rim','wudang',13.63,6.82,'KeyD'],
+    ['steps','wudang',18,-8.81,'KeyW'],
+    ['tao','wudang',18,-8,null,1.62],
+    ['herb','wudang',20.15,-12.4,null,.75],
+    ['lookout','wudang',132,-.53],
+  ],
   courts:[
     ['gate','fort',18,-3.2,'KeyW'],
     ['sight','fort',18,-8.1,null,.84,'group'],
@@ -129,6 +139,36 @@ function setup(save) {
     }
     return data;
   };
+  window.pineLight=async scenery=>{
+    // 取同一件布衣、同一棵松树。用正式人物融入检查的取样范围和亮度口径。
+    const {actorSampler}=await import('/case-blend.js');
+    const {sampleActor}=actorSampler(g,v);
+    const {TIERS,RULES}=window.__jy;
+    const {context}=await import('/systems.js');
+    const {begin,full}=context(()=>window.__jy);
+    v.setQuality(ui.set.q,{...ui.set,scenery});
+    v.resize();
+    begin(full({map:'wudang',main:13}));
+    g.foes=[]; g.banner=null; g.toasts=[];
+    const p=g.player;
+    v.zoom=1;
+    p.face=1; p.dir='front';
+    // 移动采样会留下镜头跟随量，低分辨率下同一棵树的细影会偏到另一排像素。
+    g.ldx=g.ldz=v.kx=v.kz=v.shake=0;
+    g.time=1;
+    const focus=[];
+    const light=(x,z)=>{
+      g.place(p,x,z);
+      v.look(x,p.gy,z-1.6,0,true);
+      v.occlude([p],0,true);
+      for (let i=0;i<6;i++) g.update(1/60);
+      focus.push(...v.focus.toArray());
+      p.dye=TIERS[0].dye;
+      return sampleActor(p,a=>{p.alpha=a;}).cP90;
+    };
+    const sun=light(-24,21.8), shade=light(-36,20.5);
+    return {width:v.w,height:v.h,sun,shade,focus,drop:sun-shade,min:RULES.BLEND_RULE.shade};
+  };
   window.streetMove=async ([row,q,scenery])=>{
     place(row,q,scenery);
     const timer=gl.getExtension('EXT_disjoint_timer_query_webgl2');
@@ -185,6 +225,18 @@ await withBrowser(async(browser,url)=>{
   const check=()=>{if(errors.length)throw Error(errors.join('\n'));};
   try {
     let gpu;
+    const samples=[];
+    const measureShadow=async before=>{
+      if (group!=='peaks') return;
+      for (const [width,height] of [[1920,1080],[1024,600],[640,360]]) {
+        await page.setViewportSize({width,height});
+        const m=await page.evaluate(on=>window.pineLight(on),Boolean(!before||old));
+        if (m.width!==width || m.height!==height) throw Error('松影窗口未切换');
+        samples.push({...m,before});
+        console.log(before?'改前松影':'立体松影',m.width,m.height,m.drop.toFixed(3));
+      }
+      await page.setViewportSize({width:1920,height:1080});
+    };
     for (const before of [true,false]) {
       if (before && old) await page.route('**/game.js',r=>r.fulfill({path:old,contentType:'text/javascript'}));
       if (before || old) {
@@ -208,6 +260,7 @@ await withBrowser(async(browser,url)=>{
           if (prev.focus.some((x,i)=>Math.abs(x-data.focus[i])>.001)) throw Error('镜头不一致 '+id);
         }
       }
+      if (before) await measureShadow(true);
     }
     writeFileSync(dir+'/shots.json',JSON.stringify(images,null,2));
     for (const row of cases[group].filter(r=>r[4])) {
@@ -221,7 +274,16 @@ await withBrowser(async(browser,url)=>{
           throw Error('立体切换异常 '+row[0]);
       }
     }
+    await measureShadow(false);
     writeFileSync(dir+'/move.json',JSON.stringify({gpu,results},null,2));
+    if (group==='peaks') {
+      writeFileSync(dir+'/shade.json',JSON.stringify(samples,null,2));
+      for (const m of samples.filter(m=>!m.before)) {
+        const old=samples.find(a=>a.before && a.width===m.width);
+        if (!old || m.focus.some((f,i)=>Math.abs(f-old.focus[i])>.001)) throw Error('松影机位不一致');
+      }
+      if (samples.some(m=>!m.before && !(m.drop>=m.min))) throw Error('云台入口松影不足');
+    }
     check();
   } finally {
     await page.close();

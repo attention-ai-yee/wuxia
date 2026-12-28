@@ -205,7 +205,7 @@ export class View {
       }
       b.flush(); this.static.push(b);
     }
-    if (rows.length) attachSets(this, rows);
+    attachSets(this, rows);
     for (const l of map.lamps || []) this.lamps.push(l);
     this.clip = sceneryVisibility(this.ter, this.static);
   }

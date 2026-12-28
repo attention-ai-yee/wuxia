@@ -28,12 +28,9 @@ function normChroma(rgb) {
   return [rgb[0] / sum, rgb[1] / sum, rgb[2] / sum];
 }
 
-export function blend({ J, begin, full }) {
-  const { game: g, view, FOES, TIERS, makeFoe, RULES: { BLEND_RULE: R, SCENE_RULE: SR } } = J();
+export function actorSampler(g, view) {
   const gl = document.getElementById('gl');
   const ctx = gl.getContext('webgl2');
-  const bad = [];
-  const log = {};
 
   const shot = () => {
     view.render();
@@ -150,6 +147,15 @@ export function blend({ J, begin, full }) {
       chromaDiff: Math.hypot(cn[0] - sn[0], cn[1] - sn[1], cn[2] - sn[2]),
     };
   };
+
+  return { shadowAt, captureBg, sampleActor };
+}
+
+export function blend({ J, begin, full }) {
+  const { game: g, view, FOES, TIERS, makeFoe, RULES: { BLEND_RULE: R, SCENE_RULE: SR } } = J();
+  const { shadowAt, captureBg, sampleActor } = actorSampler(g, view);
+  const bad = [];
+  const log = {};
 
   const findSpots = (p) => {
     const sd = g.map.light?.dir || [0.95, 0.5];

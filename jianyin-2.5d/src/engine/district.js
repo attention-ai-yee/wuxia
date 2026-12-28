@@ -41,19 +41,27 @@ function sign() {
 
 export function buildSet(def, props, sizes, ground) {
   const b = new SetMesh(def.paints, { ...sizes, teaFlag: SIGN, slabs: [1254,1254] });
-  const bounds = [];
+  const bounds = [], sight = [], point = new THREE.Vector3();
+  let first = 0;
   for (const p of props) {
-    const first = b.positions.length;
+    const box = new THREE.Box3();
+    // 曲栏和成对的扶手共用一次绘制，分别判断视线，避免在通路中间也画透明层。
+    const split = () => {
+      if (first===b.positions.length) return;
+      const part = new THREE.Box3();
+      for (;first<b.positions.length;first+=3) part.expandByPoint(point.fromArray(b.positions,first));
+      box.union(part);
+      sight.push(part);
+    };
     b.origin(p.x, p.y ?? 0, p.z, p.f || 1);
     // 坡地的几根立柱分别贴地。局部坐标随原画翻转，采高函数只在建模时存在。
     const floor = (x,z)=>ground ? ground(b.x+x*b.face,b.z+z)-b.y : 0;
-    def.models[p.k](b, p, floor);
-    const box = new THREE.Box3(), point = new THREE.Vector3();
-    for (let i=first;i<b.positions.length;i+=3) box.expandByPoint(point.fromArray(b.positions,i));
+    def.models[p.k](b, p, floor, split);
+    split();
     bounds.push(box);
   }
   def.street?.(b);
-  return { geometry: b.build(), textures: b.textures, lamps: b.lamps, bounds };
+  return { geometry: b.build(), textures: b.textures, lamps: b.lamps, bounds, sight };
 }
 
 const vertexShader = /* glsl */`
@@ -261,9 +269,10 @@ function motes({ bounds, steam }) {
 class Section {
   constructor(def, props, ground) {
     this.def = def;
-    const { geometry, textures, lamps, bounds } = buildSet(def, props, A.meta.world, ground);
+    const { geometry, textures, lamps, bounds, sight } = buildSet(def, props, A.meta.world, ground);
     this.slotCount = slots(textures.length);
     this.bounds = bounds;
+    this.sight = sight;
     this.main = new THREE.Mesh(geometry, material(textures));
     this.main.renderOrder = 3;
     // 先找窗口里最近的那面再混色，背面的货架不会一层层把人物染黑。
@@ -367,7 +376,7 @@ class Section {
       const eye = v.cam.position, scale = p.scale || 1;
       const px = p.x+(p.jx||0), py = (p.gy||0)+(p.air||0);
       let covered = false;
-      for (const { min, max } of this.bounds) {
+      for (const { min, max } of this.sight) {
         if (p.z >= max.z) continue;
         const rate = (max.z-p.z)/(eye.z-p.z);
         const side = px+(eye.x-px)*rate;
@@ -433,10 +442,13 @@ export function updateSets(v, time, warm = false) {
 const objectRandom = rng(10845);
 function createSection(view, key, group) {
   const props = group.map(({p,o})=>({ ...p, y:p.y ?? o.y+.06 }));
+  const def = SITES[key];
+  // 桥栏等只读原地形，和立绘按区合批。不要往地图和碰撞表里添物件。
+  if (def.terrain) props.push(...def.terrain(view.map));
   const saved = Math.random;
   try {
     Math.random = objectRandom;
-    const section = new Section(SITES[key],props,(x,z)=>view.ground(x,z));
+    const section = new Section(def,props,(x,z)=>view.ground(x,z));
     // 同一盏石灯原图已经照亮地面。沿用原来的强度和半径，只补空间受光。
     for (const l of section.lamps) {
       const base = view.map.lamps.find(a=>a.x===l.x && a.z===l.z);
@@ -459,6 +471,9 @@ export function attachSets(view, rows) {
     const key = row.p.site;
     if (!groups.has(key)) groups.set(key,[]);
     groups.get(key).push(row);
+  }
+  for (const [key,def] of Object.entries(SITES)) {
+    if (def.map===view.map.id && def.terrain && !groups.has(key)) groups.set(key,[]);
   }
   for (const [key,group] of groups) {
     const section = view.setCache.get(key) || createSection(view,key,group);

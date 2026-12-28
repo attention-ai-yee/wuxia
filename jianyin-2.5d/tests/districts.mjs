@@ -1,4 +1,5 @@
 import { cast, travel, herbs } from './set-probes.mjs';
+import { wudang } from './peak-sets.mjs';
 import { fort, temple } from './court-sets.mjs';
 import * as THREE from 'three';
 import { G } from '../src/engine/common.js';
@@ -6,7 +7,7 @@ import { attachSets, detachSets, updateSets } from '../src/engine/district.js';
 import { SITES, SET_BUDGET } from '../src/data/districts.js';
 import { MAP_IDS } from '../src/data/maps.js';
 
-const counts = { town:31, grove:14, valley:20, fort:11, temple:15 };
+const counts = { town:31, grove:14, valley:20, fort:11, temple:15, wudang:12 };
 
 // 省去显卡和贴图，只提供读图时 SpriteBatch 里被接管的两项属性。
 function collect(v) {
@@ -106,7 +107,7 @@ function valley(g,v,sets,bad) {
 
 function viewChecks(v,rows,bad) {
   for (const s of v.sections) {
-    const {x,z}=s.rows[0].p;
+    const {x,z}=s.rows[0]?.p ?? s.box.getCenter(new THREE.Vector3());
     v.look(x,v.ground(x,z),z-1,0,true);
     v.watch=[{x,z,gy:v.ground(x,z)}];
     for (const q of [0,1,2]) {
@@ -137,7 +138,7 @@ export function districts({ J,begin,full }) {
     shadowScene:new THREE.Scene(),rtMain:{height:1080},scenery:true,atmosphere:true});
   A.tex.teaFlag={};
   begin(full({map:'town',main:3}));
-  const checks={town,grove,valley,fort,temple};
+  const checks={town,grove,valley,fort,temple,wudang};
   for (const id of MAP_IDS) {
     if (g.map.id!==id) g.enter(id);
     const rows=collect(v);
