@@ -39,13 +39,15 @@ function sign() {
   return texture;
 }
 
-export function buildSet(def, props, sizes) {
+export function buildSet(def, props, sizes, ground) {
   const b = new SetMesh(def.paints, { ...sizes, teaFlag: SIGN, slabs: [1254,1254] });
   const bounds = [];
   for (const p of props) {
     const first = b.positions.length;
     b.origin(p.x, p.y ?? 0, p.z, p.f || 1);
-    def.models[p.k](b, p);
+    // 坡地的几根立柱分别贴地。局部坐标随原画翻转，采高函数只在建模时存在。
+    const floor = (x,z)=>ground ? ground(b.x+x*b.face,b.z+z)-b.y : 0;
+    def.models[p.k](b, p, floor);
     const box = new THREE.Box3(), point = new THREE.Vector3();
     for (let i=first;i<b.positions.length;i+=3) box.expandByPoint(point.fromArray(b.positions,i));
     bounds.push(box);
@@ -100,12 +102,15 @@ function shadowMesh(geo) {
   }));
 }
 
+// 开场只预热三档着色器。小段借用本段末张原画填空位，不上传额外贴图。
+const slots = count => Math.ceil(count/4)*4;
 function material(keys) {
   const uniforms = {
     ...G, uPeople: { value: Array.from({length:SIGHT.windows}, () => new THREE.Vector4()) },
     uCount: { value: 0 },
   };
-  const names = keys.map((key, i) => {
+  const names = Array.from({length:slots(keys.length)},(_,i)=>{
+    const key = keys[Math.min(i,keys.length-1)];
     const name = 'paint' + i;
     uniforms[name] = { value: key === 'teaFlag' ? (A.tex.teaFlag ??= sign()) : A.tex[key] };
     return name;
@@ -254,9 +259,10 @@ function motes({ bounds, steam }) {
 }
 
 class Section {
-  constructor(def, props) {
+  constructor(def, props, ground) {
     this.def = def;
-    const { geometry, textures, lamps, bounds } = buildSet(def, props, A.meta.world);
+    const { geometry, textures, lamps, bounds } = buildSet(def, props, A.meta.world, ground);
+    this.slotCount = slots(textures.length);
     this.bounds = bounds;
     this.main = new THREE.Mesh(geometry, material(textures));
     this.main.renderOrder = 3;
@@ -319,9 +325,9 @@ class Section {
     this.shadow.removeFromParent();
     this.release();
   }
-  dispose() {
-    for (const m of this.meshes) m.material.dispose();
-    this.shadow.material.dispose();
+  dispose(programs) {
+    for (const m of this.meshes) if (!programs?.has(m.material)) m.material.dispose();
+    if (!programs?.has(this.shadow.material)) this.shadow.material.dispose();
   }
   enable(on) {
     this.enabled = on;
@@ -354,10 +360,10 @@ class Section {
     const u = this.main.material.uniforms;
     u.uCount.value = 0;
     if (!visible) return;
-    const [x0,z0,x1,z1] = this.def.bounds;
     let n = 0;
     for (const p of v.watch) {
-      if (p.x<x0-2 || p.x>x1+2 || p.z>z1 || p.z<z0-6) continue;
+      // 高殿和错层岗楼可挡住更远的敌人，按实际视线和构件高度判断。
+      if (p.z>=this.box.max.z || p.z>=v.cam.position.z) continue;
       const eye = v.cam.position, scale = p.scale || 1;
       const px = p.x+(p.jx||0), py = (p.gy||0)+(p.air||0);
       let covered = false;
@@ -432,7 +438,7 @@ export function attachSets(view, rows) {
   }
   for (const [key,group] of groups) {
     const section = view.setCache.get(key) || new Section(SITES[key],
-      group.map(({p,o})=>({ ...p, y:p.y ?? o.y+.06 })));
+      group.map(({p,o})=>({ ...p, y:p.y ?? o.y+.06 })), (x,z)=>view.ground(x,z));
     section.key = key;
     view.setCache.delete(key);
     section.attach(view, group);
@@ -442,6 +448,22 @@ export function attachSets(view, rows) {
 
 export function detachSets(view) {
   G.uPointCount.value = 0;
+  // 与首图的立绘材质一样，每种程序只保留一份预热过的材质。不要保留网格或角色引用。
+  if (view.keep && !view.setPrograms) {
+    const held = new Set(), seen = new Set();
+    for (const s of view.sections) {
+      if (!seen.has(s.slotCount)) {
+        held.add(s.main.material).add(s.veil.material).add(s.depth.material);
+        seen.add(s.slotCount);
+      }
+      if (s.mirror && !seen.has(-s.slotCount)) {
+        held.add(s.mirror.material);
+        seen.add(-s.slotCount);
+      }
+    }
+    if (view.sections.length) held.add(view.sections[0].shadow.material);
+    view.setPrograms = held;
+  }
   for (const s of view.sections) {
     s.detach();
     view.setCache.set(s.key,s);
@@ -450,6 +472,6 @@ export function detachSets(view) {
   const parked = [...view.setCache.values()].sort(recent);
   for (let i=SET_BUDGET.parked;i<parked.length;i++) {
     view.setCache.delete(parked[i].key);
-    parked[i].dispose();
+    parked[i].dispose(view.setPrograms);
   }
 }

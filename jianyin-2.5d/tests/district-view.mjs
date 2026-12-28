@@ -4,6 +4,16 @@ import { withBrowser } from './browser.mjs';
 import { NEW } from '../src/game/game.js';
 
 const cases={
+  courts:[
+    ['gate','fort',18,-3.2,'KeyW'],
+    ['sight','fort',18,-8.1,null,.84,'group'],
+    ['foe','fort',18,-3.7,null,1,'warning'],
+    ['red','fort',19.7,-15.2],
+    ['forge','fort',61.4,41.4],
+    ['arch','temple',0,20.14,'KeyW'],
+    ['hall','temple',-2.26,-9.08,'KeyD'],
+    ['west','temple',-19.8,-13.4],
+  ],
   forest:[
     ['ferry','grove',-13.5,88.6,'KeyD'],
     ['bamboo','grove',33.4,83.94],
@@ -58,18 +68,27 @@ function setup(save) {
   }
   const stats=()=>{
     const {calls,triangles}=v.r.info.render;
-    return { calls,triangles,...v.r.info.memory,res:[v.rtMain.width,v.rtMain.height],
+    return { calls,triangles,programs:v.r.info.programs.length,...v.r.info.memory,res:[v.rtMain.width,v.rtMain.height],
       pos:[g.player.x,g.player.gy,g.player.z], focus:v.focus.toArray(), error:gl.getError(),
       lights:v.sections[0]?.main.material.uniforms.uPointCount.value || 0,
       shown:v.sections.filter(s=>s.main.visible).map(s=>s.key??'west'),
       shadows:v.sections.filter(s=>s.shadow.visible).length,
       windows:v.sections.filter(s=>s.depth.visible).length,
+      openings:v.sections.map(s=>s.main.material.uniforms.uCount.value).filter(Boolean),
       mirrors:v.sections.filter(s=>s.mirror?.visible).length,
       resident:v.sections.filter(s=>s.resident).length };
   };
   window.streetShot=async ([row,scenery])=>{
     place(row,2,scenery);
     let alert;
+    if (row[6]==='group') {
+      // 门后作固定站位，单独核对一名主角与两名近处敌人的局部让位。
+      const on={aggro:true,rest:99,leashless:true};
+      g.foes=[window.__jy.makeFoe('blade',16,-7.8,9,on),window.__jy.makeFoe('archer',19.6,-7.8,9,on)];
+      g.update(0);
+      v.occlude(v.watch,0,true);
+      if (v.watch.length!==3) throw Error('门后站位错误');
+    }
     if (row[6]==='warning') {
       // 只停在第一记真实前摇取一帧，避免手填特效位置或在浏览器里跑对局。
       for (let i=0;i<100;i++) {
@@ -115,7 +134,8 @@ function setup(save) {
     const timer=gl.getExtension('EXT_disjoint_timer_query_webgl2');
     const ms=[],queries=[],gpu=[],calls=[],cpu=[],faces=[],lights=[];
     for(let i=0;i<8;i++){await raf();tick(1/60);}
-    const start=stats();
+    const start=stats(), transitions=[];
+    let count=start.programs,windows=start.windows;
     g.keys.add(row[4]);
     let t=await raf();
     for(let i=0;i<48;i++){
@@ -133,6 +153,11 @@ function setup(save) {
       lights.push(v.sections[0]?.main.material.uniforms.uPointCount.value || 0);
       const next=await raf();
       ms.push(next-t);
+      const programs=v.r.info.programs.length,shown=v.sections.filter(s=>s.veil.visible).length;
+      if (programs!==count || shown!==windows || next-t>23)
+        transitions.push([i,programs,shown,+(next-t).toFixed(1)]);
+      count=programs;
+      windows=shown;
       t=next;
     }
     g.keys.clear();
@@ -147,7 +172,7 @@ function setup(save) {
     const fps=+(1000*ms.length/ms.reduce((a,b)=>a+b,0)).toFixed(2);
     return { name:row[0],q,scenery,fps,p95:pct(ms,.95),worst:pct(ms,1),cpu:pct(cpu,.5),gpu:pct(gpu,.5),
       draw:[Math.min(...calls),Math.max(...calls)],tri:Math.max(...faces),points:Math.max(...lights),
-      dist:+Math.hypot(start.pos[0]-end.pos[0],start.pos[2]-end.pos[2]).toFixed(2),start,end,ms };
+      dist:+Math.hypot(start.pos[0]-end.pos[0],start.pos[2]-end.pos[2]).toFixed(2),start,end,ms,transitions };
   };
   return gl.getParameter(debug?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER);
 }
