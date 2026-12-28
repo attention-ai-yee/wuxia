@@ -1,10 +1,12 @@
+import { cast, travel, herbs } from './set-probes.mjs';
+import { fort, temple } from './court-sets.mjs';
 import * as THREE from 'three';
 import { G } from '../src/engine/common.js';
 import { attachSets, detachSets, updateSets } from '../src/engine/district.js';
 import { SITES, SET_BUDGET } from '../src/data/districts.js';
 import { MAP_IDS } from '../src/data/maps.js';
 
-const counts = { town:31, grove:14, valley:20 };
+const counts = { town:31, grove:14, valley:20, fort:11, temple:15 };
 
 // 省去显卡和贴图，只提供读图时 SpriteBatch 里被接管的两项属性。
 function collect(v) {
@@ -31,30 +33,6 @@ function checkMesh(s, bad) {
     const { min,max }=s.bounds[i];
     if (p.x<min.x || p.x>max.x || max.y<=o.y+.12 || min.y>o.y+.14)
       bad.push(s.key+' '+p.k+' 偏离落点');
-  }
-}
-
-export function cast(mesh, x,y,z, dx=0,dy=-1,dz=0) {
-  return new THREE.Raycaster(new THREE.Vector3(x,y,z),new THREE.Vector3(dx,dy,dz).normalize())
-    .intersectObject(mesh,false).map(h=>h.point);
-}
-
-// 和游戏一样沿小步走，检查整条路，不能只比较终点。
-export function travel(g,v,bad,route,limit=.075) {
-  const p=g.player;
-  for (const pts of [route,route.toReversed()]) {
-    g.place(p,...pts[0]);
-    let h=v.ground(...pts[0]);
-    for (const [x,z] of pts.slice(1)) {
-      const dx=x-p.x, dz=z-p.z, n=Math.ceil(Math.hypot(dx,dz)/.06);
-      for (let i=1;i<=n;i++) {
-        g.move(p,dx/n,dz/n);
-        const y=v.ground(p.x,p.z);
-        if (Math.hypot(p.x-x+dx*(1-i/n),p.z-z+dz*(1-i/n))>.01 || Math.abs(h-y)>limit)
-          return bad.push(g.map.id+' 通行中断 '+[p.x,p.z].map(a=>a.toFixed(2)));
-        h=y;
-      }
-    }
   }
 }
 
@@ -93,32 +71,6 @@ function town(g,v,sets,bad) {
     }
     if (Math.min(...rates)<.14 || Math.max(...rates)>Math.min(...rates)*1.02)
       bad.push('棚布纵向取样不匀');
-  }
-}
-
-// 草药和闪光各取一条到实际镜头的射线。场景件不能把它们挡在梁柱后面。
-function herbs(g,v,bad,picks) {
-  for (const h of g.herbs) {
-    v.look(h.x-1,h.gy,h.z-1.6,0,true);
-    const eye=v.cam.position;
-    for (const s of v.sections) {
-      if (s.box.distanceToPoint(new THREE.Vector3(h.x,h.gy,h.z))>12) continue;
-      for (const y of [.48,1.12]) {
-        const top=h.gy+y;
-        if (cast(s.main,h.x,top,h.z,eye.x-h.x,eye.y-top,eye.z-h.z).length)
-          bad.push(s.key+' 遮住草药 '+h.idx);
-      }
-    }
-  }
-  for (const [x,z] of picks) {
-    const h=g.herbs.find(h=>Math.hypot(h.x-x,h.z-z)<.02);
-    if (!h) { bad.push('缺采集点 '+x+'，'+z); continue; }
-    const n=g.save.herb[h.kind]||0;
-    g.place(g.player,h.x-.85,h.z);
-    g.update(1/60);
-    if (g.near?.t!=='herb' || g.near.o!==h) { bad.push('取药提示错位'); continue; }
-    g.interact();
-    if (h.on || g.save.herb[h.kind]!==n+1) bad.push('采集数量不符');
   }
 }
 
@@ -185,7 +137,7 @@ export function districts({ J,begin,full }) {
     shadowScene:new THREE.Scene(),rtMain:{height:1080},scenery:true,atmosphere:true});
   A.tex.teaFlag={};
   begin(full({map:'town',main:3}));
-  const checks={town,grove,valley};
+  const checks={town,grove,valley,fort,temple};
   for (const id of MAP_IDS) {
     if (g.map.id!==id) g.enter(id);
     const rows=collect(v);
@@ -194,8 +146,19 @@ export function districts({ J,begin,full }) {
     const before=JSON.stringify([g.cols,g.map.decks,g.map.stairs,g.map.props]);
     G.uWater.value=g.map.water?.y ?? -99;
     G.uShadowDir.value.set(...(g.map.light?.dir || [.95,.5]));
-    attachSets(v,rows);
+    const random=Math.random;
+    let draws=0;
+    const probe=()=>{draws++;return random();};
+    try {
+      Math.random=probe;
+      attachSets(v,rows);
+      if (draws || Math.random!==probe) bad.push(id+' 建模影响战斗随机数 '+draws);
+    } finally { Math.random=random; }
     const sets=Object.fromEntries(v.sections.map(s=>[s.key,s]));
+    if (v.setPrograms) for (const s of v.sections) {
+      if (![...v.setPrograms].some(m=>m.fragmentShader===s.veil.material.fragmentShader && m.defines?.WINDOW))
+        bad.push(s.key+' 首次遮挡需要另编程序');
+    }
     for (const [key,def] of Object.entries(SITES)) {
       if (def.map!==id) continue;
       if (!sets[key] || sets[key].rows.length!==(def.places?.length ?? 8)) bad.push(key+' 缺少摆放');
@@ -210,7 +173,9 @@ export function districts({ J,begin,full }) {
     let freed=0;
     const live=v.sections.filter(s=>s.resident);
     for (const s of live) s.main.geometry.addEventListener('dispose',()=>freed++);
+    v.keep=id==='town';
     detachSets(v);
+    if (v.setPrograms.size!==11) bad.push('读图预热材质数量异常');
     if (v.scene.children.length || v.shadowScene.children.length || G.uPointCount.value || freed!==live.length ||
         v.setCache.size>SET_BUDGET.parked || [...v.setCache.values()].some(s=>s.rows || s.resident))
       bad.push(id+' 换图残留');
