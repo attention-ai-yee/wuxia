@@ -213,7 +213,7 @@ export function drawActor(view, a, dt, hero = false) {
     weaponBatch(view, w, tex, idle).add({
       x: hx - side * Math.sin(ang) * L * grip, y: hy - Math.cos(ang) * L * grip * STRETCH,
       ground: y0, z: a.z, dz: back, w: L * 2 * im.width / im.height,
-      bend: motion?.pull ? motion.pull / HOLD.string.span : 0,
+      lightX: hero ? ax : undefined, bend: motion?.pull ? motion.pull / HOLD.string.span : 0,
       uv: heldUV, h: L, face: side, upright: 1, rot: ang, alpha: a.alpha ?? 1, flash, glow: a.wglow || 0,
     });
     if (motion?.blade && !a.shade) bladeEdge(view.fx, motion, sp, w, hx, hy, ang, L, grip, s);

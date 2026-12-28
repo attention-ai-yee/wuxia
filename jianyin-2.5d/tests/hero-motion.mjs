@@ -30,7 +30,8 @@ function drawingLayers(check) {
       const tex = WTEX[name];
       const base = count;
       const idle = weaponBatch(view,name,tex,true);
-      idle.add({ x:0, z:0, w:1, h:1, upright:1, alpha:1 });
+      idle.add({ x:1, z:0, w:1, h:1, upright:1, alpha:1, lightX:0 });
+      check(idle.a.aPace.getZ(0) === 0 && idle.a.aPace.getW(0) === 1, name+' 持械受光原点丢失');
       idle.flush(false);
       check(idle.geo.instanceCount === 1 && idle.layer && idle.refl && idle.shadow &&
         weaponBatch(view,name,tex,true) === idle, name+' 脱战图层或批次复用不正确');
@@ -114,7 +115,7 @@ export function heroMotion({ J, begin, full }) {
       const tip = v*K*TALL + (held.h-handle)*Math.cos(a);
       const end = v*K*TALL - handle*Math.cos(a);
       check(Math.min(tip,end) + (p.air || 0) > .04, kind + ' 兵器落到地面以下 ' + f);
-      check(held.ground === sp.ground && held.z === sp.z && held.upright && sp.upright &&
+      check(held.lightX === sp.x && held.ground === sp.ground && held.z === sp.z && held.upright && sp.upright &&
         !sp.rot, kind + ' 人物与兵器没有共用投影');
       if (p.motion?.dir === 'back') check(held.dz < 0, kind + ' 背身时浮在衣物前');
       if (p.motion?.rest && p.motion.dir !== 'back') check(held.dz > 0, '正侧面待机时握把被挡');

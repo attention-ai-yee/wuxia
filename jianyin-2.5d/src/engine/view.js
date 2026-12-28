@@ -228,7 +228,7 @@ export class View {
     for (const k of m.stairs || []) if (stairHeight(k, x, z) !== null) return 'tile'; if (m.water && y < m.water.y + .3) return 'water'; return this.ter.slab(x, z) > .5 ? 'tile' : m.snow ? 'snow' : 'soil';
   }
   /** 每帧更新的立绘批次（人物、兵器、掉落物） */
-  batch(key, opt) { return this.dyn[key] ||= new SpriteBatch(opt?.tex || A.tex[key], { cap: 48, dynamic: true, actor: !!A.meta.char[key], fade: this.layers.fade[key], kind: 1, shadow: 1, reflect: !!this.map.water, ...opt }).attach(this); }
+  batch(key, opt) { return this.dyn[key] ||= new SpriteBatch(opt?.tex || A.tex[key], { cap: 48, dynamic: true, actor: !!A.meta.char[key], hero: key === 'hero', fade: this.layers.fade[key], kind: 1, shadow: 1, reflect: !!this.map.water, ...opt }).attach(this); }
   sprite(key, s) { this.batch(key).add(s); }
 
   // ---------- 每帧 ----------

@@ -16,6 +16,10 @@ const shoulder = turn([294,142], '274,128 288,117 309,124 321,156 319,172 342,18
 const frontSleeve = run([293,143], '276,132 290,121 304,123 313,131 326,179 328,212 304,235 281,226 273,207 276,175 273,154', [298,205]);
 const fist = run([302,212], '314,203 325,198 354,195 381,204 377,249 315,231 307,227 316,218 319,207', [357,223]);
 const bracer = strike([391,177], '393,158 466,143 482,192 392,197 395,186 396,173', [457,167]);
+// 垂腕时后臂和衣片分开落下，露出袖与靴的轮廓。
+const lap = turn([260,214], '234,208 290,213 303,233 300,274 269,347 255,384 272,395 268,403 238,396 213,405 187,393 169,375 192,313 210,278');
+const cuff = turn([220,132], '180,110 209,109 217,123 218,150 230,184 225,204 212,227 185,199', [210,199]);
+const palm = turn([210,202], '192,201 210,207 225,202 225,235 219,267 195,282', [213,258]);
 const farSleeve = run([226,143], '224,120 229,136 230,165 211,169 197,186 179,184 162,174 151,133', [182,165]);
 const farFist = run([179,170], '159,175 179,186 191,181 189,245 137,250 140,183', [167,227]);
 const thigh = strike([261,305], '262,272 279,283 305,282 320,279 348,283 379,306 382,338 367,366 335,368 321,353 325,338 299,339 253,334 236,322', [351,331]);
@@ -40,14 +44,20 @@ export function side(g, v) {
   const elbow = polar(near, 72, upper), wrist = polar(elbow, 69, lower);
   const rear = polar(far, 72, counter), free = polar(rear, 66, fold);
   const farArm = () => {
-    farFist(g, rear, free);
-    farSleeve(g, far, rear);
+    if (v.relaxed) {
+      palm(g, rear, free);
+      cuff(g, far, rear);
+    } else {
+      farFist(g, rear, free);
+      farSleeve(g, far, rear);
+    }
   };
   if (!v.pull) farArm();
   leg(g, offset(hip, -16 - turn * 7, 39), back);
   inner(g, offset(hip, 2, 1), tail * .42 + 5, .94, .93);
   leg(g, offset(hip, 16 + turn * 7, 40), front);
-  skirt(g, offset(hip, 2, -3), tail, 1, 1.04);
+  if (v.relaxed) lap(g, offset(hip, -2, -2), 5 + lean*1.8, 1.12, 1.02);
+  else skirt(g, offset(hip, 2, -3), tail, 1, 1.04);
   coat(g, hip, lean - 8, facing);
   belt(g, hip, -turn * 11, 1.04);
   head(g, skull, chin);

@@ -104,6 +104,8 @@ void common_(){ vAsh=aFall.w; vUv=aUv.xy+uv*aUv.zw; vTint=aTint; vFx=aFx; vH=pos
 const VARY = `varying float vAsh; varying vec2 vUv; varying vec4 vTint; varying vec4 vFx; varying vec3 vW; varying float vH; varying vec2 vFoot; varying float vGlow; varying float vS; varying float vW2; uniform float uKind; uniform sampler2D map;`;
 
 const MAIN_V = ATTRS + `
+uniform float uHero;
+varying vec2 vLighting;
 #ifdef VEIL
 uniform vec4 uCover[${SIGHT.windows}];
 uniform float uOpacity[${SIGHT.windows}];
@@ -124,6 +126,11 @@ void main(){
   if(aFx.w<=0. || (uSplit && (aFx.w<1.)!=uFade)){ gl_Position=vec4(2.,2.,2.,1.); return; }
 #endif
   common_();
+  vLighting=vec2(vFoot.x,uHero);
+#ifndef PROP
+  // 剑柄在手心外，细栏与松针在地面的影子会从两者之间穿过。兵器跟持有者一起进出阴影。
+  if(aAxis.z==0. && aPace.w>0.) vLighting=aPace.zw;
+#endif
 #ifdef VEIL
   if(gl_InstanceID<${SIGHT.windows}) vFx.w=uOpacity[gl_InstanceID];
 #endif
@@ -138,6 +145,7 @@ vec3 dress(vec3 c, vec4 t){
   return mix(c, c*t.rgb, cloth*t.a);
 }`;
 const MAIN_F = LIGHT_GLSL + POINT_GLSL + VARY + RECOLOR + /* glsl */`
+varying vec2 vLighting;
 #ifdef VEIL
 varying vec4 vCover;
 #endif
@@ -188,12 +196,14 @@ void main(){
     float wall=1.-smoothstep(.12,.42,abs(dot(n,vec3(0.,${SIN},${Math.cos(PITCH).toFixed(5)})))); c=mix(c,textureLod(map,vUv,4.5).rgb/max(textureLod(map,vUv,4.5).a,.3)*.8,wall*.85);
     c*=1.+clamp(-n.x*sign(uShadowDir.x),-.7,.4)*.55; c*=1.-.25*smoothstep(-.45,-.95,n.y);
   }
-  vec2 foot=vFoot-uShadowDir*.45;
+  vec2 root=vec2(vLighting.x,vFoot.y);
+  vec2 foot=root-uShadowDir*.45;
   // 细枝和栏杆的半影经多点取样后偏淡。只补中间层次，保留直射、全阴和云影。
   float cover=uKind>.5?shadowAt(foot,2.5):propShade(vFoot,uShadowDir,vW2);
-  if(uKind>.5) cover+=.38*cover*(1.-cover);
-  float sh=max(cover,cloudAt(vFoot));
-  vec3 lamp=lampAt(vFoot+vec2(0.,.4));
+  // 细节缩小后衣色容易混入亮色地面。主角和所持兵器用 1-(1-遮蔽率)^3，端点保持不变。
+  if(uKind>.5) cover+=mix(.38,2.-cover,vLighting.y)*cover*(1.-cover);
+  float sh=max(cover,cloudAt(root));
+  vec3 lamp=lampAt(root+vec2(0.,.4));
   // 贴地处压暗，消除人物“浮”在地上的感觉
   c*=mix(uKind>.5?.54:.66,1.,smoothstep(0.,uKind>.5?.2:.16,vH));
   // 房屋道具保持原逻辑；人物整身沾上地面反光与环境色调，浅色低饱和衣料沾得最多，肤色少沾
@@ -318,6 +328,7 @@ export class SpriteBatch {
     g.instanceCount = 0;
     const im = tex.image || { width: 1024, height: 1024 };
     const u = { ...G, map: { value: tex }, uTexel: { value: new THREE.Vector2(1 / im.width, 1 / im.height) }, uKind: { value: opt.kind || 0 }, uBounce: BOUNCE, uLen: { value: opt.shadow ?? 1 }, tDeep: { value: opt.deep || null }, uDeep: { value: opt.deep ? DEEP : 0 } };
+    u.uHero = { value: opt.hero ? 1 : 0 };
     const mk = (v, f, o) => {
       const mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: v, fragmentShader: f, side: THREE.DoubleSide, ...o });
       if (!this.dynamic) mat.defines.PROP = 1;
@@ -376,7 +387,7 @@ export class SpriteBatch {
     const t = s.tint; if (t) a.aTint.setXYZW(i, t[0], t[1], t[2], t[3] || 0); else a.aTint.setXYZW(i, 1, 1, 1, 0);
     if (a.aAxis) {
       if (s.pace) a.aPace.set(s.pace, i * 4);
-      else a.aPace.setXYZW(i, s.bend || 0, 0, 0, 0);
+      else a.aPace.setXYZW(i, s.bend || 0, 0, s.lightX ?? 0, +(s.lightX !== undefined));
       if (s.axis) a.aAxis.set(s.axis, i * 4);
       else a.aAxis.setXYZW(i, 0, 0, 0, 0);
     }
