@@ -181,7 +181,10 @@ void main(){
     c*=1.+clamp(-n.x*sign(uShadowDir.x),-.7,.4)*.55; c*=1.-.25*smoothstep(-.45,-.95,n.y);
   }
   vec2 foot=vFoot-uShadowDir*.45;
-  float sh=max(uKind>.5?shadowAt(foot,2.5):propShade(vFoot,uShadowDir,vW2),cloudAt(vFoot));
+  // 细枝和栏杆的半影经多点取样后偏淡。只补中间层次，保留直射、全阴和云影。
+  float cover=uKind>.5?shadowAt(foot,2.5):propShade(vFoot,uShadowDir,vW2);
+  if(uKind>.5) cover+=.38*cover*(1.-cover);
+  float sh=max(cover,cloudAt(vFoot));
   vec3 lamp=lampAt(vFoot+vec2(0.,.4));
   // 贴地处压暗，消除人物“浮”在地上的感觉
   c*=mix(uKind>.5?.54:.66,1.,smoothstep(0.,uKind>.5?.2:.16,vH));

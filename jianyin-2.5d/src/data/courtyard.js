@@ -92,7 +92,7 @@ export function burner(b) {
   }
 }
 
-function platform(b,width,start,end,depth=.54) {
+export function platform(b,width,start,end,depth=.54) {
   const n=Math.ceil(width/1.44);
   for (let i=0;i<n;i++) {
     const w=width/n, x=(i-(n-1)/2)*w;
