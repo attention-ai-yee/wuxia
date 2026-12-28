@@ -10,6 +10,7 @@ import { View } from './engine/view.js';
 import { Audio } from './engine/audio.js';
 import { initWeapons, WTEX, HAND, POSE } from './game/actor.js';
 import { makeFoe } from './game/foe.js';
+import { wildSheet } from './game/wildlife.js';
 import { FOES } from './data/foes.js';
 import { TIERS } from './data/gear.js';
 import { SKILLS, INNER, RESO } from './data/arts.js';
@@ -49,7 +50,7 @@ try {
 function main() {
   const view = new View($('gl')), audio = new Audio(), game = new Game(view, audio), hud = new Hud($('hud')), ui = new UI($('ui'), game, audio);
   game.controls = new Controls(game,ui); game.hotbar = hud.hotbar; const cloud = ui.cloud = new Cloud(store);
-  initWeapons(); hud.resize(); ui.applySet(); view.warm(makeMap('town'), [['hero'], ...Object.keys(WTEX).map(k => ['wpn_' + k, WTEX[k]])]); boot.remove(); ui.showTitle(); preloadPortraits(Object.keys(A.meta.char));
+  initWeapons(); hud.resize(); ui.applySet(); view.warm(makeMap('town'), [['hero'], ...Object.keys(WTEX).map(k => ['wpn_' + k, WTEX[k]]), ['wild', wildSheet()]]); boot.remove(); ui.showTitle(); preloadPortraits(Object.keys(A.meta.char));
   let last=performance.now();
   // 标题先出来，云端有更新的行迹再刷新；切走或关掉页面时补送一次
   cloud.sync().then(ok => { if (ok && ui.title && !ui.win) ui.showTitle(); }); setInterval(() => cloud.step(1), 1000);
