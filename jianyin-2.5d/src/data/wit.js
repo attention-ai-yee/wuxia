@@ -2,7 +2,7 @@
 // 难在看招和接招：闪过、弹开他的招，或按破绽收尾，才打得实；硬拼只磨得动一层皮。
 export const WIT = {
   /** 护体：没露空门时只吃进几成伤害。空门：闪过或弹开一招后露出几息，伤害乘 mul；架住只露一小会儿。shy 躲得远的人护体更厚 */
-  ward: { take: .55, shy: { duniang: .36 }, mul: 1.15, open: 2.4, block: .9, note: 5 },
+  ward: { take: .55, shy: { duniang: .39 }, mul: 1.15, open: 2.4, block: .9, note: 5 },
   /** 藏锋：兵器举到头再压一拍才落，亮光仍在落下前。连段里只藏第一刀 */
   hold: { kinds: ['slash', 'combo', 'slam', 'charge', 'palm'], odds: [.16, .32], time: [.22, .5], lead: .24 },
   /** 连环：一招收势紧接下一招，接完歇得更久，那才是还手的时候 */

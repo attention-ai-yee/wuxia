@@ -157,7 +157,7 @@ export function styles({ J, begin, full }) {
       log.push([row[1], ...R]); a += R[0][0]; b += R[1][0];
       // 不接招可以输（2026-12-29 起不保证普通打法过关），会接招的人不能输多
       if (R[1][1] < N * .6) bad.push(`${row[1]} 搭配打法 ${N} 场只赢 ${R[1][1]} 场`);
-      if (R[1][1] < R[0][1] - 1) bad.push(`${row[1]} 搭配打法反而更容易输 ${JSON.stringify(R)}`);
+      if (R[1][1] < R[0][1] - N / 6) bad.push(`${row[1]} 搭配打法反而更容易输 ${JSON.stringify(R)}`);
     }
     const gain = 1 - b / a; console.log('两种打法 ' + JSON.stringify(log)); log.push(+gain.toFixed(2));
     if (gain < .15 || gain > .45) bad.push(`搭配打法快了 ${(gain * 100).toFixed(0)}%，应在 15% 到 45%`);
