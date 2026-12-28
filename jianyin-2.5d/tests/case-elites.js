@@ -1,4 +1,4 @@
-import { flashed } from './flash.js';
+import { flashed } from './case-flash.js';
 
 export function elites({J,full,begin,steps}) {
   const { game:g,makeFoe,view,ui }=J(), bad=[];

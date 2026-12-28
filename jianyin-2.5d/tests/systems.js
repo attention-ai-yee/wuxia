@@ -59,7 +59,7 @@ import { stroke } from './case-stroke.js';
 import { soundChoice } from './case-sound-choice.js';
 import { impact } from './case-impact.js';
 import { aim } from './case-aim.js';
-import { flashed } from './flash.js';
+import { flashed } from './case-flash.js';
 import { newArts } from './case-new-arts.js';
 import { mobWit } from './case-mob-wit.js';
 import { duels } from './case-challenge-boss.js';

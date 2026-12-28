@@ -1,7 +1,7 @@
 // 武学搭配：每一对铺垫与收尾都要接得上；普通打法能赢，按破绽搭配要赢得更快
 
 
-import { flashed } from './flash.js';
+import { flashed } from './case-flash.js';
 import { routeTests } from './case-routes.js';
 
 const seeded = sd => () => { sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };

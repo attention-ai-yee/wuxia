@@ -1,5 +1,4 @@
 // 后添的五门武学：每门守住自己的用处，也守住用错时的代价
-import { NEW_ARTS as N } from '../src/data/newarts.js';
 
 export function newArts({ J, begin, full }) {
   const { game: g, makeFoe, rng } = J(), bad = [];
@@ -51,7 +50,7 @@ export function newArts({ J, begin, full }) {
     g.cast(2); run(.6);
     say(f.mark?.k === 'bleed' && f.slow > 0, '铁蒺藜没有流血或减速');
     for (let i = 0; i < 3; i++) { p.cds.jili = 0; p.qi = 99; p.act = null; g.cast(2); run(.5); }
-    say(g.zones.filter(z => z.id === 'thorn' && !z.dead).length <= N.thorn.max, '铁蒺藜超过两处');
+    say(g.zones.filter(z => z.id === 'thorn' && !z.dead).length <= 2, '铁蒺藜超过两处');
     const poise = f.poiseV;
     f.stun = 0;
     f.act = { m: { t: 'charge', wind: .1, act: 2, rec: .3, dmg: 1 }, t: .5, wind: .1, dir: Math.PI };
