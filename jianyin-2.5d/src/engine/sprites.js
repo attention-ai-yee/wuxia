@@ -18,10 +18,15 @@ attribute vec4 aFx;    // 摆动 站立投影 受击闪白 不透明度
 attribute vec4 aTint;  // 染色 rgb + 换衣强度
 attribute vec4 aFall;  // 落地的方向、屈膝进度、淡墨消散
 float fallZ; varying float vAsh;
-attribute vec4 aPup;   // 衣摆惯性 发力驱身 压缩 自发光
+attribute vec4 aPup;   // 衣摆惯性 发力驱身 压缩 自发光。静景不用衣摆，首项选进深图通道。
 uniform float uTime, uWind; varying vec2 vUv; varying vec4 vTint; varying vec4 vFx; varying vec3 vW; varying float vH; varying vec2 vFoot; varying float vGlow; varying float vS; varying float vW2; uniform sampler2D tDeep; uniform float uDeep;
 // 沿着视线往后退这么多米：正对镜头时和原画一样，走到旁边才看出前后。墙脚不许退到地面以下
-float deep(vec2 p){ return uDeep>0.?min(textureLod(tDeep,uv,0.).r*uDeep,max(0.,(p.y-.02)/${SIN})):0.; }
+float deep(vec2 p){
+  if(uDeep<=0.) return 0.;
+  vec2 layers=textureLod(tDeep,uv,0.).rg;
+  float d=mix(layers.r,layers.g,aPup.x);
+  return min(d*uDeep,max(0.,(p.y-.02)/${SIN}));
+}
 vec2 pose(){
   float y=position.y; vec2 p=vec2(position.x*aSize.x, y*aSize.y);
 #ifdef PROP
@@ -346,7 +351,7 @@ export class SpriteBatch {
     const t = s.tint; if (t) a.aTint.setXYZW(i, t[0], t[1], t[2], t[3] || 0); else a.aTint.setXYZW(i, 1, 1, 1, 0);
     const fall = s.fall;
     a.aFall.setXYZW(i, fall?.dx ?? 0, fall?.dz ?? 0, fall?.turn ?? 0, fall ? 1 - (s.alpha ?? 1) : 0);
-    a.aPup.setXYZW(i, s.hem || 0, s.drive || 0, s.squash || 0, s.glow || 0);
+    a.aPup.setXYZW(i, this.dynamic ? s.hem || 0 : s.relief ? 1 : 0, s.drive || 0, s.squash || 0, s.glow || 0);
     return i;
   }
   // 只把这一帧挡住视线的实例交给透明层。同图的几棵树共用一次绘制。

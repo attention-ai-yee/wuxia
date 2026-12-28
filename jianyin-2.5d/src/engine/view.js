@@ -137,7 +137,7 @@ export class View {
       for (const [p, def] of L2) {
         const y = p.y ?? this.ground(p.x, p.z);
         const x = p.k === 'flag' ? p.x + FLAG_SHIFT * p.w * (p.f || 1) : p.x;
-        const i = b.add({ x, y: y - (flat ? 1 : .06), z: p.z, w: p.w, h: p.H, face: p.f || 1, sway: def[2] || 0, tint: p.tint || TONE[key], ground: p.float ? G.uWater.value : y });
+        const i = b.add({ x, y: y - (flat ? 1 : .06), z: p.z, w: p.w, h: p.H, relief: p.relief, face: p.f || 1, sway: def[2] || 0, tint: p.tint || TONE[key], ground: p.float ? G.uWater.value : y });
         const posts = p.k === 'archway' ? ARCH_POSTS : p.k === 'lanterns' ? [-.43, .43] : null;
         if (posts) for (const offset of posts) this.feet.push([p.x + offset * p.w, p.z - .1, .55, .35, .7]);
         else if (!flat && !p.float && !big) this.feet.push([p.x, p.z - .1, p.w * (def[2] ? .2 : .52), def[2] ? .7 : .6, .7]);

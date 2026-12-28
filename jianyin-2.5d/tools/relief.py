@@ -84,6 +84,40 @@ ROUND.update(p_packhorse=.65, p_wagon=.98, p_tent=1.5, p_watchtower=1.25,
              p_stele=.74, p_ruin_wall=.61, p_pavilion=1.72, p_hay=.84,
              p_fishing_spot=.48, p_pagoda=.95, p_wudao_stone=.83, p_camp_flag=.28)
 
+# 西市茶摊仍与北市、筏场共用一张原画。绿通道存可选的分块进深，红通道不变。
+DETAIL = {
+ 'p_teastall': (1.45, [
+    # 棚内后壁、竹帘、货架及两层搁板
+    (box(.26,.31,.79,.75),1.64), (box(.35,.31,.62,.425),1.28),
+    (box(.485,.412,.645,.66),1.52), (box(.493,.493,.632,.518),1.24),
+    (box(.492,.55,.63,.59),1.22), (box(.50,.43,.61,.50),1.29),
+    (box(.305,.33,.332,.65),1.08), (box(.635,.34,.667,.66),1.02),
+    # 侧梁、后柱、前梁和左右檐柱
+    (box(.074,.32,.124,.814),1.03), (box(.776,.33,.81,.665),.97),
+    ([(.095,.33),(.182,.21),(.2,.26),(.1,.46)],('x',1.05,.44)),
+    ([(.16,.219),(.87,.31),(.86,.39),(.16,.29)],.5),
+    (box(.817,.318,.869,.82),.43), (box(.2,.313,.299,.523),.47),
+    (box(.88,.319,.946,.59),.54), (box(.708,.41,.81,.567),.88),
+    # 茶柜、台面、壶盏和柜上的布幔
+    ([(.08,.66),(.575,.64),(.562,.898),(.202,.947),(.085,.888)],.56),
+    ([(.07,.675),(.508,.606),(.586,.688),(.208,.75)],(.405,1.06)),
+    (box(.247,.71,.335,.883),.37), (box(.388,.473,.498,.644),.91),
+    (box(.16,.604,.236,.716),.49), (box(.207,.66,.46,.716),.55),
+    # 大小陶缸、果筐、木箱和前后两条长凳
+    (ell(.69,.65,.069,.123),1.02), (ell(.598,.67,.054,.095),.84),
+    (box(.792,.625,.982,.907),.83), (box(.714,.63,.872,.784),.7),
+    (box(.609,.69,.763,.928),.34), (ell(.813,.833,.073,.118),.21),
+    (ell(.587,.835,.058,.096),.3), (box(.024,.79,.144,.984),.26),
+    ([(.265,.796),(.467,.763),(.506,.797),(.51,1),(.273,1)],.12),
+    (box(.143,.05,.187,.999),.29),
+    # 棚脊接近后墙，斜棚面逐步向前，单独勾出下垂的棚沿
+    ([(0,.339),(.158,0),(.858,.155),(1,.319),(.785,.37),(.359,.309),(.174,.259)],(.28,1.73)),
+    ([(0,.337),(.17,.054),(.277,.215),(.376,.276),(.75,.337),(1,.298),
+      (.99,.345),(.774,.389),(.421,.33),(.176,.275),(.013,.407)],.25),
+    ([(.166,.017),(.28,.188),(.35,.25),(.312,.287),(.178,.242)],(.31,1.52)),
+    (box(.15,.23,.181,.369),.3), (box(.09,.344,.123,.455),.68),
+ ])}
+
 def region(D, poly, spec):
     h, w = D.shape; P = np.array([(x * w, y * h) for x, y in poly], np.float32); m = np.zeros((h, w), np.uint8); cv2.fillPoly(m, [np.round(P).astype(np.int32)], 1)
     Y, X = np.mgrid[0:h, 0:w].astype(np.float32); lo, hi = P.min(0), P.max(0)
@@ -97,6 +131,19 @@ def spread(D, solid):
     _, lab = cv2.distanceTransformWithLabels((~solid).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
     val = np.zeros(lab.max() + 1, np.float32); val[lab[solid]] = D[solid]; return val[lab]
 
+def depth_bytes(D):
+    return (np.clip(D / DEEP, 0, 1) * 255).round().astype(np.uint8)
+
+def save_depth(k, solid, D):
+    base = depth_bytes(D)
+    channels = [base] * 3
+    if k in DETAIL:
+        back, parts = DETAIL[k]
+        fine = np.full(D.shape, back, np.float32)
+        for q in parts: region(fine, *q)
+        channels[1] = depth_bytes(cv2.GaussianBlur(spread(fine, solid), (0, 0), 1.8))
+    Image.fromarray(np.stack(channels, axis=2)).save(f'{OUT}/depth/{k}.webp', lossless=True)
+
 def main():
     os.makedirs(f'{OUT}/depth', exist_ok=True); meta = json.load(open(f'{OUT}/meta.json')); done = []
     for k in [*HOUSE, *ROUND]:
@@ -108,6 +155,6 @@ def main():
         else:
             d = cv2.distanceTransform(np.pad(solid, 1).astype(np.uint8), cv2.DIST_L2, 5)[1:-1, 1:-1]; R = max(np.percentile(d[solid], 92), 2); t = np.clip(d / R, 0, 1); D = ROUND[k] * .5 * (1 - np.sqrt(1 - (1 - t) ** 2))
         D = cv2.GaussianBlur(spread(D, solid), (0, 0), .8 if k in HOUSE else 1.6)
-        Image.fromarray((np.clip(D / DEEP, 0, 1) * 255).round().astype(np.uint8)).convert('RGB').save(f'{OUT}/depth/{k}.webp', lossless=True); done.append(k)
+        save_depth(k, solid, D); done.append(k)
     meta['depth'] = done; json.dump(meta, open(f'{OUT}/meta.json', 'w'), indent=1); print(len(done), '张进深图')
 if __name__ == '__main__': main()

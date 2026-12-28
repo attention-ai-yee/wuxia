@@ -102,7 +102,7 @@ function town() {
   for (const x of [-50.2, -41.7, -33.2, -24.7]) m.add('bank', x, -5.05, { h: 2.15, sx: .475 }); for (const x of [-10.6, -4.9]) m.add('bank', x, -5.05, { h: 2.15, sx: .32 });
   for (const x of [8.9, 15.4]) m.add('bank', x, -5.05, { h: 2.15, sx: .34 }); for (const x of [27.3, 35.2, 43.1, 51.0]) m.add('bank', x, -5.05, { h: 2.15, sx: .44 });
   // 西市：摊子分两排，中间走人
-  m.add('stall', -38.4, -2.4).add('teastall', -31.4, -2.6).add('umbrella', -25.4, -2.6).add('stall', -36.6, 5, { f: -1 }).add('herbcart', -40.8, 4.6).add('baskets', -34.6, -2.8).add('jars', -28.2, -3).add('table', -26, 4.2);
+  m.add('stall', -38.4, -2.4).add('teastall', -31.4, -2.6, { relief: true }).add('umbrella', -25.4, -2.6).add('stall', -36.6, 5, { f: -1 }).add('herbcart', -40.8, 4.6).add('baskets', -34.6, -2.8).add('jars', -28.2, -3).add('table', -26, 4.2);
   // 酒肆、镖局门前，十字口，河街
   m.add('jars', -24.6, -7.4).add('table', -12.4, -1.6).add('table', -21, -1.8).add('baskets', 24.4, -7.4).add('cart', 27.6, -1.8).add('signpost', 17, 4.4).add('signpost', -27.6, 6, { f: -1 }).add('archway', 52.5, 1.8).add('archway', -52.5, 1.8);
   m.add('cart', -48, -2.6).add('table', 45.5, -2.2).add('shrine', -46, 26.8, { s: 1.0 }).add('willow', -51.6, 27.8, { s: .8 }).add('ginkgo', 47, 29.2, { s: .78 }).add('maple', 2, 33.8, { s: .75 }).add('table', 27.5, 31.4).add('signpost', 17.5, 31.5);

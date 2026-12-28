@@ -3,6 +3,8 @@ export async function labelCases({ J, begin, full }) {
   const { game: g, ui, view, hud, makeFoe } = J();
   const bad = [], prev = [innerWidth, innerHeight, ui.set.scale, ui.set.numbers];
   const text = hud.text, bar = hud.bar;
+  hud.field.reset(innerWidth, innerHeight, 1);
+  if (hud.field.fit(90, NaN, 20, 10, 45) !== null) bad.push('无效的飘字位置仍参与排版');
   const capture = () => {
     const words = [], bars = [];
     hud.text = function(s, x, y, size, color, opt) {

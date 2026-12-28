@@ -1,4 +1,4 @@
-import { checkPressure, counterPower, resistance, seizeOpening, stealRate } from './pressure.js';
+import { checkPressure, counterPower, pursuing, recordStrike, resistance, seizeOpening, stealRate } from './pressure.js';
 import { passFire } from './embers.js';
 import { strikeBell } from './bell.js';
 import { BEARING } from '../data/effects.js';
@@ -34,6 +34,8 @@ export const Combat = {
   /** 玩家命中敌人。o: mul 倍率, type 武学类别, kb 击退, dir 方向, poise 削韧, stun, crit, el */
   hitFoe(f, o) {
     if (f.dead || f.invul > 0 || f.hidden || (f.duel && !this.quests.allow(o.type))) return 0;
+    // 同帧刚出现就挨打的敌人还没画过，飘字和受击特效也要有脚下高度。
+    f.gy ??= this.view.ground(f.x, f.z);
     if(!f.dummy && !this.save.book.foes[f.kind]) notice(this,f);
     if (f.boss && !this.arena && !f.aggro && !this.boss) this.bossStart(f);
     const p = this.player, st = this.stats, inn = INNER[p.inner];
@@ -54,7 +56,11 @@ export const Combat = {
       if (!f.dummy) this.gainRage(o.ult ? 0 : clamp(o.mul * 2.2, .8, 6)); p.combo++; p.comboT = 2.6;
       const el = o.el === null ? null : o.el || inn.el;
       this.hitFx(f, o, crit, el); this.applyEl(f, el, o); if (!o.echo) afterHit(this, f, o); this.flow.hit(f, o, link > 1);
-      const pace = PACE[f.boss ? 'boss' : 'foe']; if (!(f.stagger > 0)) f.poiseV -= (o.poise ?? o.mul * 16) * flow.poise * (crit ? 1.4 : 1) * (f.steady > 0 && !flow.through ? pace.firm : 1) * grit(f).take;
+      if (f.boss) recordStrike(this, f, o);
+      // 连续硬换时，开碑仍加伤、加削韧，但不再无视首领刚从破绽中站稳的保护。
+      const pace = PACE[f.boss ? 'boss' : 'foe'];
+      const firm = f.steady > 0 && (!flow.through || pursuing(this, f));
+      if (!(f.stagger > 0)) f.poiseV -= (o.poise ?? o.mul * 16) * flow.poise * (crit ? 1.4 : 1) * (firm ? pace.firm : 1) * grit(f).take;
       const heavy = f.armor || f.boss;
       if (f.poiseV <= 0) { if (!f.dummy) this.school.broken(); this.flow.broken(f); openUp(this, f); this.freeze = Math.max(this.freeze, .09); }
       else if (!heavy || (!f.act && !f.boss)) {
@@ -92,13 +98,13 @@ export const Combat = {
   hurtPlayer(dmg, from, o = {}) {
     const source = from?.sender || from, move = from?.sender ? from.attack : source?.act;
     const p = this.player, st = this.stats;
-    if (p.hp > 0 && !this.cine && p.inv > 0 && p.dashT > 0) checkPressure(source, move);
+    if (p.hp > 0 && !this.cine && p.inv > 0 && p.dashT > 0) checkPressure(this, source, move);
     if (p.hp <= 0 || p.inv > 0 || this.cine) { if (p.dashT > 0 && !p.dodged && from) { this.school.dodge(); this.flow.slip(from); p.dodged = true; p.qi = Math.min(st.maxQi, p.qi + 6); this.text(p.x, p.gy + 2.8, p.z, '闪', { c: '#bfeee6' }); } return false; }
     const dir = from ? Math.atan2(p.z - from.z, p.x - from.x) : 0, front = !from || Math.abs(angDiff(dir + Math.PI, p.aim)) < 1.9;
     const projectile = !!(o.shot && (from?.vx || from?.vz));
     const incoming = projectile ? Math.atan2(from.vz, from.vx) : dir;
     if (p.parry > 0 && front && !o.unblock) {
-      checkPressure(source, move);
+      checkPressure(this, source, move);
       return this.parried(from, o, dir, dmg, incoming);
     }
     if (source?.weakened > this.time) dmg *= HEARTS.huajin.mul;
@@ -111,7 +117,7 @@ export const Combat = {
       p.qi=st.maxQi;
       return true;
     }
-    if (guarded) checkPressure(source, move);
+    if (guarded) checkPressure(this, source, move);
     else dmg *= counterPower(this, source, move);
     dmg = Math.max(1, Math.round(dmg * (this.buffs.iron ? 1 - REMEDIES.iron.reduce : 1) * (1 - st.def) * this.mode.hurt));
     dmg = ward(this.flow, dmg);
@@ -170,7 +176,19 @@ export const Combat = {
         const pass = dealt && passFire(this, s, f, lit);
         s.onHit?.(f, s, dealt);
         if (!s.pierce && !pass) { s.dead = true; s.onEnd?.(s); break; } } }
-      else if (Math.hypot(p.x - s.x, p.z - s.z) < s.r + .38 && (p.air || 0) < 1.2) { const h = this.hurtPlayer(s.dmg, s, { shot: true, el: s.el }); if (h === 'parry') { s.team = 'p'; s.vx *= -1.5; s.vz *= -1.5; s.t = 0; s.o = { mul: 1.4, type: 'finger', color: COL.gold }; s.hit = new Set(); s.color = COL.gold; this.flow.reflect(s); } else if (h) s.dead = true; }
+      else {
+        const touches = q => Math.hypot(q.x - s.x, q.z - s.z) < s.r + .38 && (q.air || 0) < 1.2;
+        if (touches(p)) {
+          const h = this.hurtPlayer(s.dmg, s, { shot: true, el: s.el });
+          if (h === 'parry') { s.team = 'p'; s.vx *= -1.5; s.vz *= -1.5; s.t = 0; s.o = { mul: 1.4, type: 'finger', color: COL.gold }; s.hit = new Set(); s.color = COL.gold; this.flow.reflect(s); }
+          else if (h || (p.dashT > 0 && p.inv > 0 && s.attack?.checked)) s.dead = true;
+        } else if (s.sender?.boss && !s.attack?.checked) {
+          // 闪出原位后要等飞刃真正越过身侧，顺着飞刃退仍可能被追上。
+          if (p.dashT > 0 && p.dashFrom && touches(p.dashFrom)) s.evaded = true;
+          if (s.evaded && (s.x - p.x) * s.vx + (s.z - p.z) * s.vz >= 0)
+            checkPressure(this, s.sender, s.attack);
+        }
+      }
       s.draw?.(s, fx, dt); if (s.lamp) this.view.lamp(s.x, s.z, s.lamp, s.color, 1);
     }
     this.src = null; this.shots = this.shots.filter(s => !s.dead);

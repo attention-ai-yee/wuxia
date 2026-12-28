@@ -122,6 +122,120 @@ export function pressureTests({ J, full, begin, steps }) {
     const prev = p.hp;
     check(g.hitFoe(last, { mul: 5, type: 'dot', leech: .04 }) === 1 &&
       Math.abs(p.hp - prev - g.stats.leech - .04) < .001, '致命一击按溢出伤害吸血');
+
+    // 同样一击在两段反扑中分别核对，两位首领都不许给余段重复加伤。
+    for (const kind of ['xie', 'master']) {
+      const boss = make(kind);
+      p.hp = g.stats.maxHp;
+      swing(boss); hit(boss);
+      swing(boss);
+      const first = hit(boss);
+      boss.hp = Math.floor(boss.maxHp * (1 - R.pursuit.loss));
+      swing(boss);
+      const next = hit(boss);
+      check(Math.abs(first - normal * (1 + R.power[kind])) <= 1 &&
+        Math.abs(next - normal * (1 + 2 * R.pursuit.power[kind])) <= 1 &&
+        hit(boss) === normal && boss.pressure === 3, kind + ' 反扑转追击时增伤或层数不符');
+      const guarded = g.hitFoe(boss, { type: 'dot', mul: 1, pierce: true });
+      check(Math.abs(guarded - direct * (1 - R.max * R.pursuit.guard)) <= 1, kind + ' 追击减伤取值不符');
+    }
+    // 开碑仍有原来的威力。只有追击中刚站稳的首领保留站稳削韧保护。
+    const opening = (chasing, steady) => {
+      const boss = make('master');
+      boss.hp = Math.floor(boss.maxHp * (chasing ? .35 : .65));
+      swing(boss); hit(boss);
+      boss.steady = steady;
+      g.src = { open: true };
+      const loss = g.hitFoe(boss, { type: 'fist', mul: .1, poise: 10, el: null });
+      g.src = null;
+      return [boss.poise - boss.poiseV, loss];
+    };
+    const free = opening(true, 0), firm = opening(true, 1), plain = opening(false, 1);
+    check(free[0] > 0 && Math.abs(firm[0] - free[0] * J().RULES.PACE.boss.firm) < .001 &&
+      free[0] === plain[0] && free[1] === firm[1], '开碑与站稳保护的取值不符');
+
+    const prepare = () => Object.assign(p, { hp: g.stats.maxHp / 2, hurt: 0, act: null, pillCd: 0 });
+    const chase = make('master');
+    chase.hp = Math.floor(chase.maxHp * (1 - R.pursuit.loss));
+    swing(chase); hit(chase);
+    const strike = extra => g.hitFoe(chase, { type: 'fist', mul: .1, el: null, ...extra });
+    prepare();
+    g.src = { id: 'luohan', n: 1 };
+    const from = g.texts.length;
+    strike(); strike();
+    check(Number.isFinite(chase.gy) && g.texts.slice(from).some(q => Number.isFinite(q.y)), '首帧命中没有可用的飘字位置');
+    g.src = null;
+    check(g.drink(), '同一招的两段被算成连续抢攻');
+    prepare();
+    strike();
+    const pills = g.save.pill;
+    check(g.canAct() && !g.drink() && g.save.pill === pills && !p.pillCd, '追击中贴身连打可以抢药，或拦下时扣了药');
+    chase.stagger = .5;
+    check(g.drink(), '打出破绽也不能疗伤');
+    chase.stagger = 0;
+    prepare();
+    p.qi = 1;
+    g.save.meds.breath = 1;
+    g.save.secondary = 'breath';
+    check(g.second() && p.qi > 1 && !g.save.meds.breath, '追击误拦回气散');
+    prepare();
+    g.time += R.pursuit.rest;
+    strike({ type: 'dot' }); strike({ echo: true }); strike({ payoff: true });
+    check(g.drink() && g.save.pill === pills - 2, '停手后仍不能疗伤，或持续伤害和余波重置了等待');
+    prepare();
+    strike(); strike();
+    const x = p.x;
+    p.x = chase.x - R.pursuit.reach;
+    check(g.drink(), '退到追击距离以外仍不能疗伤');
+    prepare();
+    g.time += R.pursuit.rest;
+    strike(); strike();
+    p.x = x;
+    check(g.drink(), '远处命中后靠近也被拦药');
+    prepare();
+    strike(); strike();
+    p.guard = true; p.qi = g.stats.maxQi;
+    swing(chase); hit(chase);
+    p.guard = false; prepare();
+    check(!chase.pressure && g.drink(), '挡住破势后不能立刻疗伤');
+
+    // 等到实际出伤，顺着冲锋退可能在免伤结束后被追上。挥刀则要算上出手后的判定延时。
+    for (const [t, distance, lead, key, layers, hurt] of [
+      ['slam', 7, .1, 'KeyA', 1, false], ['slam', 2.8, .3, 'KeyD', 2, true], ['slam', 2.8, .1, 'KeyS', 0, false],
+      ['charge', 3, .11, 'KeyA', 2, true], ['charge', 3, .05, 'KeyW', 0, false],
+      ['charge', 11.8, .12, 'KeyW', 1, false], ['combo', 2.8, .16, 'KeyA', 0, false],
+      ['rain', 3, .1, 'KeyW', 0, false], ['palm', 6, .05, 'KeyW', 1, false],
+    ]) {
+      begin(full({ map: 'fort', main: 9, lv: 11, inner: 'chunyang' }));
+      const hero = g.player, at = g.map.boss;
+      const boss = makeFoe(t === 'palm' ? 'luohan' : 'chief', at.x, at.z, 11, { aggro: true, seen: 99, leashless: true });
+      g.foes = [boss]; g.boss = boss;
+      g.place(hero, at.x - distance, at.z);
+      boss.pressure = 1; boss.pressUntil = g.time + R.seconds;
+      const m = [...boss.moves, ...boss.rage].find(x => x.t === t);
+      const a = boss.act = { m, t: m.wind - lead, wind: m.wind, ang: Math.PI, n: 0, super: 1 };
+      if (t === 'rain') {
+        a.pts = [{ x: hero.x, y: hero.gy, z: hero.z, d: 0 }];
+        a.t += .85;
+      }
+      const before = hero.hp;
+      g.keys.add(key); g.dash(); g.keys.clear();
+      steps(1);
+      check(boss.pressure === 1, t + ' 尚未命中就被空闪破势');
+      steps(t === 'charge' ? 32 : 24);
+      check(boss.pressure === layers && (hero.hp < before) === hurt, t + ' 闪避结算错误 ' + key + '，剩余攻势 ' + boss.pressure);
+    }
+    // 飞刃由发出它的招式结算。即使首领已换招，也要等飞刃穿过原位。
+    const hero = g.player, boss = g.boss;
+    g.shots = [];
+    const volley2 = swing(boss);
+    swing(boss);
+    Object.assign(hero, { dashT: .1, inv: .1, dashFrom: { x: hero.x, z: hero.z + 2 } });
+    g.shoot({ team: 'e', sender: boss, attack: volley2, x: hero.x + .3, z: hero.z + 2, vx: -12, vz: 0, dmg: 30 });
+    g.stepCombat(1 / 60);
+    check(boss.pressure === 1 && !volley2.checked, '飞刃未越过就误破势');
+    g.stepCombat(1 / 60);
+    check(!boss.pressure && volley2.checked && !boss.act.checked, '飞刃越过后没有按原招式破势');
   } finally {
     g.paused = false;
     Math.random = random;
