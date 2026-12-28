@@ -1,3 +1,5 @@
+import { TRAIL } from '../data/hero-motion.js';
+import { watchSword } from './swordCarry.js';
 import { artCost, cooldown, weaponFor } from './readiness.js';
 import { SIGHT } from '../data/visibility.js';
 import { Guide } from './guide.js';
@@ -122,7 +124,7 @@ export class Game {
     this.quests.duel = null;
     const m = this.map = this.createMap(id), s = this.save; this.view.load(m); s.map = id; if (!s.seen.includes(id)) s.seen.push(id);
     this.shots = []; this.zones = []; this.queue = []; this.boss = null; this.arena = null; this.mapZone = null; this.pin = this.trail = null; endEscort(this); this.cine = false; this.foePair = null; this.flow.reset(); this.pairCd = 1.5; this.pairLog = []; this.buildColliders(); this.paths.reset();
-    const p = this.player, a = at || m.start || m.exits[0].at0 || [m.exits[0].x, m.exits[0].z]; this.place(p, a[0], a[1]); p.gy = this.view.ground(p.x, p.z); p.act = null; p.hide = false; p.faceHold = 0; p.comboFoe = null; p.autoTarget = p.autoFocus = null; p.impact = null; p.lock = null; this.entry = [p.x, p.z];
+    const p = this.player, a = at || m.start || m.exits[0].at0 || [m.exits[0].x, m.exits[0].z]; this.place(p, a[0], a[1]); p.gy = this.view.ground(p.x, p.z); p.act = null; p.hide = false; p.faceHold = 0; p.comboFoe = null; p.readyFor = 0; p.drawAmount = p.motion = undefined; p.autoTarget = p.autoFocus = null; p.impact = null; p.lock = null; this.entry = [p.x, p.z];
     this.foes = []; const deep = depth(m); for (const [k, x, z, n] of m.spawns) { const lv = this.foeLv() + Math.round(deep(x, z) * LEVEL.deep); for (let i = 0; i < n; i++) { const f = makeFoe(k, x + (i - (n - 1) / 2) * 1.6, z + (i % 2) * 1.2, lv); seasoned(this.save, f); this.place(f, f.x, f.z); f.hx0 = f.x; f.hz0 = f.z; this.foes.push(f); } }
     this.spawnBoss();
     enterOrder(this); enterSites(this);
@@ -633,9 +635,14 @@ export class Game {
   }
   drawWorld(dt) {
     const v = this.view, p = this.player, fx = this.fx, inner = this.innerColor();
+    watchSword(this,dt);
     const shade = this.flow.shade;
     if (shade) drawActor(v, { ...shade, shade: 1, sheet: 'hero', alpha: .65, dye: [.56, .85, 1.23, 0], glow: .34 }, dt);
-    for (const h of p.ghosts) { drawActor(v, { ...h, shade: 1, sheet: 'hero', alpha: (1 - h.t / .35) * .4, dye: h.tint, glow: .25 }, dt, true); }
+    const dustTrail = TRAIL.dust;
+    for (const h of p.ghosts) if(h.t<dustTrail.life) {
+      fx.put(T.SOFT,h.x,v.ground(h.x,h.z)+.03,h.z,dustTrail.width,dustTrail.depth,
+        {a:dustTrail.opacity*(1-h.t/dustTrail.life),color:h.tint,add:0});
+    }
     if (p.combatT > 0) fx.put(T.RING, p.x, p.gy + .06, p.z, 1.9, 1.9, { color: inner, a: .4, t: .4 });
     drawHero(v, p, dt, this.kind());
     if (!p.hide) drawNock(this, p);

@@ -4,12 +4,12 @@ import { depth } from './depth.mjs';
 
 // 一周走两步。前段等距退脚，与地面相消。腾空时先折膝、再送靴尖。
 const flight = [
-  [-143,25,51], [-151,55,69], [-130,91,74], [-84,105,65], [-22,116,53],
-  [45,109,29], [111,96,7], [154,65,-9], [148,28,-12],
+  [-125,8,23], [-130,21,34], [-110,37,38], [-76,40,30], [-29,35,17],
+  [23,27,9], [73,19,3], [106,12,-3], [119,5,-4],
 ];
 const lift = [
-  [-120,13,30], [-110,33,46], [-74,52,52], [-15,61,36],
-  [45,55,15], [98,33,-2], [119,16,-10],
+  [-100,4,12], [-83,10,16], [-50,14,15], [-10,15,10],
+  [35,13,6], [73,8,0], [95,3,-3],
 ];
 export const arms = [
   // 右上臂、小臂。左手在半个步态之后做同一个动作。
@@ -23,23 +23,28 @@ export function step(i, running) {
   const support = STRIDE.support[+running];
   if (i > support) return (running ? flight : lift)[i - support - 1];
   const stride = (running ? STRIDE.run : STRIDE.walk) / STRIDE.count;
-  return [(support / 2 - i) * stride, 0, i === 0 ? -7 : i === support ? 12 : 0];
+  return [(support / 2 - i) * stride, 0, i === 0 ? -3 : i === support ? 6 : 0];
 }
 
-export function gait(g, dir, running, i) {
+export function gait(g, dir, running, i, trailing=false) {
   const j = (i + 8) % 16, t = i / 16 * Math.PI * 2;
   const wave = Math.cos(t), sway = Math.sin(2*t - .18);
   const lead = step(i, running), trail = step(j, running);
-  if (dir !== 'side') return depth(g, dir, running, i, lead, trail);
-  const [upper, lower] = arms[+running][i], [counter, fold] = arms[+running][j];
+  if (dir !== 'side') return depth(g, dir, running, i, lead, trail, false, trailing);
+  const swing = n => {
+    const [a,b]=arms[+running][n];
+    return running ? [177+(a-177)*.68, 119+(b-112)*.52] : [180+(a-180)*.59,165+(b-163)*.52];
+  };
+  const [upper,lower]=swing(i), [counter,fold]=swing(j);
   const toSole = ([x, h, pitch]) => [x, 499 - h - (pitch > 0 ? Math.sin(pitch * Math.PI / 180) * 41 : -pitch * 1.5), pitch];
   return side(g, {
     x: (running ? 3 : 1.6) * Math.sin(2*t),
-    y: (running ? 220 : 214) + (running ? 13 : 5) * sway,
+    y: (running ? 215 : 207) + (running ? 10.8 : 4.5) * sway,
     lean: running ? 8.7 + 2 * Math.sin(2*t + .46) : 3.4 + Math.sin(2*t + .36),
     turn: (running ? -.68 : -.28) * wave, chin: (running ? 2 : -1) + 2 * Math.sin(2*t - .87),
-    scarf: (running ? 9 : -23) + 9 * Math.sin(2*t - 1.45),
-    tail: (running ? 6 : -25) + (running ? 9 : 5) * Math.sin(2*t - 1.1) - wave * 3,
+    scarf: (running ? -3 : -23) + 9 * Math.sin(2*t - 1.45),
+    tail: (running ? -10 : -25) + (running ? 9 : 5) * Math.sin(2*t - 1.1) - wave * 3,
     front: toSole(lead), back: toSole(trail), upper, lower, counter, fold,
+    relaxed: !running, trailing, wave, running,
   });
 }

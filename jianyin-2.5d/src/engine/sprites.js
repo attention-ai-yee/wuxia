@@ -232,10 +232,19 @@ void main(){
     vec3 bounceHue=uBounce/max(dot(uBounce,vec3(.299,.587,.114)),.35);
     c=mix(c,c*bounceHue,envSh*.38*(1.-skin*.65));
     // 阴影里的衣料还会接到地面反射的日光。保留亮度和肤色，只让反光带上当地的日光色。
-    vec3 indirect=uBounce*uSun;
+    vec3 indirect=uBounce*uSun*mix(vec3(1.),uSun,vLighting.y*.65);
     float bounce=dot(c,vec3(.299,.587,.114))/max(dot(indirect,vec3(.299,.587,.114)),.35);
-    c=mix(c,bounce*indirect,.28*vLighting.y*envSh*envSh*(1.-skin*.8));
+    c=mix(c,bounce*indirect,.96*vLighting.y*envSh*envSh*(1.-skin*.8));
     c*=1.-envSh*.13;
+    // 衣料在暖阳下反光，冷天收住亮面，保留白衣上的墨线。
+    float warm=smoothstep(.04,.17,uSun.r-uSun.b);
+    float dye=max(max(vTint.r,vTint.g),vTint.b)-min(min(vTint.r,vTint.g),vTint.b);
+    float silk=1.-smoothstep(.12,.34,dye)*vTint.a;
+    vec3 pale=vec3(.28,.35,.59)-vec3(.0,.05,.16)*smoothstep(.02,.14,vTint.b-vTint.r);
+    pale+=vec3(.012,.070,.059)*(1.-smoothstep(.025,.11,dye));
+    pale*=1.-.47*smoothstep(.48,.68,dot(c,vec3(.299,.587,.114)));
+    vec3 fill=mix(vec3(-.54,-.59,-.50),pale,silk);
+    c*=1.+mix(vec3(.035),fill,warm)*vLighting.y*(1.-envSh)*lightCloth;
     // 迎光微弱轮廓提气，再经高光压缩曲线压住白衣过曝，使之不冲破场景亮部也不触发泛光
     c+=uSun*rim*max(0.,-side)*.045*(1.-sh*.75);
     float l=dot(c,vec3(.299,.587,.114));
@@ -372,7 +381,7 @@ export class SpriteBatch {
       for (const k in g.attributes) foot.setAttribute(k, g.attributes[k]);
       this.grid = q.parameters;
     }
-    // 人物和兵器的倒影常重合，保留原来的覆盖顺序。静景倒影在地面之后补，等深处保留前景。
+    // 保留动态批次的对象创建顺序，避免改变战斗随机序列。只将静景倒影加入场景。
     this.refl = opt.reflect ? mk(REFL_V, REFL_F, this.dynamic ? {} : { depthFunc: THREE.LessDepth }) : null;
     if (this.refl) this.refl.renderOrder = this.dynamic ? 1 : 8;
   }
@@ -452,7 +461,13 @@ export class SpriteBatch {
     foot.instanceCount = this.n;
     foot.setDrawRange(start, foot.index.count - start);
   }
-  attach(world) { world.scene.add(this.mesh); if (this.shadow) world.shadowScene.add(this.shadow); if (this.base) world.shadowScene.add(this.base); if (this.refl) world.scene.add(this.refl); return this; }
+  attach(world) {
+    world.scene.add(this.mesh);
+    if (this.shadow) world.shadowScene.add(this.shadow);
+    if (this.base) world.shadowScene.add(this.base);
+    if (this.refl && !this.dynamic) world.scene.add(this.refl);
+    return this;
+  }
   dispose(keep) {
     if (this.layer) {
       this.layer.removeFromParent();

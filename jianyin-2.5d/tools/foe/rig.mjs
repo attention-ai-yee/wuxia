@@ -168,11 +168,11 @@ function legs(image, spec, robe, key, cloth=image) {
     p.drawImage(image,knee[0]-w/2,knee[1]-h,w,h,-w/2,i%2 ? -31 : 0,w,32);
     p.restore();
   }
-  return (g, hip, [x,y,pitch=0], depth) => {
+  return (g, hip, [x,y,pitch=0], depth, still) => {
     const foot = offset([x,y], -3, ankle[1]-ground, pitch);
-    const bend = joint(hip,foot,113,103,-1);
-    if (depth) {
-      bend[0] = (hip[0]+foot[0])*.5 + (bend[0]-hip[0])*.22;
+    const bend = joint(hip,foot,109,98,-1);
+    if (depth || still) {
+      bend[0] = (hip[0]+foot[0])*.5 + (still ? 6 : 2);
       bend[1] = hip[1]+(foot[1]-hip[1])*.53;
     }
     seam(g,bend,foot,32,'#403536');
@@ -191,7 +191,8 @@ function legs(image, spec, robe, key, cloth=image) {
       shin(g,bend,foot);
       pants(g,bend,angle(hip,bend)-180);
     }
-    boot(g,foot,pitch);
+    // 纵步按视线收窄靴头，不把侧面长靴朝画面外侧翻开。
+    boot(g,foot,pitch,depth ? .68 : still && x<0 ? .8 : 1);
     if (robe) panel(g,key,hip,bend,foot,cloth);
   };
 }
@@ -222,7 +223,7 @@ export async function rig(root,key,char) {
     const { x, y, lean, turn, upper, lower, counter, fold, front, back, tail, scarf } = v;
     const hip = [x,y], chin = polar(hip,height,lean);
     const near = offset(hip,base+turn*(wide ? 51 : 47),s.shoulder[1]-belt[1]+turn*5,lean);
-    const far = offset(hip,17-turn*30,-65-turn*3,lean);
+    const far = offset(hip,(v.still ? 34 : 17)-turn*30,-65-turn*3,lean);
     const shoulder = wide ? 80 : 74, forearm = key === 'lady' ? 81 : 73;
     const elbow = polar(near,shoulder,upper), hand = polar(elbow,forearm,lower);
     let rear = polar(far,shoulder*.96,counter), palm = polar(rear,forearm*.96,fold);
@@ -233,8 +234,8 @@ export async function rig(root,key,char) {
     }
     if (cloak) cloak(g,offset(hip,-33,-82,lean),tail*.58,1,1);
     if (!v.draw) drawArm(g,[far,rear,palm],true);
-    leg(g,offset(hip,v.depth ? 16 : -16,44),back,v.depth);
-    leg(g,offset(hip,v.depth ? -16 : 16,44),front,v.depth);
+    leg(g,offset(hip,v.depth ? 16 : -16,44),back,v.depth,v.still);
+    leg(g,offset(hip,v.depth ? -16 : 16,44),front,v.depth,v.still);
     const skew = (key === 'lady' ? .54 : key === 'xie' ? .4 : .89) * tail;
     const spread = Math.abs(front[0]-back[0])/300;
     const bottom = key === 'lady' ? 496 : key === 'xie' ? 446 : key === 'blade' ? 417 : 370;

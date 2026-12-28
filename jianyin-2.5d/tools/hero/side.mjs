@@ -29,20 +29,38 @@ const shoe = step([260,448], '235,446 267,444 283,442 322,439 320,489 225,491');
 // 脚尖离地绕踝，着地绕脚掌。前脚落地后，膝仍在缓冲，不能把脚底拉离地面。
 function leg(g, hip, [x, y, pitch = 0]) {
   const sole = [x, y], ankle = offset(sole, -2, -30, pitch);
-  const knee = joint(hip, ankle, 119, 103, -1);
+  const knee = joint(hip, ankle, 111, 98, -1);
+  // 膝盖向前送，后跟离地时小腿折回，避免跨步时膝盖顶到腰带。
+  if (y < 485) {
+    const tuck = Math.min(1,(485-y)/66);
+    knee[0] -= 13*tuck;
+    knee[1] += 10*tuck;
+  }
   thigh(g, hip, knee);
   shin(g, knee, ankle);
-  shoe(g, ankle, pitch);
+  shoe(g, ankle, pitch, x < -20 ? .87 : 1);
 }
 
 export function side(g, v) {
   const { x, y, lean, turn, chin, scarf, tail, front, back, upper, lower, counter, fold } = v;
   const hip = [x, y], skull = polar(hip, 146, lean);
   const facing = 1 + turn * .07;
-  const near = offset(hip, 25 + turn * 18, -69 + turn * 4, lean);
-  const far = offset(hip, -21 + turn * 9, -67 - turn * 5, lean);
+  const tucked=v.trailing ? 1 : v.drawArm ? Math.max(0, (16-v.drawArm[0])/58) : 0;
+  const near = offset(hip, 25 + turn * 18 - 29*tucked, -69 + turn*4, lean);
+  const far = offset(hip, -21 + turn * 9 + 43*tucked, -67 - turn * 5, lean);
   const elbow = polar(near, 72, upper), wrist = polar(elbow, 69, lower);
   const rear = polar(far, 72, counter), free = polar(rear, 66, fold);
+  // 手背贴后腰，肘向后落。跑动时只让腕在腰际小幅跟随。
+  if (v.trailing) {
+    const wave=v.wave || 0;
+    const waveX=4*wave;
+    [elbow[0],elbow[1]]=offset(hip,-54+waveX,-13,lean);
+    [wrist[0],wrist[1]]=offset(hip,-21+waveX,22+3*wave,lean);
+  }
+  if (v.drawArm) {
+    [elbow[0],elbow[1]]=offset(hip,...v.drawArm.slice(0,2));
+    [wrist[0],wrist[1]]=offset(hip,...v.drawArm.slice(2));
+  }
   const farArm = () => {
     if (v.relaxed) {
       palm(g, rear, free);
@@ -52,18 +70,26 @@ export function side(g, v) {
       farSleeve(g, far, rear);
     }
   };
+  if (tucked && v.relaxed) {
+    rear[0]+=9*tucked;
+    free[0]+=11*tucked;
+  }
   if (!v.pull) farArm();
+  g.save();
+  g.filter='brightness(85%)';
   leg(g, offset(hip, -16 - turn * 7, 39), back);
+  g.restore();
   inner(g, offset(hip, 2, 1), tail * .42 + 5, .94, .93);
   leg(g, offset(hip, 16 + turn * 7, 40), front);
-  if (v.relaxed) lap(g, offset(hip, -2, -2), 5 + lean*1.8, 1.12, 1.02);
+  if (v.relaxed) lap(g,offset(hip,-2,-2),-3,-.98,1.045);
+  if (v.relaxed) lap(g, offset(hip, -2, -2), 4 + lean*1.3, 1.12, 1.02);
   else skirt(g, offset(hip, 2, -3), tail, 1, 1.04);
   coat(g, hip, lean - 8, facing);
   belt(g, hip, -turn * 11, 1.04);
   head(g, skull, chin);
   ribbon(g, offset(skull, -17, 9, chin), scarf);
   if (v.pull) farArm();
-  const straight = Math.abs(upper - lower) < 56;
+  const straight = v.trailing || v.drawArm || Math.abs(upper - lower) < 56;
   if (straight) bracer(g, elbow, wrist);
   else fist(g, elbow, wrist);
   (straight ? shoulder : frontSleeve)(g, near, elbow);
