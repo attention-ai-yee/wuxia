@@ -24,6 +24,7 @@ import { interact, notices, menuKeys } from './notices.js';
 import { enemyBars, floating } from './battleText.js';
 import { direction, landmarks } from './landmarks.js';
 import { drawTrail } from './trail.js';
+import { wash, socket, foot, coin, LINE } from './ink.js';
 import { A } from '../engine/assets.js';
 import { clamp } from '../engine/common.js';
 
@@ -34,7 +35,7 @@ export class Hud {
   resize() { const d = Math.min(devicePixelRatio || 1, 2); this.cv.width = innerWidth * d; this.cv.height = innerHeight * d; this.d = d; }
   portrait() { if (this.pt) return this.pt; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), im = A.tex.hero.image; g.fillStyle = '#e9dcc0'; g.fillRect(0, 0, 128, 128); g.translate(0, 128); g.scale(1, -1); const m = A.meta.char.hero, cw = im.width / m.cols, ch = im.height / m.rows, f = 15; /* 图已上下翻转 */ g.drawImage(im, f % m.cols * cw + cw * .40, im.height - (Math.floor(f / m.cols) + 1) * ch + ch * .755, cw * .19, cw * .19, 0, 0, 128, 128); return this.pt = c; }
   text(s, x, y, size, col, o = {}) { const g = this.g; g.font = `${o.w || ''} ${size}px ${o.f || NO}`; g.textAlign = o.al || 'left'; g.textBaseline = o.bl || 'alphabetic'; if (o.st !== 0) { g.lineWidth = o.st || 3; g.strokeStyle = o.sc || 'rgba(26,20,15,.8)'; g.lineJoin = 'round'; g.strokeText(s, x, y); } g.fillStyle = col; g.fillText(s, x, y); }
-  bar(x, y, w, h, k, k2, c0, c1) { const g = this.g; g.save(); g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y); g.lineTo(x + w - h * .8, y + h); g.lineTo(x, y + h); g.closePath(); g.fillStyle = 'rgba(28,22,17,.72)'; g.fill(); g.strokeStyle = 'rgba(226,206,160,.55)'; g.lineWidth = 1.2; g.stroke(); g.clip(); g.fillStyle = 'rgba(255,240,205,.55)'; g.fillRect(x, y, w * clamp(k2, 0, 1), h); const l = g.createLinearGradient(x, y, x, y + h); l.addColorStop(0, c0); l.addColorStop(1, c1); g.fillStyle = l; g.fillRect(x, y, w * clamp(k, 0, 1), h); g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(x, y + 1, w * clamp(k, 0, 1), h * .28); g.restore(); }
+  bar(x, y, w, h, k, k2, c0, c1) { const g = this.g; g.save(); g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y); g.lineTo(x + w - h * .8, y + h); g.lineTo(x, y + h); g.closePath(); g.lineJoin = 'round'; g.strokeStyle = 'rgba(20,15,11,.8)'; g.lineWidth = 4; g.stroke(); g.fillStyle = 'rgba(32,24,18,.88)'; g.fill(); g.strokeStyle = 'rgba(222,194,136,.8)'; g.lineWidth = 2; g.stroke(); g.clip(); g.fillStyle = 'rgba(255,240,205,.55)'; g.fillRect(x, y, w * clamp(k2, 0, 1), h); const l = g.createLinearGradient(x, y, x, y + h); l.addColorStop(0, c0); l.addColorStop(1, c1); g.fillStyle = l; g.fillRect(x, y, w * clamp(k, 0, 1), h); g.fillStyle = 'rgba(255,240,214,.16)'; g.fillRect(x, y + 1, w * clamp(k, 0, 1), h * .3); g.fillStyle = 'rgba(20,12,8,.26)'; for (let i = 1; i < 4; i++) g.fillRect(x + w * i / 4, y, 1, h); if (k > .01 && k < .995) { g.fillStyle = 'rgba(255,238,204,.8)'; g.fillRect(x + w * k - 1.5, y, 1.5, h); } g.restore(); }
   /** 能接招的敌人头顶：并排最多三张小牌（键名、图标、作用或原因），共用一条余时条 */
   cues(choices, G, v, u) {
     if (!choices?.length) return;
@@ -83,7 +84,7 @@ export class Hud {
     }
     g.fillStyle = 'rgba(22,17,13,.88)';
     g.beginPath(); g.roundRect(x0, y0, lay.totalW, lay.totalH, 6 * u); g.fill();
-    g.strokeStyle = 'rgba(220,194,136,.35)';
+    g.strokeStyle = LINE;
     g.lineWidth = 1;
     g.stroke();
 
@@ -142,15 +143,15 @@ export class Hud {
     this.text(`${Math.ceil(p.hp)} / ${st.maxHp}`, bx + 10 * u, 48.5 * u, 13 * u, '#fff6e4', { w: 600, st: 2.5 }); this.text(`${s.name}${s.deeds?.title ? ' · ' + s.deeds.title : ''}　第 ${s.lv} 重`, bx, 26 * u, 15 * u, '#fbf1d8', { w: 600 }); g.fillStyle = 'rgba(28,22,17,.6)'; g.fillRect(bx, 76 * u, bw * .74, 3.5 * u); g.fillStyle = '#d8bf82'; g.fillRect(bx, 76 * u, bw * .74 * (s.lv >= LIMIT ? 1 : clamp(s.xp / xpNeed(s.lv), 0, 1)), 3.5 * u);
     for (let i = 0; i < st.dashes; i++) { g.fillStyle = i < p.dashN ? '#bfe9dd' : 'rgba(30,24,18,.6)'; g.beginPath(); g.ellipse(bx + bw * .74 + (14 + i * 16) * u, 78 * u, 6 * u, 3.4 * u, -.3, 0, 7); g.fill(); g.strokeStyle = 'rgba(28,22,17,.8)'; g.lineWidth = 1; g.stroke(); }
     { const x = bx + bw * .74 + (18 + st.dashes * 16) * u, y = 78 * u, r = 6 * u; g.fillStyle = p.parryCd > 0 ? 'rgba(30,24,18,.6)' : '#ffd76a'; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); g.fill(); g.stroke(); }   // 金菱亮着才弹得出来
-    let ix = bx; for (const id in G.buffs) { const b = G.buffs[id]; this.text(`${b.name} ${Math.ceil(b.t)}`, ix, 98 * u, 13 * u, '#ffe2a0'); ix += 96 * u; } if (p.snare > 0) { this.text('被绊', ix, 98 * u, 13 * u, '#ff9b52'); ix += 56 * u; } if (p.poison > 0) this.text('中毒', ix, 98 * u, 13 * u, '#b4e57a'); if (s.sp > 0 && !G.guide.active && !(p.combatT > 0)) this.text(`修为 ${s.sp}`, bx, 117 * u, 13 * u, '#ffd76a');
+    if (p.snare > 0 || p.poison > 0 || Object.keys(G.buffs).length) wash(g, bx - 10 * u, 84 * u, 290 * u, 20 * u, .55); let ix = bx; for (const id in G.buffs) { const b = G.buffs[id]; this.text(`${b.name} ${Math.ceil(b.t)}`, ix, 98 * u, 13 * u, '#ffe2a0'); ix += 96 * u; } if (p.snare > 0) { this.text('被绊', ix, 98 * u, 13 * u, '#ff9b52'); ix += 56 * u; } if (p.poison > 0) this.text('中毒', ix, 98 * u, 13 * u, '#b4e57a'); if (s.sp > 0 && !G.guide.active && !(p.combatT > 0)) wash(g, bx - 10 * u, 103 * u, 130 * u, 20 * u), this.text(`修为 ${s.sp}`, bx, 117 * u, 13 * u, '#ffd76a');
     // 主线
     challengeHud(this, G, u, bx);
-    const m = G.guide.active || G.rematch || G.arena ? null : MAIN[s.main], qy = 142 * u; if (m) { g.fillStyle = 'rgba(28,22,17,.5)'; g.beginPath(); g.roundRect(20 * u, qy, 330 * u, 56 * u, 3); g.fill(); g.fillStyle = '#b23a2c'; g.fillRect(20 * u, qy, 3.5 * u, 56 * u); this.text(m.title, 36 * u, qy + 24 * u, 20 * u, '#fbe9c4', { f: BR, st: 0 }); this.text(m.n ? `${m.text}（${s.mainN}/${m.n}）` : m.text, 36 * u, qy + 44 * u, 12.5 * u, '#e9dcc0', { st: 0 }); }
-    if (s.tracked && !G.quests.blocked && G.quests.objective()) this.text('支线　' + (G.quests.target()?G.quests.detail():'此地已清，离开后再来'), 24 * u, qy + (s.bounty ? 101 : 79) * u, 13 * u, '#96f1da');
-    if (s.bounty && !G.rematch && !G.arena) { const b = s.bounty; this.text(`${b.failed ? "失手，回镇重揭" : "悬赏"}　${G.ui.bounty(b)} ${b.k}/${b.n}`, 24 * u, qy + 78 * u, 13 * u, b.k >= b.n ? '#ffd76a' : '#efe3c8'); }
+    const m = G.guide.active || G.rematch || G.arena ? null : MAIN[s.main], qy = 142 * u; if (m) { wash(g, 20 * u, qy, 390 * u, 56 * u, .76); g.fillStyle = '#b23a2c'; g.fillRect(20 * u, qy + 2 * u, 3 * u, 52 * u); this.text(m.title, 36 * u, qy + 24 * u, 20 * u, '#fbe9c4', { f: BR, st: 0 }); this.text(m.n ? `${m.text}（${s.mainN}/${m.n}）` : m.text, 36 * u, qy + 44 * u, 13 * u, '#f0e4ca', { st: 2 }); }
+    if (s.tracked && !G.quests.blocked && G.quests.objective()) wash(g, 20 * u, qy + (s.bounty ? 86 : 64) * u, 350 * u, 21 * u), this.text('支线　' + (G.quests.target()?G.quests.detail():'此地已清，离开后再来'), 30 * u, qy + (s.bounty ? 101 : 79) * u, 13 * u, '#96f1da');
+    if (s.bounty && !G.rematch && !G.arena) { const b = s.bounty; wash(g, 20 * u, qy + 63 * u, 350 * u, 21 * u); this.text(`${b.failed ? "失手，回镇重揭" : "悬赏"}　${G.ui.bounty(b)} ${b.k}/${b.n}`, 30 * u, qy + 78 * u, 13 * u, b.k >= b.n ? '#ffd76a' : '#efe3c8'); }
     // 目标方向
     const mk = G.marker();
-    this.slots(G, u, W, H);
+    if (!G.ui.dlg) this.slots(G, u, W, H);   // 对话框正压在技能栏上，露出半截图标很乱
     this.mini(G, u, W, mk);
     field.keep(0, 0, 400 * u, (G.arena || G.rematch ? 192 : 142) * u);
     if (m || s.bounty || s.tracked) field.keep(0, qy, 368 * u, (s.bounty && s.tracked ? 110 : s.tracked || s.bounty ? 86 : 62) * u);
@@ -207,7 +208,8 @@ export class Hud {
       const scale = Math.min(1, width / g.measureText(t).width);
       this.text(t, x, cy - size / 2 - 6 * u, font * u * scale, color, { al: 'center', w: 700 });
     };
-    const blank = (x, size) => { g.fillStyle = 'rgba(30,24,19,.5)'; g.beginPath(); g.roundRect(x - size / 2, cy - size / 2, size, size, size * .15); g.fill(); };
+    const blank = (x, size) => socket(g, x, cy, size);
+    foot(g, W, H, 128 * u);
     const spots = this.hotbar; spots.begin(u);
 
     // 收尾或接应打中时，在技能栏上方显示最近三招图标，两息后淡去
@@ -301,7 +303,8 @@ export class Hud {
     over(G.controls.name('pill'), px); under(noPill ? '禁药' : wait ? `${Math.ceil(wait)} 息` : blocked && pills ? '停手或退开' : `${REMEDIES[heal].name} ×${pills}`, px);
     if (med) this.icons.draw('second', 'med_' + s.secondary, tx, cy, side, { ready: !noPill && stock(s, s.secondary) > 0 && !wait, left: rest }, now); else blank(tx, side);
     over(G.controls.name('second'), tx); under(noPill ? '禁药' : wait ? `${Math.ceil(wait)} 息` : med ? `${med.name} ×${stock(s, s.secondary)}` : '副药', tx);
-    this.text(`银两 ${s.silver}`, W - 18 * u, H - 22 * u, 14 * u, '#ecd28a', { al: 'right' });
+    this.text(`银两 ${s.silver}`, W - 20 * u, H - 22 * u, 15 * u, '#f3dc9c', { al: 'right', w: 600 });
+    coin(g, W - 32 * u - g.measureText(`银两 ${s.silver}`).width, H - 27.5 * u, 7 * u);
     menuKeys(this, G, nx - 55 * u);
   }
   mini(G, u, W, mk) {
@@ -323,6 +326,6 @@ export class Hud {
       g.strokeStyle = '#87ffe4'; g.lineWidth = 2*u; g.stroke();
     }
     if (mk) { let dx = (mk.x - p.x) * sc, dz = (mk.z - p.z) * sc; const l = Math.hypot(dx, dz), R = S / 2 - 9 * u; if (l > R) { dx *= R / l; dz *= R / l; } g.fillStyle = '#e89a1c'; g.strokeStyle = '#3a2614'; g.lineWidth = 1.4; g.save(); g.translate(cx + dx, cy + dz); g.rotate(.785); g.beginPath(); g.rect(-5 * u, -5 * u, 10 * u, 10 * u); g.fill(); g.stroke(); g.restore(); }
-    g.translate(cx, cy); g.rotate(p.facing ?? p.aim); g.fillStyle = '#fffdf4'; g.strokeStyle = '#2c211a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(8 * u, 0); g.lineTo(-6 * u, -5 * u); g.lineTo(-3 * u, 0); g.lineTo(-6 * u, 5 * u); g.closePath(); g.fill(); g.stroke(); g.restore(); g.lineWidth = 5 * u; g.strokeStyle = 'rgba(38,29,22,.85)'; g.beginPath(); g.arc(cx, cy, S / 2, 0, 7); g.stroke(); g.lineWidth = 1.4; g.strokeStyle = '#c9a862'; g.stroke(); const title = G.mapZone ? `${m.name} · ${G.mapZone.name}` : m.name; this.text(title, cx, y + S + 20 * u, (G.mapZone ? 16.5 : 21) * u, '#fbf1d8', { al: 'center', f: BR, st: 4 }); if (G.pin && G.trail) this.text(G.pin.label, cx, y + S + 40 * u, 14 * u, '#ffe29c', { al: 'center', st: 3 });
+    g.translate(cx, cy); g.rotate(p.facing ?? p.aim); g.fillStyle = '#fffdf4'; g.strokeStyle = '#2c211a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(8 * u, 0); g.lineTo(-6 * u, -5 * u); g.lineTo(-3 * u, 0); g.lineTo(-6 * u, 5 * u); g.closePath(); g.fill(); g.stroke(); g.restore(); g.lineWidth = 5 * u; g.strokeStyle = 'rgba(38,29,22,.85)'; g.beginPath(); g.arc(cx, cy, S / 2, 0, 7); g.stroke(); g.lineWidth = 1.4; g.strokeStyle = '#c9a862'; g.beginPath(); g.arc(cx, cy, S / 2 + 2 * u, 0, 7); g.stroke(); g.lineWidth = 1; g.strokeStyle = 'rgba(201,168,98,.45)'; g.beginPath(); g.arc(cx, cy, S / 2 - 2.5 * u, 0, 7); g.stroke(); wash(g, cx - 104 * u, y + S + 5 * u, 208 * u, 23 * u, .72, true); if (G.pin && G.trail) wash(g, cx - 90 * u, y + S + 28 * u, 180 * u, 18 * u, .6, true); const title = G.mapZone ? `${m.name} · ${G.mapZone.name}` : m.name; this.text(title, cx, y + S + 20 * u, (G.mapZone ? 16.5 : 21) * u, '#fbf1d8', { al: 'center', f: BR, st: 2.5 }); if (G.pin && G.trail) this.text(G.pin.label, cx, y + S + 40 * u, 14 * u, '#ffe29c', { al: 'center', st: 3 });
   }
 }
