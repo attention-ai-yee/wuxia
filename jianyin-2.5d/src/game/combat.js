@@ -1,5 +1,5 @@
 import { checkPressure, counterPower, pursuing, recordStrike, resistance, seizeOpening, stealRate } from './pressure.js';
-import { answer, crush, softened } from './wit.js';
+import { answer, crush, daunt, softened } from './wit.js';
 import { returnSpeed, stepPalms, storePalm, turnAside } from './newarts.js';
 import { passFire } from './embers.js';
 import { strikeBell } from './bell.js';
@@ -149,6 +149,7 @@ export const Combat = {
     const x = p.x + Math.cos(p.aim) * .7, z = p.z + Math.sin(p.aim) * .7; this.fx.spawn({ type: T.IMPACT, x, y: p.gy + 1.5, z, w: 3.2, life: .21, up: 1, rot: -dir - .87, color: COL.gold, zb: 5 }); this.fx.spawn({ type: T.RING, x, y: p.gy + 1.4, z, w: 1, grow: 3.2, life: .3, up: 1, color: COL.gold }); this.text(p.x, p.gy + 2.9, p.z, '弹反', { c: '#ffd76a', big: true });
     this.flashLight(x, z, COL.gold, .86); p.riposte = 1.6; this.tip?.('parry');
     if (from?.poise && !o.shot) {
+      daunt(this, from);
       const G = grit(from), firm = from.steady > 0 && from.boss ? PACE.boss.firm : 1; from.poiseV -= from.boss ? PACE.boss.parry * G.take * firm : 90;
       // 下盘稳的首领被弹开也不停手，后面的连招还得接着应付
       if (G.yield) { from.act = null; from.hurt = .5; from.kx = Math.cos(dir + Math.PI) * 5; from.kz = Math.sin(dir + Math.PI) * 5; }

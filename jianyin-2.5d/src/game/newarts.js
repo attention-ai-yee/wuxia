@@ -45,9 +45,9 @@ export const NEW_CAST = {
   douzhuan(g, p, r) {
     const q = N.turn, wide = !!r && p.inner === 'taijixin';
     const hold = wide ? q.school.hold : q.hold;
-    g.act({ dur: hold, wind: .02, turn: true, aimLock: true, super: true });
+    g.act({ dur: hold, wind: .05, turn: true, aimLock: true, super: true });
     p.act.returned = 0;
-    p.act.back = { src: g.src, mul: g.sk('douzhuan') * (wide ? q.school.mul : 1) };
+    p.act.back = { src: g.src, mul: g.sk('douzhuan') * (wide ? q.school.mul : 1), drain: !!r && p.inner === 'beiming' };
     const act = p.act;
     g.audio.play('taiji', p, { v: -4 });
     g.fx.spawn({ type: T.SHOCK, x: p.x, y: p.gy + .1, z: p.z, w: 1.2, grow: 2.6, life: .4, color: STAR });
@@ -87,12 +87,13 @@ export const NEW_CAST = {
       g.cone(p.x, p.z, a, last ? 3.1 : 2.7, 1, f => g.hitFoe(f, {
         mul: mul * part, type: 'fist', dir: a, kb: last ? 8 : .8, color: WOUND,
         poise: last ? q.poise * 1.6 : q.poise * .6, pierce: true, through: true,
+        leech: r && p.inner === 'beiming' ? q.leech : 0,
       }));
     }));
   },
 
   jili(g, p, r) {
-    const q = N.thorn, fire = !!r && p.inner === 'zixia';
+    const q = N.thorn, fire = !!r && p.inner === 'zixia', cold = !!r && p.inner === 'jiuyin';
     const at = resolvePointAim(g, q.far);
     if (at.target) p.aim = at.angle;
     const d = at.target ? Math.min(q.far, Math.hypot(at.x - p.x, at.z - p.z)) : q.ahead;
@@ -126,7 +127,7 @@ export const NEW_CAST = {
             const first = !seen.has(f);
             seen.set(f, zone.t + q.every);
             g.hitFoe(f, { mul: g.sk('jili') * (first ? 1 : .4), type: 'hidden', kb: 0, poise: first ? 12 : 0,
-              color: THORN, el: fire && first ? 'burn' : null });
+              color: THORN, el: !first ? null : fire ? 'burn' : cold ? 'chill' : null, elx: cold ? q.chill : 1 });
           }
         },
         draw(zone, fx) {
@@ -158,6 +159,7 @@ export const NEW_CAST = {
         const broke = breakWind(g, f, f.boss ? q.poise : 12);
         const mul = g.sk('shihou') * (broke || !f.boss ? 1 : q.weak);
         if (!g.hitFoe(f, { mul, type: 'fist', dir: Math.atan2(f.z - p.z, f.x - p.x), kb: 3, poise: broke ? 20 : 6, color: ROAR, el: null })) return;
+        if (r && p.inner === 'yijin') f.sunder = Math.max(f.sunder || 0, q.sunder);
         if (!f.boss) f.stun = Math.max(f.stun || 0, q.stun);
         // 吼断了首领才算点中要穴。赶早赶晚都只震一震
         if (broke || !f.boss) brand(g, f, 'seal', false, false, 'shihou');
@@ -180,7 +182,7 @@ export const NEW_CAST = {
       g.cone(p.x, p.z, a, 2.9, .9, f => {
         if (n++) return;
         if (!g.hitFoe(f, { mul: g.sk('huagu'), type: 'fist', dir: a, kb: .5, poise: 14, color: BONE, pierce: true })) return;
-        f.palm = { sum: g.stats.atk * q.base * g.sk('huagu'), t: q.life, cold, max: g.stats.atk * q.cap };
+        f.palm = { sum: g.stats.atk * q.base * g.sk('huagu'), t: q.life, cold, warm: !!r && p.inner === 'chunyang', max: g.stats.atk * q.cap };
         g.text(f.x, f.gy + 2.9, f.z, '种劲', { c: '#9ff0e2' });
       });
     });
@@ -210,6 +212,7 @@ export function stepPalms(g, dt) {
     g.src = null;
     if (g.hitFoe(f, { mul: m.sum / g.stats.atk, type: 'fist', through: true, payoff: true, echo: true, pierce: true, poise: 24, color: BONE, el: m.cold ? 'chill' : null, elx: N.palm.chill }))
       g.text(f.x, f.gy + 3.2, f.z, '发劲', { c: '#9ff0e2', big: true });
+    if (m.warm) g.heal(g.stats.maxHp * N.palm.mend, true);
     g.src = src;
   }
 }
@@ -224,6 +227,7 @@ export function turnAside(g, p, from, o, dir) {
   g.audio.play('deflect', p);
   g.view.shake = Math.max(g.view.shake, .35);
   g.fx.spawn({ type: T.RING, x: p.x, y: p.gy + 1.3, z: p.z, w: .8, grow: 3, up: 1, life: .26, color: STAR, zb: 4 });
+  if (a.back.drain) p.qi = Math.min(g.stats.maxQi, p.qi + q.drain);
   if (!n) g.text(p.x, p.gy + 2.9, p.z, '奉还', { c: '#c4ccff', big: true });
   if (o.shot && from.vx !== undefined) return 'shot';
   if (!source.poise || source.dead || source.hidden) return true;

@@ -30,7 +30,7 @@ export function softened(g, f, o, link) {
     f.wardNote = g.time + WIT.ward.note;
     g.text(f.x, (f.gy || 0) + 3.1, f.z, '护体', { c: '#cfd8d8' });
   }
-  return WIT.ward.take * k;
+  return (WIT.ward.shy[f.kind] ?? WIT.ward.take) * k;
 }
 
 // 按出招的先后记，不按命中先后。剑圈一类久留的武学不会把后出的招挤成重复。
@@ -135,3 +135,12 @@ export function sipped(g) {
 }
 
 export const crush = (from, move) => (from?.boss && WIT.crush[move?.m?.t]) || 0;
+
+/** 弹开一人，旁边的小兵跟着迟疑。围攻时才有喘息和还手的空当 */
+export function daunt(g, from) {
+  const q = MOB_WIT.daunt;
+  for (const f of g.foes) {
+    if (f === from || f.dead || f.boss || f.act || Math.hypot(f.x - g.player.x, f.z - g.player.z) > q.reach) continue;
+    f.rest = Math.max(f.rest || 0, q.rest);
+  }
+}

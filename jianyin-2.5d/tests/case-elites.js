@@ -1,3 +1,5 @@
+import { flashed } from './flash.js';
+
 export function elites({J,full,begin,steps}) {
   const { game:g,makeFoe,view,ui }=J(), bad=[];
   const check=(v,m)=>{ if(!v) bad.push(m); };
@@ -21,10 +23,11 @@ export function elites({J,full,begin,steps}) {
       check(f.maxHp===Math.round(2.6*h) && f.elite===id && f.name.includes('·') && f.silver>16,id+' 身份');
       g.foes=[f];
       g.place(f,14,0);g.place(p,14,5);
-      let t=0, react=0, seen=null, held=0;
+      let t=0, react=0, held=0;
+      const seen=new WeakMap();
     while (t < 150 && !f.dead && p.hp > 0) {
       t += 1 / 60; ui.close(); ui.dlg?.remove(); ui.dlg = null; g.cine = g.paused = false; const d = Math.hypot(f.x - p.x, f.z - p.z), q = view.project(f.x, (f.gy || 0) + .6, f.z); g.mouse.x = q.x; g.mouse.y = q.y; g.keys.clear(); g.mouse.l = false; if (f.stagger > 0 || f.stun > 0 || f.hurt > 0 || f.frozen > 0) held += 1 / 60;
-      if (f.act && f.act !== seen && d < 4.5) { seen = f.act; react = Math.random() < .5 ? Math.max(.3, f.act.wind - .1) : 0; } if (react > 0 && (react -= 1 / 60) <= 0) { g.keys.add(p.x > f.x ? 'KeyD' : 'KeyA'); g.dash(); }
+      if (d < 4.5 && flashed(f, seen)) react = Math.random() < .85 ? .1 + Math.random() * .05 : 0; if (react > 0 && (react -= 1 / 60) <= 0) { g.keys.add(p.x > f.x ? 'KeyD' : 'KeyA'); g.dash(); }
       if (p.hp < g.stats.maxHp * .35) g.drink(); if (p.rage >= 100) g.ult(); if (Math.random() < 1.1 / 60) { const i = Math.random() * 5 | 0; if (slots[i]) g.cast(i); }
       if (d > 2.4) { if (f.x - p.x > .35) g.keys.add('KeyD'); if (f.x - p.x < -.35) g.keys.add('KeyA'); if (f.z - p.z > .35) g.keys.add('KeyS'); if (f.z - p.z < -.35) g.keys.add('KeyW'); } else g.mouse.l = true; g.update(1 / 60);
     }

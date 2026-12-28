@@ -106,6 +106,11 @@ export const RESO = {
   'zixia+jili':       ['火蒺藜', '铁刺带火，踩中便着。'],
   'chunyang+shihou':  ['声震百里', '吼声传得更远，断招后收回内力。'],
   'jiuyin+huagu':     ['寒掌', '掌劲发作时，再积寒三重。'],
+  'beiming+douzhuan': ['借力归海', '每化开一招，收回少许内力。'],
+  'beiming+qishang':  ['以战养伤', '拳劲入身，吸回自损的气血。'],
+  'jiuyin+jili':      ['寒铁刺', '头一脚踩中就积寒三重。'],
+  'yijin+shihou':     ['伏魔吼', '被吼中的人五息内护甲失效。'],
+  'chunyang+huagu':   ['温养', '掌劲发作时，自己回复少许气血。'],
 };
 export const RESONANCE = {
   iceCircle: 2,

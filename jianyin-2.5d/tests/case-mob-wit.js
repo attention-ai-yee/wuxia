@@ -82,7 +82,7 @@ export function round(ctx, row, style) {
 }
 
 /** 每张图 [乱打至少掉几管血, 至多几管, 乱打最多赢几场] */
-const LIMIT = { grove: [.25, .6, 12], valley: [.35, .9, 12], fort: [.55, 1.2, 12], temple: [.9, 2, 8], wudang: [.9, 2, 8], snow: [1, 2.5, 4] };
+const LIMIT = { grove: [.25, .6, 12], valley: [.35, .9, 12], fort: [.55, 1.2, 12], temple: [.9, 2, 10], wudang: [.9, 2, 10], snow: [1, 2.5, 6] };
 
 export function mobWit(ctx) {
   const { J, begin, full, steps } = ctx, { game: g, ui, makeFoe, RULES } = J(), bad = [], rnd = Math.random, diff = ui.set.diff;

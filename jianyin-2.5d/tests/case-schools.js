@@ -74,7 +74,7 @@ const seeded = sd => () => { sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd
 /** 每派一位会用它的模拟玩家。要打得赢；要比只运转纯阳功的普通打法明显快；乱打不能反而更快；各派之间不能差太多 */
 export function power({ J, begin, full, circuit = false }) {
   const tally = {};
-  const { game: g, ui, view, makeFoe, RULES, SCHOOL, SKILLS } = J(), bad = [], rnd = Math.random, N = 4, FPS = 1 / 60;
+  const { game: g, ui, view, makeFoe, RULES, SCHOOL, SKILLS } = J(), bad = [], rnd = Math.random, N = 8, FPS = 1 / 60;
   const melee = ['luohan', 'saotang', 'tieshan', 'dianxue', 'jingang', 'qinna'], HEAVY = new Set(['tieshan', 'jingang', 'xianglong']);
   const FIGHTS = [['temple', ['luohan'], 14], ['wudang', ['xie'], 18], ['temple', ['monk', 'monk', 'brute', 'thug', 'archer'], 14]];
   const fight = (school, smart, [map, kinds, lv], n, ordinary = false) => {
@@ -94,6 +94,7 @@ export function power({ J, begin, full, circuit = false }) {
     g.foes = kinds.map((k, i) => { const f = makeFoe(k, b.x + (i - kinds.length / 2) * 1.6, b.z, boss ? RULES.bossLevel(g.map.lv) : lv + 1, { base: g.map.lv, aggro: true, seen: 99, leashless: true }); g.place(f, f.x, f.z); return f; });
     const cnt = tally[school + (smart ? '+' : '')] ??= {}, wrap = (o, k) => { const own = Object.getPrototypeOf(o)[k]; o[k] = function (...a) { cnt[k] = (cnt[k] || 0) + 1; return own.apply(this, a); }; }; for (const k of ['gain', 'shock', 'shatter', 'parry', 'slip', 'hurt']) wrap(g.flow, k);
     g.place(p, b.x, b.z + 5); g.boss = boss ? g.foes[0] : null; p.hp = g.stats.maxHp;
+    const all = [...g.foes];
     // 被夹击时只对同一次起手做一次反应。两把刀同时举起，不能每帧轮换目标重抽闪避。
     const seen = new WeakSet();
     let t = 0, react = 0, think = 0, hold = 0;
@@ -102,13 +103,15 @@ export function power({ J, begin, full, circuit = false }) {
       const F = g.flow, live = g.foes.filter(f => !f.dead).sort((a, c) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(c.x - p.x, c.z - p.z));
       const f = (smart && school === 'jiuyin' && live.find(q => (q.frozen > 0 || q.bind > 0) && Math.hypot(q.x - p.x, q.z - p.z) < 3.6)) || live[0], d = Math.hypot(f.x - p.x, f.z - p.z), q = view.project(f.x, (f.gy || 0) + .6, f.z);
       g.mouse.x = q.x; g.mouse.y = q.y; g.keys.clear(); g.mouse.l = false; if ((hold -= FPS) <= 0) g.mouse.r = false;
-      const foe = react <= 0 && live.find(e => e.act && !seen.has(e.act) && Math.hypot(e.x - p.x, e.z - p.z) < 4.5);
-      if (foe) { seen.add(foe.act); react = Math.random() < .55 ? Math.max(.12, foe.act.wind - (smart && school === 'taijixin' ? .12 : .1)) : 0; }
+      const foe = react <= 0 && live.find(e => e.act?.cue && !seen.has(e.act) && Math.hypot(e.x - p.x, e.z - p.z) < (ranged && smart ? 8 : 4.5));
+      if (foe) { seen.add(foe.act); react = Math.random() < .85 ? Math.max(.06, foe.act.wind - foe.act.t - (smart && school === 'taijixin' ? .12 : .1)) : 0; }
       if (react > 0 && (react -= FPS) <= 0) {
-        if (smart && school === 'taijixin' && !(p.parryCd > 0)) { g.mouse.r = true; hold = .15; }
-        else if (!(smart && school === 'yijin' && ((p.act && F.n > 0) || (!F.full && p.hp > g.stats.maxHp * .65)))) { g.keys.add(p.x > f.x ? 'KeyD' : 'KeyA'); g.dash(); }
+        // 被三人以上围住时，会用的人不站着硬换，也不只顾弹眼前一刀，先闪出来
+        const mobbed = smart && live.length > 2 && p.dashN > 0;
+        if (smart && school === 'taijixin' && !(p.parryCd > 0) && !mobbed) { g.mouse.r = true; hold = .15; }
+        else if (!(smart && school === 'yijin' && ((p.act && F.n > 0) || (!F.full && p.hp > g.stats.maxHp * (mobbed ? .85 : .65))))) { g.keys.add(p.x > f.x ? 'KeyD' : 'KeyA'); g.dash(); }
       }
-      if (p.hp < g.stats.maxHp * .35) g.drink();
+      if (p.hp < g.stats.maxHp * .5) g.drink();   // 敌人一下能打掉两成，剩三成再喝来不及
       if (ranged) {
         // 远近两组使用同样的兵器、心诀和出招顺序，只改变想要保持的距离。
         const range = smart ? 6.6 : 1.8;
@@ -166,7 +169,9 @@ export function power({ J, begin, full, circuit = false }) {
       if (d > 2.4) { if (f.x - p.x > .35) g.keys.add('KeyD'); if (f.x - p.x < -.35) g.keys.add('KeyA'); if (f.z - p.z > .35) g.keys.add('KeyS'); if (f.z - p.z < -.35) g.keys.add('KeyW'); } else if (!g.mouse.r) g.mouse.l = true;
       g.update(FPS);
     }
-    return [t, p.hp > 0 && g.foes.every(f => f.dead)];
+    // 如今会打输。早早倒下的用时短，直接平均会显得更快，要按打掉的气血折算成打完整场
+    const whole = all.reduce((n, f) => n + f.maxHp, 0), left = all.reduce((n, f) => n + (f.dead ? 0 : f.hp), 0);
+    return [t / Math.max(.2, 1 - left / whole), p.hp > 0 && g.foes.every(f => f.dead)];
   };
   try {
     if (circuit) {
@@ -177,16 +182,16 @@ export function power({ J, begin, full, circuit = false }) {
         ['temple', ['monk', 'monk', 'brute', 'thug', 'archer'], 14],
         ['wudang', ['disciple', 'disciple', 'blood', 'assassin', 'archer'], 20],
       ];
-      // 分别取三次的中位数，倒下按耗尽时限计算，不能靠早死缩短时长。
+      // 分别取五次的中位数，倒下按耗尽时限计算，不能靠早死缩短时长。
       const timing = {}, order = SCHOOL.TRIAL.schools;
       for (const k of order) {
         const rows = timing[k] = [];
         for (const row of foes) {
-          const rounds = [0, 1, 2].map(seed => fight(k, true, row, seed));
+          const rounds = [0, 1, 2, 3, 4].map(seed => fight(k, true, row, seed));
           const wins = rounds.filter(r => r[1]).length;
-          const time = rounds.map(([t, won]) => won ? t : 150).sort((a, b) => a - b)[1];
+          const time = rounds.map(([t, won]) => won ? t : 150).sort((a, b) => a - b)[2];
           rows.push([+time.toFixed(1), wins]);
-          if (wins < 2) bad.push(k + ' 对 ' + row[1].join('、') + ' 三场只赢 ' + wins + ' 场');
+          if (wins < 3) bad.push(k + ' 对 ' + row[1].join('、') + ' 五场只赢 ' + wins + ' 场');
         }
       }
       const sum = (k, n) => timing[k].slice(0, n).reduce((t, r) => t + r[0], 0);

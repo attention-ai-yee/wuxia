@@ -42,8 +42,8 @@ export function duel({ J, begin, full }, row, style, n, over = {}) {
       const a = e.act, id = a && a.cue ? (a.followCue ?? -1) : null;
       if (id === null || seen.get(a) === id || far(e) > (a.m.t === 'charge' ? 9 : a.m.t === 'palm' ? 8 : 4.6)) continue;
       seen.set(a, id);
-      // 看见闪光到按下约一成秒；八成五反应得过来
-      if (input() < .85) plan = { t: .07 + input() * .05, e, dash: ['slam', 'spin'].includes(a.m.t) || p.parryCd > .1 };
+      // 看见闪光到按下约一成半到两成秒；八成五反应得过来
+      if (input() < .85) plan = { t: .14 + input() * .05, e, dash: ['slam', 'spin'].includes(a.m.t) || p.parryCd > .1 };
     }
     if (plan && (plan.t -= dt) <= 0) {
       const side = p.x > plan.e.x ? 1 : -1;
@@ -70,4 +70,16 @@ export function duel({ J, begin, full }, row, style, n, over = {}) {
   }
   g.mouse.r = g.mouse.l = false; g.keys.clear();
   return { t, win: p.hp > 0 && f.dead, left: Math.max(0, f.hp / f.maxHp), taken: g.taken / g.stats.maxHp };
+}
+
+/** 每位首领各打八场：乱打最多赢两场，会看招的最多输两场 */
+export function duels(ctx, n = 8) {
+  const bad = [];
+  for (const row of DUELS) {
+    const wins = style => Array.from({ length: n }, (_, i) => duel(ctx, row, style, i)).filter(r => r.win).length;
+    const mash = wins('mash'), read = wins('read');
+    if (mash > 2) bad.push(`${row[1]} 乱打 ${n} 场赢了 ${mash} 场`);
+    if (read < n - 2) bad.push(`${row[1]} 看招应对 ${n} 场只赢 ${read} 场`);
+  }
+  return bad;
 }

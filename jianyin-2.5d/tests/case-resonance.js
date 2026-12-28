@@ -3,7 +3,7 @@ export function resonance({ J, begin, full }) {
   const { game: g, view, makeFoe, RESO, INNER, SKILLS, COMBOS } = J();
   const bad = [], keys = Object.keys(RESO);
   const expect = (ok, text) => { if (!ok) bad.push(text); };
-  expect(keys.length === 30, '共鸣数量不符');
+  expect(keys.length === 40, '共鸣数量不符');
   // 基础武学不挑内功，靠破绽搭配；其余每门至少两种共鸣
   for (const id in SKILLS) expect(keys.filter(k => k.endsWith('+' + id)).length >= 2 || (COMBOS.roleOf(id) && !keys.some(k => k.endsWith('+' + id))), id + ' 既没有两种共鸣，也没有破绽搭配');
   for (const id in INNER) expect(keys.filter(k => k.startsWith(id + '+')).length >= 4, id + ' 不足四种');
@@ -53,12 +53,15 @@ export function resonance({ J, begin, full }) {
     }
     if (!enabled) delete RESO[key];
     try {
+      // 狮子吼要吼在起手上才有回报
+      if (id === 'shihou') f.stun = 0, f.act = { m: { t: 'slash', wind: 9, act: .2, rec: .2, dmg: 1 }, t: .1, wind: 9, dir: Math.PI };
       g.cast(0);
+      if (id === 'douzhuan') { p.inv = 0; g.hurtPlayer(10, f, { act: { m: { t: 'slash' } } }); p.inv = 15; }
       o.shield = p.shield;
       o.duration = p.act?.dur;
       o.radius = g.zones[0]?.R;
       if (id === 'yiyang') f.stun = second.stun = .17;
-      for (let i=0; i<({ jinzhong:501, huayu:360, lingbo:307, xuefeng:180, taiji:370 }[id] || 152); i++) {
+      for (let i=0; i<({ jinzhong:501, huayu:360, lingbo:307, huagu:220, xuefeng:180, taiji:370 }[id] || 152); i++) {
         // 固定木桩，排除击退改变命中次数的干扰。单独观察牵引方向。
         if (id !== 'dugu') {
           f.x = id === 'luohan' ? p.x + pos : start.x + pos; f.z = start.z;
@@ -118,6 +121,16 @@ export function resonance({ J, begin, full }) {
     'zixia+huayu': a => a.count===12 && a.burn>0 && a.field && !a.ice,
     'yijin+yiyang': (a,b) => a.back>1 && b.back<.3 && a.earlyHp===b.earlyHp,
     'taijixin+xuefeng': (a,b) => a.arrow.dead && a.pulled && a.duration===b.duration,
+    'taijixin+douzhuan': (a,b) => a.duration>b.duration && a.damage>b.damage*1.3,
+    'beiming+douzhuan': (a,b) => a.earlyQi>b.earlyQi,
+    'yijin+qishang': (a,b) => a.earlyHp>b.earlyHp && a.damage===b.damage,
+    'beiming+qishang': (a,b) => a.earlyHp>b.earlyHp && a.damage===b.damage,
+    'zixia+jili': (a,b) => a.burn>b.burn,
+    'jiuyin+jili': (a,b) => a.ice>=3 && a.ice>b.ice,
+    'chunyang+shihou': (a,b) => a.earlyQi>b.earlyQi,
+    'yijin+shihou': (a,b) => a.sunder && !b.sunder,
+    'jiuyin+huagu': (a,b) => a.ice>b.ice,
+    'chunyang+huagu': (a,b) => a.hp>b.hp,
     'jiuyin+lingbo': (a,b) => a.slow && a.ice>=2 && a.earlyQi===b.earlyQi,
   };
   try {
