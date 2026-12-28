@@ -12,9 +12,34 @@ export function readyToCounter(g, f) {
   return eligible(g, f) && (f.calmHp ?? f.maxHp) - f.hp >= R.loss * f.maxHp;
 }
 
+export function pursuing(g, f, stacks = pressure(g, f)) {
+  return stacks > 0 && !!R.pursuit.power[f.kind] &&
+    (f.calmHp ?? f.maxHp) - f.hp >= R.pursuit.loss * f.maxHp;
+}
+
+const close = (p, f) => Math.hypot(f.x - p.x, f.z - p.z) < R.pursuit.reach;
+
+// 同一门武学的多段只算一次抢攻。接招追加和内功余波不续时。
+export function recordStrike(g, f, o) {
+  if (!R.pursuit.power[f.kind] || !eligible(g, f) || o.echo || o.payoff || !close(g.player, f)) return;
+  if (g.src) {
+    if (g.src.rushTarget === f.id) return;
+    g.src.rushTarget = f.id;
+  }
+  f.rushing = g.time < (f.rushUntil ?? 0);
+  f.rushUntil = g.time + R.pursuit.rest;
+}
+
+export function healingBlocked(g) {
+  const f = g.boss;
+  return !!f?.rushing && g.time < f.rushUntil && !(f.stagger > 0) && pursuing(g, f) && close(g.player, f);
+}
+
 export function clearPressure(f) {
   f.calmHp = f.hp;
   f.pressure = f.pressUntil = 0;
+  f.rushing = false;
+  f.rushUntil = 0;
 }
 
 // 挡闪或攻势到期，都从当前余血重新算。切到闲游不留旧势。
@@ -25,8 +50,8 @@ export function stepPressure(g, f) {
 }
 
 // 同一轮连斩、飞刃、剑雨共用一招。挡闪后余段不能马上叠回去。
-export function checkPressure(f, move) {
-  if (!f?.boss || !move || !R.power[f.kind]) return;
+export function checkPressure(g, f, move) {
+  if (!move || move.checked || !eligible(g, f)) return;
   clearPressure(f);
   move.checked = true;
 }
@@ -36,7 +61,8 @@ export function counterPower(g, f, move) {
   const n = pressure(g, f);
   // 每招只有首次扣血能增伤。护盾挡住首段后，余段至多沿用当时的层数。
   move.pressure ??= n;
-  return 1 + Math.min(n, move.pressure) * R.power[f.kind];
+  const power = pursuing(g, f, n) ? R.pursuit.power[f.kind] : R.power[f.kind];
+  return 1 + Math.min(n, move.pressure) * power;
 }
 
 export function seizeOpening(g, f, move) {
@@ -49,7 +75,9 @@ export function seizeOpening(g, f, move) {
 }
 
 export function resistance(g, f) {
-  return f.stagger > 0 ? 1 : 1 - R.guard * pressure(g, f);
+  if (f.stagger > 0) return 1;
+  const n = pressure(g, f);
+  return 1 - n * (pursuing(g, f, n) ? R.pursuit.guard : R.guard);
 }
 
 export function stealRate(g, f) {

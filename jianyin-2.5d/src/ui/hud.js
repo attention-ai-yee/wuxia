@@ -1,4 +1,5 @@
 import { drawPressure } from './pressure.js';
+import { healingBlocked } from '../game/pressure.js';
 import { LIMIT } from '../data/summit.js';
 import { reprisePoint } from '../game/reprise.js';
 import { forbidden } from '../game/challenge.js';
@@ -295,9 +296,9 @@ export class Hud {
     over(G.controls.name('ult'), rx); under('绝技', rx); }
 
     const noPill = forbidden(G), wait = Math.max(0, p.pillCd || 0), rest = clamp(wait / MEDICINE_RULE.cooldown, 0, 1), px = rx + (known ? 66 : 0) * u, tx = px + 66 * u, med = REMEDIES[s.secondary];
-    const heal = pickHeal(s, G.stats.maxHp - p.hp), pills = stock(s, heal);
-    spots.add('pill', px, cy, side); spots.add('second', tx, cy, side); this.icons.draw('pill', 'med_' + heal, px, cy, side, { ready: !noPill && pills > 0 && !wait, left: rest }, now);
-    over(G.controls.name('pill'), px); under(noPill ? '禁药' : wait ? `${Math.ceil(wait)} 息` : `${REMEDIES[heal].name} ×${pills}`, px);
+    const heal = pickHeal(s, G.stats.maxHp - p.hp), pills = stock(s, heal), blocked = healingBlocked(G);
+    spots.add('pill', px, cy, side); spots.add('second', tx, cy, side); this.icons.draw('pill', 'med_' + heal, px, cy, side, { ready: !noPill && !blocked && pills > 0 && !wait, left: rest }, now);
+    over(G.controls.name('pill'), px); under(noPill ? '禁药' : wait ? `${Math.ceil(wait)} 息` : blocked && pills ? '停手或退开' : `${REMEDIES[heal].name} ×${pills}`, px);
     if (med) this.icons.draw('second', 'med_' + s.secondary, tx, cy, side, { ready: !noPill && stock(s, s.secondary) > 0 && !wait, left: rest }, now); else blank(tx, side);
     over(G.controls.name('second'), tx); under(noPill ? '禁药' : wait ? `${Math.ceil(wait)} 息` : med ? `${med.name} ×${stock(s, s.secondary)}` : '副药', tx);
     this.text(`银两 ${s.silver}`, W - 18 * u, H - 22 * u, 14 * u, '#ecd28a', { al: 'right' });

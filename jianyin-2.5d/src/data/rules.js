@@ -33,8 +33,10 @@ export const PACE = {
 // 前两战留给玩家熟悉招式。从赤沙寨起，连续削去三成气血就要提防反扑。
 export const PRESSURE = {
   loss: .3, max: 3, seconds: 8,
-  power: { chief: .12, luohan: .22, xie: .5, master: .5 },
-  guard: .11,
+  power: { chief: .12, luohan: .18, xie: .22, master: .24 },
+  guard: .07,
+  // 后两战连续打掉六成气血仍未破势，近身抢攻就得先收手再疗伤。
+  pursuit: { loss: .6, guard: .11, power: { xie: .4, master: .45 }, reach: 4.5, rest: 1.2 },
 };
 /** 弹反。rest 弹空后隔几秒才能再弹；hit 弹中后只隔这么久，接得住连招；rash 没缓过来就又按，至少再等这么久，所以连按弹不出来 */
 export const PARRY = { rest: .9, hit: .25, rash: .5 };

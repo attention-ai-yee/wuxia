@@ -1,4 +1,5 @@
 import { forbidden } from './challenge.js';
+import { healingBlocked } from './pressure.js';
 import { breakOrder } from './orders.js';
 import { lacking, useHerbs } from './materials.js';
 import { T } from '../engine/fx.js';
@@ -41,6 +42,10 @@ export function useMedicine(g,id) {
     g.toast('没有'+m.name+'了'); g.audio.play('deny'); return false;
   }
   if (m.heal && p.hp>=g.stats.maxHp) return false;
+  if (m.heal && healingBlocked(g)) {
+    g.text(p.x,p.gy+2.6,p.z,'先停手或退开再疗伤',{ c:'#ffd189' });
+    return false;
+  }
   if (m.qi && p.qi>=g.stats.maxQi) return false;
   breakOrder(g,'dry');
   g.school.drink();

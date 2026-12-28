@@ -64,9 +64,13 @@ function show(ui,box,page,key) {
     if(foe.grit && entry.wins) box.append(node('p',PACE.grit[foe.grit].note,'note-tip'));
     if (PRESSURE.power[key]) {
       const rate = Math.round(PRESSURE.power[key] * 100);
-      box.append(node('p', '反扑　连续削去对方 ' + Math.round(PRESSURE.loss * 100) + '% 气血后，挨招会让他得势。格挡、弹反或闪避可破。', 'note-tip'));
+      box.append(node('p', '反扑　连续削去对方 ' + Math.round(PRESSURE.loss * 100) + '% 气血后，挨招会让他得势。挡住、弹反或闪开来招可破。', 'note-tip'));
       box.append(node('p', '每层攻势让首领每招首击增伤 ' + rate + '%，减伤 ' + Math.round(PRESSURE.guard * 100) +
         '%。你的吸血逐层减少，三层时归零。打出破绽可绕过减伤。' + PRESSURE.seconds + ' 息不挨招，攻势消退。闲游无此变化。', 'dim'));
+      const chase = PRESSURE.pursuit;
+      if (chase.power[key]) box.append(node('p', '追击　连续削去 ' + Math.round(chase.loss * 100) +
+        '% 气血且已有攻势，每层首击增伤改为 ' + Math.round(chase.power[key] * 100) +
+        '%、减伤 ' + Math.round(chase.guard * 100) + '%。站稳时开碑削韧减少。近身连打后，打出破绽、挡闪破势、退到 ' + chase.reach + ' 步外或停手 ' + chase.rest + ' 息即可服用疗伤药。', 'dim'));
     }
     moves(box,foe,key,entry);
   } else if(page==='people') {
