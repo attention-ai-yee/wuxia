@@ -84,6 +84,8 @@ if (browser.length) {
         await page.waitForFunction('window.__jy', null, { timeout: 120000 });
         const result = await page.evaluate(async ([n, reference]) =>
           (await import('/systems.js')).tests[n](reference), [name, name === '战斗对照' ? expected : null]);
+        // 软件渲染会攒下没画完的帧。等它画完再关页，不拖住下一项的打开。
+        await page.evaluate(() => { const gl = window.__jy.view.r.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); });
         return [...result, ...errors];
       } finally {
         await page.close();
