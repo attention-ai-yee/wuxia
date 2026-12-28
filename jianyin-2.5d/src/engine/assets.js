@@ -22,7 +22,7 @@ export async function loadAssets(onProgress) {
   let done = 0; const total = jobs.length + 2;
   const step = () => onProgress?.(++done / total);
   await Promise.all(jobs.map(async ([k, u]) => { A.tex[k] = await tex(u); step(); }));
-  await Promise.all(['slabs', 'brick', 'dirt', 'grass', 'moss'].map(async n => { A.tex[n] = await tex(at(`assets/tile/${n}.webp`), { repeat: true }); })); step();
+  await Promise.all(['slabs', 'brick', 'dirt', 'grass', 'moss', 'cliff'].map(async n => { A.tex[n] = await tex(at(`assets/tile/${n}.webp`), { repeat: true }); })); step();
   A.tex.planks = planks(); step();
 }
 function planks() {

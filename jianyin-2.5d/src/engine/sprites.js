@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { POSTURE } from './posture.js';
 import { HOLD } from '../data/hero-motion.js';
 import { PUPPET } from '../data/posture.js';
-import { SIGHT, WALL } from '../data/visibility.js';
+import { SIGHT, WALL, REACH } from '../data/visibility.js';
 import { G, LIGHT_GLSL, POINT_GLSL, STRETCH, PITCH } from './common.js';
 
 const quad = new THREE.PlaneGeometry(1, 1, 2, 10);
@@ -89,10 +89,13 @@ vec4 projectSprite(vec3 w){
     vec2 offset=vec2(w.x-aPos.x,(w.y-aPos.w)/${STRETCH.toFixed(5)});
     foot.xy+=offset*vec2(projectionMatrix[0].x,projectionMatrix[1].y);
     // 朝镜头跨出的靴尖在画面上低于中点，深度仍应落在地表上。
+    // 倒影整个在脚底以下，照搬这一步会浮到地面上，雪地和石板上就多出一个倒着的人。
+    #ifndef MIRROR
     if(aPace.y<0. && w.y<aPos.w) {
       vec3 sole=vec3(w.x,aPos.w,w.z+(aPos.w-w.y)/${TAN});
       clip=projectionMatrix*viewMatrix*vec4(sole,1.);
     }
+    #endif
     foot.z=clip.z*foot.w/clip.w;
     clip=mix(clip,foot,aFx.y);
   }
@@ -268,7 +271,7 @@ const BASE_V = ATTRS + `varying float vH1;
 void main(){ common_(); vec2 p=pose(); vH1=aSize.y; vec3 w=vec3(aPos.x+p.x, 0., aPos.z+aSize.w+${FWD}-p.y*${DROP}); vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`;
 const BASE_F = VARY + `varying float vH1; float at(float h){ return h<0.?0.:step(.5,texture2D(map,vec2(vUv.x,h/vH1)).a); }
 void main(){ float h=vUv.y*vH1-${FWD}/${DROP}; if(h>${WALL.height}) discard; float a=at(h)*(1.-at(h-.12)); for(int i=1;i<=6;i++){ float o=float(i)/6.; if(at(h)<.5) a=max(a,at(h+o*${FWD}/${DROP})*(1.-o)*(1.-o*.5)); } gl_FragColor=vec4(0.,a*.85*vFx.w,0.,0.); }`;
-const REFL_V = ATTRS + `uniform float uWater;
+const REFL_V = '#define MIRROR\n' + ATTRS + `uniform float uWater;
 void main(){ common_(); vec2 p=pose(); float y=uWater-(aPos.y-uWater)-p.y*${STRETCH.toFixed(5)}*.8;
   vec3 w=vec3(aPos.x+p.x+sin(y*5.+uTime*2.2)*.07, y, aPos.z+aSize.w+fallZ-deep(p)); vW=w; gl_Position=projectSprite(w); }`;
 const REFL_F = LIGHT_GLSL + VARY + RECOLOR + `void main(){ vec4 t=texture2D(map,vUv); if(t.a*vFx.w<.4) discard; gl_FragColor=vec4(fogged(lit(dress(t.rgb,vTint),.25,vec3(0.)),vW),1.); }`;
@@ -378,6 +381,8 @@ export class SpriteBatch {
   }
   reset() { this.n = 0; this.fading = this.soft = false; }
   add(s) {
+    // 镜头和影图都照不到的人物不提交。地图做大后，名额留给眼前的人，也省下逐帧上传
+    if (this.dynamic && this.focus && (Math.abs(s.x - this.focus.x) > REACH.x || Math.abs(s.z - this.focus.z) > REACH.z)) return -1;
     if (this.n >= this.cap) return -1;
     const i = this.n++, a = this.a;
     if (this.dynamic && s.alpha > 0 && s.alpha < 1) {
@@ -452,7 +457,7 @@ export class SpriteBatch {
     foot.instanceCount = this.n;
     foot.setDrawRange(start, foot.index.count - start);
   }
-  attach(world) { world.scene.add(this.mesh); if (this.shadow) world.shadowScene.add(this.shadow); if (this.base) world.shadowScene.add(this.base); if (this.refl) world.scene.add(this.refl); return this; }
+  attach(world) { this.focus = world.focus; world.scene.add(this.mesh); if (this.shadow) world.shadowScene.add(this.shadow); if (this.base) world.shadowScene.add(this.base); if (this.refl) world.scene.add(this.refl); return this; }
   dispose(keep) {
     if (this.layer) {
       this.layer.removeFromParent();

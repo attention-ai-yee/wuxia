@@ -6,7 +6,7 @@ import { A } from './assets.js';
 export const MARGIN = 26, CELL = .5;
 
 const GROUND = LIGHT_GLSL + /* glsl */`
-varying vec3 vW; varying vec3 vN; uniform sampler2D tSlab, tDirt, tGrass, tMoss, tWall, tSplat; uniform vec4 uExt; uniform vec3 cSlab, cDirt, cGrass, cMoss, cWall; uniform float uWater, uSnow, uRock;
+varying vec3 vW; varying vec3 vN; uniform sampler2D tSlab, tDirt, tGrass, tMoss, tWall, tCliff, tSplat; uniform vec2 uShadowDir; uniform vec4 uExt; uniform vec3 cSlab, cDirt, cGrass, cMoss, cWall; uniform float uWater, uSnow, uRock;
 float lum(vec3 c){ return dot(c,vec3(.33)); }
 void main(){
   if(vW.y<uWater-.12) discard;
@@ -37,14 +37,15 @@ void main(){
     float hor=abs(vN.x)>abs(vN.z)?p.y:p.x, aside=smoothstep(.35,.8,abs(vN.x));
     vec3 w=texture2D(tWall,vec2(hor*.2,vW.y*.2)).rgb*cWall;
     w*=.62+.3*mid+.12*max(0.,-vN.x);
-    if(uRock>.5){ // 天然崖壁：皴法式的层叠岩面
-      vec3 e2=texture2D(tDirt,vec2(hor*.16,vW.y*.3)).rgb; float g=dot(e2,vec3(.33)), a=fbm(vec2(hor*.35,vW.y*.5));
-      // 斧劈皴：竖向长、横向碎的石面，按左右起伏给明暗，不勾线
-      vec2 k=vec2(hor*.95+a*1.2,vW.y*.5-a*.6); float r0=fbm(k), r1=fbm(k+vec2(.1,.03)), r2=fbm(k*vec2(3.1,2.2)+5.), r3=fbm(k*vec2(3.1,2.2)+vec2(5.16,5.04));
-      float relief=clamp((r0-r1)*3.4+(r2-r3)*1.3,-.42,.34), streak=fbm(vec2(hor*4.6,vW.y*.55+a*2.));
-      w=mix(vec3(g),e2,.35)*vec3(1.02,1.,.95)*cWall*(.66+.42*a); w*=.92+relief*(1.-aside*.7); w*=.8+.34*mix(streak,.5,aside*.8); w*=.8+.24*smoothstep(.3,.55,r0); w*=.86+.3*max(0.,-vN.x); }
-    w=mix(w,vec3(.36,.42,.25),smoothstep(.55,.75,fbm(vec2(hor*.8,vW.y*2.)))*(uRock>.5?.22:.5));
-    w=mix(w,vec3(.66,.71,.8),uSnow*.55);
+    if(uRock>.5){ // 天然崖壁：斧劈皴的石面（tools/cliff.py）。两个朝向各取一次，转角处收窄交界，不把石纹拉长
+      vec2 lean=vec2(fbm(p*.5+3.),fbm(p*.5+17.))-.5; float turn=smoothstep(.42,.58,abs(vN.x)/(abs(vN.x)+abs(vN.z)+1e-4));
+      vec2 cu=vec2(0.,vW.y*.12)+lean*.12;
+      vec3 rock=mix(texture2D(tCliff,cu+vec2(p.x*.16,0.),-.5).rgb,texture2D(tCliff,cu+vec2(p.y*.16+.37,0.),-.5).rgb,turn);
+      w=mix(vec3(lum(rock)),rock,.8)*cWall*(.78+.44*fbm(p*.21+vW.y*.1+8.));
+      // 迎着日头的一面亮，背面沉下去；崖脚压暗，才立得住
+      w*=1.-.24*clamp(vN.x*sign(uShadowDir.x),-.6,1.); }
+    w=mix(w,vec3(.36,.42,.25),smoothstep(.55,.75,fbm(vec2(hor*.8,vW.y*2.)))*(uRock>.5?.12:.5));
+    w=mix(w,vec3(.66,.71,.8),uSnow*(uRock>.5?.3:.55));
     w=mix(w,vec3(.9,.93,.97),uSnow*smoothstep(.62,.7,mid)*.6);
     float wet=smoothstep(uWater+.55,uWater,vW.y); w*=1.-wet*.45;
     c=mix(w,c,smoothstep(.62,.8,vN.y));
@@ -91,7 +92,7 @@ export function buildTerrain(map) {
   const slab = (px0, pz0) => px[(clamp(Math.floor(pz0 - z0), 0, lc.height - 1) * lc.width + clamp(Math.floor(px0 - x0), 0, lc.width - 1)) * 4] / 255;
   const splat = new THREE.CanvasTexture(c); splat.colorSpace = THREE.NoColorSpace;
   const col = v => ({ value: new THREE.Vector3(...(v || [1, 1, 1])) }), t = map.ground || {};
-  const u = { ...G, uRock: { value: map.rock ? 1 : 0 }, tSlab: { value: A.tex[t.slab || 'slabs'] }, tDirt: { value: A.tex.dirt }, tGrass: { value: A.tex.grass }, tMoss: { value: A.tex.moss }, tWall: { value: A.tex.brick }, tSplat: { value: splat }, uExt: { value: new THREE.Vector4(x0, z0, W, D) }, cSlab: col(t.cSlab), cDirt: col(t.cDirt), cGrass: col(t.cGrass), cMoss: col(t.cMoss), cWall: col(t.cWall) };
+  const u = { ...G, uRock: { value: map.rock ? 1 : 0 }, tSlab: { value: A.tex[t.slab || 'slabs'] }, tDirt: { value: A.tex.dirt }, tGrass: { value: A.tex.grass }, tMoss: { value: A.tex.moss }, tWall: { value: A.tex.brick }, tCliff: { value: A.tex.cliff }, tSplat: { value: splat }, uExt: { value: new THREE.Vector4(x0, z0, W, D) }, cSlab: col(t.cSlab), cDirt: col(t.cDirt), cGrass: col(t.cGrass), cMoss: col(t.cMoss), cWall: col(t.cWall) };
   const mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: 'varying vec3 vW,vN; void main(){ vW=position; vN=normal; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }', fragmentShader: GROUND });
   // 先画桥、房屋和人物，已被挡住的地表可以跳过混色。同深度时仍让前景盖住地面。
   mat.depthFunc = THREE.LessDepth;

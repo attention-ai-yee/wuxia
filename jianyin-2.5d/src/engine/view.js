@@ -7,7 +7,7 @@ import { SpriteBatch, BOUNCE, prepareLayers } from './sprites.js';
 import { buildTerrain, buildWater, buildDeck, deckHeight, buildStairs, stairHeight } from './terrain.js';
 import { Fx } from './fx.js';
 import { occlude } from './occlusion.js';
-import { SCENERY_BOUNDS } from '../data/visibility.js';
+import { SCENERY_BOUNDS, REACH } from '../data/visibility.js';
 import { QUALITY, DESKTOP, FOOT } from '../data/graphics.js';
 import { DOWN, LENS, finish } from './optics.js';
 import { attachSets, updateSets, detachSets } from './district.js';
@@ -83,7 +83,7 @@ export class View {
   lamp(x, z, rad, col, k = 1) { if (this.ln >= LAMPS) return; if (this.map?.snow) k *= .42; const i = this.ln++; this.lp.setXYZ(i, x, z, rad); this.lc.setXYZ(i, col[0] * k, col[1] * k, col[2] * k); }
   /** 贴地的接触暗部：x z 半宽 半深 浓度 */
   contact(x, z, rx, rz, k, boots = false) {
-    if (this.cn >= CONTACTS) return;
+    if (this.cn >= CONTACTS || Math.abs(x - this.focus.x) > REACH.x || Math.abs(z - this.focus.z) > REACH.z) return;
     if (boots && this.scenery) for (const section of this.sections) {
       const [x0,z0,x1,z1] = section.def.bounds;
       if (x<x0 || x>x1 || z<z0 || z>z1) continue;
