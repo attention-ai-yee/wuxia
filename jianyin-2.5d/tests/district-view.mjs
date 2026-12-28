@@ -4,6 +4,16 @@ import { withBrowser } from './browser.mjs';
 import { NEW } from '../src/game/game.js';
 
 const cases={
+  forest:[
+    ['ferry','grove',-13.5,88.6,'KeyD'],
+    ['bamboo','grove',33.4,83.94],
+    ['charge','grove',-35.7,62,null,1,'warning'],
+    ['pharmacy','valley',-34.9,-11.8,'KeyD'],
+    ['well','valley',-9.79,-8.25],
+    ['racks','valley',45,37.6,'KeyD'],
+    ['hall','valley',62,40.95],
+    ['pick','valley',59.15,-8],
+  ],
   town:[
     ['inn','town',-18.83,-6.83,'KeyD'],
     ['stone','town',14,12.77,'KeyS'],
@@ -59,11 +69,26 @@ function setup(save) {
   };
   window.streetShot=async ([row,scenery])=>{
     place(row,2,scenery);
+    let alert;
+    if (row[6]==='warning') {
+      // 只停在第一记真实前摇取一帧，避免手填特效位置或在浏览器里跑对局。
+      for (let i=0;i<100;i++) {
+        g.update(1/60);
+        const foe=g.foes.find(f=>f.aggro && f.act && f.act.t<f.act.wind && f.act.wind-f.act.t<.16);
+        if (foe) {
+          alert={kind:foe.kind,move:foe.act.m.t,at:[foe.x,foe.z],i};
+          break;
+        }
+      }
+      if (!alert) throw Error('没有拍到敌招预兆');
+      v.look(row[2],g.player.gy,row[3]-1.6,0,true);
+      v.occlude(v.watch,0,true);
+    }
     await raf();
     const cn=v.cn,ln=v.ln,n=v.fx.n;
     v.render();
     const canvas=v.r.domElement;
-    const data={url:canvas.toDataURL('image/png'),...stats()};
+    const data={url:canvas.toDataURL('image/png'),alert,near:g.near?.t,...stats()};
     if (data.mirrors && ['stone','wood'].includes(row[0])) {
       const pixels=()=>{
         const a=new Uint8Array(canvas.width*canvas.height*4);
@@ -150,7 +175,7 @@ await withBrowser(async(browser,url)=>{
         const {url:image,...data}=await page.evaluate(arg=>window.streetShot(arg),[row,Boolean(!before||old)]);
         writeFileSync(dir+'/'+id+'.png',Buffer.from(image.split(',')[1],'base64'));
         images[id]=data;
-        console.log(id,data.calls,data.shown.join(' '),data.windows,data.reflected??'');
+        console.log(id,data.calls,data.shown.join(' '),data.windows,data.reflected??data.alert??data.near??'');
         check();
         if (data.error) throw Error('绘制错误 '+data.error);
         if (!before) {
