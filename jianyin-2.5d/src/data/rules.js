@@ -18,7 +18,7 @@ export const PACE = {
   /** 越往后的地图，默认主角护具越好，敌人每一重多加几成气血和伤害 */
   gear: { hp: .024, atk: .022 },
   /** hp、atk 倍率；rest 收招后歇多久；flinch 连着能被轻招打断几次；grow 首领每高出本图一重再加几成气血、伤害，免得练高了首领就成了靶子 */
-  foe: { hp: 2.5, atk: 2, rest: .6, flinch: 1, stagger: 1.6, steady: 3, firm: .5 },
+  foe: { hp: 2.5, atk: 2.4, rest: .55, flinch: 1, stagger: 1.6, steady: 3, firm: .5 },
   boss: { hp: 4.9, atk: 2, grow: { hp: .022, atk: .012 }, stagger: 2, steady: 9, firm: .2, parry: 48 },
   /** 首领的下盘：take 吃进几成削韧，hold 破绽留几成时间，yield 弹反能不能打断他正在出的招 */
   grit: {
@@ -28,7 +28,7 @@ export const PACE = {
   },
   /** 主角到这几重时，同时出手的敌人各多一个 */
   crowd: [2, 5, 9],
-  duel: { mid: [14, 60], last: [38, 75], held: .3, lose: .4 },
+  duel: { mid: [14, 70], last: [38, 85], held: .3, lose: .4 },
 };
 // 前两战留给玩家熟悉招式。从赤沙寨起，连续削去三成气血就要提防反扑。
 export const PRESSURE = {
@@ -61,7 +61,7 @@ export const AIM = {
 };
 /** 三档难度：hurt 主角受伤，dealt 主角造成的伤害，pace 敌人出手的快慢。改了立刻生效 */
 export const MODE = [
-  { name: '闲游', hurt: .55, dealt: 1.25, pace: .75, note: '敌人出手慢，伤害减半，适合看剧情' },
+  { name: '闲游', hurt: .48, dealt: 1.25, pace: .75, note: '敌人出手慢，伤害减半，适合看剧情' },
   { name: '侠客', hurt: 1, dealt: 1, pace: 1, note: '要会闪避，记得备药' },
   { name: '宗师', hurt: 1.45, dealt: .85, pace: 1.35, note: '敌人更耐打、更凶，出手更密' },
 ];

@@ -39,13 +39,13 @@ export const SCHOOLS = {
     max: 0, color: [.62, .86, 1], c: '#a8e4ff',
     heavy: 30, mul: 1.5, bind: 5, thaw: 7.5, slow: .62,
     /** boss 打碎首领身上的寒缚，比冻住的杂兵伤得更重 */
-    shatter: { self: 1.2, boss: 8, range: 3.4, mul: .85, follow: 1.1, incidental: .74, trim: 3, early: 1, quick: 1.6, regain: 8, poise: 48 },
+    shatter: { self: 1.2, boss: 8.6, range: 3.4, mul: .85, follow: 1.1, incidental: .74, trim: 3, early: 1, quick: 1.6, regain: 8, poise: 48 },
   },
   zixia: {
     name: '紫霞', how: '三步半外点火，越远追击和爆燃越强。六步外火种亮金。',
     cost: '贴身命中会散去火种，灼烧仍在。',
     max: 0, color: [1, .46, .16], c: '#ffaf65',
-    reach: 3.5, range: 3.15, mul: 1.85, boss: 3.25, fullRange: 6, far: 1.2, sparks: 1.15, qi: 11, splash: 1.05, poise: 18,
+    reach: 3.5, range: 3.15, mul: 1.7, boss: 3, fullRange: 6, far: 1.5, sparks: 1.13, qi: 11, splash: 1.05, poise: 18,
     volley: { step: 1.3, spark: 1.1 }, arrow: { range: 1.14, life: 1.95, every: .5, mul: .13, gap: 1.95 },
   },
 };

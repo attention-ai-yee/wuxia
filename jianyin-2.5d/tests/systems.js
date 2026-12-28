@@ -59,6 +59,10 @@ import { stroke } from './case-stroke.js';
 import { soundChoice } from './case-sound-choice.js';
 import { impact } from './case-impact.js';
 import { aim } from './case-aim.js';
+import { flashed } from './case-flash.js';
+import { newArts } from './case-new-arts.js';
+import { mobWit } from './case-mob-wit.js';
+import { duels } from './case-challenge-boss.js';
 import { numbers, trace } from './case-numbers.js';
 
 export function context(J) {
@@ -77,6 +81,9 @@ export function combatTrace(J) {
 }
 
 const cases = ({ J, begin, nearest, steps }) => ({
+  新武学: () => newArts({ J, begin, full }),
+  小兵应对: () => mobWit({ J, begin, full, steps }),
+  看招与乱打: () => duels({ J, begin, full }),
   伤害与冷却() { return numbers({ J, begin, full, steps }); },
   战斗对照(expected) {
     const actual = combatTrace(J);
@@ -216,9 +223,11 @@ const cases = ({ J, begin, nearest, steps }) => ({
   },
   武学内功兵器组合() {
     const bad = [], g = J().game; begin(full({ map: 'grove', main: 4 })); const s = g.save, f = g.foes[0]; g.foes = [f];
+    for (const id of Object.keys(J().SKILLS)) s.skills[id] ??= 2;
+    // 斗转星移没人出手就不伤人，奉还的伤害由「新武学」检查
     for (const inner of Object.keys(s.inners)) for (const id of Object.keys(s.skills)) {
       s.inner = inner; s.slots[0] = id; g.calc(); const p = g.player; g.zones = []; g.shots = []; g.queue = []; g.place(f, f.hx0, f.hz0); g.place(p, f.x - 2, f.z); f.hp = f.maxHp = 1e6; f.dead = false; f.kx = f.kz = f.stun = f.frozen = 0; f.aggro = false; f.act = null; p.act = null; p.hurt = 0; p.hp = g.stats.maxHp; p.qi = 999; p.cds = {}; p.dashT = 0; J().view.look(p.x, p.gy, p.z - 1.6, 0, true); const q = J().view.project(f.x, (f.gy || 0) + .6, f.z); g.mouse.x = q.x; g.mouse.y = q.y; steps(1);
-      const h = f.hp; g.cast(0); if (!(p.cds[id] > 0)) bad.push(`${inner}+${id} 没有出手`); steps(50, () => { p.inv = 1; }); if (h === f.hp && !['lingbo', 'jinzhong'].includes(id)) bad.push(`${inner}+${id} 没有伤害`);
+      const h = f.hp; g.cast(0); if (!(p.cds[id] > 0)) bad.push(`${inner}+${id} 没有出手`); steps(50, () => { p.inv = 1; }); if (h === f.hp && !['lingbo', 'jinzhong', 'douzhuan'].includes(id)) bad.push(`${inner}+${id} 没有伤害`);
       if (!Number.isFinite(p.x + p.hp + p.qi + f.hp)) bad.push(`${inner}+${id} 数值异常`);
     }
     g.player.rage = 100; g.ult(); if (g.player.rage < 100) bad.push('主线没到就能放绝技'); s.main = 17; for (const w of ['fist', 'iron', 'wild', 'hunt']) { s.weapon = w; s.armed = w !== 'fist'; g.calc(); g.player.rage = 100; g.player.act = null; g.ult(); if (g.player.rage >= 100) bad.push(`${w} 绝技没有出手`); steps(150, () => { g.player.inv = 1; }); }
@@ -372,10 +381,10 @@ const cases = ({ J, begin, nearest, steps }) => ({
           // 六个首领共用同一组操作样本，进图和敌人选招不左右玩家的下一次按键。
           const input = rng(7 + n);
           Math.random = rng(7 + bi * N + n);
-          begin(full({ map, main, lv, gear: null, pill: 3, meds: lv < 6 ? {} : { [lv < 12 ? 'pill2' : 'pill3']: 3 }, slots, skills: Object.fromEntries(slots.map(s => [s, k])), inners: lv > 11 ? { yijin: 1 } : { chunyang: 1 }, inner: lv > 11 ? 'yijin' : 'chunyang', weapons: { fist: 0, iron: k }, jades: [] })); const p = g.player, b = g.map.boss, f = makeFoe(kind, b.x, b.z, bossLevel(g.map.lv), { base: g.map.lv, aggro: true, seen: 99, leashless: true }); g.foes = [f]; g.place(f, b.x, b.z); g.place(p, b.x, b.z + 5); g.boss = f; p.hp = g.stats.maxHp; let t = 0, react = 0, seen = null;
+          begin(full({ map, main, lv, gear: null, pill: 3, meds: lv < 6 ? {} : { [lv < 12 ? 'pill2' : 'pill3']: 3 }, slots, skills: Object.fromEntries(slots.map(s => [s, k])), inners: lv > 11 ? { yijin: 1 } : { chunyang: 1 }, inner: lv > 11 ? 'yijin' : 'chunyang', weapons: { fist: 0, iron: k }, jades: [] })); const p = g.player, b = g.map.boss, f = makeFoe(kind, b.x, b.z, bossLevel(g.map.lv), { base: g.map.lv, aggro: true, seen: 99, leashless: true }); g.foes = [f]; g.place(f, b.x, b.z); g.place(p, b.x, b.z + 5); g.boss = f; p.hp = g.stats.maxHp; let t = 0, react = 0; const seen = new WeakMap();
           while (t < 150 && !f.dead && p.hp > 0) {
             t += 1 / 60; ui.close(); ui.dlg?.remove(); ui.dlg = null; g.cine = g.paused = false; const d = Math.hypot(f.x - p.x, f.z - p.z), q = view.project(f.x, (f.gy || 0) + .6, f.z); g.mouse.x = q.x; g.mouse.y = q.y; g.keys.clear(); g.mouse.l = false; if (f.stagger > 0 || f.stun > 0 || f.hurt > 0 || f.frozen > 0) held += 1 / 60;
-            if (f.act && f.act !== seen && d < 4.5) { seen = f.act; react = input() < .5 ? Math.max(.3, f.act.wind - .1) : 0; } if (react > 0 && (react -= 1 / 60) <= 0) { g.keys.add(p.x > f.x ? 'KeyD' : 'KeyA'); g.dash(); }
+            if (d < 4.5 && flashed(f, seen)) react = input() < .85 ? .1 + input() * .05 : 0; if (react > 0 && (react -= 1 / 60) <= 0) { g.keys.add(p.x > f.x ? 'KeyD' : 'KeyA'); g.dash(); }
             if (p.hp < g.stats.maxHp * .35) g.drink(); if (p.rage >= 100) g.ult(); if (input() < 1.1 / 60) { const i = input() * 5 | 0; if (slots[i]) g.cast(i); }
             if (d > 2.4) { if (f.x - p.x > .35) g.keys.add('KeyD'); if (f.x - p.x < -.35) g.keys.add('KeyA'); if (f.z - p.z > .35) g.keys.add('KeyS'); if (f.z - p.z < -.35) g.keys.add('KeyW'); } else g.mouse.l = true; g.update(1 / 60);
           }

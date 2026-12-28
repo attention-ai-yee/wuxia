@@ -1,3 +1,9 @@
+// 只有这五件传武学，别处不许顺手送
+const TALE_ARTS = {
+  tale_tea_smuggle: 'jili', tale_bell_crack: 'qishang', tale_night_sutra: 'shihou',
+  tale_cloud_ink: 'huagu', tale_sword_sheath: 'douzhuan',
+};
+
 export function side({J,begin,full,steps}, menu = false) {
   const {game:g,ui,SIDE,TRACES,makeFoe,tick}=J();
   const bad=[], expect=(ok,m)=>{if(!ok) bad.push(m);};
@@ -193,7 +199,7 @@ export function side({J,begin,full,steps}, menu = false) {
     for (const id of TALES) {
       const q = SIDE[id];
       expect(q && q.steps.length >= 4 && q.steps.length <= 6, `${id} 步骤数不在 4-6 步`);
-      expect(!q.reward.learn && !q.reward.inner, `${id} 不得奖励武学内功`);
+      expect(q.reward.learn === TALE_ARTS[id] && !q.reward.inner, `${id} 的武学奖励和约定不符`);
       const pickStep = q.steps.find(st => st.pick);
       expect(!!pickStep && pickStep.pick.length >= 2, `${id} 缺少分支选择`);
       expect(q.steps.some(st => st.type !== 'kill'), `${id} 缺少非战斗步骤`);

@@ -14,6 +14,7 @@ import { brand } from './combos.js';
 import { STRIKE } from '../data/combos.js';
 import { BASICS } from './basics.js';
 import { SHOTS, bowAttack, meteor } from './archery.js';
+import { NEW_CAST } from './newarts.js';
 import { angDiff, clamp } from '../engine/common.js';
 
 const spin = (x, z, d, r) => [x + Math.cos(d) * r, z + Math.sin(d) * r];
@@ -22,7 +23,7 @@ function dust(g, x, z, n = 8, c = [.62, .54, .42], s = 3) { const y = g.view.gro
 export { dust };
 
 export const CAST = {
-  ...BASICS, ...SHOTS,
+  ...BASICS, ...SHOTS, ...NEW_CAST,
   luohan(g, p, r) {
     const t = pickMeleeTarget(g, 3.4, { combo: true });
     if (t) { p.comboFoe = t; p.aim = Math.atan2(t.z - p.z, t.x - p.x); }
@@ -123,8 +124,10 @@ export const CAST = {
       }); });
   },
   lingbo(g, p, r) {
-    const cold = r && p.inner === 'jiuyin', drain = r && p.inner === 'beiming';
-    g.buff('lingbo', 4, '凌波微步'); g.audio.play('lingbo', p); g.zone({ life: 4, every: .07, follow: p, tick(z) { p.ghosts.push({ x: p.x, z: p.z, air: p.air || 0, face: p.face, pose: p.pose, dir: p.dir, dist: p.dist, gait: p.gait, t: 0, tint: [.45, .95, .8, 0] }); if (p.pose !== 'idle') g.fx.spawn({ type: T.RING, x: p.x, y: p.gy + .05, z: p.z, w: .5, grow: 3, life: .5, color: COL.jade, a: .4 }); if (cold) snowTrail(g, p, z); const now = z.t; g.area(p.x, p.z, 1, f => { if ((f.lingT || -9) + .8 < now || (f.lingT || 0) > now) { f.lingT = now; g.hitFoe(f, { mul: .55, type: 'move', kb: 2, dir: p.aim, color: COL.jade, elx: cold ? LINK.trail.chill : 1 }); if (drain) { p.qi = Math.min(g.stats.maxQi, p.qi + 3); g.heal(2, true); } } }); } });
+    const cold = r && p.inner === 'jiuyin', drain = r && p.inner === 'beiming', tripped = new Set();
+    g.buff('lingbo', 4, '凌波微步'); g.audio.play('lingbo', p); g.zone({ life: 4, every: .07, follow: p, tick(z) { p.ghosts.push({ x: p.x, z: p.z, air: p.air || 0, face: p.face, pose: p.pose, dir: p.dir, dist: p.dist, gait: p.gait, t: 0, tint: [.45, .95, .8, 0] }); if (p.pose !== 'idle') g.fx.spawn({ type: T.RING, x: p.x, y: p.gy + .05, z: p.z, w: .5, grow: 3, life: .5, color: COL.jade, a: .4 }); if (cold) snowTrail(g, p, z); const now = z.t; g.area(p.x, p.z, 1, f => { if ((f.lingT || -9) + .8 < now || (f.lingT || 0) > now) { f.lingT = now; const hit = g.hitFoe(f, { mul: .55, type: 'move', kb: 2, dir: p.aim, color: COL.jade, elx: cold ? LINK.trail.chill : 1 });
+      // 走着擦过去才带得人失衡，一次施展对每人只算一回
+      if (hit && p.pose !== 'idle' && !tripped.has(f) && !(f.mark?.t > 0 && !f.mark.spent)) { tripped.add(f); brand(g, f, 'off'); } if (drain) { p.qi = Math.min(g.stats.maxQi, p.qi + 3); g.heal(2, true); } } }); } });
   },
   podao(g, p, r) {
     const pull = r && p.inner === 'taijixin', flame = r && p.inner === 'zixia';

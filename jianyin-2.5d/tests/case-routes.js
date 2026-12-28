@@ -313,7 +313,7 @@ export function starterRoutes(ctx) {
 
 export function routePower({ J, begin, full }) {
   const { game: g, ui, makeFoe, SKILLS, RULES, closerChoices } = J(), bad = [];
-  // --- H. 六首领对比：只按 E 能过全部首领；会选更快但不超两成；无单一选项全最快 ---
+  // --- H. 六首领对比：会选的人能过全部首领，也比只按 E 快，但不超两成；无单一选项全最快 ---
   const bosses = [
     ['grove', 'ghost', 6, 6, ['chaoshui', 'tieshan', 'luohan', 'huayu', 'dianxue', 'jingang'], 3],
     ['valley', 'duniang', 8, 9, ['chaoshui', 'tieshan', 'luohan', 'huayu', 'dianxue', 'jingang'], 3],
@@ -322,9 +322,14 @@ export function routePower({ J, begin, full }) {
     ['wudang', 'xie', 15, 19, ['chaoshui', 'tieshan', 'luohan', 'huayu', 'dugu', 'dianxue', 'jingang', 'liumai'], 4],
     ['snow', 'master', 17, 23, ['chaoshui', 'tieshan', 'luohan', 'huayu', 'dugu', 'dianxue', 'jingang', 'liumai'], 4],
   ];
-  const simFight = (mode, [map, kind, main, lv, slots, k]) => {
+  // 单场胜负全看运气，每种选法打三场取平均
+  const SEEDS = [77, 177, 277];
+  const simFight = (mode, row) => {
+    const all = SEEDS.map(seed => simOne(mode, row, seed));
+    return { wins: all.filter(r => r.ok).length, t: all.reduce((n, r) => n + r.t, 0) / all.length };
+  };
+  const simOne = (mode, [map, kind, main, lv, slots, k], seed) => {
     const rnd = Math.random;
-    let seed = 77;
     Math.random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
     try {
       begin(full({
@@ -396,7 +401,8 @@ export function routePower({ J, begin, full }) {
     const rR = simFight('R', row);
     const rF = simFight('F', row);
     const rS = simFight('smart', row);
-    if (!rE.ok) bad.push(`只按 E 未能过首领 ${row[1]}`);
+    // 2026-12-29 起不保证只按 E 能过关，会选的人要过得去
+    if (rS.wins < 2) bad.push(`会选的人对首领 ${row[1]} 三场只赢 ${rS.wins} 场`);
     const best = [['E', rE.t], ['R', rR.t], ['F', rF.t]].sort((a, b) => a[1] - b[1])[0][0];
     winners.push(best);
     sumE += rE.t;

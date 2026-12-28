@@ -1,6 +1,7 @@
 // 武学搭配：每一对铺垫与收尾都要接得上；普通打法能赢，按破绽搭配要赢得更快
 
 
+import { flashed } from './case-flash.js';
 import { routeTests } from './case-routes.js';
 
 const seeded = sd => () => { sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -111,7 +112,7 @@ export function comboMenu({ J, begin, full }) {
 /** 同一套武学，两种打法。seq 按破绽出招，否则想起来就放 */
 export function styles({ J, begin, full }) {
   const C = J().COMBOS;
-  const { game: g, ui, view, makeFoe, RULES } = J(), bad = [], rnd = Math.random, N = 6, log = globalThis.__styles = [];
+  const { game: g, ui, view, makeFoe, RULES } = J(), bad = [], rnd = Math.random, N = 12, log = globalThis.__styles = [];
   const B = [
     ['valley', 'duniang', 7, 8, ['luohan', 'saotang', 'dianxue', 'chaoshui', 'tieshan', null]],
     ['temple', 'luohan', 12, 15, ['luohan', 'dianxue', 'tieshan', 'jingang', 'qinna', 'chaoshui']],
@@ -123,12 +124,13 @@ export function styles({ J, begin, full }) {
     const p = g.player, b = g.map.boss, f = makeFoe(kind, b.x, b.z, RULES.bossLevel(g.map.lv), { base: g.map.lv, aggro: true, seen: 99, leashless: true });
     g.foes = [f]; g.place(f, b.x, b.z); g.place(p, b.x, b.z + 5); g.boss = f; p.hp = g.stats.maxHp;
     let paid = 0; const play = g.audio.play; g.audio.play = function (k, ...a) { if (k === 'combo') paid++; return play?.call(this, k, ...a); };
-    let t = 0, react = 0, seen = null, think = 0;
+    let t = 0, react = 0, think = 0;
+    const seen = new WeakMap();
     while (t < 150 && !f.dead && p.hp > 0) {
       t += 1 / 60; ui.close(); ui.dlg?.remove(); ui.dlg = null; g.cine = g.paused = false;
       const d = Math.hypot(f.x - p.x, f.z - p.z), q = view.project(f.x, (f.gy || 0) + .6, f.z);
       g.mouse.x = q.x; g.mouse.y = q.y; g.keys.clear(); g.mouse.l = false;
-      if (f.act && f.act !== seen && d < 4.5) { seen = f.act; react = Math.random() < .5 ? Math.max(.3, f.act.wind - .1) : 0; }
+      if (d < 4.5 && flashed(f, seen)) react = Math.random() < .85 ? .1 + Math.random() * .05 : 0;
       if (react > 0 && (react -= 1 / 60) <= 0) { g.keys.add(p.x > f.x ? 'KeyD' : 'KeyA'); g.dash(); }
       if (p.hp < g.stats.maxHp * .35) g.drink();
       if ((think -= 1 / 60) <= 0 && d < 4.5) {
@@ -153,8 +155,9 @@ export function styles({ J, begin, full }) {
     for (const row of B) {
       const R = [false, true].map(seq => { let t = 0, w = 0, c = 0; for (let n = 0; n < N; n++) { const [s, ok, q] = fight(seq, row, n); t += s; w += ok; c += q; } return [+(t / N).toFixed(1), w, +(c / N).toFixed(1)]; });
       log.push([row[1], ...R]); a += R[0][0]; b += R[1][0];
-      if (R[0][1] < N * .6) bad.push(`${row[1]} 普通打法 ${N} 场只赢 ${R[0][1]} 场`);
-      if (R[1][1] < R[0][1] - 1) bad.push(`${row[1]} 搭配打法反而更容易输 ${JSON.stringify(R)}`);
+      // 不接招可以输（2026-12-29 起不保证普通打法过关），会接招的人不能输多
+      if (R[1][1] < N * .6) bad.push(`${row[1]} 搭配打法 ${N} 场只赢 ${R[1][1]} 场`);
+      if (R[1][1] < R[0][1] - N / 6) bad.push(`${row[1]} 搭配打法反而更容易输 ${JSON.stringify(R)}`);
     }
     const gain = 1 - b / a; console.log('两种打法 ' + JSON.stringify(log)); log.push(+gain.toFixed(2));
     if (gain < .15 || gain > .45) bad.push(`搭配打法快了 ${(gain * 100).toFixed(0)}%，应在 15% 到 45%`);
