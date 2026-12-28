@@ -91,3 +91,61 @@ export function wudang(g,v,sets,bad) {
     bad.push('道观屋脊或前檐离位');
   herbs(g,v,bad,[[21,-12.4]]);
 }
+
+// 同样的位置，步行到坡边会停下，能落地的轻功仍可越坎。不能用新墙代替地形判定。
+function snowBank(g,v,s,lanes,bad) {
+  const p=g.player;
+  for (const x of lanes) {
+    for (const [start,end,d] of [[-9.3,-6.27,1],[-6.27,-9.3,-1]]) {
+      g.place(p,x,start);
+      for (let i=0;i<67;i++) g.move(p,0,d*.06);
+      const expect=d>0?-8.1:-7.26;
+      if (Math.abs(p.x-x)>.01 || Math.abs(p.z-expect)>.065 ||
+          (d>0?s.box.min.z<=p.z:s.box.max.z>=p.z))
+        bad.push('雪阶侧墙越过原落脚点 '+x);
+      const y=v.ground(p.x,p.z)+(d>0?.4:.71);
+      if (!cast(s.main,x,y,p.z,0,0,d).some(q=>Math.abs(q.z-p.z)<.81))
+        bad.push('上层栏板或下层挡墙有缺口 '+x);
+      g.place(p,x,start);
+      g.dashTo(x,end);
+      if (Math.abs(p.z-end)>.01 || Math.abs(p.x-x)>.01 || !g.walkable(p.x,p.z))
+        bad.push('雪岭轻功落点改变 '+x);
+    }
+  }
+}
+
+export function snow(g,v,sets,bad) {
+  clearance(g,v,sets.snowGate,bad);
+  for (const x of [19.18,20,20.82]) travel(g,v,bad,[[x,5.8],[x,-19.32]]);
+  steps(g,v,sets.snowRise,bad);
+  snowBank(g,v,sets.westBank,[3,15.47,16.21],bad);
+  snowBank(g,v,sets.eastBank,[23.79,25,28,34,40],bad);
+  for (const [a,b,c,d] of [
+    [13,-19.3,27,-19.3],[15.6,-9,23.75,-9],[16,-11.1,27,-11.1],
+    [12,-18.6,2,-18.6],[32,-18.6,42,-18.6],[24.12,-6.6,37,-6.6],
+    [26.8,-15.2,34.8,-15.2],[29.5,-15,29.5,-11],[9.4,-15,9.4,-12.4],
+    [115,51.86,126,51.86],[121,51.95,121,50.06],[116,47.2,125,47.2],
+    [78,-10,78,-17.33],[132,-11.35,136,-11.35],[103,77.2,103,82.5],[97.8,-10.31,104,-10.31],
+  ]) travel(g,v,bad,[[a,b],[c,d]]);
+  // 逐脚核对三组灯架，雪亭对着山道的一面要留出视线。
+  for (const s of [sets.snowRed,sets.snowGold,sets.driftLights]) {
+    const {x,z,w}=s.rows[0].p;
+    for (const px of [x-w*.43,x+w*.43]) {
+      const h=v.ground(px,z);
+      const hits=cast(s.main,px,h+1,z);
+      if (!hits.some(q=>q.y<h && q.y>h-.1) || !hits.some(q=>q.y>h && q.y<h+.28))
+        bad.push(s.key+' 灯脚离地');
+    }
+  }
+  const face=cast(sets.snowSeat.main,121,8,49.38);
+  if (!face.some(q=>q.y>3) || face.some(q=>q.y>.69 && q.y<2.65)) bad.push('雪亭开口有误');
+  const p=g.player;
+  g.place(p,121,51.4);
+  g.update(1/60);
+  if (g.near?.t!=='rest') bad.push('雪亭休息点错位');
+  for (let i=0;i<48;i++) g.move(p,0,-.06);
+  if (Math.abs(p.z-49.8)>.01 || cast(sets.snowSeat.main,121,1.4,p.z).length ||
+      !cast(sets.snowSeat.main,121,1.4,49.64).some(q=>q.y>v.ground(121,49.64)))
+    bad.push('亭前踏步或落脚点错位');
+  herbs(g,v,bad,[[82,-19]]);
+}

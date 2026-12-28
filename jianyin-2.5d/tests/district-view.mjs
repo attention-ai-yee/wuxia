@@ -4,6 +4,16 @@ import { withBrowser } from './browser.mjs';
 import { NEW } from '../src/game/game.js';
 
 const cases={
+  snow:[
+    ['gate','snow',20,5.25,'KeyW'],
+    ['step','snow',20,-3.95,'KeyW',1,'cloth'],
+    ['bank','snow',29.1,-5.28],
+    ['west','snow',15.3,-5.22],
+    ['high','snow',18,-12.97,'KeyD',1.4],
+    ['lantern','snow',33.9,-12.25,null,1.34],
+    ['seat','snow',121,51.4,'KeyS',1,'cloth'],
+    ['tower','snow',103,79.7,null,1.16],
+  ],
   peaks:[
     ['door','wudang',-27,16.6],
     ['span','wudang',3.72,1,'KeyD'],
@@ -118,6 +128,22 @@ function setup(save) {
     v.render();
     const canvas=v.r.domElement;
     const data={url:canvas.toDataURL('image/png'),alert,near:g.near?.t,...stats()};
+    if (row[6]==='cloth') {
+      const {actorSampler}=await import('/case-blend.js');
+      const {sampleActor,captureBg}=actorSampler(g,v);
+      const {TIERS,RULES:{BLEND_RULE:r,SCENE_RULE:s}}=window.__jy;
+      const p=g.player,dye=p.dye,set=a=>{p.alpha=a;};
+      const bg=captureBg(set);
+      data.tones=TIERS.map(t=>{
+        p.dye=t.dye || undefined;
+        const m=sampleActor(p,set,bg);
+        if (!m) throw Error('雪地人物取样不足 '+t.name);
+        const {contrast,cP95,hiDiff}=m;
+        const clear=contrast>=s.contrast && cP95<=r.snowPeak && hiDiff>=r.hi[0] && hiDiff<=r.hi[1];
+        return {name:t.name,contrast,cP95,hiDiff,clear};
+      });
+      p.dye=dye;
+    }
     if (data.mirrors && ['stone','wood'].includes(row[0])) {
       const pixels=()=>{
         const a=new Uint8Array(canvas.width*canvas.height*4);
@@ -252,10 +278,12 @@ await withBrowser(async(browser,url)=>{
         const {url:image,...data}=await page.evaluate(arg=>window.streetShot(arg),[row,Boolean(!before||old)]);
         writeFileSync(dir+'/'+id+'.png',Buffer.from(image.split(',')[1],'base64'));
         images[id]=data;
+        if (data.tones) console.log(id,data.tones.map(t=>[t.name,+t.contrast.toFixed(3),+t.cP95.toFixed(3)]));
         console.log(id,data.calls,data.shown.join(' '),data.windows,data.reflected??data.alert??data.near??'');
         check();
         if (data.error) throw Error('绘制错误 '+data.error);
         if (!before) {
+          for (const t of data.tones || []) if (!t.clear) throw Error(id+' 衣色 '+JSON.stringify(t));
           const prev=images['old-'+row[0]];
           if (prev.focus.some((x,i)=>Math.abs(x-data.focus[i])>.001)) throw Error('镜头不一致 '+id);
         }

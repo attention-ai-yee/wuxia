@@ -1,5 +1,5 @@
 import { cast, travel, herbs } from './set-probes.mjs';
-import { wudang } from './peak-sets.mjs';
+import { wudang, snow } from './peak-sets.mjs';
 import { fort, temple } from './court-sets.mjs';
 import * as THREE from 'three';
 import { G } from '../src/engine/common.js';
@@ -7,7 +7,7 @@ import { attachSets, detachSets, updateSets } from '../src/engine/district.js';
 import { SITES, SET_BUDGET } from '../src/data/districts.js';
 import { MAP_IDS } from '../src/data/maps.js';
 
-const counts = { town:31, grove:14, valley:20, fort:11, temple:15, wudang:12 };
+const counts = { town:31, grove:14, valley:20, fort:11, temple:15, wudang:12, snow:18 };
 
 // 省去显卡和贴图，只提供读图时 SpriteBatch 里被接管的两项属性。
 function collect(v) {
@@ -138,7 +138,7 @@ export function districts({ J,begin,full }) {
     shadowScene:new THREE.Scene(),rtMain:{height:1080},scenery:true,atmosphere:true});
   A.tex.teaFlag={};
   begin(full({map:'town',main:3}));
-  const checks={town,grove,valley,fort,temple,wudang};
+  const checks={town,grove,valley,fort,temple,wudang,snow};
   for (const id of MAP_IDS) {
     if (g.map.id!==id) g.enter(id);
     const rows=collect(v);
