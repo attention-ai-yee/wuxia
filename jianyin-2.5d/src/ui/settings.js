@@ -74,7 +74,7 @@ export function settings(ui) {
     page.append(cols);
     const quality=select(left,'画质','q',[[0,'流畅'],[1,'均衡'],[2,'精致']]);
     select(left,'帧率上限','fps',[[60,'60 帧'],[0,'跟随屏幕']]);
-    select(left,'西市布景','scenery',[[true,'立体'],[false,'原画']]);
+    select(left,'立体布景','scenery',[[true,'立体'],[false,'原画']]);
     const extra=[
       select(right,'景深','dof',choices),
       select(right,'泛光','bloom',choices),
@@ -87,7 +87,7 @@ export function settings(ui) {
     };
     quality.addEventListener('change',refresh);
     refresh();
-    left.append(element('p','立体布景只在青溪镇西市生效。','dim'));
+    left.append(element('p','切换立体与原画不影响通行。','dim'));
     right.append(note);
   }
   function general() {

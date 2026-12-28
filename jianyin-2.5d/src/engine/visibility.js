@@ -50,17 +50,18 @@ function addBatch(batch, main, top) {
       shadow.push(bounds(x - dx, 0, z - depth - dz, x + dx, 0, z + dz));
     }
   }
-  main.push({ mesh: batch.mesh, boxes: body });
-  if (batch.refl) main.push({ mesh: batch.refl, boxes: reflection });
-  if (batch.shadow) top.push({ mesh: batch.shadow, boxes: shadow });
-  if (batch.base) top.push({ mesh: batch.base, boxes: base });
+  main.push({ batch, mesh: batch.mesh, boxes: body });
+  if (batch.refl) main.push({ batch, mesh: batch.refl, boxes: reflection });
+  if (batch.shadow) top.push({ batch, mesh: batch.shadow, boxes: shadow });
+  if (batch.base) top.push({ batch, mesh: batch.base, boxes: base });
 }
 
 function applyBatches(frustum, batches) {
-  for (const { mesh, boxes } of batches) {
+  for (const { batch, mesh, boxes } of batches) {
     mesh.visible = false;
-    for (const box of boxes) {
-      if (frustum.intersectsBox(box)) {
+    // 接管后原画仍保留在原位，主体、墙脚、投影和倒影一起退出提交。
+    for (let i=0;i<boxes.length;i++) {
+      if (batch.a.aFx.getW(i)>0 && frustum.intersectsBox(boxes[i])) {
         mesh.visible = true;
         break;
       }

@@ -16,7 +16,9 @@ export function market({ J, begin, full, steps }) {
   if (props.length !== 8 || MAP_IDS.some(k=>k!=='town' && makeMap(k).props.some(o=>o.site==='west')))
     bad.push('西市外的布景被替换，或西市样板缺少物件');
   const tea = props.find(o => o.k==='teastall');
-  if (!tea || g.map.props.some(o=>o.k==='teastall' && o!==tea && o.site)) return bad.concat('茶摊位置不符');
+  const other = g.map.props.filter(o=>o.k==='teastall' && o!==tea);
+  if (!tea || other.length!==1 || other[0].site!=='northTea' || other[0].relief)
+    return bad.concat('茶摊位置不符');
   const expected = TOWN_STALLS.find(o=>o.id==='tea');
   const solid = g.cols.find(c=>c.x===tea.x && c.z===tea.z);
   if (!solid || Math.abs(solid.hw-2.14043764)>.0001 || solid.z0!==-3.7 || solid.z1!==-2.5)

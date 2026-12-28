@@ -9,11 +9,10 @@ export class SetMesh {
     this.textures = [];
     this.paints = {};
     for (const [name, [key, rect, tint = 1, layer = 1]] of Object.entries(paints)) {
-      if (!this.textures.includes(key)) this.textures.push(key);
       const [w, h] = sizes[key], [l, t, r, b] = rect;
       const corners = rect.length === 4 ? [l,t, r,t, l,b, r,b] : rect;
       this.paints[name] = {
-        id: this.textures.indexOf(key), tint, layer,
+        key, tint, layer,
         uv: corners.map((n, i) => i % 2 ? 1 - n / h : n / w),
       };
     }
@@ -22,26 +21,35 @@ export class SetMesh {
     this.uvs = [];
     this.style = [];
     this.edges = [];
+    this.ground = [];
     this.lamps = [];
     this.origin(0, 0, 0);
   }
-  origin(x, y, z) {
+  origin(x, y, z, face = 1) {
+    this.face = face;
     this.x = x;
     this.y = y;
     this.z = z;
   }
   light(x, y, z, r, color, strength) {
-    this.lamps.push({ x: this.x + x, y: this.y + y, z: this.z + z, r, color, strength });
+    this.lamps.push({ x: this.x + x * this.face, y: this.y + y, z: this.z + z, r, color, strength });
   }
   grid(name, cols, rows, point, tone = 1, uv = normalUV, closed = false) {
-    const { id, tint, layer, uv: [a,b,c,d,e,f,g,h] } = this.paints[name];
+    const paint = this.paints[name];
+    // 各段共用画材表，只绑定本段用过的原画。
+    if (paint.id == null) {
+      if (!this.textures.includes(paint.key)) this.textures.push(paint.key);
+      paint.id = this.textures.indexOf(paint.key);
+    }
+    const { id, tint, layer, uv: [a,b,c,d,e,f,g,h] } = paint;
     for (let j = 0; j <= rows; j++) {
       for (let i = 0; i <= cols; i++) {
         const u = i / cols, v = j / rows;
         const [x, y, z] = point(u, v);
         const [s, t] = uv(u, v);
         const n = this.positions.length / 3;
-        this.positions.push(this.x + x, this.y + y, this.z + z);
+        this.positions.push(this.x + x * this.face, this.y + y, this.z + z);
+        this.ground.push(this.y);
         this.style.push(id, tint * tone, layer);
         this.edges.push(closed ? .5 : u, v);
         this.uvs.push(
@@ -87,6 +95,8 @@ export class SetMesh {
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(this.uvs, 2));
     geo.setAttribute('aPaint', new THREE.Float32BufferAttribute(this.style, 3));
     geo.setAttribute('aEdge', new THREE.Float32BufferAttribute(this.edges, 2));
+    geo.setAttribute('aGround', new THREE.Float32BufferAttribute(this.ground, 1));
+    geo.computeBoundingBox();
     geo.computeBoundingSphere();
     return geo;
   }

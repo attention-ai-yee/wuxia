@@ -1,3 +1,4 @@
+import { markSites } from './districts.js';
 import { stones } from './pilgrimage.js';
 // 七处江湖地界。单位为米，x 向东、z 向南；视线始终由南向北，所以屋舍坐北朝南，河道在南侧最好看
 import { FISH_SPOTS } from './fishing.js';
@@ -325,6 +326,6 @@ function settle(m) {
 const MK = { town, grove, valley, fort, temple, wudang, snow };
 export const MAP_IDS = Object.keys(MK);
 const withPost = (m, id) => { const [x, z] = POST.at[id]; m.npcs.push({ id: 'post', x, z }); m.props.push({ k: 'signpost', x: x + 1.5, z: z - .7 }); return m; };
-export const makeMap = id => finish(furnish(openByway(settle(withPost(MK[id](), id)))));
+export const makeMap = id => markSites(finish(furnish(openByway(settle(withPost(MK[id](), id))))));
 /** 舆图上的位置（百分比）与邻接信息 */
 export const ATLAS = { town: [47, 47, '青溪镇'], grove: [55, 21, '听竹林'], valley: [78, 73, '回春谷'], fort: [90, 14, '赤沙寨'], temple: [21, 49, '少室山'], wudang: [30, 20, '武当云台'], snow: [10, 26, '寒山雪岭'] };
