@@ -15,9 +15,9 @@
 ## 提交与合并
 
 1. 分支用新的 `gemini/round3`，从最新 `main` 建。**一项任务一个 PR**，做完一项就开，不要攒在一起。上一个 PR 合并后，从最新 `main` 重建分支再做下一项；还没合并就在原分支上接着做，PR 里写明。
-2. 不直接推 `main`，不强推，**不自己合并**。检查「构建与浏览器检查」变绿后，由 Ian 在 GitHub 上点合并，或者 Ian 让 Claude 合。PR 正文开头写一句 Ian 看得懂的话：改了什么，进游戏去哪里看。
+2. PR 正文开头用一句话告诉 Ian 改了什么、进游戏去哪里看。按[制作规范](规范.md#十四pr-合并)核验本地检查、全部 CI、合并冲突、独立工作区和玩家存档。条件满足就直接通过 PR 合并到 `main`，汇报 PR 链接和合并提交号。
 3. 版本号和日志这一轮由你写：`package.json`、`package-lock.json`（两处）、`jianyin-2.5d/README.md` 和仓库根 `README.md` 的标题，`DEVLOG.md` 顶部加一节。规矩变了就同时改 `规范.md`。
-4. 每次提交前跑 `npm run build` 和本项相关的检查（`npm test 名字`）；整套 `npm test` 在开 PR 前跑一次。失败了只重跑失败的几项。新增了汉字先跑 `python3 tools/fonts.py`。
+4. 每次提交前跑 `npm run build` 和本项相关的检查（`npm test 名字`）；整套 `npm test` 由 PR 的 GitHub CI 分组跑完。失败了只重跑失败的几项。新增了汉字先跑 `python3 tools/fonts.py`。
 5. 不为了通过检查而放宽、跳过或删掉检查。
 6. 可以破坏性更新，不写旧存档的兼容代码。改了存档格式，就在 `NEW()` 和 `tests/systems.js` 的 `full()` 给默认值，并把 `src/game/game.js` 的 `SAVE` 加一。
 7. 不打 Windows 包。
