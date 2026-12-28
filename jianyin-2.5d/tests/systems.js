@@ -84,6 +84,10 @@ const cases = ({ J, begin, nearest, steps }) => ({
     return index < 0 ? [] : ['第 ' + (index + 1) + ' 次抽样不一致。Node ' +
       JSON.stringify(expected?.[index]) + '，浏览器 ' + JSON.stringify(actual[index])];
   },
+  async 鸟雀() {
+    const { wildCase } = await import('./wildlife.mjs');
+    return wildCase({ J, begin, full });
+  },
   走路平稳() { return steady({ J }); },
   转身不变薄() { return solid({ J, begin, full }); },
   动作流畅() { return motion({ J, begin, full, steps }); },

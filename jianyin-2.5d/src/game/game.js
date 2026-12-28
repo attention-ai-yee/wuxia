@@ -5,6 +5,7 @@ import { SIGHT } from '../data/visibility.js';
 import { Guide } from './guide.js';
 import { drawPickups, drawFires } from './pickups.js';
 import { weather } from './weather.js';
+import { wildlife } from './wildlife.js';
 import { EMIT } from '../data/effects.js';
 import { drawBell } from './bell.js';
 import { drawGuard } from './guard.js';
@@ -118,7 +119,7 @@ export class Game {
   }
   innerColor() { return INNER[this.save.inner].color; }
   // ---------- 地图 ----------
-  async travel(id, at) { if (this.moving || this.rematch || this.arena) return; if (this.save.main < UNLOCK[id]) { this.toast('后山有白衣剑谢孤鸿守着，胜过他才能过去'); return; } this.moving = true; this.ui.fade(true); await wait(420); this.enter(id, at); this.persist(true); await wait(120); this.ui.fade(false); this.moving = false; }
+  async travel(id, at) { if (this.moving || this.rematch || this.arena) return; if (this.save.main < UNLOCK[id]) { this.toast('后山有白衣剑谢孤鸿守着，胜过他才能过去'); return; } this.moving = true; this.ui.fade(true); await wait(420); await this.need?.(id); this.enter(id, at); this.persist(true); await wait(120); this.ui.fade(false); this.moving = false; }
   enter(id, at) {
     this.loot.gather();
     this.quests.duel = null;
@@ -657,6 +658,7 @@ export class Game {
     drawEscort(this, dt);
     if (m.falls) { const w = m.falls, y = w.y; for (let i = 0; i < 7; i++) fx.put(T.BEAM, w.x + (i - 3) * w.w / 7, y + w.h * .62, w.z + .4 + i * .01, w.h * 1.35, w.w * .42, { up: 1, rot: -1.571 + (i - 3) * .012, color: [.72, .86, .9], a: .44, seed: i * 1.7, add: .12 }); if (dt && this.fx.random() < EMIT.mist * dt) fx.spawn({ type: T.SMOKE, x: w.x + (this.fx.random() - .5) * w.w, y: y + .4, z: w.z + 1.4, w: 1.1, grow: 1.6, up: 1, life: 1, color: [.82, .91, .92], a: .16, add: 0, v: [0, .7, .3] }); }
     weather(v, dt);
+    wildlife(this, dt);
     const site = reprisePoint(this);
     if (site) {
       const { x, z } = site, y = v.ground(x, z);

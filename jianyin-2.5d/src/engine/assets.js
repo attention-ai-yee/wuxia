@@ -13,18 +13,40 @@ async function tex(url, opt = {}) {
   if (opt.repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.needsUpdate = true; return t;
 }
-export async function loadAssets(onProgress) {
+// 标题先出来，贴图在后台按先后取。进哪张图，就先等齐那张图要用的
+const urls = {}, jobs = {}, fresh = [], TILES = ['slabs', 'brick', 'dirt', 'grass', 'moss', 'cliff'], LANES = 10;
+let queue = [], lanes = 0, onStep;
+export async function loadMeta() {
   A.meta = await (await fetch(at('assets/meta.json'))).json();
-  const jobs = [];
-  for (const n in A.meta.char) jobs.push([n, at(`assets/char/${n}.webp`)]);
-  for (const n in A.meta.world) jobs.push([n, at(`assets/world/${n}.webp`)]);
-  for (const n of A.meta.depth) jobs.push(['deep_' + n, at(`assets/depth/${n}.webp`)]);
-  let done = 0; const total = jobs.length + 2;
-  const step = () => onProgress?.(++done / total);
-  await Promise.all(jobs.map(async ([k, u]) => { A.tex[k] = await tex(u); step(); }));
-  await Promise.all(['slabs', 'brick', 'dirt', 'grass', 'moss'].map(async n => { A.tex[n] = await tex(at(`assets/tile/${n}.webp`), { repeat: true }); })); step();
-  A.tex.planks = planks(); step();
+  for (const n of TILES) urls[n] = at(`assets/tile/${n}.webp`);
+  for (const n in A.meta.char) urls[n] = at(`assets/char/${n}.webp`);
+  for (const n in A.meta.world) urls[n] = at(`assets/world/${n}.webp`);
+  for (const n of A.meta.depth) urls['deep_' + n] = at(`assets/depth/${n}.webp`);
+  A.tex.planks = planks(); fresh.push('planks');
 }
+function next() {
+  while (lanes < LANES && queue.length) {
+    const key = queue.shift(), job = jobs[key]; lanes++;
+    job.fetch().then(t => { A.tex[key] = t; fresh.push(key); job.done(); onStep?.(); }, job.fail).finally(() => { lanes--; next(); });
+  }
+}
+/** 取这几张贴图，已经在排队的提到最前面 */
+export function want(keys, first = true) {
+  const list = [...new Set(keys)].filter(k => urls[k] && !A.tex[k]);
+  for (const key of list) jobs[key] ||= (() => {
+    const job = { fetch: () => tex(urls[key], { repeat: TILES.includes(key) }) };
+    job.wait = new Promise((done, fail) => { job.done = done; job.fail = fail; }); job.wait.catch(() => { delete jobs[key]; });
+    queue.push(key); return job;
+  })();
+  if (first) { const front = new Set(list); queue = [...queue.filter(k => front.has(k)), ...queue.filter(k => !front.has(k))]; }
+  next();
+  return Promise.all(list.map(k => jobs[k].wait));
+}
+export const wantAll = () => want(Object.keys(urls), false);
+export const onLoad = fn => { onStep = fn; };
+export const share = keys => { const list = keys.filter(k => urls[k]); return list.length ? list.filter(k => A.tex[k]).length / list.length : 1; };
+/** 新到的贴图分几帧送上显存，只在停着的时候送，免得走动时顿一下 */
+export function upload(renderer, count = Infinity) { while (count-- > 0 && fresh.length) renderer.initTexture(A.tex[fresh.shift()]); return fresh.length; }
 function planks() {
   const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
   for (let i = 0; i < 8; i++) {

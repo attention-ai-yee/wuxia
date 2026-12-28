@@ -32,7 +32,7 @@ export async function withBrowser(run) {
     await new Promise((resolve, reject) => {
       server.once('error', e => reject(e.code === 'EADDRINUSE'
         ? new Error('浏览器检查已在运行或本机 15180 端口正被占用。请等当前检查结束。') : e));
-      server.listen(15180, '127.0.0.1', resolve);
+      server.listen(+process.env.JY_PORT || 15180, '127.0.0.1', resolve);
     });
     // 桌面实测可选本机显卡。自动检查仍用固定的软件渲染器。
     const gpu = process.env.JY_GPU === 'native' ? ['--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
