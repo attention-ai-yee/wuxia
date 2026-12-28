@@ -17,8 +17,20 @@ function onStairs(map, x, z) {
 }
 
 export function townDaily({ J, begin, full, steps }) {
-  const bad = [], { game: g, ui } = J();
+  const bad = [], { game: g, ui, view, A } = J();
   begin(full({ map: 'town', time: 20, main: 0, silver: 500 }));
+  // 同图两处茶摊共用原画，不能把西市的进深也套给北市。
+  const stalls = view.occl.filter(o => o.b.mesh.material.uniforms.map.value === A.tex.p_teastall);
+  if (stalls.length !== 2 || stalls.some(o => o.b.a.aPup.getX(o.i) !== Number(o.x < 0)))
+    bad.push('茶摊的进深通道与摆放位置不符');
+  const depth = A.tex.deep_p_teastall.image;
+  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  ctx.canvas.width = depth.width; ctx.canvas.height = depth.height;
+  ctx.drawImage(depth, 0, 0);
+  const sample = (x, y) => ctx.getImageData(Math.round(depth.width * x), depth.height - 1 - Math.round(depth.height * y), 1, 1).data[1];
+  const bench = sample(.39, .79), counter = sample(.41, .72), shelf = sample(.55, .46);
+  if (!(bench < counter && counter < shelf && sample(.16, .50) < shelf && sample(.66, .328) < shelf))
+    bad.push('茶摊的檐口、柱子、货架、台面或长凳前后不对');
   const folk = () => g.npcs.filter(n => !n.talk);
   const fixed = () => g.npcs.filter(n => n.talk);
 

@@ -161,7 +161,9 @@ export function pressureTests({ J, full, begin, steps }) {
     const strike = extra => g.hitFoe(chase, { type: 'fist', mul: .1, el: null, ...extra });
     prepare();
     g.src = { id: 'luohan', n: 1 };
+    const from = g.texts.length;
     strike(); strike();
+    check(Number.isFinite(chase.gy) && g.texts.slice(from).some(q => Number.isFinite(q.y)), '首帧命中没有可用的飘字位置');
     g.src = null;
     check(g.drink(), '同一招的两段被算成连续抢攻');
     prepare();

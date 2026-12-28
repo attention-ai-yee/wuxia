@@ -25,7 +25,8 @@ export class LabelField {
     const a = width / 2, b = height / 2, span = reach * this.u;
     const l = Math.max(this.edge + a, x - span), r = Math.min(this.w - this.edge - a, x + span);
     const top = Math.max(this.edge + b, y - span), bottom = Math.min(this.end - b, y + span);
-    if (l > r || top > bottom) return null;
+    // 投影无效时不存在可排的行，不能让查找一直走下去。
+    if (!(this.u > 0) || !Number.isFinite(l + r + top + bottom) || l > r || top > bottom) return null;
     const prev = event && this.offset.get(event);
     const px = clamp(x + (prev?.x || 0), l, r), py = clamp(y + (prev?.y || 0), top, bottom);
     // 文字已就位时可用掉描边外的留白，避免镜头轻晃就跳到另一侧。

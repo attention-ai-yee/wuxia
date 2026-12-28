@@ -34,9 +34,9 @@ export async function withBrowser(run) {
         ? new Error('浏览器检查已在运行或本机 15180 端口正被占用。请等当前检查结束。') : e));
       server.listen(15180, '127.0.0.1', resolve);
     });
-    browser = await chromium.launch({
-      args: ['--mute-audio', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-    });
+    // 桌面实测可选本机显卡。自动检查仍用固定的软件渲染器。
+    const gpu = process.env.JY_GPU === 'native' ? ['--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+    browser = await chromium.launch({ args: ['--mute-audio', '--use-gl=angle', ...gpu] });
     return await run(browser, 'http://127.0.0.1:' + server.address().port + '/#manual');
   } finally {
     try { await browser?.close(); }

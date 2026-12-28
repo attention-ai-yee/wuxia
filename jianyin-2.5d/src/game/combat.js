@@ -34,6 +34,8 @@ export const Combat = {
   /** 玩家命中敌人。o: mul 倍率, type 武学类别, kb 击退, dir 方向, poise 削韧, stun, crit, el */
   hitFoe(f, o) {
     if (f.dead || f.invul > 0 || f.hidden || (f.duel && !this.quests.allow(o.type))) return 0;
+    // 同帧刚出现就挨打的敌人还没画过，飘字和受击特效也要有脚下高度。
+    f.gy ??= this.view.ground(f.x, f.z);
     if(!f.dummy && !this.save.book.foes[f.kind]) notice(this,f);
     if (f.boss && !this.arena && !f.aggro && !this.boss) this.bossStart(f);
     const p = this.player, st = this.stats, inn = INNER[p.inner];
