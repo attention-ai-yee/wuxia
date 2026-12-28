@@ -134,7 +134,12 @@ export function drawNock(g, p) {
   const a = p.act;
   if (p.wpn !== 'bow' || !(a?.nock || a?.drawArrow) || a.t >= (a.looseAt ?? a.wind)) return;
   const rot = scr(Math.cos(p.aim), Math.sin(p.aim));
-  const forward = 1.25 * .475 - GRIP.string.offset - (p.motion?.pull || 0);
-  g.fx.put(T.ARROW, p.hx + Math.cos(rot)*forward, p.hy + Math.sin(rot)*forward*STRETCH,
+  drawNockedArrow(g.fx,p,rot,p.motion?.pull || 0);
+}
+
+export function drawNockedArrow(fx, p, angle, pull, face = 1) {
+  const rot = face === 1 ? angle : Math.PI-angle;
+  const forward = 1.25 * .475 - GRIP.string.offset - pull;
+  fx.put(T.ARROW, p.hx + Math.cos(rot)*forward, p.hy + Math.sin(rot)*forward*STRETCH,
     p.z, 1.25, .28, { up: 1, ground: p.gy, rot, color: [.5, .34, .2], add: 0, zb: 3 });
 }

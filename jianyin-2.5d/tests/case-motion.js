@@ -9,6 +9,25 @@ export function motion({ J, begin, full, steps }) {
   for (const [k, m] of Object.entries(A.meta.char)) {
     const im = A.tex[k].image;
     check(im.width <= 4096 && im.height <= 4096, `${k} 图集尺寸超限 ${im.width}×${im.height}`);
+    if (m.bout) {
+      // 直接读成品，防止裁袖、缩小或图集换行后握点落到透明区。
+      const canvas = new OffscreenCanvas(im.width,im.height);
+      const ctx = canvas.getContext('2d', {willReadFrequently:true});
+      ctx.translate(0,im.height);
+      ctx.scale(1,-1);
+      ctx.drawImage(im,0,0);
+      const w = im.width/m.cols, h = im.height/m.rows;
+      for (let i=m.bout.side[0]; i<m.n; i++) {
+        const [x,y] = m.hand[i];
+        const u = Math.floor((i%m.cols+.5+x/640)*w);
+        const v = Math.floor((Math.floor(i/m.cols)+(500-y)/512)*h);
+        const pixels = ctx.getImageData(u-1,v-1,3,3).data;
+        let ink = 0;
+        for (let j=3; j<pixels.length; j+=4) if (pixels[j]>127) ink++;
+        check(ink>=6,k+' 第 '+i+' 帧握点离开掌心');
+      }
+      canvas.width = 1;
+    }
     if (k === 'hero') {
       const P = POSE.hero;
       const hold = P.hold;
@@ -135,10 +154,11 @@ export function motion({ J, begin, full, steps }) {
       g.update(1 / 60);
     }
     const chiefRows = samples.filter(q => q.key === 'chief');
-    const cWind = new Set(chiefRows.filter(q => q.f >= 23 && q.f <= 25).map(q => q.f));
-    const cStrike = new Set(chiefRows.filter(q => q.f >= 26 && q.f <= 28).map(q => q.f));
-    check(cWind.size >= 2, `敌人蓄势未经过多帧过渡（${[...cWind]}）`);
-    check(cStrike.size >= 2, `敌人出招未经过多帧过渡（${[...cStrike]}）`);
+    const sweep = A.meta.char.chief.bout.sweep;
+    const cWind = new Set(chiefRows.filter(q => q.f>=sweep && q.f<sweep+6).map(q => q.f));
+    const cStrike = new Set(chiefRows.filter(q => q.f>=sweep+6 && q.f<sweep+14).map(q => q.f));
+    check(cWind.size >= 5, `敌人蓄势未经过多帧过渡（${[...cWind]}）`);
+    check(cStrike.size >= 7, `敌人出招未经过多帧过渡（${[...cStrike]}）`);
   } finally {
     view.sprite = raw;
     g.keys.clear();

@@ -126,8 +126,9 @@ export function posture({ J, begin, full, steps }) {
       if (sign > 0) g.place(p, -12, -6);
       const f = makeFoe(kind, p.x, p.z + sign * 10, 2, { aggro: true, rest: 8, leashless: true });
       g.foes = [f]; g.place(f, f.x, f.z);
-      const [first, n] = A.meta.char[f.sheet].depthRun || [];
-      const frames = f.sheet === 'hero' ? POSE.hero['r' + dir] : Array.from({ length: n }, (_, i) => first + i);
+      const meta = A.meta.char[f.sheet];
+      const first = (meta.bout || POSE.hero.stride)[dir][1];
+      const frames = Array.from({ length: POSE.hero.stride.count }, (_, i) => first + i);
       steps(5);
       const rows = capture(f, 42);
       verify(kind + ' ' + dir, rows, dir, frames);

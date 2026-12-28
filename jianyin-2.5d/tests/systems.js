@@ -92,6 +92,10 @@ const cases = ({ J, begin, nearest, steps }) => ({
     const { heroMotion } = await import('./hero-motion.mjs');
     return heroMotion({ J, begin, full });
   },
+  async 敌人动作() {
+    const { foeMotion } = await import('./foe-motion.mjs');
+    return foeMotion({ J, begin, full });
+  },
   async 人物中轴() {
     const { actorAxis } = await import('./actor-axis.mjs');
     return actorAxis({ J, begin, full });

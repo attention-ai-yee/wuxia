@@ -167,7 +167,7 @@ export function heroMotion(a, dt, distance, k, tall) {
 
 // 画面里的刃光与地面的命中弧分工。按这帧已经落下的手、剑尖和朝向画，停帧不追加粒子。
 export function bladeEdge(fx, pose, sp, weapon, handX, handY, angle, length, grip, scale) {
-  const t = pose.elapsed / CUT.blur, color = pose.tint ?? CUT.edge[weapon], tip = CUT.tip[weapon];
+  const t = pose.elapsed / CUT.blur, color = pose.tint ?? CUT.edge[weapon], tip = pose.tip ?? CUT.tip[weapon];
   if (!tip || !color || t < 0 || t >= 1) return;
   const reach = length * (1 - grip - tip[1]);
   const offset = length * tip[0], c = Math.cos(angle), s = Math.sin(angle);

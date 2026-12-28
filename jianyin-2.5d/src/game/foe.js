@@ -144,7 +144,25 @@ function stepAct(g, f, dt, d, ang) {
   switch (m.t) {
     case 'slash': case 'combo': {
       const step = REACH.follow, n = m.n || 1; if (a.t < w) { sector(fx, f, a.ang, m.r, REACH.slash, wt); return; }
-      const k = Math.floor((a.t - w) / step); if (k >= n) return end(f); const q = (a.t - w) % step; if (a.n <= k) { a.n = k + 1; if (k) a.ang += clamp(angDiff(ang, a.ang), -.9, .9); f.face = Math.cos(a.ang) >= 0 ? 1 : -1; f.kx = Math.cos(a.ang) * (n > 1 ? 6.5 : 4.5); f.kz = Math.sin(a.ang) * (n > 1 ? 6.5 : 4.5); g.audio.play(swingOf(f), f, { rate: f.wpn === 'dagger' ? 1.2 : 1 }); arc(g, f, a.ang, m.r, col, { flip: k % 2, life: .22 }); a.hit = false; g.after(.07, () => { if (f.act === a && !f.dead) melee(m.r, REACH.slash, a.ang); }); }
+      const k = Math.floor((a.t - w) / step);
+      if (k >= n) return end(f);
+      const q = (a.t - w) % step;
+      if (a.n <= k) {
+        a.n = k + 1;
+        if (k) a.ang += clamp(angDiff(ang, a.ang), -.9, .9);
+        f.face = Math.cos(a.ang) >= 0 ? 1 : -1;
+        f.kx = Math.cos(a.ang) * (n > 1 ? 6.5 : 4.5);
+        f.kz = Math.sin(a.ang) * (n > 1 ? 6.5 : 4.5);
+        g.audio.play(swingOf(f), f, { rate: f.wpn === 'dagger' ? 1.2 : 1 });
+        arc(g, f, a.ang, m.r, col, { flip: k % 2, life: .22 });
+        a.hit = false;
+        g.after(.07, () => {
+          if (f.act !== a || f.dead) return;
+          // 仅给绘制层记下交锋这一拍。停帧或减速时不能靠估算前摇换帧。
+          a.cutAt = a.t;
+          melee(m.r, REACH.slash, a.ang);
+        });
+      }
       if (k + 1 < n && q >= step - V.nextWind) {
         const next = a.ang + clamp(angDiff(ang, a.ang), -.9, .9);
         sector(fx, f, next, m.r, REACH.slash, (q - step + V.nextWind) / V.nextWind);
