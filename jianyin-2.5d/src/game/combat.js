@@ -1,4 +1,5 @@
 import { checkPressure, counterPower, pursuing, recordStrike, resistance, seizeOpening, stealRate } from './pressure.js';
+import { crush, softened } from './wit.js';
 import { passFire } from './embers.js';
 import { strikeBell } from './bell.js';
 import { BEARING } from '../data/effects.js';
@@ -44,7 +45,7 @@ export const Combat = {
     const crit = o.type !== 'dot' && (Math.random() < st.crit + (o.crit || 0) || (f.stagger > 0 && Math.random() < .25)); if (crit) d *= 1.7;
     if (f.stagger > 0) d *= 1.35; if (f.frozen > 0 || f.bind > 0) d *= 1.25; if (f.armor && !(f.stagger > 0) && !o.pierce && !(f.sunder > 0)) d *= .72;
     if (f.elite) d *= eliteGuard(this,f,o); d *= this.mode.dealt;
-    if (f.boss) d *= resistance(this, f);
+    if (f.boss) d *= resistance(this, f) * softened(this, f, o, link);
     // 致命一击只显示实际扣掉的气血。练习木桩仍显示整招威力。
     d = Math.max(1, Math.round(d));
     const loss = f.dummy || f.practice ? d : Math.min(d, f.hp);
@@ -110,14 +111,14 @@ export const Combat = {
     if (source?.weakened > this.time) dmg *= HEARTS.huajin.mul;
     const brace = front && !o.shot && dmg >= PRACTICE.heavy;
     let guarded = false, broken = false;
-    if (p.guard && front && !o.unblock) { dmg *= .28; const c = 7 * (p.inner === 'taijixin' ? .5 : 1); if (p.qi >= c) { p.qi -= c; guarded = true; blocked(this, p, dir); clash(this, p, incoming, 'block'); this.flow.block(); } else { p.guard = false; broken = true; dmg *= 2.4; clash(this, p, incoming, 'break'); } }
+    if (p.guard && front && !o.unblock) { dmg *= .28; const c = (7 + crush(source, move)) * (p.inner === 'taijixin' ? .5 : 1); if (p.qi >= c) { p.qi -= c; guarded = true; blocked(this, p, dir); clash(this, p, incoming, 'block'); this.flow.block(); } else { p.guard = false; broken = true; dmg *= 2.4; clash(this, p, incoming, 'break'); } }
     if(from?.practice) {
       if(p.guard && front && !o.unblock) this.guide.defend(false);
       else this.text(p.x,p.gy+2.8,p.z,'再来',{c:'#ffe6a3'});
       p.qi=st.maxQi;
       return true;
     }
-    if (guarded) checkPressure(this, source, move);
+    if (guarded) checkPressure(this, source, move, true);
     else dmg *= counterPower(this, source, move);
     dmg = Math.max(1, Math.round(dmg * (this.buffs.iron ? 1 - REMEDIES.iron.reduce : 1) * (1 - st.def) * this.mode.hurt));
     dmg = ward(this.flow, dmg);

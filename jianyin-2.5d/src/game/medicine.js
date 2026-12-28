@@ -1,5 +1,6 @@
 import { forbidden } from './challenge.js';
 import { healingBlocked } from './pressure.js';
+import { sipped } from './wit.js';
 import { breakOrder } from './orders.js';
 import { lacking, useHerbs } from './materials.js';
 import { T } from '../engine/fx.js';
@@ -53,7 +54,7 @@ export function useMedicine(g,id) {
   else s.meds[id]--;
   p.pillCd=RULE.cooldown;
   g.act({ dur:RULE.action, wind:RULE.wind, walk:RULE.walk, dose:true });
-  if (m.heal) g.heal(m.heal);
+  if (m.heal) { g.heal(m.heal); sipped(g); }
   if (m.qi) p.qi=Math.min(g.stats.maxQi,p.qi+g.stats.maxQi*m.qi);
   if (id==='clear' || m.heal) p.poison=p.burn=0;
   if (id==='clear') p.chill=0;

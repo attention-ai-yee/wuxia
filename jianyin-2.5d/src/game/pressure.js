@@ -1,4 +1,5 @@
 import { MODE, PRESSURE as R } from '../data/rules.js';
+import { readMove } from './wit.js';
 
 function eligible(g, f) {
   return f?.boss && R.power[f.kind] && f.aggro && !f.dead && g.mode !== MODE[0];
@@ -50,7 +51,8 @@ export function stepPressure(g, f) {
 }
 
 // 同一轮连斩、飞刃、剑雨共用一招。挡闪后余段不能马上叠回去。
-export function checkPressure(g, f, move) {
+export function checkPressure(g, f, move, blocked = false) {
+  readMove(g, f, move, blocked);
   if (!move || move.checked || !eligible(g, f)) return;
   clearPressure(f);
   move.checked = true;
