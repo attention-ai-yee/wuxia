@@ -146,7 +146,14 @@ export function districts({ J,begin,full }) {
     const before=JSON.stringify([g.cols,g.map.decks,g.map.stairs,g.map.props]);
     G.uWater.value=g.map.water?.y ?? -99;
     G.uShadowDir.value.set(...(g.map.light?.dir || [.95,.5]));
-    attachSets(v,rows);
+    const random=Math.random;
+    let draws=0;
+    const probe=()=>{draws++;return random();};
+    try {
+      Math.random=probe;
+      attachSets(v,rows);
+      if (draws || Math.random!==probe) bad.push(id+' 建模影响战斗随机数 '+draws);
+    } finally { Math.random=random; }
     const sets=Object.fromEntries(v.sections.map(s=>[s.key,s]));
     if (v.setPrograms) for (const s of v.sections) {
       if (![...v.setPrograms].some(m=>m.fragmentShader===s.veil.material.fragmentShader && m.defines?.WINDOW))

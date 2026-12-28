@@ -87,6 +87,9 @@ export function temple(g,v,sets,bad) {
   travel(g,v,bad,[[-101,65.75],[-91,65.75]]);
   travel(g,v,bad,[[-80,42.37],[-70,42.37]]);
   const hall=sets.templeHall;
+  const stones=hall.lamps.filter(l=>l.groundLit);
+  if (stones.length!==2 || !stones.every(l=>g.map.lamps.some(a=>
+      a.x===l.x && a.z===l.z && a.k===l.strength && a.r===l.r))) bad.push('殿前石灯重复照亮地面');
   const roof=cast(hall.main,0,15,-17.421);
   if (!roof.some(q=>q.y>9) || !roof.some(q=>q.y>6.9 && q.y<8.3)) bad.push('少室山重檐层次有误');
   const p={x:0,z:-28.6,gy:3};

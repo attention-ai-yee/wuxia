@@ -420,7 +420,7 @@ export function updateSets(v, time, warm = false) {
   candidates.sort(nearest);
   for (let i=0;i<count;i++) {
     const l = candidates[i], k = l.strength * (.96+.04*Math.sin(time*5+l.x));
-    v.lamp(l.x,l.z,l.r,l.color,k*.596);
+    if (!l.groundLit) v.lamp(l.x,l.z,l.r,l.color,k*.596);
     G.uPoints.value[i].set(l.x,l.y,l.z,l.r);
     G.uFlames.value[i].set(...l.color).multiplyScalar(k);
   }
@@ -428,7 +428,31 @@ export function updateSets(v, time, warm = false) {
   cold.length = candidates.length = 0;
 }
 
-// 只在读图时建模，行走中不改随机数序列。离图时只留最近看过的少量静态数据。
+// Three.js 构造几何、材质和网格时从 Math.random 生成对象标识。
+// 只在同步构造期间使用独立序列，挂入场景前恢复，缓存命中与否都不影响敌招和掉落。
+const objectRandom = rng(10845);
+function createSection(view, key, group) {
+  const props = group.map(({p,o})=>({ ...p, y:p.y ?? o.y+.06 }));
+  const saved = Math.random;
+  try {
+    Math.random = objectRandom;
+    const section = new Section(SITES[key],props,(x,z)=>view.ground(x,z));
+    // 同一盏石灯原图已经照亮地面。沿用原来的强度和半径，只补空间受光。
+    for (const l of section.lamps) {
+      const base = view.map.lamps.find(a=>a.x===l.x && a.z===l.z);
+      if (base) {
+        l.groundLit = true;
+        l.r = base.r ?? l.r;
+        l.strength = base.k ?? l.strength;
+      }
+    }
+    return section;
+  } finally {
+    Math.random = saved;
+  }
+}
+
+// 只在读图时建模，离图时只留最近看过的少量静态数据。
 export function attachSets(view, rows) {
   const groups = new Map();
   for (const row of rows) {
@@ -437,8 +461,7 @@ export function attachSets(view, rows) {
     groups.get(key).push(row);
   }
   for (const [key,group] of groups) {
-    const section = view.setCache.get(key) || new Section(SITES[key],
-      group.map(({p,o})=>({ ...p, y:p.y ?? o.y+.06 })), (x,z)=>view.ground(x,z));
+    const section = view.setCache.get(key) || createSection(view,key,group);
     section.key = key;
     view.setCache.delete(key);
     section.attach(view, group);
