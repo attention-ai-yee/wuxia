@@ -25,8 +25,8 @@ function groundStrips({ mesh, H, nx, nz }) {
 }
 
 // 静景的脚点、屋顶进深都在顶点着色器里算，不能用原点的单位平面判断可见性。
-// 与 sprites.js 的四种投影对应。对整批取舍，不重排实例，保留遮挡索引和绘制顺序。
-function addBatch(batch, main, top) {
+// 与 sprites.js 的四种投影对应，每件四个范围，逐件取舍。
+function addBatch(batch) {
   const { aSize, aPos, aFx } = batch.a;
   const u = batch.mesh.material.uniforms, depth = u.uDeep.value;
   const dir = G.uShadowDir.value, water = G.uWater.value;
@@ -50,29 +50,51 @@ function addBatch(batch, main, top) {
       shadow.push(bounds(x - dx, 0, z - depth - dz, x + dx, 0, z + dz));
     }
   }
-  main.push({ batch, mesh: batch.mesh, boxes: body });
-  if (batch.refl) main.push({ batch, mesh: batch.refl, boxes: reflection });
-  if (batch.shadow) top.push({ batch, mesh: batch.shadow, boxes: shadow });
-  if (batch.base) top.push({ batch, mesh: batch.base, boxes: base });
+  return {
+    batch, lens: [], over: [],
+    main: [[batch.mesh, flat(body)], [batch.refl, flat(reflection)]].filter(([mesh]) => mesh),
+    top: [[batch.shadow, flat(shadow)], [batch.base, flat(base)]].filter(([mesh]) => mesh),
+  };
 }
 
-function applyBatches(frustum, batches) {
-  for (const { batch, mesh, boxes } of batches) {
-    mesh.visible = false;
+// 每帧要比上千个范围，摊成一列数字，不逐个访问对象。
+function flat(boxes) {
+  const out = new Float64Array(boxes.length * 6);
+  boxes.forEach(({ min, max }, i) => out.set([min.x, min.y, min.z, max.x, max.y, max.z], i * 6));
+  return out;
+}
+
+const planes = new Float64Array(24);
+function readPlanes(frustum) {
+  frustum.planes.forEach(({ normal, constant }, i) => planes.set([normal.x, normal.y, normal.z, constant], i * 4));
+}
+
+// 与 Frustum.intersectsBox 相同的判断。
+function inside(boxes, i) {
+  for (let p = 0; p < 24; p += 4) {
+    const a = planes[p], b = planes[p + 1], c = planes[p + 2];
+    if (a * boxes[a > 0 ? i + 3 : i] + b * boxes[b > 0 ? i + 4 : i + 1] + c * boxes[c > 0 ? i + 5 : i + 2] + planes[p + 3] < 0) return false;
+  }
+  return true;
+}
+
+// 同一镜头下的两种画法共用一份名单，任一种看得见就留下。
+function select(batch, parts, list) {
+  const fx = batch.a.aFx.array;
+  list.length = 0;
+  for (const part of parts) part[0].visible = false;
+  for (let i = 0; i < batch.n; i++) {
     // 接管后原画仍保留在原位，主体、墙脚、投影和倒影一起退出提交。
-    for (let i=0;i<boxes.length;i++) {
-      if (batch.a.aFx.getW(i)>0 && frustum.intersectsBox(boxes[i])) {
-        mesh.visible = true;
-        break;
-      }
-    }
+    if (!(fx[i * 4 + 3] > 0)) continue;
+    let seen = false;
+    for (const [mesh, boxes] of parts) if (inside(boxes, i * 6)) seen = mesh.visible = true;
+    if (seen) list.push(i);
   }
 }
 
 export function sceneryVisibility(terrain, batches) {
   const strips = groundStrips(terrain), geometry = terrain.mesh.geometry;
-  const main = [], top = [];
-  for (const batch of batches) addBatch(batch, main, top);
+  const items = batches.map(addBatch);
   const frustum = new THREE.Frustum(), matrix = new THREE.Matrix4();
   return (cam, overhead) => {
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
@@ -84,9 +106,11 @@ export function sceneryVisibility(terrain, batches) {
     }
     const start = Math.max(0, first);
     geometry.setDrawRange(start, last - start);
-    applyBatches(frustum, main);
+    readPlanes(frustum);
+    for (const { batch, main, lens } of items) select(batch, main, lens);
     // 镜头外的树仍能把影子投进画面，按影子图自己的范围判断。
-    frustum.setFromProjectionMatrix(matrix.multiplyMatrices(overhead.projectionMatrix, overhead.matrixWorldInverse));
-    applyBatches(frustum, top);
+    readPlanes(frustum.setFromProjectionMatrix(matrix.multiplyMatrices(overhead.projectionMatrix, overhead.matrixWorldInverse)));
+    for (const { batch, top, over } of items) select(batch, top, over);
+    for (const { batch, lens, over } of items) batch.show(lens, over);
   };
 }

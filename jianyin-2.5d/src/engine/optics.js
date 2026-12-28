@@ -9,11 +9,29 @@ export function lensDistance(view) {
   return -(m[2]*p.x + m[6]*h + m[10]*p.z + m[14]);
 }
 
-// 在高刷新率屏幕上限制提交频率，下一帧仍用两次实际更新间的时间。
+// 限帧时按屏幕刷新隔几次画一次，每一帧停留的时间才一样长。
+// 144 赫兹的屏幕硬凑 60 帧，会一会儿隔两次、一会儿隔三次，走起来一顿一顿的。
 export function clockLimit() {
-  let next = 0;
+  let next = 0, last = 0, wait = 0, every = 0;
+  const gaps = [];
+  const measure = gap => {
+    if (gap <= 0 || gap > 100) return;
+    gaps.push(gap);
+    if (gaps.length < 40) return;
+    // 取偏快的一档，个别长帧不会让它误判屏幕
+    const period = gaps.sort((a, b) => a - b)[10];
+    every = fps => Math.max(1, Math.floor(1000 / period / fps + .1));
+    gaps.length = 0;
+  };
   return (now, fps) => {
-    if (!fps) { next = 0; return true; }
+    measure(now - last);
+    last = now;
+    if (!fps) { next = wait = 0; return true; }
+    if (every) {
+      if (++wait < every(fps)) return false;
+      wait = 0;
+      return true;
+    }
     const step = 1000 / fps;
     if (now + .6 < next) return false;
     next = (now - next >= step ? now : next) + step;

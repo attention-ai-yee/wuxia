@@ -14,9 +14,15 @@ export class Audio {
     const c = this.ctx = new AudioContext(); this.sfx = c.createGain(); this.amb = c.createGain();
     // 只在众声齐发时收一收，平时不动
     const lim = c.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 8; lim.ratio.value = 8; lim.attack.value = .003; lim.release.value = .16; this.sfx.connect(lim).connect(c.destination); this.amb.connect(c.destination); this.setVol();
-    await Promise.all(FILES.map(async n => { try { this.buf[n] = await c.decodeAudioData(await (await fetch(at(`assets/audio/sfx/${n}.ogg`))).arrayBuffer()); } catch { /* 单个音效缺失不影响游戏 */ } }));
-    if (this.place) { const p = this.place; this.place = null; this.ambient(p); }
+    // 先把按键声备好就放行，其余在后台解码，网慢时点了按钮也不用干等
+    this.ready = Promise.all(FILES.map(async n => { try { this.buf[n] = await c.decodeAudioData(await this.fetch(n)); } catch { /* 单个音效缺失不影响游戏 */ } finally { delete this.raw[n]; } }))
+      .then(() => { if (this.place) { const p = this.place; this.place = null; this.ambient(p); } });
+    await Promise.race([this.ready, new Promise(done => setTimeout(done, 120))]);
   }
+  raw = {};
+  fetch(n) { return this.raw[n] ||= fetch(at(`assets/audio/sfx/${n}.ogg`)).then(r => r.arrayBuffer()); }
+  /** 贴图取完以后趁空闲先下好，第一次点按钮时只剩解码 */
+  async preload() { for (const n of FILES) if (!this.ctx) await this.fetch(n).catch(() => { delete this.raw[n]; }); }
   setVol() { if (this.ctx) { this.sfx.gain.value = this.vol.sfx * .92; this.amb.gain.value = this.vol.amb; } if (this.cur && !this.fading) this.cur.volume = this.level(); }
   level() { return Math.max(0, Math.min(1, this.vol.music * SOUND_RULE.music * 2 * (1 - this.duckV * .55))); }
   /** 按用途出声。at 为声音所在的位置（人或落点），省略则在正中；o.v 额外音量 dB，o.rate 音高 */

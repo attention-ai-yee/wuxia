@@ -3,12 +3,12 @@ import { TRAIL } from '../data/hero-motion.js';
 import { SCENERY, ARCH_POSTS, FLAG_SHIFT } from '../data/scenery.js';
 import * as THREE from 'three';
 import { G, bakeNoise, PITCH, FOV, CAM_DIST, VIEW_W, VIEW_N, VIEW_S, STRETCH, clamp, lerp, rng, pathDist } from './common.js';
-import { A } from './assets.js';
+import { A, upload, want } from './assets.js';
 import { SpriteBatch, BOUNCE, prepareLayers } from './sprites.js';
 import { buildTerrain, buildWater, buildDeck, deckHeight, buildStairs, stairHeight } from './terrain.js';
 import { Fx } from './fx.js';
 import { occlude } from './occlusion.js';
-import { SCENERY_BOUNDS } from '../data/visibility.js';
+import { SCENERY_BOUNDS, REACH } from '../data/visibility.js';
 import { QUALITY, DESKTOP, FOOT } from '../data/graphics.js';
 import { DOWN, LENS, finish } from './optics.js';
 import { attachSets, updateSets, detachSets } from './district.js';
@@ -16,6 +16,7 @@ import { sceneryVisibility } from './visibility.js';
 
 THREE.ColorManagement.enabled = false;
 const FS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }';
+const LATER = { add: () => -1 };
 const LAMPS = 160, CONTACTS = 256;
 
 // 场景件的默认高度（米）、摆动、投影长度
@@ -84,7 +85,7 @@ export class View {
   lamp(x, z, rad, col, k = 1) { if (this.ln >= LAMPS) return; if (this.map?.snow) k *= .42; const i = this.ln++; this.lp.setXYZ(i, x, z, rad); this.lc.setXYZ(i, col[0] * k, col[1] * k, col[2] * k); }
   /** 贴地的接触暗部：x z 半宽 半深 浓度 */
   contact(x, z, rx, rz, k, boots = false) {
-    if (this.cn >= CONTACTS) return;
+    if (this.cn >= CONTACTS || Math.abs(x - this.focus.x) > REACH.x || Math.abs(z - this.focus.z) > REACH.z) return;
     if (boots && this.scenery) for (const section of this.sections) {
       const [x0,z0,x1,z1] = section.def.bounds;
       if (x<x0 || x>x1 || z<z0 || z>z1) continue;
@@ -187,7 +188,7 @@ export class View {
     const by = measureProps(map), rows = []; this.feet = []; this.lamps = []; this.occl = [];
     for (const key in by) {
       const L2 = by[key], big = key.startsWith('b_'), flat = key === 'bg_hills';
-      const b = new SpriteBatch(A.tex[key], { cap: L2.length, veil: this.layers.veil[key], foot: this.layers.foot[key], shadow: flat ? 0 : big ? .3 : .75, base: big && key !== 'b_archway' && key !== 'b_gate_fort', reflect: !!map.water && !flat, deep: A.tex['deep_' + key] }).attach(this);
+      const b = new SpriteBatch(A.tex[key], { cap: L2.length, veil: this.layers.veil[key], foot: this.layers.foot[key], cast: this.layers.cast[key], shadow: flat ? 0 : big ? .3 : .75, base: big && key !== 'b_archway' && key !== 'b_gate_fort', reflect: !!map.water && !flat, deep: A.tex['deep_' + key] }).attach(this);
       L2.sort((a, c) => c[0].z - a[0].z);
       for (const [p, def] of L2) {
         const y = p.y ?? this.ground(p.x, p.z);
@@ -231,6 +232,8 @@ export class View {
   /** 每帧更新的立绘批次（人物、兵器、掉落物） */
   batch(key, opt) {
     if (this.dyn[key]) return this.dyn[key];
+    // 后台还没取到的立绘先空着，插到最前面去取，到了下一帧就画出来
+    if (!opt?.tex && !A.tex[key]) { want([key]).catch(() => {}); return LATER; }
     const batch=new SpriteBatch(opt?.tex || A.tex[key], {
       cap:48, dynamic:true, actor:!!A.meta.char[key], hero:key==='hero',
       fade:this.layers.fade[key], kind:1, shadow:TRAIL.shadow, reflect:!!this.map.water, ...opt,
@@ -257,7 +260,7 @@ export class View {
   /** 开局在读条里先编译着色器、上传贴图，进图和首次出招就不会顿一下 */
   warm(map, keys) {
     this.layers = prepareLayers(A.meta, keys.map(([key]) => key));
-    for (const k in A.tex) this.r.initTexture(A.tex[k]); this.r.initTexture(G.uNoise.value); this.load(map); this.look(0, 0, 0, 0, true); for (const [k, tex] of keys) this.batch(k, tex && { tex, cap: 32 }).add({ x: 0, z: 0, w: 1, h: 1, alpha: .5 });
+    upload(this.r); this.r.initTexture(G.uNoise.value); this.load(map); this.look(0, 0, 0, 0, true); for (const [k, tex] of keys) this.batch(k, tex && { tex, cap: 32 }).add({ x: 0, z: 0, w: 1, h: 1, alpha: .5 });
     // 进图前把遮挡和残影用到的透明材质也编译好。
     const prop = this.occl.find(o => !o.bob);
     if (prop) this.occlude([{ x: prop.x, z: prop.z - 1, gy: prop.y }], 0, true);

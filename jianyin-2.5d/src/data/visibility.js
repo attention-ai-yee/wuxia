@@ -18,3 +18,6 @@ export const SIGHT = {
   shoulder: .37, foot: .15, head: 2.1, feather: 2.45,
   opacity: .1, low: .26, enter: 20, leave: 8, settle: .01,
 };
+
+// 人物、兵器和脚下暗部离镜头焦点多远以内才提交。比影图范围宽，超宽屏的边角也在内。
+export const REACH = { x: 38, z: 42 };

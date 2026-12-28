@@ -85,9 +85,11 @@ export function market({ J, begin, full, steps }) {
     bad.push('旧设置未补上画面选项');
   for (const hz of [40,60,90,120,144,165]) {
     const due = clockLimit();
-    let draws = 0;
-    for (let i=0;i<hz*3;i++) if (due(i*1000/hz,60)) draws++;
-    if(Math.abs(draws-3*Math.min(60,hz))>1 || !due(3000,0) || !due(3001,0)) bad.push(hz+' 赫兹限帧错误');
+    // 前一秒认屏幕，之后每次间隔都要一样长，帧率不低于 60 或屏幕本身的刷新率
+    const at = [];
+    for (let i=0;i<hz*4;i++) if (due(i*1000/hz,60) && i>=hz) at.push(i);
+    const gaps = new Set(at.slice(1).map((v,i)=>v-at[i]));
+    if(gaps.size!==1 || at.length/3<Math.min(60,hz)-1 || at.length/3>100 || !due(9000,0) || !due(9001,0)) bad.push(hz+' 赫兹限帧错误');
   }
   return bad;
 }

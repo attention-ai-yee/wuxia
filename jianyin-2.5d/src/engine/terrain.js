@@ -2,11 +2,16 @@
 import * as THREE from 'three';
 import { G, LIGHT_GLSL, clamp } from './common.js';
 import { A } from './assets.js';
+import { ridgeRise } from './ridges.js';
 
 export const MARGIN = 26, CELL = .5;
+// 地表笔刷图每米几个像素。图再大也不超过多数显卡都支持的边长。
+const SPLAT = 9, SPLAT_MAX = 4096;
+// 高度只由地图编号和种子决定。算过一次就留着，回到老地方不用重算十几万个点。
+const heights = new Map();
 
 const GROUND = LIGHT_GLSL + /* glsl */`
-varying vec3 vW; varying vec3 vN; uniform sampler2D tSlab, tDirt, tGrass, tMoss, tWall, tSplat; uniform vec4 uExt; uniform vec3 cSlab, cDirt, cGrass, cMoss, cWall; uniform float uWater, uSnow, uRock;
+varying vec3 vW; varying vec3 vN; uniform sampler2D tSlab, tDirt, tGrass, tMoss, tWall, tCliff, tSplat; uniform vec2 uShadowDir; uniform vec4 uExt; uniform vec3 cSlab, cDirt, cGrass, cMoss, cWall; uniform float uWater, uSnow, uRock;
 float lum(vec3 c){ return dot(c,vec3(.33)); }
 void main(){
   if(vW.y<uWater-.12) discard;
@@ -37,14 +42,15 @@ void main(){
     float hor=abs(vN.x)>abs(vN.z)?p.y:p.x, aside=smoothstep(.35,.8,abs(vN.x));
     vec3 w=texture2D(tWall,vec2(hor*.2,vW.y*.2)).rgb*cWall;
     w*=.62+.3*mid+.12*max(0.,-vN.x);
-    if(uRock>.5){ // 天然崖壁：皴法式的层叠岩面
-      vec3 e2=texture2D(tDirt,vec2(hor*.16,vW.y*.3)).rgb; float g=dot(e2,vec3(.33)), a=fbm(vec2(hor*.35,vW.y*.5));
-      // 斧劈皴：竖向长、横向碎的石面，按左右起伏给明暗，不勾线
-      vec2 k=vec2(hor*.95+a*1.2,vW.y*.5-a*.6); float r0=fbm(k), r1=fbm(k+vec2(.1,.03)), r2=fbm(k*vec2(3.1,2.2)+5.), r3=fbm(k*vec2(3.1,2.2)+vec2(5.16,5.04));
-      float relief=clamp((r0-r1)*3.4+(r2-r3)*1.3,-.42,.34), streak=fbm(vec2(hor*4.6,vW.y*.55+a*2.));
-      w=mix(vec3(g),e2,.35)*vec3(1.02,1.,.95)*cWall*(.66+.42*a); w*=.92+relief*(1.-aside*.7); w*=.8+.34*mix(streak,.5,aside*.8); w*=.8+.24*smoothstep(.3,.55,r0); w*=.86+.3*max(0.,-vN.x); }
-    w=mix(w,vec3(.36,.42,.25),smoothstep(.55,.75,fbm(vec2(hor*.8,vW.y*2.)))*(uRock>.5?.22:.5));
-    w=mix(w,vec3(.66,.71,.8),uSnow*.55);
+    if(uRock>.5){ // 天然崖壁：斧劈皴的石面（tools/cliff.py）。两个朝向各取一次，转角处收窄交界，不把石纹拉长
+      vec2 lean=vec2(fbm(p*.5+3.),fbm(p*.5+17.))-.5; float turn=smoothstep(.42,.58,abs(vN.x)/(abs(vN.x)+abs(vN.z)+1e-4));
+      vec2 cu=vec2(0.,vW.y*.12)+lean*.12;
+      vec3 rock=mix(texture2D(tCliff,cu+vec2(p.x*.16,0.),-.5).rgb,texture2D(tCliff,cu+vec2(p.y*.16+.37,0.),-.5).rgb,turn);
+      w=mix(vec3(lum(rock)),rock,.8)*cWall*(.78+.44*fbm(p*.21+vW.y*.1+8.));
+      // 迎着日头的一面亮，背面沉下去；崖脚压暗，才立得住
+      w*=1.-.24*clamp(vN.x*sign(uShadowDir.x),-.6,1.); }
+    w=mix(w,vec3(.36,.42,.25),smoothstep(.55,.75,fbm(vec2(hor*.8,vW.y*2.)))*(uRock>.5?.12:.5));
+    w=mix(w,vec3(.66,.71,.8),uSnow*(uRock>.5?.3:.55));
     w=mix(w,vec3(.9,.93,.97),uSnow*smoothstep(.62,.7,mid)*.6);
     float wet=smoothstep(uWater+.55,uWater,vW.y); w*=1.-wet*.45;
     c=mix(w,c,smoothstep(.62,.8,vN.y));
@@ -60,8 +66,14 @@ void main(){
 export function terrainGrid(map) {
   const x0 = map.ox - map.w / 2 - MARGIN, z0 = map.oz - map.d / 2 - MARGIN, W = map.w + MARGIN * 2, D = map.d + MARGIN * 2;
   const nx = Math.round(W / CELL) + 1, nz = Math.round(D / CELL) + 1;
-  const H = new Float32Array(nx * nz);
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) H[j * nx + i] = map.height(x0 + i * CELL, z0 + j * CELL);
+  if (map.ridges) map.rise = ridgeRise(map.ridges);
+  const key = [map.id, map.seed, x0, z0, nx, nz].join();
+  let H = heights.get(key);
+  if (!H) {
+    H = new Float32Array(nx * nz);
+    for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++) H[k++] = map.height(x0 + i * CELL, z0 + j * CELL);
+    heights.set(key, H);
+  }
   const at = (i, j) => H[clamp(j, 0, nz - 1) * nx + clamp(i, 0, nx - 1)];
   const height = (px, pz) => {
     const fx = clamp((px - x0) / CELL, 0, nx - 1.001), fz = clamp((pz - z0) / CELL, 0, nz - 1.001), i = fx | 0, j = fz | 0, a = fx - i, b = fz - j;
@@ -71,18 +83,25 @@ export function terrainGrid(map) {
 }
 
 export function buildTerrain(map) {
-  const { height, at, H, nx, nz, x0, z0, W, D } = terrainGrid(map);
+  const { height, H, nx, nz, x0, z0, W, D } = terrainGrid(map);
   const pos = new Float32Array(nx * nz * 3), nor = new Float32Array(nx * nz * 3), idx = new Uint32Array((nx - 1) * (nz - 1) * 6);
-  for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k += 3) {
-    pos[k] = x0 + i * CELL; pos[k + 1] = at(i, j); pos[k + 2] = z0 + j * CELL;
-    const a = at(i - 1, j) - at(i + 1, j), b = at(i, j - 1) - at(i, j + 1), l = Math.hypot(a, 2 * CELL, b);
-    nor[k] = a / l; nor[k + 1] = 2 * CELL / l; nor[k + 2] = b / l;
+  for (let j = 0, k = 0, n = 0; j < nz; j++) {
+    const up = j > 0 ? -nx : 0, down = j < nz - 1 ? nx : 0;
+    for (let i = 0; i < nx; i++, k += 3, n++) {
+      pos[k] = x0 + i * CELL; pos[k + 1] = H[n]; pos[k + 2] = z0 + j * CELL;
+      const a = H[i > 0 ? n - 1 : n] - H[i < nx - 1 ? n + 1 : n], b = H[n + up] - H[n + down], l = Math.sqrt(a * a + 4 * CELL * CELL + b * b);
+      nor[k] = a / l; nor[k + 1] = 2 * CELL / l; nor[k + 2] = b / l;
+    }
   }
-  for (let j = 0, k = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i; idx.set([a, a + nx, a + 1, a + 1, a + nx, a + nx + 1], k); k += 6; }
+  for (let j = 0, k = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    const a = j * nx + i, b = a + nx;
+    idx[k++] = a; idx[k++] = b; idx[k++] = a + 1;
+    idx[k++] = a + 1; idx[k++] = b; idx[k++] = b + 1;
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1));
 
-  const PX = 9, c = document.createElement('canvas'); c.width = Math.round(W * PX); c.height = Math.round(D * PX);
+  const PX = Math.min(SPLAT, SPLAT_MAX / W, SPLAT_MAX / D), c = document.createElement('canvas'); c.width = Math.round(W * PX); c.height = Math.round(D * PX);
   const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height);
   x.setTransform(PX, 0, 0, PX, -x0 * PX, -z0 * PX); x.globalCompositeOperation = 'source-over'; x.lineCap = x.lineJoin = 'round';
   map.paint(brush(x));
@@ -91,7 +110,7 @@ export function buildTerrain(map) {
   const slab = (px0, pz0) => px[(clamp(Math.floor(pz0 - z0), 0, lc.height - 1) * lc.width + clamp(Math.floor(px0 - x0), 0, lc.width - 1)) * 4] / 255;
   const splat = new THREE.CanvasTexture(c); splat.colorSpace = THREE.NoColorSpace;
   const col = v => ({ value: new THREE.Vector3(...(v || [1, 1, 1])) }), t = map.ground || {};
-  const u = { ...G, uRock: { value: map.rock ? 1 : 0 }, tSlab: { value: A.tex[t.slab || 'slabs'] }, tDirt: { value: A.tex.dirt }, tGrass: { value: A.tex.grass }, tMoss: { value: A.tex.moss }, tWall: { value: A.tex.brick }, tSplat: { value: splat }, uExt: { value: new THREE.Vector4(x0, z0, W, D) }, cSlab: col(t.cSlab), cDirt: col(t.cDirt), cGrass: col(t.cGrass), cMoss: col(t.cMoss), cWall: col(t.cWall) };
+  const u = { ...G, uRock: { value: map.rock ? 1 : 0 }, tSlab: { value: A.tex[t.slab || 'slabs'] }, tDirt: { value: A.tex.dirt }, tGrass: { value: A.tex.grass }, tMoss: { value: A.tex.moss }, tWall: { value: A.tex.brick }, tCliff: { value: A.tex.cliff }, tSplat: { value: splat }, uExt: { value: new THREE.Vector4(x0, z0, W, D) }, cSlab: col(t.cSlab), cDirt: col(t.cDirt), cGrass: col(t.cGrass), cMoss: col(t.cMoss), cWall: col(t.cWall) };
   const mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: 'varying vec3 vW,vN; void main(){ vW=position; vN=normal; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }', fragmentShader: GROUND });
   // 先画桥、房屋和人物，已被挡住的地表可以跳过混色。同深度时仍让前景盖住地面。
   mat.depthFunc = THREE.LessDepth;
@@ -119,10 +138,9 @@ function brush(x) {
 }
 
 export function buildWater(map, ter) {
-  const n = ter.nx * ter.nz, d = new Uint8Array(n);
-  for (let i = 0; i < n; i++) d[i] = clamp((ter.H[i] + 4) / 8, 0, 1) * 255;
+  const n = ter.nx * ter.nz;
   // DataTexture 行距按 4 字节对齐会错位，改用 RGBA
-  const px = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { px[i * 4] = d[i]; px[i * 4 + 3] = 255; }
+  const px = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { px[i * 4] = clamp((ter.H[i] + 4) / 8, 0, 1) * 255; px[i * 4 + 3] = 255; }
   const ht = new THREE.DataTexture(px, ter.nx, ter.nz); ht.minFilter = ht.magFilter = THREE.LinearFilter; ht.needsUpdate = true;
   const w = map.water;
   const u = { ...G, tH: { value: ht }, uExt: { value: new THREE.Vector4(ter.x0, ter.z0, ter.W, ter.D) }, uDeep: { value: new THREE.Vector3(...(w.deep || [.16, .38, .37])) }, uShal: { value: new THREE.Vector3(...(w.shallow || [.46, .66, .56])) }, uFlow: { value: new THREE.Vector2(...(w.flow || [0, .5])) }, uIce: { value: w.ice || 0 } };

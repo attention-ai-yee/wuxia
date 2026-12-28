@@ -91,6 +91,8 @@ export function impact({ J, begin, full, steps }) {
     } finally { Math.random = rnd; }
     check(!calls, '粒子消耗了战斗随机数');
     let p = start(), f = foe(p, { wpn: 'saber' });
+    // 镜头外的人不提交，先把镜头移到人身上
+    view.look(p.x, p.gy, p.z, 0, true);
     steps(1);
     f.hp = 1;
     g.hitFoe(f, { type: 'sword', dir: 0, mul: 1, poise: 10 });
