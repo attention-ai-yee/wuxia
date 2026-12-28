@@ -1,4 +1,5 @@
 // 基础武学：伤害不高，胜在冷却短、内力省，负责铺垫和衔接
+import { strikeCue } from './heroMotion.js';
 import { T } from '../engine/fx.js';
 import { COL } from '../data/arts.js';
 import { arc } from './combat.js';
@@ -38,7 +39,9 @@ export const BASICS = {
     if (t) { p.comboFoe = t; p.aim = Math.atan2(t.z - p.z, t.x - p.x); const v = clamp((Math.hypot(t.x - p.x, t.z - p.z) - 1.3) * 9, 0, 22); p.kx = Math.cos(p.aim) * v; p.kz = Math.sin(p.aim) * v; }
     else if (isAutoAim(g)) { const far = pickAutoTarget(g, AIM.autoRange); if (far) p.aim = Math.atan2(far.z - p.z, far.x - p.x); }
     g.act({ dur: .36, wind: .08, aimLock: true, track: t, trackRange: 5.2 });
+    const strike = strikeCue(p.act, 3);
     g.after(.12, () => {
+      strike();
       const [x, z] = at(p, p.aim, 1.2); g.audio.play('point', p);
       g.fx.spawn({ type: T.BEAM, x, y: p.gy + 1.35, z, w: 1.9, h: .3, rot: p.aim, life: .16, color: VIOLET }); stroke(g, p, p.aim, 2.4, .4, VIOLET, { life: .2, y: 1.35 });
       let n = 0; g.cone(p.x, p.z, p.aim, 2.7, .8, f => {
@@ -53,7 +56,8 @@ export const BASICS = {
     const a = resolveRangedAim(g, 5.5, .42).angle; p.aim = a;
     const L = 4.6, ox = p.x, oz = p.z, hit = new Set(); g.act({ dur: .34, wind: .05, super: true, inv: .22, a0: 2.3, a1: .2, aimLock: true });
     let gone = 0;
-    g.after(.05, () => { g.audio.play('swallow', p); g.zone({ life: .17, every: 9, follow: p, step(z, dt) {
+    const strike = strikeCue(p.act, 1, true);
+    g.after(.05, () => { strike(); g.audio.play('swallow', p); g.zone({ life: .17, every: 9, follow: p, step(z, dt) {
       const d = Math.min(L - gone, L / .15 * dt); if (d > 0) { gone += d; g.move(p, Math.cos(a) * d, Math.sin(a) * d); p.ghosts.push({ x: p.x, z: p.z, air: 0, face: p.face, pose: 'strike', dir: 'side', dist: p.dist, gait: p.gait, t: 0, tint: [.75, .92, 1.1, 0] }); }
       g.area(p.x, p.z, 1.15, f => { if (hit.has(f)) return; hit.add(f); g.hitFoe(f, { mul: g.sk('chaoshui'), type: g.kind(), dir: a + 1.3, kb: 1.5, color: STEEL, poise: 12 }); });
     }, onEnd() {

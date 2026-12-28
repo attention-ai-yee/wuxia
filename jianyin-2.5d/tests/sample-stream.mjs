@@ -35,8 +35,12 @@ export function replaySamples(name, game) {
   const newActor = f => !f.dummy && !sheets.has(f.sheet);
   return dt => {
     const p = game.player;
-    if (first || (game.save.armed && !p.wpn && (p.combatT > 0 || p.guard || p.act)) ||
-        game.foes.some(newActor)) {
+    // 闲置手持不再清空 p.wpn，改查实际会创建的图集批次。
+    const gear = game.kind();
+    const active = p.combatT > 0 || p.guard || p.act;
+    const newlyHeld = gear !== 'fist' && !sheets.has('wpn_' + gear) &&
+      (active || !sheets.has('wpn_' + gear + '_carry'));
+    if (first || newlyHeld || game.foes.some(newActor)) {
       first = false;
       draw.call(game, dt);
     }

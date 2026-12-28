@@ -4,6 +4,7 @@ import { NPC } from '../src/data/story.js';
 import { ALL_ENCOUNTERS } from '../src/data/encounters.js';
 import { TOWN_FOLK } from '../src/data/town.js';
 import { fall } from '../src/game/impact.js';
+import { STRIDE, CUT } from '../src/data/hero-motion.js';
 import { PUPPET } from '../src/data/posture.js';
 import { STRETCH } from '../src/engine/common.js';
 import { frameAxis, gripPoint } from '../src/engine/posture.js';
@@ -31,8 +32,18 @@ function checkAtlas(char, check) {
       const attack = key === 'hero' ? (f >= 21 && f <= 23) || (f >= 56 && f < 66) || f === 81 || f >= 86 :
         f > 0 && (f < m.walk[0] || [m.wind, m.strike, m.hurt].some(r => inRow(r, f)));
       const degrees = Math.atan2(Math.abs(head[0]-hip[0]), (head[1]-hip[1])*TALL) * 180 / Math.PI;
-      check(degrees <= (attack ? 8 : 2), at + ' 头腰偏角 ' + degrees.toFixed(2) + ' 度');
-      if (!attack) check(Math.abs(head[0]) <= 6, at + ' 头心离开脚下中轴');
+      const error = at + ' 头腰偏角 ' + degrees.toFixed(2) + ' 度';
+      if (key === 'hero' && f >= STRIDE.side[0]) {
+        const pitch = Math.sign(head[0]-hip[0])*degrees;
+        if (f < STRIDE.side[1]) check(pitch >= 2 && pitch <= 5, error);
+        else if (f < STRIDE.front[0]) check(pitch >= 7 && pitch <= 12, error);
+        else if (f < CUT.first) check(degrees <= 1 && Math.abs(head[0]) <= 6, error);
+        else if (f < CUT.exit) check(pitch >= -6 && pitch <= 23, error);
+        else check(degrees <= 7, error);
+      } else {
+        check(degrees <= (attack ? 8 : 2), error);
+        if (!attack) check(Math.abs(head[0]) <= 6, at + ' 头心离开脚下中轴');
+      }
       points.push({ at, head, hip, degrees });
       // 检查发力和衣摆反向时的极值。三角形翻面会撕开衣袖，即使头腰仍在一条线上。
       for (const sign of [-1, 1]) {

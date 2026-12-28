@@ -24,6 +24,24 @@ float blade(vec2 p, float a, float r, float t, float seed, float aa, inout vec3 
   return w*max(max(spine,cut*hair*.86),(.65*silk+.45*split)*hair)*(.46+.54*taper);
 }
 
+// 贴刃的飞白。亮边从当前锋尖向后收细，刺剑只留直线。
+float afterBlade(vec2 p, float a, float r, float t, float arc, float aa, out float hot){
+  if(arc==0.){
+    float w=max(.0,1.-abs(p.x));
+    hot=edge(p.y,.075*w,aa)*w;
+    return hot+.45*w*(1.-smoothstep(.0,.7,abs(p.y)));
+  }
+  float u=a/arc;
+  float taper=smoothstep(-.025,.09,u)*(1.-smoothstep(.23,1.,u));
+  float rim=.92-r-.047*u*u;
+  float cut=edge(rim,.012*taper,aa);
+  float dry=noise(vec2(65.*r,5.*u));
+  float silk=edge(rim-.055-.021*sin(7.*u),.006,aa);
+  float wing=smoothstep(-aa,.02,rim)*(1.-smoothstep(.0,.19*taper+.001,rim));
+  hot=cut*.91*taper;
+  return (cut+.44*silk*dry+wing*(.72+.24*dry))*taper*(1.-t*t);
+}
+
 // 预警按实际判定几何绘制。外界线始终可见，细亮线随蓄力向外推进。
 // 气劲用一条亮芯和两股错开的细丝，保留出手与落点的暗部。
 float ray(vec2 p,float t,float seed,float aa,out float hot){

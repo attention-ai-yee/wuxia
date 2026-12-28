@@ -6,7 +6,8 @@ import { COL, RESONANCE, WEAPONS } from '../data/arts.js';
 import { INPUT } from '../data/timing.js';
 import { BOW, AIM } from '../data/rules.js';
 import { STRIKE } from '../data/combos.js';
-import { clamp } from '../engine/common.js';
+import { HOLD as GRIP } from '../data/hero-motion.js';
+import { STRETCH } from '../engine/common.js';
 import { Y, scr } from './combat.js';
 import { resolveRangedAim } from './aim.js';
 import { crackle, gather, stroke } from './flair.js';
@@ -20,15 +21,19 @@ const cramped = (g, f) => Math.hypot(f.x - g.player.x, f.z - g.player.z) < BOW.n
 /** 射出一支箭。big 是带长虹的重箭 */
 function loose(g, p, a, o) {
   const [x, z] = nock(p, a), big = o.big, color = o.color || HORN;
+  // 离弦只收起搭箭，飞行中的箭仍从原有判定点出发。
+  if (p.act?.nock) p.act.looseAt ??= p.act.t;
+  const height = p.motion?.bow ? p.hy-p.gy-Y : 0;
   g.shoot({ team: 'p', x, z, vx: Math.cos(a) * o.speed, vz: Math.sin(a) * o.speed, homing: o.homing || 0, target: o.target, life: o.range / o.speed, r: big ? .7 : .34, pierce: !!big, ghost: !!big, lamp: big ? 4 : 0, color, onHit: o.onHit, wake: o.wake,
     o: { type: 'bow', dir: a, color, ...o.hit },
     draw(s, fx) {
       const color = s.color, d = Math.atan2(s.vz, s.vx), r = scr(Math.cos(d), Math.sin(d)), k = big ? 1.7 : 1;
-      fx.put(T.TRAIL, s.x - Math.cos(d) * 1.1 * k, s.wy, s.z - Math.sin(d) * 1.1 * k, 2.4 * k, .41 * k, { up: 1, rot: r, t: s.t, color, a: big ? .93 : .71 });
-      if (big) fx.put(T.WISP, s.x - Math.cos(d) * 2.4, s.wy, s.z - Math.sin(d) * 2.4, 5.4, 1.1, { up: 1, rot: r, color, a: .7, t: .5 });
-      fx.put(T.ARROW, s.x, s.wy, s.z, 1.35 * k, .3 * k, { up: 1, rot: r, color: [.5, .34, .2], add: 0 });
+      const y = s.wy + height * Math.max(0, 1-s.t/GRIP.string.fade)**2;
+      fx.put(T.TRAIL, s.x - Math.cos(d) * 1.1 * k, y, s.z - Math.sin(d) * 1.1 * k, 2.4 * k, .41 * k, { up: 1, rot: r, t: s.t, color, a: big ? .93 : .71 });
+      if (big) fx.put(T.WISP, s.x - Math.cos(d) * 2.4, y, s.z - Math.sin(d) * 2.4, 5.4, 1.1, { up: 1, rot: r, color, a: .7, t: .5 });
+      fx.put(T.ARROW, s.x, y, s.z, 1.35 * k, .3 * k, { up: 1, rot: r, color: [.5, .34, .2], add: 0 });
     } });
-  g.fx.spawn({ type: T.STAR, x, y: p.gy + Y, z, w: big ? 2.6 : 1, life: .12, up: 1, color });
+  g.fx.spawn({ type: T.STAR, x, y: p.gy + Y + height, z, w: big ? 2.6 : 1, life: .12, up: 1, color });
 }
 
 export function bowAttack(g, p) {
@@ -114,7 +119,7 @@ export const SHOTS = {
 
 /** 绝技「流星赶月」：箭射上天，再落到敌人头上 */
 export function meteor(g, p, inv) {
-  g.act({ dur: 1.4, wind: .4, a0: -.5, a1: -.5, super: true, inv }); g.after(.4, () => g.audio.play('ult', p));
+  g.act({ dur: 1.4, wind: .4, drawArrow: true, a0: -.5, a1: -.5, super: true, inv }); g.after(.4, () => g.audio.play('ult', p));
   g.zone({ life: 1.5, every: .085, tick(z) {
     if (z.t < .4) return; g.audio.play('bow', p, { v: -7, rate: 1.2 });
     const near = g.foes.filter(f => !f.dead && Math.hypot(f.x - p.x, f.z - p.z) < 12), f = near[Math.random() * near.length | 0], a = Math.random() * 6.28, R = f ? Math.random() * .9 : 2 + Math.random() * 5, c = f || p;
@@ -126,7 +131,10 @@ export function meteor(g, p, inv) {
 
 /** 弦上的箭：拉弓时搭着，离弦就没了 */
 export function drawNock(g, p) {
-  const a = p.act; if (p.wpn !== 'bow' || !a || a.t >= a.wind) return;
-  const pull = clamp(a.t / a.wind, 0, 1) * .45, c = Math.cos(p.aim), s = Math.sin(p.aim);
-  g.fx.put(T.ARROW, p.x + c * (.95 - pull), p.gy + Y - .1, p.z + s * (.95 - pull) + .02, 1.25, .28, { up: 1, ground: p.gy, rot: scr(c, s), color: [.5, .34, .2], add: 0, zb: 3 });
+  const a = p.act;
+  if (p.wpn !== 'bow' || !(a?.nock || a?.drawArrow) || a.t >= (a.looseAt ?? a.wind)) return;
+  const rot = scr(Math.cos(p.aim), Math.sin(p.aim));
+  const forward = 1.25 * .475 - GRIP.string.offset - (p.motion?.pull || 0);
+  g.fx.put(T.ARROW, p.hx + Math.cos(rot)*forward, p.hy + Math.sin(rot)*forward*STRETCH,
+    p.z, 1.25, .28, { up: 1, ground: p.gy, rot, color: [.5, .34, .2], add: 0, zb: 3 });
 }

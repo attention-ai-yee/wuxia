@@ -1,0 +1,386 @@
+import { readFileSync } from 'node:fs';
+import * as THREE from 'three';
+import { weaponBatch } from '../src/game/heroGrip.js';
+import { View } from '../src/engine/view.js';
+import { prepareLayers } from '../src/engine/sprites.js';
+import { WEAPONS } from '../src/data/arts.js';
+import { HOLD, CUT, STRIDE } from '../src/data/hero-motion.js';
+import { GAIT } from '../src/data/rules.js';
+import { PITCH, STRETCH } from '../src/engine/common.js';
+import { gripPoint } from '../src/engine/posture.js';
+import { T } from '../src/engine/fx.js';
+import { HAND, K, TALL, WTEX } from '../src/game/actor.js';
+
+const marks = JSON.parse(readFileSync(new URL('./axis-samples.json', import.meta.url))).hero;
+const range = xs => Math.max(...xs) - Math.min(...xs);
+const heading = (a,b) => Math.atan2(Math.sin(a-b),Math.cos(a-b));
+
+function drawingLayers(check) {
+  const meta = { char: {}, world: {} }, layers = prepareLayers(meta, []);
+  const view = {
+    layers, dyn: {}, map: { water: true }, batch: View.prototype.batch,
+    scene: new THREE.Scene(), shadowScene: new THREE.Scene(),
+  };
+  const rnd = Math.random;
+  let count = 0;
+  try {
+    const track = () => { count++; return rnd(); };
+    Math.random = track;
+    for (const name of ['sword','saber','bow']) {
+      const tex = WTEX[name];
+      const base = count;
+      const idle = weaponBatch(view,name,tex,true);
+      idle.add({ x:1, z:0, w:1, h:1, upright:1, alpha:1, lightX:0 });
+      check(idle.a.aPace.getZ(0) === 0 && idle.a.aPace.getW(0) === 1, name+' 持械受光原点丢失');
+      idle.flush(false);
+      check(idle.geo.instanceCount === 1 && idle.layer && idle.refl && idle.shadow &&
+        weaponBatch(view,name,tex,true) === idle, name+' 脱战图层或批次复用不正确');
+      check(count === base && Math.random === track, name+' 闲时手持改变随机序列');
+      const battle = weaponBatch(view,name,tex,false);
+      check(count > base && battle !== idle && weaponBatch(view,name,tex,true) === battle,
+        name+' 已经有同类兵器时没有合批');
+    }
+  } finally {
+    Math.random = rnd;
+    for (const b of Object.values(view.dyn)) b.dispose(false);
+    for (const mat of Object.values(layers.fade)) mat.material.dispose();
+  }
+  check(!view.scene.children.length && !view.shadowScene.children.length, '离图后仍有兵器图层');
+}
+
+// 用真实按键、战斗队列和绘制函数。只接收提交给 GPU 的画格、手位和刃光。
+export function heroMotion({ J, begin, full }) {
+  const { game:g, A, view } = J(), bad = new Set();
+  const check = (ok, text) => { if (!ok && bad.size < 25) bad.add(text); };
+  const m = A.meta.char.hero, initial = { ...WTEX };
+  let sp, held, edge, contact, batch, arrow;
+  const draw = g.drawWorld, { sprite, batch: getBatch } = view, put = view.fx.put;
+  // 连兵器该不该画也由游戏决定。Node 只接住提交给图集批次的最终数据。
+  g.drawWorld = Object.getPrototypeOf(g).drawWorld;
+  view.sprite = (key, row) => { if (key === 'hero' && row.alpha === 1) sp = row; };
+  view.batch = name => ({ add(row) {
+    if (name.startsWith('wpn_') && row.alpha === 1) {
+      held = row;
+      batch = name.replace(/_carry$/, '');
+    }
+  }});
+  view.fx.put = (type, ...args) => {
+    if (type === T.EDGE) edge = args;
+    if (type === T.ARROW && args[5].ground !== undefined) arrow = args;
+  };
+  const cone = g.cone;
+  g.cone = function(...args) { contact = args.slice(0,5); return cone.apply(this,args); };
+  function start(weapon = 'iron') {
+    begin(full({ map: 'grove', weapon, armed: weapon !== 'fist', main: 3 }));
+    g.foes = [];
+    g.npcs = [];
+    const p = g.player;
+    g.place(p, -12, 4);
+    view.look(p.x, p.gy, p.z-1.6, 0, true);
+    p.face = 1;
+    p.combatT = 4;
+    p.comboGap = 9;
+    g.mouse.x = view.w*.9;
+    g.mouse.y = view.h*.55;
+    return p;
+  }
+  function sample(p, dt) {
+    arrow = edge = contact = held = batch = sp = null;
+    g.update(dt);
+    const kind = g.kind(), empty = kind === 'fist';
+    check(!!sp && (sp.pace || []).every(Number.isFinite), '人物位置异常 ' + p.pose);
+    check(empty ? !held && !p.wpn : !!held && batch === 'wpn_'+kind && kind === p.wpn,
+      g.save.weapon + ' 持械状态不同步 ' + p.pose);
+    const f = Math.round((1-sp.uv[1])*m.rows-1)*m.cols + Math.round(sp.uv[0]*m.cols);
+    const [x,y,bx,by,...feet] = marks[f];
+    const point = (x,y) => gripPoint(sp,[x,500-y]);
+    const head = point(x,y), hip = point(bx,by);
+    const tilt = Math.atan2(head[0]-hip[0], (head[1]-hip[1])*TALL)*180/Math.PI;
+    const offhand = held && (p.motion?.free || p.act?.freeHand) && (m.off[f] || HOLD.off[f-86]);
+    const h = offhand || HAND.hero[f] || m.hand[f];
+    const [u,v] = gripPoint(sp,h);
+    if (held) {
+      const handle = held.h*(kind === 'bow' ? .5 : .13), a = held.rot;
+      const dx = held.x + held.face*handle*Math.sin(a) - sp.x - sp.face*u*K;
+      const dy = held.y + handle*Math.cos(a)*STRETCH - sp.y - (v+12)*K*TALL*STRETCH;
+      check(Math.hypot(dx,dy) < .0001, '握柄偏离手心 ' + f);
+      if (p.act?.nock && p.act.looseAt === undefined && p.act.t < p.act.wind) {
+        check(!!arrow && held.bend >= 0, '搭箭时弓弦缺失');
+        if (arrow) {
+          const [x,y,z,,,o] = arrow;
+          const cross = (x-p.hx)*Math.sin(o.rot) - (y-p.hy)*Math.cos(o.rot)/STRETCH;
+          check(Math.abs(cross)<.0001 && z === p.z, '箭身偏离弓把');
+        }
+      } else if (!p.act?.drawArrow) check(!arrow && !held.bend, '离弦后残留搭箭');
+      const tip = v*K*TALL + (held.h-handle)*Math.cos(a);
+      const end = v*K*TALL - handle*Math.cos(a);
+      check(Math.min(tip,end) + (p.air || 0) > .04, kind + ' 兵器落到地面以下 ' + f);
+      check(held.lightX === sp.x && held.ground === sp.ground && held.z === sp.z && held.upright && sp.upright &&
+        !sp.rot, kind + ' 人物与兵器没有共用投影');
+      if (p.motion?.dir === 'back') check(held.dz < 0, kind + ' 背身时浮在衣物前');
+      if (p.motion?.rest && p.motion.dir !== 'back') check(held.dz > 0, '正侧面待机时握把被挡');
+    }
+    return { f, feet, tilt, head, hip, u, v, edge, contact, angle: held?.rot };
+  }
+
+  // 交锋时刻和命中扇面独立取自原来的判定，不从姿势反推。
+  function combo(weapon, hits, radius, half, hz) {
+    const p = start(weapon), id = weapon + ' ' + hz;
+    const events = [], track = [];
+    g.mouse.l = true;
+    for (let i = 0; i < hz * 1.75; i++) {
+      const r = sample(p, 1/hz);
+      if (r.contact) {
+        const n = events.length;
+        events.push(i);
+        check(r.f === CUT.first+n*CUT.count+5, id + ' 出手画格和判定错开');
+        check(r.u > 183 && r.tilt > 10, id + ' 交锋时没有送肩伸手');
+        check(Math.abs(r.contact[3]-radius[n]) < .0001 && r.contact[4] === half[n], id + ' 判定扇面改变');
+        if (weapon !== 'fist') {
+          check(Math.abs(r.angle - Math.PI/2) < .33 && r.edge,
+            id + ' 剑锋或抹帧没有到位');
+          check(Math.sign(r.edge?.[5].seed || 0) === sp.face*[1,-1,1,0][n], id + ' 刃光方向错误');
+        } else check(!r.edge, id + ' 空手带出了刃光');
+        if (events.length === hits.length) g.mouse.l = false;
+      }
+      if (p.act?.normal) {
+        const n = p.step - 1;
+        (track[n] ||= []).push(r);
+        if (n && track[n].length === 1) {
+          const last = track[n-1].at(-1);
+          check(Math.hypot(last.u-r.u,last.v-r.v) < 50, id + ' 两式间的手位跳变');
+          if (held) check(Math.abs(heading(r.angle,last.angle)) < .35, id + ' 转式时弹剑');
+        }
+      }
+    }
+    check(events.length === hits.length, id + ' 普攻段数改变');
+    if (hz === 60) {
+      check(events.join() === hits.join(), id + ' 普攻判定改在 ' + events);
+      for (const row of track) {
+        check(new Set(row.map(r=>r.f)).size >= 10, id + ' 出招缺少过渡帧');
+        check(range(row.map(r=>r.hip[0])) > 35 && range(row.map(r=>r.hip[1])) > 17, id + ' 下盘未移动');
+        check(range(row.map(r=>r.feet[0])) > 20, id + ' 没有垫步');
+      }
+    }
+  }
+
+  function run(keys, hz, gait = 'run', weapon = 'iron') {
+    const p = start(weapon), id = weapon + ' ' + keys + ' ' + hz + ' ' + gait;
+    const walk = gait === 'walk', sprint = gait === 'sprint';
+    const mode = +!walk;
+    if (walk) p.chill = 5;
+    p.combatT = 0;
+    const flat = !keys.includes('W') && !keys.includes('S'), upright = keys.length === 1 && !flat;
+    const direction = keys.includes('A') ? -1 : 1;
+    const rows = [], drift = [], layers = new Set();
+    let last;
+    for (const k of keys) g.keys.add('Key'+k);
+    if (sprint) g.keys.add('ShiftLeft');
+    for (let n = 0; n < hz*.86; n++) {
+      const r = sample(p,1/hz);
+      if (n < hz*.18) continue;
+      rows.push(r);
+      const dir = upright ? keys === 'W' ? 'back' : 'front' : 'side';
+      const i = r.f - STRIDE[dir][mode];
+      layers.add(Math.sign(held.dz));
+      check(i >= 0 && i < STRIDE.count, id + ' 未连续跑动 ' + r.f);
+      if (upright) check(Math.abs(r.tilt) < 1 && sp.face === 1, id + ' 上下跑偏向一侧');
+      else check(sp.face === direction && r.tilt >= (walk ? 1 : 4) && r.tilt <= (walk ? 5 : 12), id + ' 前倾幅度或方向不对');
+      if (last) check((p.gait-last.gait)*hz <= (walk ? GAIT.walk : GAIT.run)+.001, id + ' 步频超限');
+      const leg = +(i >= STRIDE.count/2), stance = i%8;
+      const j = (upright ? 1-leg : leg)*2;
+      const [x,y] = gripPoint(sp, [r.feet[j],500-r.feet[j+1]]);
+      const ground = [p.x/K+sp.face*x,p.z/K*Math.sin(PITCH)-y*TALL];
+      if (last && last.leg === leg && stance < STRIDE.support[mode] && last.stance > 0)
+        drift.push(Math.hypot(ground[0]-last.ground[0],ground[1]-last.ground[1]));
+      last = { ground, leg, stance, gait:p.gait };
+    }
+    check(range(rows.map(r=>r.head[1])) > (walk ? 6 : 19), id + ' 没有下沉和腾起');
+    check(range(rows.map(r=>r.angle)) > .08, id + ' 持械手腕僵直');
+    if (keys !== 'W') check(layers.size === 2, id + ' 手臂摆至身后没有层次变化');
+    check(new Set(rows.map(r=>r.f)).size >= (hz === 30 ? 10 : 15), id + ' 跑动姿态太少');
+    check(drift.length && Math.max(...drift) < 4, id + ' 支撑脚滑动 ' + Math.max(...drift).toFixed(1));
+    if (process.env.JY_MOTION) console.log(id, '滑移', Math.max(...drift).toFixed(2));
+    g.keys.clear();
+  }
+
+  function equipment() {
+    const p = start();
+    g.save.weapons = Object.fromEntries(Object.keys(WEAPONS).map(id => [id,0]));
+    p.combatT = 0;
+    // 行囊暂停时换装也要立即生效。拳套按兵器表算空手。
+    g.paused = true;
+    for (const [id, w] of Object.entries(WEAPONS)) {
+      g.save.weapon = id;
+      g.save.armed = w.kind !== 'fist';
+      g.calc();
+      sample(p,1/60);
+      if (g.save.armed) {
+        check(held?.h === ({sword:1.42,saber:1.35,bow:1.45})[w.kind], w.name+' 外形比例错误');
+        g.toggleArm();
+        sample(p,1/60);
+        check(!held, w.name+' 卸下后仍有兵器');
+        g.toggleArm();
+        sample(p,1/60);
+        check(held, w.name+' 拔出后没有兵器');
+      }
+    }
+    g.paused = false;
+
+    for (const weapon of ['iron','wild','hunt']) {
+      const a = start(weapon);
+      const bow = weapon === 'hunt';
+      g.tap();
+      let wind = false, release = false;
+      const idle = [];
+      for (let i = 0; i < 320; i++) {
+        const r = sample(a,1/30);
+        if (a.act?.normal) {
+          wind ||= a.act.t < a.act.wind;
+          release ||= a.act.t >= a.act.wind;
+          if (bow) check(a.motion?.bow, '搭箭时仍用刀剑动作');
+        }
+        if (i > 225) {
+          check(!(a.combatT > 0) && !a.act && r.f === HOLD.side, weapon+' 脱战后未回到垂持');
+          check(bow ? r.angle > .7 && r.angle < 1 : r.angle > 2 && r.angle < 2.4,
+            weapon+' 休息时横端或遮脸');
+          idle.push(r.angle);
+        }
+      }
+      check(wind && release && range(idle) > .04, weapon+' 没有走完起手、收招和呼吸');
+      for (const id of ['town', 'grove']) {
+        g.enter(id);
+        g.npcs = g.foes = [];
+        sample(a,1/60);
+        check(g.map.id === id && !!held, weapon+' 换图后没有持械');
+      }
+    }
+  }
+
+  function defend(weapon) {
+    const p = start(weapon), poses = new Set();
+    p.combatT = 0;
+    g.mouse.r = true;
+    for (let i = 0; i < 90; i++) {
+      if (i === 4) g.keys.add('KeyA');
+      if (i === 20) p.jolt = .09;
+      if (i === 28) {
+        g.mouse.r = false;
+        g.keys.clear();
+        p.hurt = .18;
+      }
+      if (i === 50) {
+        g.keys.add('KeyW');
+        g.dash();
+      }
+      if (i === 63) g.keys.clear();
+      sample(p, 1/60);
+      poses.add(p.pose);
+      check(!edge, weapon + ' 防守或闪避时画出了刃光');
+    }
+    for (const state of ['block','shuffle','jolt','hurt','run','idle'])
+      check(poses.has(state), weapon + ' 缺少防守过渡 ' + state);
+    check(p.motion?.rest && !!held, weapon + ' 受击闪避后没有恢复持械');
+  }
+
+  function change() {
+    const p = start();
+    p.combatT = 0;
+    const frames = [];
+    let prior;
+    for (let i = 0; i < 58; i++) {
+      const k = i < 15 ? 'D' : i < 25 ? 'A' : i < 34 ? 'W' : '';
+      g.keys.clear();
+      if (k) g.keys.add('Key'+k);
+      const r = sample(p, 1/60);
+      frames.push(r.f);
+      if (prior && i > 29) check(Math.abs(heading(prior.angle,r.angle)) < .32, '背身急停时转腕跳变');
+      if (i === 13) check(sp.face === 1, '向右迈步后没有朝右');
+      if (i === 24) check(sp.face === -1, '掉头后没有朝左');
+      prior = r;
+    }
+    check(frames.includes(STRIDE.brake) && frames.at(-1) === HOLD.back, '折返或急停时没有收步');
+    g.keys.add('KeyD');
+    for (let i = 0; i < 20; i++) prior = sample(p,1/60);
+    g.keys.clear();
+    g.tap();
+    let hit = false;
+    for (let i = 0; i < 17; i++) {
+      const r = sample(p,1/60);
+      if (r.contact) {
+        hit = true;
+        g.paused = true;
+        const wait = sample(p,1/60);
+        check(wait.f === r.f && wait.angle === r.angle && wait.edge?.[5].t === r.edge?.[5].t, '暂停时仍在推招');
+        g.paused = false;
+      }
+      if (!hit) check(Math.abs(heading(prior.angle,r.angle)) < 1.06, '跑转攻时抬腕过快');
+      prior = r;
+    }
+    check(hit, '跑转攻没有命中判定');
+    // 单击收招刚进过渡帧就恢复走位，不能带入无效的下沉量。
+    for (let i=0; i<4; i++) sample(p,1/60);
+    g.keys.add('KeyW');
+    for (let i=0; i<12; i++) sample(p,1/60);
+    g.dash();
+    for (let i=0; i<5; i++) {
+      const r = sample(p,1/60);
+      check(!r.edge && p.motion?.moving && !sp.drive && sp.face === 1, '纵向闪避带入剑光或横倾');
+    }
+    g.keys.clear();
+    check(p.ghosts.length && p.ghosts.every(h=>h.dir === 'back'), '纵向闪避残影转身');
+  }
+
+  function skills() {
+    for (const [weapon,id] of [['iron','chaoshui'],['wild','podao'],['iron','jingang'],
+        ['hunt','dianxue'],['hunt','chuanyun'],['wild','luohan'],['iron','saotang']]) {
+      const p = start(weapon);
+      g.save.slots = [id];
+      p.qi = 999;
+      g.cast(0);
+      check(p.act, id+' 未起手');
+      for (let i=0; i<100; i++) {
+        const r = sample(p,1/60);
+        if (p.act?.freeHand || p.act?.motion && !p.act.motion.blade) check(!r.edge && held?.dz < 0, id+' 空手发招仍用正手挥剑');
+      }
+      check(!p.act && p.motion?.rest && held, id+' 收招没有回到持械待机');
+    }
+  }
+
+  const directions = ['D','A','W','S','WA','WD','SA','SD'];
+  try {
+    for (const [w,width] of [['sword',64],['saber',96],['bow',176]]) WTEX[w] = { image: { width, height:768 } };
+    drawingLayers(check);
+    equipment();
+    for (const weapon of ['iron','wild','hunt']) defend(weapon);
+    change();
+    skills();
+    for (const hz of [30,60,120]) {
+      combo('iron',[4,22,41,65],[2.8,2.8,3,3.4].map(v=>v*.72),[1.25,1.25,1.4,.75],hz);
+      combo('wild',[7,32,63],[2.9,2.9,3.3].map(v=>v*.74),[1.4,1.4,1.7],hz);
+      combo('fist',[4,20,36,57],[2.1,2.1,2.2,2.6].map(v=>v*.82),[1,1,1.1,1.2],hz);
+      for (const key of directions) {
+        run(key,hz);
+        run(key,hz,'walk');
+        if (hz === 60) {
+          for (const w of ['wild','hunt']) {
+            run(key,hz,'walk',w);
+            run(key,hz,'run',w);
+          }
+        }
+      }
+      run('D',hz,'sprint');
+    }
+  } finally {
+    g.mouse.l = g.mouse.r = false;
+    g.keys.clear();
+    g.drawWorld = draw;
+    view.sprite = sprite;
+    view.batch = getBatch;
+    view.fx.put = put;
+    g.cone = cone;
+    for (const k in WTEX) if (!(k in initial)) delete WTEX[k];
+    Object.assign(WTEX, initial);
+  }
+  return [...bad];
+}

@@ -5,6 +5,8 @@ import { COL, SKILLS, WEAPONS, normalPower, reso, RESONANCE as LINK, ART_RULE as
 import { aftershock, dragonWake, lineTargets, restoreQi, snowTrail, spinningGuard } from './resonance.js';
 import { Y, scr, arc } from './combat.js';
 import { isAutoAim, pickAutoTarget, pickMeleeTarget, pickRangedTarget, resolvePointAim, resolveRangedAim } from './aim.js';
+import { CUT } from '../data/hero-motion.js';
+import { strikeCue } from './heroMotion.js';
 import { INPUT } from '../data/timing.js';
 import { AIM } from '../data/rules.js';
 import { crackle, gather, petals, rocks, slam, stroke } from './flair.js';
@@ -30,7 +32,9 @@ export const CAST = {
     const finisher = strong ? LINK.fist.monkLast : level.last ?? LINK.fist.last;
     const ice = r && p.inner === 'jiuyin', warm = r && p.inner === 'chunyang';
     g.act({ dur: .16 * n / 1.35 + .28, super: true, flurry: .115, wind: .06, aimLock: true, track: t, trackRange: 4.5 });
+    const strike = strikeCue(p.act, 3);
     for (let i = 0; i < n; i++) g.after(.06 + i * .115, () => {
+      strike(i+1 < n);
       if (p.hp <= 0) return; const last = i === n - 1, a = p.aim, [x, z] = spin(p.x, p.z, a, 1.3 + g.fx.random() * .3); p.kx += Math.cos(a) * 3.4; p.kz += Math.sin(a) * 3.4;
       g.audio.play(last ? 'palm' : 'swing_fist', p, { v: last ? -3 : 0 }); if (last) { g.fx.spawn({ type: T.PALM, x, y: p.gy + 1.35, z, w: 3, grow: 1.5, life: .4, up: 1, color: COL.gold, rot: p.face < 0 ? Math.PI : 0, zb: 3 }); stroke(g, p, a, 3.6, 1.5, COL.gold, { life: .34 }); } else { crackle(g, x, p.gy + 1 + g.fx.random() * .7, z, 1.3, COL.gold, .13); stroke(g, p, a, 2.3, .62, [1, .84, .5], { life: .17, y: .85 + (i * .37 % 1) * .8, tilt: (i % 2 ? 1 : -1) * .2, flip: i % 2, seed: i, ink: i % 2 === 0 }); }
       let landed = false;
@@ -59,7 +63,9 @@ export const CAST = {
   jingang(g, p, r) {
     const initAim = resolveRangedAim(g, 12, .38); p.aim = initAim.angle;
     g.act({ dur: .52, wind: .2, super: true, aimLock: !!p.lock || isAutoAim(g) }); gather(g, p, COL.gold, 14, .2);
+    const strike = strikeCue(p.act, 3);
     g.after(.2, () => {
+      strike();
       const a = resolveRangedAim(g, 12, .38).angle; p.aim = a; p.facing = a; p.holdAim = a; p.faceHold = AIM.hold; p.face = Math.cos(a) >= 0 ? 1 : -1;
       const L = 12, [hx, hz] = hand(p), fire = r && p.inner === 'zixia', y = p.gy + Y, c = fire ? COL.fire : COL.gold; g.audio.play('jingang', p); p.kx = -Math.cos(a) * 3; p.kz = -Math.sin(a) * 3;
       const mx = hx + Math.cos(a) * L / 2, mz = hz + Math.sin(a) * L / 2; g.fx.spawn({ type: T.BEAM, x: mx, y, z: mz, w: L, h: 1.48, rot: a, life: .34, color: c, a: .68 }); g.fx.spawn({ type: T.TRAIL, x: mx, y: y + .02, z: mz, w: L, h: .7, rot: a, life: .42, color: [1, .95, .7] }); crackle(g, hx, y, hz, 2.6, c, .2); g.fx.spawn({ type: T.WISP, x: mx, y: y + .04, z: mz, w: L, h: 1.45, rot: a, life: .45, color: c, a: .6 }); for (let i = 0; i < 4; i++) g.after(i * .035, () => { const [x, z] = spin(hx, hz, a, .6 + i * 2.7); g.fx.spawn({ type: T.WAKE, x, y, z, w: .56, h: 1.13, up: 1, grow: 2.6 - i * .3, life: .3, color: c, zb: 2 }); rocks(g, x, z, 3, 2.4, a); });
@@ -123,7 +129,8 @@ export const CAST = {
   podao(g, p, r) {
     const pull = r && p.inner === 'taijixin', flame = r && p.inner === 'zixia';
     const tg = resolvePointAim(g, 6.5), dx = tg.x - p.x, dz = tg.z - p.z; p.aim = tg.angle; g.act({ dur: .78, wind: .4, a0: -.9, a1: 2.1, super: true, aimLock: true, leap: { dx, dz, t: .42, h: 2.6 }, inv: .4 }); g.audio.play('dash', p, { rate: .85 }); gather(g, p, COL.fire, 12, .34);
-    g.after(.42, () => { const [x, z] = spin(p.x, p.z, p.aim, 1.2), gy = p.gy; g.audio.play('swing_heavy', p); g.audio.play('burst', p); g.freeze = .08; g.fx.spawn({ type: T.CRACK, x, y: gy + .06, z, w: 8, life: 1.6, color: [1, .5, .2] }); g.fx.spawn({ type: T.RING, x, y: gy + .15, z, w: 1.5, grow: 5, life: .4, color: COL.fire }); arc(g, p, p.aim, 3.4, COL.fire, { life: .3 }); stroke(g, p, p.aim, 4.6, 3, [1, .62, .3], { life: .36, y: 1.6, tilt: p.face > 0 ? -.75 : .75, flip: p.face < 0 }); slam(g, x, z, [1, .6, .3], 1.7); crackle(g, x, gy + .7, z, 3.4, COL.fire, .2); dust(g, x, z, 14); g.flashLight(x, z, COL.fire, 2, 7); g.area(x, z, 3.5, f => g.hitFoe(f, { mul: g.sk('podao'), type: 'saber', dir: Math.atan2(f.z - z, f.x - x), kb: 10, color: COL.fire, poise: 60, pierce: true }));
+    const strike = strikeCue(p.act, 2, true);
+    g.after(.42, () => { strike(); const [x, z] = spin(p.x, p.z, p.aim, 1.2), gy = p.gy; g.audio.play('swing_heavy', p); g.audio.play('burst', p); g.freeze = .08; g.fx.spawn({ type: T.CRACK, x, y: gy + .06, z, w: 8, life: 1.6, color: [1, .5, .2] }); g.fx.spawn({ type: T.RING, x, y: gy + .15, z, w: 1.5, grow: 5, life: .4, color: COL.fire }); arc(g, p, p.aim, 3.4, COL.fire, { life: .3 }); stroke(g, p, p.aim, 4.6, 3, [1, .62, .3], { life: .36, y: 1.6, tilt: p.face > 0 ? -.75 : .75, flip: p.face < 0 }); slam(g, x, z, [1, .6, .3], 1.7); crackle(g, x, gy + .7, z, 3.4, COL.fire, .2); dust(g, x, z, 14); g.flashLight(x, z, COL.fire, 2, 7); g.area(x, z, 3.5, f => g.hitFoe(f, { mul: g.sk('podao'), type: 'saber', dir: Math.atan2(f.z - z, f.x - x), kb: 10, color: COL.fire, poise: 60, pierce: true }));
       if (pull) aftershock(g, x, z, g.sk('podao'));
       if (flame) for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; fireZone(g, x + Math.cos(a) * 2, z + Math.sin(a) * 1.6, 1.4, 4, .22); } });
   },
@@ -197,16 +204,36 @@ export function normalAttack(g, p) {
   else { p.comboFoe = null; if (isAutoAim(g)) { const far = pickAutoTarget(g, AIM.autoRange); if (far) p.aim = Math.atan2(far.z - p.z, far.x - p.x); } }
   const a = p.aim, gap = near ? Math.hypot(near.x - p.x, near.z - p.z) : 2.4;
   const lunge = near ? clamp((gap - 1.3) * 9, 0, 7) : 3; p.kx = Math.cos(a) * lunge; p.kz = Math.sin(a) * lunge; g.act({ dur, wind, a0, a1, normal: true, aimLock: true, track: near, trackRange: R + 1.5 });
+  const action = p.act, strike = strikeCue(action, i, kind !== 'fist');
   // 收招记在主角身上，取消动作、换兵器都不能清掉。末击判定时再对齐到实际出手帧。
   const rest = INPUT.normalRest[kind];
   if (last) p.normalRest = wind + rest;
   const power = mul * normalPower(kind, g.save.lv);
   const rip = p.riposte > 0 ? 1.8 : 1; if (rip > 1) p.riposte = 0;
   g.after(wind, () => {
+    strike();
     if (last) p.normalRest = rest;
     const c = g.buffs.oil ? COL.fire : V[kind];
     if (kind === 'fist') { const [x, z] = spin(p.x, p.z, a, 1.35); g.fx.spawn({ type: last ? T.PALM : T.STAR, x, y: p.gy + 1.45, z, w: last ? 2.5 : 1.3, life: last ? .28 : .14, up: 1, color: c, rot: last && p.face < 0 ? Math.PI : 0, zb: 3 }); g.audio.play(last ? 'swing_heavy' : 'swing_fist', p, { v: last ? -2 : 0, rate: last ? 1.2 : 1 }); stroke(g, p, a, last ? 2.6 : 1.9, last ? .9 : .5, c, { life: .18, tilt: (i % 2 ? 1 : -1) * .18, flip: i % 2, seed: i, ink: last }); }
-    else { arc(g, p, a, R, c, { flip: i % 2, y: last && kind === 'sword' ? 1.2 : 1, life: last ? .3 : .22 }); g.audio.play(last ? 'swing_heavy' : 'swing_' + kind, p, { rate: last && kind === 'sword' ? 1.25 : 1 }); if (last && kind === 'sword') g.fx.spawn({ type: T.TRAIL, x: p.x + Math.cos(a) * R * .6, y: p.gy + 1.2, z: p.z + Math.sin(a) * R * .6, w: R * 1.1, h: .7, rot: a, life: .2, color: c }); if (last && kind === 'saber') { const [x, z] = spin(p.x, p.z, a, 2); dust(g, x, z, 7); g.fx.spawn({ type: T.CRACK, x, y: p.gy + .05, z, w: 3.6, life: .8, color: [.2, .12, .08], add: 0 }); } }
+    else {
+      // 锋尖由本帧的手位带动。地面层只提示实际出手方向，直刺不再带出横斩。
+      const thrust = last && kind === 'sword';
+      const guide = CUT.guide + CUT.depth * Math.abs(Math.sin(a));
+      if (g.buffs.oil) action.motion.tint = c;
+      if (thrust) {
+        g.fx.spawn({ type: T.SOFT, x: p.x, y: p.gy + 1.2, z: p.z, w: 1.1, life: .13, color: c, a: .23 });
+        g.fx.spawn({ type: T.TRAIL, x: p.x + Math.cos(a) * R * .6, y: p.gy + 1.2,
+          z: p.z + Math.sin(a) * R * .6, w: R * 1.1, h: .7, rot: a, life: .2, color: c, a: guide });
+      } else {
+        arc(g, p, a, R, c, { flip: i % 2, y: 1, life: last ? .3 : .22, a: guide });
+      }
+      g.audio.play(last ? 'swing_heavy' : 'swing_' + kind, p, { rate: thrust ? 1.25 : 1 });
+      if (last && kind === 'saber') {
+        const [x, z] = spin(p.x, p.z, a, 2);
+        dust(g, x, z, 7);
+        g.fx.spawn({ type: T.CRACK, x, y: p.gy + .05, z, w: 3.6, life: .8, color: [.2, .12, .08], add: 0 });
+      }
+    }
     const swing = {};
     g.cone(p.x, p.z, a, R, half, f => { const hit=g.hitFoe(f, { normal: i + 1, swing, mul: power * rip, type: kind, el: g.buffs.oil ? 'burn' : undefined, dir: a, kb, color: c, poise: power * 15 * rip, crit: rip > 1 ? .4 : 0 }); if(hit && last) { g.school.expose(f); const mark = STRIKE[kind]; if (!f.practice && mark && (mark !== 'bleed' || bleed)) brand(g, f, mark, false, true, kind); } if(hit && f.practice)g.guide.trainHit(false,false); });
     for (const s of g.shots) if (s.team !== 'p' && !s.big && Math.hypot(s.x - p.x, s.z - p.z) < R && Math.abs(angDiff(Math.atan2(s.z - p.z, s.x - p.x), a)) < half) { s.dead = true; g.audio.play('deflect', s); g.fx.spawn({ type: T.STAR, x: s.x, y: p.gy + Y, z: s.z, w: 1.2, life: .15, up: 1, color: COL.white }); }
