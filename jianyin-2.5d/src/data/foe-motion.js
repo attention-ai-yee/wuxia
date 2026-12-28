@@ -1,9 +1,10 @@
 // 敌人的步子以实走距离计。步幅按原画脚底量取，纵向把同一段距离投到地面。
 export const PURSUIT = {
-  steps: 16, walk: 368, run: 560, support: [8,6], depth: [47,61],
+  steps: 16, walk: 368, run: 560, support: [8,6], depth: [51,70],
   entry: .085, brake: .11, shift: .072, lean: [5,9],
-  rest: { saber: 1.38, sword: 1.15, dagger: 1.86, bow: .55, staff: .48 },
-  sway: { saber: .27, sword: .22, dagger: .36, bow: .17, staff: .13 },
+  peace: { saber: 2.13, sword: 2.06, dagger: 2.35, bow: .42, staff: .33 },
+  rest: { saber: 1.66, sword: 1.42, dagger: 1.86, bow: .55, staff: .48 },
+  sway: { saber: .14, sword: .13, dagger: .19, bow: .17, staff: .13 },
 };
 
 // 起势六格，交锋一格，跟势七格。交锋时间取实际动作，曲线只管两侧的疏密。

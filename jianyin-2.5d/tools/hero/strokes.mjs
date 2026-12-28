@@ -4,9 +4,9 @@ import { clamp, lerp, rad } from './parts.mjs';
 
 // 腰、脊背、转肩、前后脚横落点、提脚量、大小臂、腕相对前臂、反侧大小臂。
 // 每式第 5 位是交锋，起落脚不会在出招瞬间换边。
-const guard = [0,224,1.4,0,48,-43,0,0,162,92,-39,198,157];
-const low = [-2,242,5,-.3,89,-72,0,0,170,123,-4,187,113];
-const high = [-3,227,3,-.25,76,-82,0,0,95,27,-42,193,127];
+const guard = [0,210,1.4,0,51,-43,0,0,169,123,-14,194,160];
+const low = [-2,232,5,-.3,82,-70,0,0,158,121,-6,190,115];
+const high = [-3,219,3,-.25,76,-77,0,0,101,40,-25,193,130];
 const draw = [0,248,8,-.3,104,-103,0,0,163,109,-5,207,128];
 
 const keys = [
@@ -83,12 +83,12 @@ export function stroke(g, form, index) {
   // 肩背已换向时，巾带和后襟沿前一式的方向多走两拍。
   const past = d => frame < d && form ? keyAt(keys[form-1], 13+frame-d) : keyAt(row, Math.max(0,frame-d));
   const speed = frame > 1 && frame < 12 ? x - past(2)[0] : 0;
-  const tail = clamp(-31 + past(2)[2]*2.4 + speed*.45, -43, 27);
+  const tail = clamp(-29 + past(2)[2]*1.35 + speed*.31, -34, 14);
   const scarf = clamp(-32 + past(1)[2]*3 + speed*.6, -48, 28);
   const data = side(g, {
-    x,y,lean,turn,upper,lower,counter,fold,chin: lean * .36 - 1,
+    x,y:210+(y-210)*.64,lean,turn,upper,lower,counter,fold,chin: lean * .36 - 1,
     scarf: lerp(scarf, -28, mix), tail: lerp(tail, -26, mix),
-    front: [fx,499-up,-up*.51], back: [bx,499-rear,rear*.73],
+    front: [fx*.91,499-up*.65,-up*.28], back: [bx*.9,499-rear*.55,rear*.34],
   });
   data.hand.push(Math.round(wrist * rad * 1000) / 1000);
   return data;

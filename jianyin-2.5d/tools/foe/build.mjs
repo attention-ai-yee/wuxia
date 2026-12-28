@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { createCanvas, loadImage } from '../hero/parts.mjs';
 import { rig } from './rig.mjs';
-import { walk, attack } from './poses.mjs';
+import { walk, attack, stance } from './poses.mjs';
 import { PURSUIT, BOUT } from '../../src/data/foe-motion.js';
 
 const root = process.argv[2] || 'dist/foe-source';
@@ -29,7 +29,7 @@ for (const [key,forms] of Object.entries(clips)) {
   if (process.argv[3] && process.argv[3] !== key) continue;
   const old = char[key], draw = await rig(root,key,char);
   if (old.bout) throw Error('需要未扩展的敌人母版');
-  const n = old.n + 6*PURSUIT.steps + count*forms.length;
+  const n = old.n + 6*PURSUIT.steps + count*forms.length+2;
   const rows = Math.ceil(n/cols);
   const base = await loadImage(root+'/char/'+key+'.webp');
   const width = base.width/old.cols, height = base.height/old.rows;
@@ -69,6 +69,10 @@ for (const [key,forms] of Object.entries(clips)) {
     meta.bout[name] = frame;
     for (let i=0; i<count; i++) add(attack(key,name,i));
   }
+  meta.bout.idle=frame;
+  add(stance(key,false));
+  meta.bout.ready=frame;
+  add(stance(key,true));
   if (marks.length!==n || frame!==n || out.height>4096) throw Error('检查帧数和图集尺寸');
   const start = raw.indexOf('{',raw.indexOf('"'+key+'":'));
   const end = raw.indexOf('\n  }',start)+4;

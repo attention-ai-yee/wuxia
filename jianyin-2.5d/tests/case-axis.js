@@ -93,8 +93,8 @@ export function checkRunAxis(J, actor, check) {
   camera.updateProjectionMatrix();
   const probe = axisProbe(J, target, camera);
   const samples = [
-    [24,74,0,218], [29,84,2,227], [30,89,3,233], [26,87,2,231],
-    [20,78,0,222], [15,68,-2,213], [15,62,-3,207], [18,65,-2,209],
+    [24,69,0,213], [29,78,2,221], [30,82,3,226], [26,80,2,224],
+    [20,72,0,217], [15,64,-2,209], [15,59,-3,204], [18,62,-2,206],
   ];
   try {
     batch.flush(false);
@@ -102,7 +102,8 @@ export function checkRunAxis(J, actor, check) {
     const { cols, rows } = A.meta.char.hero, uv = batch.a.aUv;
     const i = batch.n - 1;
     const frame = Math.round((1-uv.getY(i)) * rows - 1) * cols + Math.round(uv.getX(i) * cols);
-    const step = frame - POSE.hero.stride.side[1];
+    const start=frame>=POSE.hero.trail.stride ? POSE.hero.trail.stride+POSE.hero.stride.count : POSE.hero.stride.side[1];
+    const step = frame - start;
     if (step < 0 || step >= POSE.hero.stride.count) {
       check(false, '没有取到一个持剑侧跑的主角');
       return;

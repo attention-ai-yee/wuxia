@@ -1,8 +1,9 @@
+import { passBlade, waistPose } from './swordCarry.js';
 import { T } from '../engine/fx.js';
 import { clamp, lerp, PITCH, STRETCH } from '../engine/common.js';
 import { GAIT } from '../data/rules.js';
 import { HEM } from '../data/timing.js';
-import { CUT, STRIDE, HOLD } from '../data/hero-motion.js';
+import { CUT, STRIDE, HOLD, TRAIL } from '../data/hero-motion.js';
 import { archeryPose, carrying, restAngle, restPose } from './heroGrip.js';
 
 const tau = 2 * Math.PI;
@@ -23,7 +24,7 @@ function travel(a, prev, dt, distance, k, tall) {
   const side = dir === 'side', run = +(a.pose === 'run');
   const face = side ? (free ? Math.sign(x) : a.face) : 1;
   const kind = run ? 'run' : 'walk';
-  const len = STRIDE[kind], speed = dt ? Math.abs(distance) / dt : 0;
+  const len = side ? STRIDE[kind] : STRIDE.depthCycle[run], speed = dt ? Math.abs(distance) / dt : 0;
   const cycle = Math.max(len, speed / k / GAIT[kind]);
   const start = !prev?.moving;
   const turning = !start && (prev.dir !== dir || prev.face !== face);
@@ -101,7 +102,7 @@ function attack(a, prev) {
   const hem = hit ? -.038 * Math.sin(ease(u/.86) * Math.PI) : .014 * Math.sin(u*Math.PI);
   const drop = hit ? CUT.drop[form] * (1-ease(u)) : 0;
   const fromRest = prev?.rest || prev?.moving || prev?.brake;
-  const carryIn = fromRest && prev.dir === 'side' && prev.face === a.face ? a.sWa : prev?.carryIn;
+  const carryIn = prev?.trailing ? undefined : fromRest && prev.dir === 'side' && prev.face === a.face ? a.sWa : prev?.carryIn;
   if (!t && !hit && prev?.moving && prev.face === a.face) return { ...prev, moving: false, carryIn };
   if (!t && !hit && a.wpn && form === 0 && prev?.form === undefined) {
     return { f: HOLD.side+1, face: a.face, drive: 0, hem: 0, carry: HOLD.raise[1],
@@ -154,10 +155,37 @@ function settle(a, prev, dt) {
 export function heroMotion(a, dt, distance, k, tall) {
   const prev = a.motion;
   if (dt === 0 && prev && a.sWpn === a.wpn) return prev;
+  const ready=passBlade(a,dt);
+  const quiet=ready!==undefined && ready<1;
+  if(quiet && a.act?.motion && !(a.dashT>0)) {
+    const sweep=waistPose(a,'side',a.face,ready);
+    const wind=attack(a,prev);
+    if(ready<TRAIL.reach) return {...sweep,drive:wind.drive};
+    return {...wind,carry:sweep.carry,extension:sweep.extension,trailing:true};
+  }
   if (a.act?.nock && a.wpn === 'bow' && !a.dashT) return archeryPose(a);
   if (a.act?.motion && !a.dashT && a.pose !== 'dead') return attack(a, prev);
-  if (a.pose === 'walk' || a.pose === 'run') return travel(a, prev, dt, distance, k, tall);
+  if (a.pose === 'walk' || a.pose === 'run') {
+    const step=travel(a,prev,dt,distance,k,tall);
+    return quiet ? waistPose(a,step.dir,step.face,ready,step) : step;
+  }
   if (a.act || (a.pose !== 'idle' && a.pose !== 'strike')) return;
+  if(quiet) {
+    const dir=a.dir||'side';
+    const standing=waistPose(a,dir,dir==='side'?a.face:1,ready);
+    if (prev?.moving || prev?.brake) {
+      const time=(prev.time||0)+dt;
+      if (time<STRIDE.settle && dir===prev.dir) {
+        const t=ease(time/STRIDE.settle);
+        const f=STRIDE[dir][0]+(loop(a.gait||0)<.5 ? 0 : 8)+(t<.5?3:4);
+        const feet=waistPose(a,dir,standing.face,ready,{...standing,f});
+        const rise=STRIDE.rise[0];
+        const pace=dir==='side' ? null : [0,-rise,STRIDE.height[0]-rise,0];
+        return {...feet,brake:true,rest:false,time,pace};
+      }
+    }
+    return standing;
+  }
   const end = settle(a, prev, dt);
   if (end) return end;
   if (a.wpn) return restPose(a, prev, dt);
@@ -172,7 +200,7 @@ export function bladeEdge(fx, pose, sp, weapon, handX, handY, angle, length, gri
   const reach = length * (1 - grip - tip[1]);
   const offset = length * tip[0], c = Math.cos(angle), s = Math.sin(angle);
   const dx = sp.face * (s * reach + c * offset), dy = c * reach - s * offset;
-  const edge = { up: 1, ground: sp.ground, color, t, a: .85*(1-t), z: .28 };
+  const edge = { up: 1, ground: sp.ground, color, t, a: .67*(1-t), z: .28 };
   const arc = CUT.span[pose.form];
   if (!arc) {
     fx.put(T.EDGE, handX + dx*.43, handY + dy*STRETCH*.43, sp.z,

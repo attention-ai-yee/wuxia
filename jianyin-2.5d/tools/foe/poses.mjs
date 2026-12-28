@@ -20,14 +20,14 @@ export function walk(key,dir,run,i) {
     const x = dx*len/STRIDE[pace];
     if (depth) {
       const z = (dir === 'front' ? 1 : -1)*x*Math.sin(PITCH)/.93;
-      return [s*40+x*.065,492-lift+z-dy*.42,angle*.17];
+      return [s*29+x*.012,492-lift+z-dy*.24,angle*.08];
     }
-    const pitch = angle*.83;
-    return [x,495-dy*.82-(pitch>0 ? Math.sin(pitch*rad)*49 : -pitch*.9),pitch];
+    const pitch = angle*.59;
+    return [x,495-dy*.7-(pitch>0 ? Math.sin(pitch*rad)*49 : -pitch*.9),pitch];
   };
   const arm = n => {
     const [a,b] = arms[run][n];
-    const amount = depth ? .48 : heavy ? .67 : .89;
+    const amount = depth ? .26 : heavy ? .42 : .64;
     return [lerp(177,a,amount),lerp(run ? 112 : 143,b,amount)];
   };
   const [upper,lower] = arm(i), [counter,fold] = arm(j);
@@ -35,7 +35,7 @@ export function walk(key,dir,run,i) {
   const ang = P.rest[weapon[key] || 'saber'] || 0;
   const v = {
     x: depth ? 2.7*Math.sin(t) : 2*Math.sin(2*t),
-    y: (run ? 233 : 224)+(run ? 11 : 5)*sway-lift*.29,
+    y: (run ? 226 : 219)+(run ? 10 : 4)*sway-lift*.16,
     turn: (run ? -.55 : -.3)*wave, lean,
     front: foot(i,-1), back: foot(j,1),
     tail: (run ? 14 : 5)+5*Math.sin(2*t-1.07)-wave*3,
@@ -51,7 +51,22 @@ export function walk(key,dir,run,i) {
 }
 
 // 关键点依次是腰的横纵、前压、转肩、两脚、提脚量、两节持械臂、刃角和辅助手臂。
-const ready = [0,224,2,.15,63,-59,0,0,158,112,79,182,139];
+// 站定时重心在两脚之间；戒备只把前脚探出半步，不拿蓄力帧充当待机。
+export function stance(key,ready) {
+  const heavy=isHeavy(key);
+  const shade=key==='lady' || key==='xie';
+  const spread=(heavy ? 55 : shade ? 37 : 42)+(ready ? 11 : 0);
+  const hand=key==='scout' ? [154,123] : key==='raider' ? [158,110] :
+    ready ? [164,108] : [170,144];
+  const v={
+    x:0, y:(heavy ? 216 : 215)+(ready ? 5 : 0), lean:ready ? 2.1 : .55, turn:.1,
+    upper:hand[0],lower:hand[1], counter:ready ? 175 : 170, fold:ready ? 150 : 173,
+    front:[spread,495], back:[-spread,483], tail:0, scarf:-6, wrist:0, still:true,
+  };
+  if(key==='raider') v.two=staff((ready ? P.rest.staff : P.peace.staff)/rad,52);
+  return v;
+}
+const ready = [0,214,2,.15,57,-51,0,0,161,113,79,189,141];
 const raised = [-13,247,-3,-.3,82,-88,12,0,112,26,-33,146,95];
 const crouch = [-17,258,3,-.52,92,-110,0,0,207,119,114,146,88];
 const reach = [21,251,14,.89,132,-105,0,0,98,86,88,230,169];
@@ -127,7 +142,7 @@ export function attack(key,clip,i) {
   const last = keyAt(Math.max(0,i-2));
   const speed = x-last[0], wake = last[2]*.68+speed*.29;
   const v = {
-    x,y,lean,turn,front:[fx,495-up,-up*.54],back:[bx,495-rear*1.5,rear*.56],
+    x,y:215+(y-215)*.74,lean,turn,front:[fx*.94,495-up*.72,-up*.42],back:[bx*.94,495-rear,rear*.43],
     upper,lower,counter,fold,tail:clamp(wake,-5,20),scarf:clamp(wake*1.4,-12,30),
     wrist: use ? blade-lower : blade,
   };
