@@ -2,6 +2,8 @@ export async function notebook({J,begin,full,steps,until}) {
   const {ui,game:g,RESO,FOES,makeFoe}=J(),bad=[];
   const check=(v,m)=>{if(!v) bad.push(m);};
   const plain=full({main:3,flags:{granny:1},silver:831});
+  // 样本存档不带后添的五门，否则教它们的支线不会出现。见闻录要看全，这里补上
+  for(const k of Object.keys(J().SKILLS)) plain.skills[k] ??= 2;
   for(const k of ['guide','book','cycle','best','side','meds','secondary','tracked','escorts']) delete plain[k];
   ui.begin(plain,3);
   if(!await until(()=>g.save?.silver===831)) return ['行迹未读入'];
