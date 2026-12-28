@@ -186,7 +186,7 @@ export class View {
     const by = measureProps(map), rows = []; this.feet = []; this.lamps = []; this.occl = [];
     for (const key in by) {
       const L2 = by[key], big = key.startsWith('b_'), flat = key === 'bg_hills';
-      const b = new SpriteBatch(A.tex[key], { cap: L2.length, veil: this.layers.veil[key], foot: this.layers.foot[key], shadow: flat ? 0 : big ? .3 : .75, base: big && key !== 'b_archway' && key !== 'b_gate_fort', reflect: !!map.water && !flat, deep: A.tex['deep_' + key] }).attach(this);
+      const b = new SpriteBatch(A.tex[key], { cap: L2.length, veil: this.layers.veil[key], foot: this.layers.foot[key], cast: this.layers.cast[key], shadow: flat ? 0 : big ? .3 : .75, base: big && key !== 'b_archway' && key !== 'b_gate_fort', reflect: !!map.water && !flat, deep: A.tex['deep_' + key] }).attach(this);
       L2.sort((a, c) => c[0].z - a[0].z);
       for (const [p, def] of L2) {
         const y = p.y ?? this.ground(p.x, p.z);

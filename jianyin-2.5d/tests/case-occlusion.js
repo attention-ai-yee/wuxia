@@ -105,6 +105,8 @@ export function occlusion({ J, full, begin, steps }) {
     const at = map + '（' + x + '，' + z + '）画质' + quality;
     if (Math.hypot(p.x - x, p.z - z) > .05) bad.push(at + ' 站位已变');
     v.setQuality(quality);
+    // 镜头外的人物不提交，要先把镜头移过去再摆人。
+    v.look(x + dx, p.gy, z - 1.6, 0, true);
     g.update(0);
     v.look(x + dx, p.gy, z - 1.6, 0, true);
     // 首次走到屋后也不能为了创建网格而消耗战斗随机数。
