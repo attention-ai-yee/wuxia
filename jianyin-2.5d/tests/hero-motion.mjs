@@ -4,7 +4,7 @@ import { weaponBatch } from '../src/game/heroGrip.js';
 import { View } from '../src/engine/view.js';
 import { prepareLayers } from '../src/engine/sprites.js';
 import { WEAPONS } from '../src/data/arts.js';
-import { HOLD, CUT, STRIDE } from '../src/data/hero-motion.js';
+import { HOLD, CUT, STRIDE, TRAIL } from '../src/data/hero-motion.js';
 import { GAIT } from '../src/data/rules.js';
 import { PITCH, STRETCH } from '../src/engine/common.js';
 import { gripPoint } from '../src/engine/posture.js';
@@ -34,6 +34,7 @@ function drawingLayers(check) {
       check(idle.a.aPace.getZ(0) === 0 && idle.a.aPace.getW(0) === 1, name+' 持械受光原点丢失');
       idle.flush(false);
       check(idle.geo.instanceCount === 1 && idle.layer && idle.refl && idle.shadow &&
+        !idle.refl.parent && !idle.shadow.visible &&
         weaponBatch(view,name,tex,true) === idle, name+' 脱战图层或批次复用不正确');
       check(count === base && Math.random === track, name+' 闲时手持改变随机序列');
       const battle = weaponBatch(view,name,tex,false);
@@ -117,8 +118,15 @@ export function heroMotion({ J, begin, full }) {
       check(Math.min(tip,end) + (p.air || 0) > .04, kind + ' 兵器落到地面以下 ' + f);
       check(held.lightX === sp.x && held.ground === sp.ground && held.z === sp.z && held.upright && sp.upright &&
         !sp.rot, kind + ' 人物与兵器没有共用投影');
-      if (p.motion?.dir === 'back') check(held.dz < 0, kind + ' 背身时浮在衣物前');
-      if (p.motion?.rest && p.motion.dir !== 'back') check(held.dz > 0, '正侧面待机时握把被挡');
+      if(p.motion?.trailing) {
+        check((held.dz<0)===(p.motion.dir==='front'),'背手时剑柄与身体遮挡顺序错误');
+        if(p.drawAmount===0) {
+          const direction=p.motion.dir==='back'?1:-1;
+          check(direction*Math.sin(a)>.5 && Math.cos(a)<0,'脱战时剑锋没有朝后下方');
+          check(Math.abs(u)<52 && v>221,'手离开后腰 '+f);
+        }
+      } else if (p.motion?.dir === 'back') check(held.dz < 0, kind + ' 背身时浮在衣物前');
+      if (p.motion?.rest && !p.motion.trailing && p.motion.dir !== 'back') check(held.dz > 0, '正侧面待机时握把被挡');
     }
     return { f, feet, tilt, head, hip, u, v, edge, contact, angle: held?.rot };
   }
@@ -164,12 +172,13 @@ export function heroMotion({ J, begin, full }) {
     }
   }
 
-  function run(keys, hz, gait = 'run', weapon = 'iron') {
+  function run(keys, hz, gait = 'run', weapon = 'iron', combat=false) {
     const p = start(weapon), id = weapon + ' ' + keys + ' ' + hz + ' ' + gait;
     const walk = gait === 'walk', sprint = gait === 'sprint';
     const mode = +!walk;
     if (walk) p.chill = 5;
-    p.combatT = 0;
+    p.combatT = combat ? 4 : 0;
+    const trailing=weapon==='iron' && !combat;
     const flat = !keys.includes('W') && !keys.includes('S'), upright = keys.length === 1 && !flat;
     const direction = keys.includes('A') ? -1 : 1;
     const rows = [], drift = [], layers = new Set();
@@ -181,7 +190,7 @@ export function heroMotion({ J, begin, full }) {
       if (n < hz*.18) continue;
       rows.push(r);
       const dir = upright ? keys === 'W' ? 'back' : 'front' : 'side';
-      const i = r.f - STRIDE[dir][mode];
+      const i = r.f - STRIDE[dir][mode] - (trailing ? TRAIL.stride-STRIDE.side[0] : 0);
       layers.add(Math.sign(held.dz));
       check(i >= 0 && i < STRIDE.count, id + ' 未连续跑动 ' + r.f);
       if (upright) check(Math.abs(r.tilt) < 1 && sp.face === 1, id + ' 上下跑偏向一侧');
@@ -197,7 +206,8 @@ export function heroMotion({ J, begin, full }) {
     }
     check(range(rows.map(r=>r.head[1])) > (walk ? 6 : 19), id + ' 没有下沉和腾起');
     check(range(rows.map(r=>r.angle)) > .08, id + ' 持械手腕僵直');
-    if (keys !== 'W') check(layers.size === 2, id + ' 手臂摆至身后没有层次变化');
+    if (trailing) check(layers.size===1 && layers.has(keys==='S'?-1:1),id+' 背手时握点闪到衣襟前');
+    else if (keys !== 'W') check(layers.size === 2, id + ' 手臂摆至身后没有层次变化');
     check(new Set(rows.map(r=>r.f)).size >= (hz === 30 ? 10 : 15), id + ' 跑动姿态太少');
     check(drift.length && Math.max(...drift) < 4, id + ' 支撑脚滑动 ' + Math.max(...drift).toFixed(1));
     if (process.env.JY_MOTION) console.log(id, '滑移', Math.max(...drift).toFixed(2));
@@ -241,8 +251,8 @@ export function heroMotion({ J, begin, full }) {
           if (bow) check(a.motion?.bow, '搭箭时仍用刀剑动作');
         }
         if (i > 225) {
-          check(!(a.combatT > 0) && !a.act && r.f === HOLD.side, weapon+' 脱战后未回到垂持');
-          check(bow ? r.angle > .7 && r.angle < 1 : r.angle > 2 && r.angle < 2.4,
+          check(!(a.combatT > 0) && !a.act && r.f === (weapon==='iron'?TRAIL.side:HOLD.side), weapon+' 脱战站姿不符');
+          check(weapon==='iron' ? r.angle < -2 && r.angle > -2.4 : bow ? r.angle > .7 && r.angle < 1 : r.angle > 2 && r.angle < 2.4,
             weapon+' 休息时横端或遮脸');
           idle.push(r.angle);
         }
@@ -283,23 +293,25 @@ export function heroMotion({ J, begin, full }) {
     check(p.motion?.rest && !!held, weapon + ' 受击闪避后没有恢复持械');
   }
 
-  function change() {
-    const p = start();
+  function change(weapon) {
+    const p = start(weapon);
     p.combatT = 0;
     const frames = [];
-    let prior;
+    let prior,braked=false;
     for (let i = 0; i < 58; i++) {
       const k = i < 15 ? 'D' : i < 25 ? 'A' : i < 34 ? 'W' : '';
       g.keys.clear();
       if (k) g.keys.add('Key'+k);
       const r = sample(p, 1/60);
-      frames.push(r.f);
+      frames.push(r.f); braked ||= !!p.motion?.brake;
       if (prior && i > 29) check(Math.abs(heading(prior.angle,r.angle)) < .32, '背身急停时转腕跳变');
       if (i === 13) check(sp.face === 1, '向右迈步后没有朝右');
       if (i === 24) check(sp.face === -1, '掉头后没有朝左');
       prior = r;
     }
-    check(frames.includes(STRIDE.brake) && frames.at(-1) === HOLD.back, '折返或急停时没有收步');
+    const sword = weapon==='iron';
+    check(braked && frames.at(-1)===(sword ? TRAIL.back : HOLD.back), '折返或急停时没有收步');
+    if(!sword) check(frames.includes(STRIDE.brake), '普通侧跑缺少收步帧');
     g.keys.add('KeyD');
     for (let i = 0; i < 20; i++) prior = sample(p,1/60);
     g.keys.clear();
@@ -331,6 +343,37 @@ export function heroMotion({ J, begin, full }) {
     check(p.ghosts.length && p.ghosts.every(h=>h.dir === 'back'), '纵向闪避残影转身');
   }
 
+  function encounter() {
+    const p=start('iron');
+    p.combatT=0;
+    p.dir='side';
+    const first=sample(p,1/60);
+    check(first.f===TRAIL.side && first.angle<0,'清静时没有负剑');
+    const enemy=J().makeFoe('thug',p.x+5,p.z,2,{aggro:true,stun:5});
+    g.foes=[enemy];
+    const lifted=new Set();
+    for(let i=0;i<20;i++) {
+      g.update(1/60);
+      lifted.add(p.motion.f);
+    }
+    check(lifted.size>=TRAIL.count && p.drawAmount===1 && Math.sin(p.sWa)>0,'未出招时，来敌没有引出剑锋');
+    g.foes=[];
+    g.paused=true;
+    for(let i=0;i<120;i++) sample(p,1/60);
+    check(p.drawAmount===1,'暂停时擅自收剑');
+    g.paused=false;
+    const lowered=new Set();
+    for(let i=0;i<125;i++) lowered.add(sample(p,1/60).f);
+    check(lowered.size>=TRAIL.count && p.drawAmount===0 && p.motion.trailing,'敌人离场未收剑');
+    for(const dir of ['front','back','side']) {
+      p.dir=dir;
+      g.drawWorld(1/60);
+      check(p.motion.f===TRAIL[dir],dir+' 站定后手不在背后');
+      const [, , , ,x,y,u,v]=marks[p.motion.f];
+      check(Math.abs(u-x)<95 && Math.abs(y-v)<16,dir+' 站立两脚过分分开');
+    }
+  }
+
   function skills() {
     for (const [weapon,id] of [['iron','chaoshui'],['wild','podao'],['iron','jingang'],
         ['hunt','dianxue'],['hunt','chuanyun'],['wild','luohan'],['iron','saotang']]) {
@@ -353,7 +396,9 @@ export function heroMotion({ J, begin, full }) {
     drawingLayers(check);
     equipment();
     for (const weapon of ['iron','wild','hunt']) defend(weapon);
-    change();
+    change('iron');
+    change('wild');
+    encounter();
     skills();
     for (const hz of [30,60,120]) {
       combo('iron',[4,22,41,65],[2.8,2.8,3,3.4].map(v=>v*.72),[1.25,1.25,1.4,.75],hz);
@@ -362,6 +407,8 @@ export function heroMotion({ J, begin, full }) {
       for (const key of directions) {
         run(key,hz);
         run(key,hz,'walk');
+        run(key,hz,'walk','iron',true);
+        run(key,hz,'run','iron',true);
         if (hz === 60) {
           for (const w of ['wild','hunt']) {
             run(key,hz,'walk',w);

@@ -1,7 +1,7 @@
 import { clamp, PITCH } from '../engine/common.js';
 import { GAIT } from '../data/rules.js';
 import { REACH } from '../data/effects.js';
-import { STRIDE, CUT } from '../data/hero-motion.js';
+import { STRIDE, CUT, HOLD } from '../data/hero-motion.js';
 import { PURSUIT as P, BOUT as B } from '../data/foe-motion.js';
 
 const loop = v => v-Math.floor(v);
@@ -24,7 +24,7 @@ function travel(a,m,prev,dt,k,tall) {
   const distance = Math.hypot(dx,dz);
   const backwards = side && dx*face<0;
   const signed = backwards ? -distance : distance;
-  const len = spec[kind], count = P.steps;
+  const len = side || own ? spec[kind] : STRIDE.depthCycle[run], count = P.steps;
   let phase = moving || prev?.brake ? prev.phase : 2/count;
   // 瞬移和换图没有中途落脚，停帧也不多走一步。
   if (dt>0 && distance && moving) {
@@ -177,7 +177,6 @@ function pose(a,m,prev,dt,k,tall) {
   if (prev && (dt===0 || a.frozen>0)) return prev;
   if (a.act?.m) return strike(a,m,prev);
   if (a.pose==='walk' || a.pose==='run') return travel(a,m,prev,dt,k,tall);
-  if (!prev && !a.aggro) return;
   if (prev?.moving || prev?.brake) {
     const time = (prev.time||0)+dt;
     if (time<P.brake) {
@@ -189,12 +188,14 @@ function pose(a,m,prev,dt,k,tall) {
         pace:[0,-rise,m.bout ? -rise*.29 : rise ? STRIDE.height[0]-rise : 0,0] };
     }
   }
-  if (!a.aggro && !prev?.action) return;
-  const base = clipOf(a,'slash',0);
-  const f = m.bout ? m.bout[base] : CUT.first;
+  const f = m.bout ? (a.aggro ? m.bout.ready : m.bout.idle) :
+    (a.aggro ? HOLD.side+3 : HOLD.side);
   if (!Number.isInteger(f)) return;
   const ph = (a.animT || 0)*2+a.x;
-  let carry = a.wpn ? P.rest[a.wpn]+Math.sin(ph)*.026 : undefined;
+  const angle = (a.aggro ? P.rest : P.peace)[a.wpn];
+  let carry = a.wpn ? angle+Math.sin(ph)*.026 : undefined;
+  if(carry!==undefined && prev?.angle!=null && !prev.action && !prev.settle)
+    carry=mix(prev.angle,carry,1-Math.exp(-dt/P.shift));
   if (prev?.action || prev?.settle) {
     const time = (prev.time||0)+dt;
     if (time<B.release) {

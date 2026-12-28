@@ -1,3 +1,4 @@
+import { TRAIL } from '../data/hero-motion.js';
 // 画面总管：顶视阴影/灯光图 → 场景（MSAA）→ 模糊与泛光 → 调色、景深、宣纸纹理
 import { SCENERY, ARCH_POSTS, FLAG_SHIFT } from '../data/scenery.js';
 import * as THREE from 'three';
@@ -228,7 +229,15 @@ export class View {
     for (const k of m.stairs || []) if (stairHeight(k, x, z) !== null) return 'tile'; if (m.water && y < m.water.y + .3) return 'water'; return this.ter.slab(x, z) > .5 ? 'tile' : m.snow ? 'snow' : 'soil';
   }
   /** 每帧更新的立绘批次（人物、兵器、掉落物） */
-  batch(key, opt) { return this.dyn[key] ||= new SpriteBatch(opt?.tex || A.tex[key], { cap: 48, dynamic: true, actor: !!A.meta.char[key], hero: key === 'hero', fade: this.layers.fade[key], kind: 1, shadow: 1, reflect: !!this.map.water, ...opt }).attach(this); }
+  batch(key, opt) {
+    if (this.dyn[key]) return this.dyn[key];
+    const batch=new SpriteBatch(opt?.tex || A.tex[key], {
+      cap:48, dynamic:true, actor:!!A.meta.char[key], hero:key==='hero',
+      fade:this.layers.fade[key], kind:1, shadow:TRAIL.shadow, reflect:!!this.map.water, ...opt,
+    });
+    if(batch.shadow && key.startsWith('wpn_')) batch.shadow.visible=false;
+    return this.dyn[key]=batch.attach(this);
+  }
   sprite(key, s) { this.batch(key).add(s); }
 
   // ---------- 每帧 ----------
