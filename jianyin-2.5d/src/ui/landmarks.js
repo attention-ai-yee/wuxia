@@ -52,11 +52,11 @@ export function landmarks(h, game) {
     if (!n.talk && !n.chat) continue;
     const d = distance(n);
     if (n.talk && d < 15) {
-      v.project(n.x, n.gy + 2.15 * STRETCH, n.z, o);
+      v.projectActor(n, 2.15, o);
       name(n.name, '#fbf1d8', clamp((15 - d) / 4, 0, 1), game.quests.offer(n.talk) ? '!' : null);
     }
     if (n.chat && n.chat.t < 3.6 && d < 18) {
-      v.project(n.x, n.gy + 2.25 * STRETCH, n.z, o);
+      v.projectActor(n, 2.25, o);
       const a = clamp(n.chat.t * 4, 0, 1) * clamp((3.6 - n.chat.t) * 2.5, 0, 1);
       if (visible()) say(h, n.chat.s, o.x, o.y - 25 * u, a * clamp((18 - d) / 4, 0, 1));
     }
@@ -65,7 +65,7 @@ export function landmarks(h, game) {
     if (e.resolved || e.fighting) continue;
     const d = distance(e);
     if (d >= 15) continue;
-    v.project(e.x, e.gy + 2.15 * STRETCH, e.z, o);
+    v.projectActor(e, 2.15, o);
     name(e.name, '#fbf1d8', clamp((15 - d) / 4, 0, 1), '？');
   }
   for (const e of game.map.exits) {
@@ -76,12 +76,13 @@ export function landmarks(h, game) {
   function place(n, height, color) {
     const d = distance(n);
     if (d >= 14) return;
-    v.project(n.x, (n.gy ?? v.ground(n.x, n.z)) + height * STRETCH, n.z, o);
+    if (n.dummy) v.projectActor(n, height, o);
+    else v.project(n.x, (n.gy ?? v.ground(n.x, n.z)) + height * STRETCH, n.z, o);
     name(n.name, color, clamp((14 - d) / 4, 0, 1));
   }
   if (game.map.id === 'town') for (const n of TOWN_STALLS) place(n, 2.05, '#f3dfab');
   for (const n of game.fishSpots || []) place(n, 1.8, '#96f1da');
   for (const f of game.foes) {
-    if (f.dummy && !f.dead && !f.hidden && (f.alpha ?? 1) >= .3) place(f, 2.25 * (f.scale || 1), '#f3dfab');
+    if (f.dummy && !f.dead && !f.hidden && (f.alpha ?? 1) >= .3) place(f, 2.25, '#f3dfab');
   }
 }

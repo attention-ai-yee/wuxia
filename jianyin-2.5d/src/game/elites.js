@@ -66,7 +66,7 @@ export function eliteDraw(g,f) {
   if (f.dead || f.hidden) return;
   const trait=TRAITS[f.elite], y=f.gy+.06;
   g.fx.put(T.RING,f.x,y,f.z,2.5,2.5,{color:trait.color,a:f.grit>0 ? .83 : .39,t:.5});
-  if (f.grit>0) g.fx.put(T.SHELL,f.x,y+1.24,f.z,2.8,2.7,{up:1,color:trait.color,a:.52});
+  if (f.grit>0) g.fx.put(T.SHELL,f.x,y+1.24,f.z,2.8,2.7,{up:1,ground:f.gy,color:trait.color,a:.52});
   if (f.aggro && !f.warnedTrait) {
     f.warnedTrait=true;
     g.toast(f.name+'　'+trait.tip,'gold');

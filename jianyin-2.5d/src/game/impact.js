@@ -161,7 +161,7 @@ export function fall(g, f, o) {
   if (f.wpn && !f.spare && f.hx !== undefined) {
     const { dx, dz } = f.fall, { slide, drift } = FALL.weapon;
     f.fall.weapon = {
-      id: f.wpn, x: f.hx, y: f.hy, z: f.hz, ang: f.sWa ?? 1, face: f.face,
+      id: f.wpn, x: f.hx, y: f.hy, z: f.hz, ang: f.sWa ?? 1, face: f.drawFace ?? f.face,
       endX: f.hx + dx * slide + dz * drift, endZ: f.hz + dz * slide - dx * drift,
     };
   }

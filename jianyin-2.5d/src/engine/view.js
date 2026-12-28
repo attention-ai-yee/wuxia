@@ -228,7 +228,7 @@ export class View {
     for (const k of m.stairs || []) if (stairHeight(k, x, z) !== null) return 'tile'; if (m.water && y < m.water.y + .3) return 'water'; return this.ter.slab(x, z) > .5 ? 'tile' : m.snow ? 'snow' : 'soil';
   }
   /** 每帧更新的立绘批次（人物、兵器、掉落物） */
-  batch(key, opt) { return this.dyn[key] ||= new SpriteBatch(opt?.tex || A.tex[key], { cap: 48, dynamic: true, fade: this.layers.fade[key], kind: 1, shadow: 1, reflect: !!this.map.water, ...opt }).attach(this); }
+  batch(key, opt) { return this.dyn[key] ||= new SpriteBatch(opt?.tex || A.tex[key], { cap: 48, dynamic: true, actor: !!A.meta.char[key], fade: this.layers.fade[key], kind: 1, shadow: 1, reflect: !!this.map.water, ...opt }).attach(this); }
   sprite(key, s) { this.batch(key).add(s); }
 
   // ---------- 每帧 ----------
@@ -257,6 +257,16 @@ export class View {
   /** who: 要保证看得见的人。前面的树木房屋在画面上挡住了他们就变透明；snap 用于刚进图，立即到位 */
   occlude(who, dt, snap) { this.watch = who; occlude(this, who, dt, snap); }
   project(x, y, z, out = { x: 0, y: 0 }) { const v = _v.set(x, y, z).project(this.cam); out.x = (v.x * .5 + .5) * this.w; out.y = (.5 - v.y * .5) * this.h; return out; }
+  // 与立绘共用脚下的透视比例。地面拾取与自由飞行的物件仍按世界坐标投影。
+  projectActor(a, height, out = {}) {
+    _v.set(a.x + (a.jx || 0), a.gy ?? this.ground(a.x, a.z), a.z).applyMatrix4(this.cam.matrixWorldInverse);
+    _v.y += (a.air || 0) + height * (a.scale || 1);
+    out.depth = -_v.z;
+    _v.applyMatrix4(this.cam.projectionMatrix);
+    out.x = (_v.x * .5 + .5) * this.w;
+    out.y = (.5 - _v.y * .5) * this.h;
+    return out;
+  }
   pick(mx, my, y) { _v.set(mx / this.w * 2 - 1, 1 - my / this.h * 2, .5).unproject(this.cam); const o = this.cam.position, t = (y - o.y) / (_v.y - o.y); return { x: o.x + (_v.x - o.x) * t, z: o.z + (_v.z - o.z) * t }; }
   _pass(mat, src, dst, px, py) { this.quad.material = mat; mat.uniforms.t.value = src.texture; mat.uniforms.px?.value.set(px / src.width, py / src.height); this.r.setRenderTarget(dst); this.r.render(this.ps, this.pc); }
   render(warm = false) {

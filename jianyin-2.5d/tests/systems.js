@@ -88,6 +88,10 @@ const cases = ({ J, begin, nearest, steps }) => ({
   转身不变薄() { return solid({ J, begin, full }); },
   动作流畅() { return motion({ J, begin, full, steps }); },
   纵向跑姿() { return posture({ J, begin, full, steps }); },
+  async 人物中轴() {
+    const { actorAxis } = await import('./actor-axis.mjs');
+    return actorAxis({ J, begin, full });
+  },
   剧情() { return story({ J, begin, full }); },
   护具() { return gear({ J, begin, full }); },
   掉落() { return lootCases({ J, begin, full, steps }); },

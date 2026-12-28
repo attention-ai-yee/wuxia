@@ -19,12 +19,18 @@ export class Fx {
     g.instanceCount = 0;
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
       uniforms: { ...G, uDragon: { value: dragonMask() } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-      // iPos: xyz 旋转; iSize: 宽 高 类型 进度; iCol: rgba; iEx: 加亮程度 朝向(0贴地 1朝镜头) 种子 深度偏移
+      // iPos: xyz 旋转; iSize: 宽 高 类型 进度; iCol: rgba; iEx: 加亮程度 朝向(0贴地 1朝镜头 随身时再加离地高) 种子 深度偏移
       vertexShader: /* glsl */`attribute vec4 iPos,iSize,iCol,iEx; varying vec2 vP; varying vec4 vC; varying vec4 vS; varying vec4 vE; varying vec3 vW;
       void main(){ vP=position.xy*2.; vC=iCol; vS=iSize; vE=iEx; vec2 p=position.xy*iSize.xy; float c=cos(iPos.w),s=sin(iPos.w); vec4 mv;
         if(iEx.y<.5){ p=vec2(p.x*c-p.y*s,p.x*s+p.y*c); vec3 w=iPos.xyz+vec3(p.x,0.,p.y); vW=w; mv=viewMatrix*vec4(w,1.); }
         else { p=vec2(p.x*c-p.y*s,p.x*s+p.y*c); vW=iPos.xyz; mv=viewMatrix*vec4(iPos.xyz,1.); mv.xy+=p; }
-        gl_Position=projectionMatrix*mv; gl_Position.z-=iEx.w*gl_Position.w*.01; }`,
+        gl_Position=projectionMatrix*mv;
+        if(iEx.y>1. && gl_Position.w>.001){
+          float d=gl_Position.w+viewMatrix[1].z*(iEx.y-1.);
+          gl_Position.z*=d/gl_Position.w;
+          gl_Position.w=d;
+        }
+        gl_Position.z-=iEx.w*gl_Position.w*.01; }`,
       fragmentShader: LIGHT_GLSL + /* glsl */`varying vec2 vP; varying vec4 vC,vS,vE; varying vec3 vW;
       const float PI=3.14159;
       ${BRUSH_GLSL}
@@ -94,7 +100,9 @@ export class Fx {
     this.at.iPos.setXYZW(i, x, y, z, o.rot || 0); this.at.iSize.setXYZW(i, w, h, type, o.t || 0);
     const quiet = this.dim && !o.particle && (type === T.DRAGON || type === T.BEAM
       || type === T.SHELL || type === T.LOTUS || type === T.PALM || type === T.SWORD || type === T.TRAIL || type === T.WISP);
-    this.at.iCol.setXYZW(i, c[0], c[1], c[2], (o.a ?? 1) * (quiet ? .61 : 1)); this.at.iEx.setXYZW(i, o.add ?? 1, o.up ? 1 : 0, o.angle ?? o.seed ?? 0, o.z ?? o.zb ?? depth(type));
+    // 只校正尚在手上或贴身的光效。离弦后的箭、飞刃和地面预警保持世界投影。
+    const up = o.up ? 1 + Math.max(0, y - (o.ground ?? y)) : 0;
+    this.at.iCol.setXYZW(i, c[0], c[1], c[2], (o.a ?? 1) * (quiet ? .61 : 1)); this.at.iEx.setXYZW(i, o.add ?? 1, up, o.angle ?? o.seed ?? 0, o.z ?? o.zb ?? depth(type));
   }
   /** 有寿命的特效。grow 尺寸倍率终值, v 速度, g 重力, fade 淡出方式 */
   spawn(p) { p.age = -(p.delay || 0); p.life ||= .4; p.seed ??= this.random() * 9; if (this.list.length > 1800) this.list.shift(); this.list.push(p); return p; }
@@ -135,7 +143,7 @@ export class Fx {
     for (const p of this.list) {
       if (p.age < 0) continue; const t = p.age / p.life, s = 1 + ((p.grow ?? 1) - 1) * (1 - (1 - t) ** 2.2);
       const a = (p.a ?? 1) * (p.fade === 'none' ? 1 : p.fade === 'in' ? Math.min(1, t * 6) * Math.min(1, (1 - t) * 4) : 1 - t ** 1.8);
-      this.put(p.type, p.x, p.y, p.z, p.w * s, (p.h ?? p.w) * s, { color: p.color, rot: p.rot, t: p.t ?? t, a, add: p.add, up: p.up, seed: p.seed, z: p.zb, particle: true });
+      this.put(p.type, p.x, p.y, p.z, p.w * s, (p.h ?? p.w) * s, { color: p.color, rot: p.rot, t: p.t ?? t, a, add: p.add, up: p.up, ground: p.ground ?? p.follow?.gy, seed: p.seed, z: p.zb, particle: true });
     }
   }
   flush() { this.geo.instanceCount = this.n; for (const f in this.at) this.at[f].needsUpdate = true; }

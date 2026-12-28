@@ -25,7 +25,7 @@ import { enemyBars, floating } from './battleText.js';
 import { direction, landmarks } from './landmarks.js';
 import { drawTrail } from './trail.js';
 import { A } from '../engine/assets.js';
-import { STRETCH, clamp } from '../engine/common.js';
+import { clamp } from '../engine/common.js';
 
 const rgb = (c, a = 1) => `rgba(${c.map(v => Math.round(Math.min(1, v) * 255)).join(',')},${a})`;
 const BR = '"Brush","KaiTi",serif', NO = '"Noto","Microsoft YaHei",sans-serif';
@@ -39,7 +39,7 @@ export class Hud {
   cues(choices, G, v, u) {
     if (!choices?.length) return;
     const g = this.g, o = this.o, f = choices[0].f, M = MARKS[f.mark.k];
-    v.project(f.x, f.gy + 2.25 * (f.scale || 1) * STRETCH + (f.air || 0), f.z, o);
+    v.projectActor(f, 2.25, o);
     const items = choices.map(c => ({
       c,
       key: G.controls.name(c.usable && c.blood ? 'art' + (c.i + 1) : c.key),
@@ -169,9 +169,9 @@ export class Hud {
         { al: 'center', f: BR, st: 9 * u, sc: 'rgba(120,28,18,.9)' }));
       g.globalAlpha = 1;
     }
-    v.project(p.x, p.gy + (p.air || 0), p.z, o);
+    v.projectActor(p, 0, o);
     const foot = o.y;
-    v.project(p.x, p.gy + 2.1 * STRETCH + (p.air || 0), p.z, o);
+    v.projectActor(p, 2.1, o);
     field.keep(o.x - 21 * u, o.y, 42 * u, foot - o.y);
     drawFlow(this, G, u);
     if (G.escort) {

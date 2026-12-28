@@ -1,10 +1,14 @@
 // 立绘批次：同一张图的所有实例一次画完，并同时提供阴影投射与水面倒影
 import * as THREE from 'three';
+import { POSTURE } from './posture.js';
+import { PUPPET } from '../data/posture.js';
 import { SIGHT, WALL } from '../data/visibility.js';
 import { G, LIGHT_GLSL, POINT_GLSL, STRETCH, PITCH } from './common.js';
 
 const quad = new THREE.PlaneGeometry(1, 1, 2, 10);
 quad.translate(0, .5, 0);
+const actor = new THREE.PlaneGeometry(1, 1, PUPPET.across, PUPPET.rows);
+actor.translate(0, .5, 0);
 
 /** 有进深的物件用密一些的网格，按进深图把画面推出前后 */
 const relief = [[84, 56], [22, 26]].map(([w, h]) => { const g = new THREE.PlaneGeometry(1, 1, w, h); g.translate(0, .5, 0); return g; }), DEEP = 5;   // DEEP 与 tools/relief.py 一致
@@ -27,6 +31,9 @@ float deep(vec2 p){
   float d=mix(layers.r,layers.g,aPup.x);
   return min(d*uDeep,max(0.,(p.y-.02)/${SIN}));
 }
+#ifndef PROP
+${POSTURE}
+#endif
 vec2 pose(){
   float y=position.y; vec2 p=vec2(position.x*aSize.x, y*aSize.y);
 #ifdef PROP
@@ -34,13 +41,8 @@ vec2 pose(){
   fallZ=0.;
   if(aFx.x==0.) return p;
 #else
-  float s=sign(aSize.x), w=abs(aSize.x);
-  // 单张立绘的走路：上身起伏，下摆左右错步
-  p.y*=1.-aPup.z; p.x*=1.+aPup.z*.6;
-  // 连续衣摆惯性与发力躯干驱动（脚底钉死，不压扁人物宽度）
-  float hemBand=sin(clamp((y-.06)/.38,0.,1.)*3.14159);
-  float torsoBand=smoothstep(.34,.76,y)*(1.-.22*smoothstep(.80,1.,y));
-  p.x+=(aPup.x*hemBand+aPup.y*torsoBand)*s*w;
+  float s=sign(aSize.x);
+  if(aAxis.z>0.) p=body(position.xy,aSize.xy);
 #endif
   float ph=aPos.x*.7+aPos.z*.9;
   float gust=sin(uTime*1.1+ph)*.6+sin(uTime*2.3+ph*1.7+y*2.)*.4;
@@ -77,10 +79,14 @@ vec2 pose(){
 vec4 projectSprite(vec3 w){
   vec4 clip=projectionMatrix*viewMatrix*vec4(w,1.);
 #ifndef PROP
-  // 俯视时头部比脚更近，屏幕两侧会向外倒。人物和手中兵器都按脚下的距离投影横坐标。
-  if(aFx.y>0.){
-    float footW=clip.w+(w.y-aPos.w)*${SIN};
-    clip.x*=mix(1.,clip.w/max(.001,footW),aFx.y);
+  // 两轴共用脚下的距离。仍用原来的逐点深度和世界坐标做遮挡与受光。
+  // 兵器的前后层差只参与深度比较，不推离手掌。倒地时逐渐回到地面透视。
+  if(aFx.y>0. && clip.w>.001){
+    vec4 foot=projectionMatrix*viewMatrix*vec4(aPos.x,aPos.w,aPos.z,1.);
+    vec2 offset=vec2(w.x-aPos.x,(w.y-aPos.w)/${STRETCH.toFixed(5)});
+    foot.xy+=offset*vec2(projectionMatrix[0].x,projectionMatrix[1].y);
+    foot.z=clip.z*foot.w/clip.w;
+    clip=mix(clip,foot,aFx.y);
   }
 #endif
   return clip;
@@ -245,6 +251,7 @@ const REFL_F = LIGHT_GLSL + VARY + RECOLOR + `void main(){ vec4 t=texture2D(map,
 /** 地面反光色，换图时更新：人物下半身会沾上脚下土地的颜色 */
 export const BOUNCE = { value: new THREE.Vector3(1, 1, 1) };
 const FIELDS = ['aPos', 'aSize', 'aUv', 'aFx', 'aTint', 'aPup', 'aFall'];
+const DYNAMIC = [...FIELDS, 'aAxis'];
 
 // Three.js 创建网格、材质和几何体时会用随机数生成标识。新增的透明层在读条时备齐，
 // 走到树后、切换画质和首次出现残影时不能改变出招与掉落的随机序列。
@@ -287,10 +294,11 @@ export class SpriteBatch {
   constructor(tex, opt = {}) {
     this.cap = opt.cap || 1; this.n = 0; this.dynamic = !!opt.dynamic;
     const g = this.geo = new THREE.InstancedBufferGeometry();
-    const q = opt.deep ? relief[opt.base ? 0 : 1] : quad;
+    const q = opt.deep ? relief[opt.base ? 0 : 1] : opt.actor ? actor : quad;
     g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv);
     this.a = {};
-    for (const f of FIELDS) {
+    this.fields = this.dynamic ? DYNAMIC : FIELDS;
+    for (const f of this.fields) {
       const at = new THREE.InstancedBufferAttribute(new Float32Array(this.cap * 4), 4);
       if (opt.dynamic) at.setUsage(THREE.DynamicDrawUsage);
       g.setAttribute(f, at); this.a[f] = at;
@@ -354,6 +362,10 @@ export class SpriteBatch {
     const u = s.uv; if (u) a.aUv.setXYZW(i, u[0], u[1], u[2], u[3]); else a.aUv.setXYZW(i, 0, 0, 1, 1);
     a.aFx.setXYZW(i, s.sway || 0, s.upright || 0, s.flash || 0, s.alpha ?? 1);
     const t = s.tint; if (t) a.aTint.setXYZW(i, t[0], t[1], t[2], t[3] || 0); else a.aTint.setXYZW(i, 1, 1, 1, 0);
+    if (a.aAxis) {
+      if (s.axis) a.aAxis.set(s.axis, i * 4);
+      else a.aAxis.setXYZW(i, 0, 0, 0, 0);
+    }
     const fall = s.fall;
     a.aFall.setXYZW(i, fall?.dx ?? 0, fall?.dz ?? 0, fall?.turn ?? 0, fall ? 1 - (s.alpha ?? 1) : 0);
     a.aPup.setXYZW(i, this.dynamic ? s.hem || 0 : s.relief ? 1 : 0, s.drive || 0, s.squash || 0, s.glow || 0);
@@ -398,7 +410,7 @@ export class SpriteBatch {
       this.layer.visible = !!split;
     }
     this.geo.instanceCount = this.n;
-    for (const f of FIELDS) this.a[f].needsUpdate = true;
+    for (const f of this.fields) this.a[f].needsUpdate = true;
     if (!this.base) return;
     // 平面索引从屋顶排到墙脚。按最矮的一间房保留底部，边缘多留一行供纹理采样。
     const { widthSegments, heightSegments } = this.grid;

@@ -1,5 +1,5 @@
 import { LABELS } from '../data/labels.js';
-import { STRETCH, clamp } from '../engine/common.js';
+import { clamp } from '../engine/common.js';
 
 const NO = '"Noto","Microsoft YaHei",sans-serif', BRUSH = '"Brush","KaiTi",serif';
 const range = LABELS.reach;
@@ -28,8 +28,7 @@ export function enemyBars(h, game, dt) {
     const speaks = f.say && f.say.t < 4.5;
     const bar = !f.boss && !f.practice && (f.aggro || f.hp < f.maxHp);
     if (!speaks && !bar && !f.practice) continue;
-    const y = f.gy + 2.25 * (f.scale || 1) * STRETCH + (f.air || 0);
-    game.view.project(f.x, y, f.z, o);
+    game.view.projectActor(f, 2.25, o);
     if (speaks) {
       f.say.t += dt;
       lines.push({ say: f.say, x: o.x, y: o.y });

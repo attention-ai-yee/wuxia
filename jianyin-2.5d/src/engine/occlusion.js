@@ -1,5 +1,7 @@
-import { G, STRETCH } from './common.js';
+import { G, STRETCH, PITCH } from './common.js';
 import { SIGHT } from '../data/visibility.js';
+
+const SIN = Math.sin(PITCH), COS = Math.cos(PITCH);
 
 // 透视镜头下，画面边上的人可能被斜前方的树挡住。把脚和头投到树所在的立面，
 // 与立绘同样计入离地、身高和地势。几个人同时被挡住时只画一次这件布景。
@@ -7,16 +9,21 @@ function covers(o, eye, who) {
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   for (const p of who) {
     if (o.z <= p.z || o.z >= eye.z) continue;
-    const k = (eye.z - o.z) / (eye.z - p.z);
-    const x = eye.x + ((p.x + (p.jx || 0)) - eye.x) * k;
-    const scale = (p.scale || 1) * k;
-    const r = SIGHT.shoulder * scale;
-    if (Math.abs(x - o.x) > o.w / 2 + r + o.sway) continue;
-    const y = eye.y + ((p.gy ?? o.y) + (p.air || 0) - eye.y) * k;
-    const foot = y + SIGHT.foot * scale, head = y + SIGHT.head * scale;
-    if (y + SIGHT.knee * scale > o.y + o.h * STRETCH || head < o.y) continue;
-    x0 = Math.min(x0, x - r);
-    x1 = Math.max(x1, x + r);
+    // 人物的屏幕竖轴沿镜头的上方向。头脚两条射线和树干立面的交点横坐标不同。
+    const size = p.scale || 1, air = p.air || 0;
+    const low = air + SIGHT.foot * size * COS, high = air + SIGHT.head * size * COS;
+    const dz = eye.z - p.z, wall = eye.z - o.z;
+    const k0 = wall / (dz + low * SIN), k1 = wall / (dz + high * SIN);
+    const dx = p.x + (p.jx || 0) - eye.x;
+    const a = eye.x + dx * k0, b = eye.x + dx * k1, r = SIGHT.shoulder * size * k0;
+    const left = Math.min(a, b) - r, right = Math.max(a, b) + r;
+    if (left > o.x + o.w / 2 + o.sway || right < o.x - o.w / 2 - o.sway) continue;
+    const dy = (p.gy ?? o.y) - eye.y, knee = air + SIGHT.knee * size * COS;
+    const foot = eye.y + (dy + low * COS) * k0, head = eye.y + (dy + high * COS) * k1;
+    const mid = eye.y + (dy + knee * COS) * wall / (dz + knee * SIN);
+    if (mid > o.y + o.h * STRETCH || head < o.y) continue;
+    x0 = Math.min(x0, left);
+    x1 = Math.max(x1, right);
     y0 = Math.min(y0, foot);
     y1 = Math.max(y1, head);
   }

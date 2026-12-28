@@ -146,7 +146,7 @@ export function ward(flow, dmg) {
     p.inv = .3;
     g.text(p.x, p.gy + 2.6, p.z, '护体', { c: sun.c });
     g.audio.play('bell', p, { v: -4 });
-    g.fx.spawn({ type: T.SHELL, x: p.x, z: p.z, y: p.gy + 1.25, w: 3.2, h: 3.5, up: 1,
+    g.fx.spawn({ type: T.SHELL, x: p.x, z: p.z, y: p.gy + 1.25, w: 3.2, h: 3.5, up: 1, ground: p.gy,
       color: sun.color, life: .35 });
     return 0;
   }

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { A } from './assets.js';
-import { G, LIGHT_GLSL, MAX_LIGHTS, POINT_GLSL, VIEW_W, VIEW_N, VIEW_S, rng } from './common.js';
+import { G, LIGHT_GLSL, STRETCH, MAX_LIGHTS, POINT_GLSL, VIEW_W, VIEW_N, VIEW_S, rng } from './common.js';
 import { SetMesh } from './setMesh.js';
 import { SIGHT } from '../data/visibility.js';
 import { WEST } from '../data/market.js';
@@ -115,12 +115,14 @@ function material(keys) {
     }
     // 只给挡住头肩的部分让位。同一条视线穿过几层布和柱子也只淡开一次。
     float reveal(vec3 w){
+      vec3 eye=(viewMatrix*vec4(w,1.)).xyz;
+      vec2 ray=eye.xy/-eye.z;
       float k=0.;
       for(int i=0;i<uCount;i++){
         vec4 p=uPeople[i];
         if(w.z<=p.z) continue;
-        vec2 xy=mix(w.xy,cameraPosition.xy,(p.z-w.z)/(cameraPosition.z-w.z));
-        vec2 q=(xy-p.xy)/p.w;
+        vec2 q=(ray-p.xy)*p.w;
+        q.y*=${STRETCH.toFixed(5)};
         float dy=q.y-clamp(q.y,.72,1.6);
         float d=length(vec2(q.x,dy*(dy>0.?1.26:1.16)));
         k=max(k,1.-smoothstep(.34,.87,d));
@@ -303,7 +305,12 @@ class Section {
         const h = py+(eye.y-py)*Math.max(0,(min.z-p.z)/(eye.z-p.z));
         if (h<max.y) { covered = true; break; }
       }
-      if (covered) u.uPeople.value[n++].set(px, py, p.z, scale);
+      if (covered) {
+        // 在镜头前按脚下距离开窗，柱子从前景经过时不会把窗口拉向屏幕外。
+        const a = u.uPeople.value[n++].set(px, p.gy || 0, p.z, 1).applyMatrix4(v.cam.matrixWorldInverse);
+        const d = -a.z;
+        a.set(a.x / d, (a.y + (p.air || 0)) / d, p.z, d / scale);
+      }
       if (n === SIGHT.windows) break;
     }
     u.uCount.value = n;

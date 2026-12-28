@@ -113,9 +113,9 @@ function cue(g, f, a) {
   g.audio.play('cue', f);
   const x = f.hx ?? f.x, y = f.hy ?? f.gy + 1.5;
   const w = f.boss ? 2.6 : 1.9;
-  g.fx.spawn({ type: T.STAR, x, y, z: f.z, w, life: FOE_RULE.flash, up: 1, cue: true, color: V.cue, zb: 5 });
+  g.fx.spawn({ type: T.STAR, x, y, z: f.z, w, life: FOE_RULE.flash, up: 1, ground: f.gy, cue: true, color: V.cue, zb: 5 });
   g.fx.spawn({ type: T.WAKE, x, y, z: f.z, w: w * .84, grow: .28, life: FOE_RULE.flash,
-    up: 1, cue: true, color: V.cue, a: .92, zb: 4, seed: f.id, fade: 'none' });
+    up: 1, ground: f.gy, cue: true, color: V.cue, a: .92, zb: 4, seed: f.id, fade: 'none' });
 }
 
 function stepAct(g, f, dt, d, ang) {
