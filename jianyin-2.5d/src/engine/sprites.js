@@ -231,9 +231,10 @@ void main(){
     // 阴影里直射光被挡，四周地面反光占比更高，略压暗并补一层地面暖反光
     vec3 bounceHue=uBounce/max(dot(uBounce,vec3(.299,.587,.114)),.35);
     c=mix(c,c*bounceHue,envSh*.38*(1.-skin*.65));
-    // 深阴里衣料还会接到漫反射。用等亮度的地面色收住冷光，避免偏蓝，保留肤色和衣纹。
-    float bounce=dot(c,vec3(.299,.587,.114));
-    c=mix(c,bounce*bounceHue,.28*vLighting.y*envSh*envSh*(1.-skin*.8));
+    // 阴影里的衣料还会接到地面反射的日光。保留亮度和肤色，只让反光带上当地的日光色。
+    vec3 indirect=uBounce*uSun;
+    float bounce=dot(c,vec3(.299,.587,.114))/max(dot(indirect,vec3(.299,.587,.114)),.35);
+    c=mix(c,bounce*indirect,.28*vLighting.y*envSh*envSh*(1.-skin*.8));
     c*=1.-envSh*.13;
     // 迎光微弱轮廓提气，再经高光压缩曲线压住白衣过曝，使之不冲破场景亮部也不触发泛光
     c+=uSun*rim*max(0.,-side)*.045*(1.-sh*.75);
