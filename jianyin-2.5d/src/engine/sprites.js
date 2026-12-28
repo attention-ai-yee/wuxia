@@ -108,6 +108,7 @@ const VARY = `varying float vAsh; varying vec2 vUv; varying vec4 vTint; varying 
 
 const MAIN_V = ATTRS + `
 uniform float uHero;
+varying float vRelief;
 varying vec2 vLighting;
 #ifdef VEIL
 uniform vec4 uCover[${SIGHT.windows}];
@@ -129,6 +130,7 @@ void main(){
   if(aFx.w<=0. || (uSplit && (aFx.w<1.)!=uFade)){ gl_Position=vec4(2.,2.,2.,1.); return; }
 #endif
   common_();
+  vRelief=aPup.x;
   vLighting=vec2(vFoot.x,uHero);
 #ifndef PROP
   // 剑柄在手心外，细栏与松针在地面的影子会从两者之间穿过。兵器跟持有者一起进出阴影。
@@ -152,6 +154,7 @@ varying vec2 vLighting;
 #ifdef VEIL
 varying vec4 vCover;
 #endif
+uniform sampler2D tDeep; varying float vRelief;
 uniform vec2 uTexel; uniform float uSnow, uDeep; uniform vec3 uBounce; uniform vec2 uShadowDir;
 void main(){
   vec4 t=texture2D(map,vUv);
@@ -195,9 +198,18 @@ void main(){
   // 有进深的物件按转折面补一层明暗：朝光的侧面亮，背光的侧面和檐下暗
   if(uDeep>0.){
     vec3 n=normalize(cross(dFdx(vW),dFdy(vW))+1e-6); if(n.z<0.) n=-n;
-    // 顺着视线的侧壁上贴图被拉长，会出条纹，换成附近的平均色
-    float wall=1.-smoothstep(.12,.42,abs(dot(n,vec3(0.,${SIN},${Math.cos(PITCH).toFixed(5)})))); c=mix(c,textureLod(map,vUv,4.5).rgb/max(textureLod(map,vUv,4.5).a,.3)*.8,wall*.85);
-    c*=1.+clamp(-n.x*sign(uShadowDir.x),-.7,.4)*.55; c*=1.-.25*smoothstep(-.45,-.95,n.y);
+    // 顺着视线的侧壁上贴图被拉长，石狮、门扇旁边会拖出一片灰板。改取后面那层墙的画面补上，看着像墙一直延过去
+    float wall=1.-smoothstep(.12,.42,abs(dot(n,vec3(0.,${SIN},${Math.cos(PITCH).toFixed(5)}))));
+    if(wall>0.){
+      vec2 e=vec2(1.2/96.,1.2/64.);
+      #define LAYER(p) mix(texture2D(tDeep,p).r,texture2D(tDeep,p).g,vRelief)
+      vec2 g=vec2(LAYER(vUv+vec2(e.x,0.))-LAYER(vUv-vec2(e.x,0.)),LAYER(vUv+vec2(0.,e.y))-LAYER(vUv-vec2(0.,e.y)));
+      vec4 back=textureLod(map,vUv+g/max(length(g),.004)*e*1.7,1.5), near=textureLod(map,vUv,4.5);
+      float solid=smoothstep(.75,.98,back.a);
+      c=mix(c,mix(near.rgb/max(near.a,.3)*.8,back.rgb*.94,solid),wall*mix(.85,1.,solid));
+      wall*=solid;
+    }
+    c*=1.+clamp(-n.x*sign(uShadowDir.x),-.7,.4)*.55*(1.-wall); c*=1.-.25*smoothstep(-.45,-.95,n.y)*(1.-wall);
   }
   vec2 root=vec2(vLighting.x,vFoot.y);
   vec2 foot=root-uShadowDir*.45;
