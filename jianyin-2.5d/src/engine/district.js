@@ -1,11 +1,10 @@
 import * as THREE from 'three';
 import { A } from './assets.js';
-import { G, LIGHT_GLSL, STRETCH, MAX_LIGHTS, POINT_GLSL, VIEW_W, VIEW_N, VIEW_S, rng } from './common.js';
+import { G, LIGHT_GLSL, STRETCH, MAX_LIGHTS, POINT_GLSL, rng } from './common.js';
 import { SetMesh } from './setMesh.js';
 import { SIGHT } from '../data/visibility.js';
-import { WEST } from '../data/market.js';
+import { SITES, SET_BUDGET } from '../data/districts.js';
 
-const sites = { west: WEST };
 export const SIGN = [192,288];
 
 // 原画没有正面的招子，用游戏自带的题字画在布面。只在读条时生成一次。
@@ -45,13 +44,13 @@ export function buildSet(def, props, sizes) {
   const bounds = [];
   for (const p of props) {
     const first = b.positions.length;
-    b.origin(p.x, p.y || 0, p.z);
-    def.models[p.k](b);
+    b.origin(p.x, p.y ?? 0, p.z, p.f || 1);
+    def.models[p.k](b, p);
     const box = new THREE.Box3(), point = new THREE.Vector3();
     for (let i=first;i<b.positions.length;i+=3) box.expandByPoint(point.fromArray(b.positions,i));
     bounds.push(box);
   }
-  def.street(b);
+  def.street?.(b);
   return { geometry: b.build(), textures: b.textures, lamps: b.lamps, bounds };
 }
 
@@ -60,12 +59,22 @@ varying vec2 vUv, vEdge;
 varying vec3 vWorld, vPaint;
 attribute vec3 aPaint;
 attribute vec2 aEdge;
+attribute float aGround;
+varying float vHeight;
+#ifdef WATER_IMAGE
+  uniform float uWater, uTime;
+#endif
 void main(){
   vWorld=position;
+  vHeight=position.y-aGround;
+  #ifdef WATER_IMAGE
+    vWorld.y=2.*uWater-position.y;
+    vWorld.x+=sin(vWorld.y*5.+uTime*2.2)*.07;
+  #endif
   vPaint=aPaint;
   vEdge=aEdge;
   vUv=uv;
-  gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
+  gl_Position=projectionMatrix*viewMatrix*vec4(vWorld,1.);
 }`;
 
 // 地面和人物沿用同一张实时影图。实物按自身高度投影，地砖不重复投影。
@@ -77,12 +86,14 @@ function shadowMesh(geo) {
     blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
     vertexShader: /* glsl */`
       attribute vec3 aPaint;
+      attribute float aGround;
       uniform vec2 uShadowDir;
       varying float ink, height;
       void main(){
-        vec2 floorPos=position.xz+uShadowDir*position.y*.38;
-        height=clamp(position.y/8.,0.,1.);
-        ink=aPaint.z<.5?0.:mix(.89,.62,smoothstep(.42,3.,position.y));
+        float h=position.y-aGround;
+        vec2 floorPos=position.xz+uShadowDir*h*.38;
+        height=clamp(h/8.,0.,1.);
+        ink=aPaint.z<.5?0.:mix(.89,.62,smoothstep(.42,3.,h));
         gl_Position=projectionMatrix*viewMatrix*vec4(floorPos.x,0.,floorPos.y,1.);
       }`,
     fragmentShader: 'varying float ink, height; void main(){gl_FragColor=vec4(ink,0.,ink,height);}',
@@ -96,7 +107,7 @@ function material(keys) {
   };
   const names = keys.map((key, i) => {
     const name = 'paint' + i;
-    uniforms[name] = { value: key === 'teaFlag' ? sign() : A.tex[key] };
+    uniforms[name] = { value: key === 'teaFlag' ? (A.tex.teaFlag ??= sign()) : A.tex[key] };
     return name;
   });
   const samples = names.map((s,i) =>
@@ -105,9 +116,13 @@ function material(keys) {
   const fragmentShader = LIGHT_GLSL + POINT_GLSL + /* glsl */`
     varying vec2 vUv, vEdge;
     varying vec3 vWorld, vPaint;
+    varying float vHeight;
     uniform sampler2D ${names.join(',')};
     uniform vec4 uPeople[${SIGHT.windows}];
     uniform int uCount;
+    #ifdef WATER_IMAGE
+      uniform float uWater;
+    #endif
     uniform vec2 uShadowDir;
     vec3 painted(){
       vec2 dx=dFdx(vUv), dy=dFdy(vUv);
@@ -130,6 +145,13 @@ function material(keys) {
       return k;
     }
     void main(){
+      #ifdef WATER_IMAGE
+        if(vWorld.y>uWater) discard;
+        vec3 image=lit(painted()*vPaint.y,.25,vec3(0.));
+        if(vPaint.z>2.5) image+=vec3(.35,.15,.04);
+        gl_FragColor=vec4(fogged(image,vWorld),1.);
+        return;
+      #endif
       vec3 normal=normalize(cross(dFdx(vWorld),dFdy(vWorld)));
       vec2 border=min(vEdge,1.-vEdge)/max(fwidth(vEdge),vec2(.0001));
       float stroke=min(border.x,border.y);
@@ -150,16 +172,16 @@ function material(keys) {
       if(vPaint.z<1.5){
         if(vPaint.z<.5) sh=max(sh,shadowAt(p,1.6));
         else {
-          vec2 uv=viewUv(p+uShadowDir*.38*vWorld.y);
+          vec2 uv=viewUv(p+uShadowDir*.38*vHeight);
           float top=texture2D(uShadowTex,uv).a*8.;
-          sh=max(sh,.64*smoothstep(.07,.39,top-vWorld.y));
+          sh=max(sh,.64*smoothstep(.07,.39,top-vHeight));
         }
-        c*=1.-contactAt(p)*mix(.794,0.,smoothstep(0.,.34,vWorld.y));
+        c*=1.-contactAt(p)*mix(.794,0.,smoothstep(0.,.34,vHeight));
       }
       float line=1.-smoothstep(.0,1.12,stroke);
       c*=mix(.94+.23*edge,.53+.15*edge,line);
       c+=vec3(.062,.047,.026)*smoothstep(.22,1.,stroke)*(1.-smoothstep(1.,2.4,stroke))*max(0.,edge);
-      vec3 lamp=lampAt(p)*clamp(1.-vWorld.y*.36,.14,1.)+pointLight(vWorld,normal);
+      vec3 lamp=lampAt(p)*clamp(1.-vHeight*.36,.14,1.)+pointLight(vWorld,normal);
       if(vPaint.z>2.5) lamp*=.28;
       c=lit(c,sh,lamp);
       if(vPaint.z>2.5){
@@ -252,22 +274,54 @@ class Section {
     this.depth = mask(true);
     this.veil = mask(false);
     this.shadow = shadowMesh(geometry);
-    this.air = motes(def);
+    this.air = def.steam ? motes(def) : null;
     this.lamps = lamps;
+    this.meshes = [this.main,this.depth,this.veil];
+    this.box = geometry.boundingBox;
+    // 屋顶在画外，投影仍可能落进镜头。按本段高度和日照方向留出地面范围。
+    const reach = (this.box.max.y-this.box.min.y)*.38;
+    const dir = G.uShadowDir.value;
+    this.shadeBox = this.box.clone().expandByScalar(.5);
+    this.shadeBox.union(this.shadeBox.clone().translate(new THREE.Vector3(reach*dir.x,-1.5,reach*dir.y)));
+    if (def.reflect) {
+      this.mirror = new THREE.Mesh(geometry, new THREE.ShaderMaterial({
+        uniforms, vertexShader, fragmentShader, defines: { WATER_IMAGE: 1 }, side: THREE.DoubleSide,
+      }));
+      this.mirror.renderOrder = 1;
+      this.imageBox = this.box.clone();
+      this.imageBox.min.y = 2*G.uWater.value-this.box.max.y;
+      this.imageBox.max.y = 2*G.uWater.value-this.box.min.y;
+      this.imageBox.expandByScalar(.08);
+      this.meshes.push(this.mirror);
+    }
+    if (this.air) this.meshes.push(this.air);
+    for (const m of this.meshes) m.frustumCulled = false;
+    this.shadow.frustumCulled = false;
+    this.last = 0;
+    this.resident = false;
   }
   attach(view, rows) {
     this.rows = rows;
-    view.scene.add(this.main, this.air, this.depth, this.veil);
+    view.scene.add(...this.meshes);
     view.shadowScene.add(this.shadow);
     this.enable(view.scenery);
   }
+  release() {
+    if (!this.resident) return;
+    this.resident = false;
+    // 四种绘制共用几何。只退回显存，折返时由 Three 重新上传同一份顶点。
+    this.main.geometry.dispose();
+    this.air?.geometry.dispose();
+  }
   detach() {
     this.rows = null;
-    this.main.removeFromParent();
-    this.depth.removeFromParent();
-    this.veil.removeFromParent();
+    for (const m of this.meshes) m.removeFromParent();
     this.shadow.removeFromParent();
-    this.air.removeFromParent();
+    this.release();
+  }
+  dispose() {
+    for (const m of this.meshes) m.material.dispose();
+    this.shadow.material.dispose();
   }
   enable(on) {
     this.enabled = on;
@@ -280,17 +334,27 @@ class Section {
       b.veiled.needsUpdate = b.a.aFx.needsUpdate = true;
     }
   }
-  update(v, time, warm) {
-    const [x0,z0,x1,z1] = this.def.bounds;
-    const { x, z } = v.focus;
-    const visible = warm || (this.enabled && x>x0-VIEW_W/2 && x<x1+VIEW_W/2 && z>z0-VIEW_S && z<z1+VIEW_N);
-    this.shadow.visible = this.main.visible = visible;
-    this.air.visible = warm || (visible && v.atmosphere && v.quality>0);
+  update(v, warm) {
+    const visible = warm || (this.enabled && frustum.intersectsBox(this.box));
+    this.main.visible = visible;
+    this.shadow.visible = warm || (this.enabled && frustum.intersectsBox(this.shadeBox));
+    if (this.mirror) this.mirror.visible = warm || (this.enabled && frustum.intersectsBox(this.imageBox));
+    if (this.air) {
+      this.air.visible = warm || (visible && v.atmosphere && v.quality>0);
+      this.air.material.uniforms.uHeight.value = v.rtMain.height;
+    }
+    if (visible || this.shadow.visible || this.mirror?.visible) {
+      this.resident = true;
+      if (!warm) this.last = v.setFrame;
+    } else if (this.resident) {
+      if (this.enabled) cold.push(this);
+      else this.release();
+    }
     this.depth.visible = this.veil.visible = false;
-    if (!visible) return;
-    this.depth.frustumCulled = this.veil.frustumCulled = this.shadow.frustumCulled = this.main.frustumCulled = !warm;
-    this.air.material.uniforms.uHeight.value = v.rtMain.height;
     const u = this.main.material.uniforms;
+    u.uCount.value = 0;
+    if (!visible) return;
+    const [x0,z0,x1,z1] = this.def.bounds;
     let n = 0;
     for (const p of v.watch) {
       if (p.x<x0-2 || p.x>x1+2 || p.z>z1 || p.z<z0-6) continue;
@@ -315,24 +379,77 @@ class Section {
     }
     u.uCount.value = n;
     this.depth.visible = this.veil.visible = warm || n>0;
-    for (const l of this.lamps) {
-      const k = l.strength * (.96+.04*Math.sin(time*5+l.x));
-      v.lamp(l.x,l.z,l.r,l.color,k*.596);
-      if (G.uPointCount.value >= MAX_LIGHTS) continue;
-      const i = G.uPointCount.value++;
-      G.uPoints.value[i].set(l.x,l.y,l.z,l.r);
-      G.uFlames.value[i].set(...l.color).multiplyScalar(k);
-    }
   }
 }
 
-// 按摆放标记接管，未做立体模型的同名道具仍用原画。切图只保留静态几何，不保留上一张图的批次。
+const frustum = new THREE.Frustum(), matrix = new THREE.Matrix4(), sphere = new THREE.Sphere();
+const cold = [], candidates = [];
+const recent = (a,b) => b.last-a.last || a.distance-b.distance;
+const nearest = (a,b) => a.distance-b.distance || a.x-b.x || a.z-b.z;
+
+// 不让远处的街段按加载顺序占满灯位。地面漫反射和人物受光用同一组火光。
+export function updateSets(v, time, warm = false) {
+  G.uPointCount.value = 0;
+  if (!v.sections.length) return;
+  frustum.setFromProjectionMatrix(matrix.multiplyMatrices(v.cam.projectionMatrix,v.cam.matrixWorldInverse));
+  const { x,z } = v.watch[0] || v.focus;
+  v.setFrame++;
+  for (const s of v.sections) {
+    s.distance = s.box.distanceToPoint(v.focus);
+    s.update(v,warm);
+    if (!s.enabled || warm) continue;
+    for (const l of s.lamps) {
+      sphere.center.set(l.x,l.y,l.z);
+      sphere.radius = l.r;
+      if (!frustum.intersectsSphere(sphere)) continue;
+      l.distance = (x-l.x)**2+(z-l.z)**2;
+      candidates.push(l);
+    }
+  }
+  if (cold.length>SET_BUDGET.outside) {
+    cold.sort(recent);
+    for (let i=SET_BUDGET.outside;i<cold.length;i++) cold[i].release();
+  }
+  const count = Math.min(SET_BUDGET.lights[v.quality],MAX_LIGHTS,candidates.length);
+  candidates.sort(nearest);
+  for (let i=0;i<count;i++) {
+    const l = candidates[i], k = l.strength * (.96+.04*Math.sin(time*5+l.x));
+    v.lamp(l.x,l.z,l.r,l.color,k*.596);
+    G.uPoints.value[i].set(l.x,l.y,l.z,l.r);
+    G.uFlames.value[i].set(...l.color).multiplyScalar(k);
+  }
+  G.uPointCount.value = count;
+  cold.length = candidates.length = 0;
+}
+
+// 只在读图时建模，行走中不改随机数序列。离图时只留最近看过的少量静态数据。
 export function attachSets(view, rows) {
-  for (const [key, def] of Object.entries(sites)) {
-    const group = rows.filter(({p}) => p.site===key && def.models[p.k]);
-    if (!group.length) continue;
-    const section = view.setCache[key] ||= new Section(def, group.map(({p})=>p));
+  const groups = new Map();
+  for (const row of rows) {
+    const key = row.p.site;
+    if (!groups.has(key)) groups.set(key,[]);
+    groups.get(key).push(row);
+  }
+  for (const [key,group] of groups) {
+    const section = view.setCache.get(key) || new Section(SITES[key],
+      group.map(({p,o})=>({ ...p, y:p.y ?? o.y+.06 })));
+    section.key = key;
+    view.setCache.delete(key);
     section.attach(view, group);
     view.sections.push(section);
+  }
+}
+
+export function detachSets(view) {
+  G.uPointCount.value = 0;
+  for (const s of view.sections) {
+    s.detach();
+    view.setCache.set(s.key,s);
+  }
+  view.sections.length = 0;
+  const parked = [...view.setCache.values()].sort(recent);
+  for (let i=SET_BUDGET.parked;i<parked.length;i++) {
+    view.setCache.delete(parked[i].key);
+    parked[i].dispose();
   }
 }

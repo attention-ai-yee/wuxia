@@ -10,7 +10,7 @@ import { occlude } from './occlusion.js';
 import { SCENERY_BOUNDS } from '../data/visibility.js';
 import { QUALITY, DESKTOP, FOOT } from '../data/graphics.js';
 import { DOWN, LENS, finish } from './optics.js';
-import { attachSets } from './district.js';
+import { attachSets, updateSets, detachSets } from './district.js';
 import { sceneryVisibility } from './visibility.js';
 
 THREE.ColorManagement.enabled = false;
@@ -53,7 +53,8 @@ export class View {
     this.options = DESKTOP;
     this.scenery = this.atmosphere = true;
     this.sections = [];
-    this.setCache = {};
+    this.setCache = new Map();
+    this.setFrame = 0;
     this.watch = [];
     this.depth = new THREE.DepthTexture(8, 8, THREE.UnsignedIntType);
     this.rtMain = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: 4, depthTexture: this.depth });
@@ -210,8 +211,7 @@ export class View {
   }
   unload() {
     this.clip = null;
-    for (const part of this.sections) part.detach();
-    this.sections.length = 0;
+    detachSets(this);
     this.watch = [];
     const keep = this.keep; this.keep = false; // 首张图的材质留着不销毁，编译好的着色器就一直可用
     for (const b of this.static) b.dispose(keep); this.static = []; for (const k in this.dyn) this.dyn[k].dispose(keep); this.dyn = {};
@@ -271,8 +271,7 @@ export class View {
   _pass(mat, src, dst, px, py) { this.quad.material = mat; mat.uniforms.t.value = src.texture; mat.uniforms.px?.value.set(px / src.width, py / src.height); this.r.setRenderTarget(dst); this.r.render(this.ps, this.pc); }
   render(warm = false) {
     const r = this.r, t = G.uTime.value; r.info.reset();
-    G.uPointCount.value = 0;
-    for (const part of this.sections) part.update(this, t, warm);
+    updateSets(this, t, warm);
     if (!warm) this.clip?.(this.cam, this.top);
     for (const l of this.lamps) if (Math.abs(l.x - this.focus.x) < 34 && Math.abs(l.z - this.focus.z) < 40) { const fl = l.steady ? 1 : .88 + .12 * Math.sin(t * 7 + l.x) * Math.sin(t * 11.3 + l.z); this.lamp(l.x, l.z, l.r || 4.5, l.c || [1, .55, .22], (l.k ?? .8) * fl); }
     for (const f of this.feet) if (Math.abs(f[0] - this.focus.x) < 34 && Math.abs(f[1] - this.focus.z) < 40) this.contact(...f);

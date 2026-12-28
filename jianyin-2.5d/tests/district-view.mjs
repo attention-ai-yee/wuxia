@@ -1,0 +1,179 @@
+// 交付前手工点名一批。单页面顺序读两个成品，也可以直接和当前成品的原画档对照。
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { withBrowser } from './browser.mjs';
+import { NEW } from '../src/game/game.js';
+
+const cases={
+  town:[
+    ['inn','town',-18.83,-6.83,'KeyD'],
+    ['stone','town',14,12.77,'KeyS'],
+    ['wood','town',-31,12.16],
+    ['pavilion','town',0,-42.25],
+    ['fair','town',28,-36.56,'KeyA'],
+    ['canopy','town',-31.45,-1.28,null,.61],
+  ],
+};
+const [group,old]=process.argv.slice(2);
+if (!cases[group]) throw Error('请点名一组布景 '+Object.keys(cases).join(' '));
+const dir='dist/output/playwright/district/'+group;
+mkdirSync(dir,{recursive:true});
+process.env.JY_GPU ??= 'native';
+
+function setup(save) {
+  const {ui,game:g,view:v,hud,tick}=window.__jy;
+  const gl=v.r.getContext(), debug=gl.getExtension('WEBGL_debug_renderer_info');
+  const raf=()=>new Promise(r=>requestAnimationFrame(r));
+  let seed;
+  Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  ui.close();ui.tEl?.remove();ui.tEl=null;ui.title=false;
+  function place([,map,x,z,,zoom=1],q,scenery) {
+    seed=27312;
+    v.setQuality(q,{...ui.set,scenery,dof:true,bloom:true,atmosphere:true});
+    v.auto=1;
+    v.resize(); hud.resize();
+    g.start({...structuredClone(save),map},3);
+    g.time=v.kx=v.kz=v.shake=g.ldx=g.ldz=0;
+    g.cine=g.paused=false;
+    g.scenes.off=true;
+    g.banner=null;
+    g.keys.clear();
+    const p=g.player;
+    g.place(p,x,z);
+    p.vel=0;
+    v.zoom=zoom;
+    v.look(x,p.gy,z-1.6,0,true);
+    v.occlude([p],0,true);
+    g.update(1/60);
+    if (g.map.id!==map) throw Error('未进目标地图 '+map);
+  }
+  const stats=()=>{
+    const {calls,triangles}=v.r.info.render;
+    return { calls,triangles,...v.r.info.memory,res:[v.rtMain.width,v.rtMain.height],
+      pos:[g.player.x,g.player.gy,g.player.z], focus:v.focus.toArray(), error:gl.getError(),
+      lights:v.sections[0]?.main.material.uniforms.uPointCount.value || 0,
+      shown:v.sections.filter(s=>s.main.visible).map(s=>s.key??'west'),
+      shadows:v.sections.filter(s=>s.shadow.visible).length,
+      windows:v.sections.filter(s=>s.depth.visible).length,
+      mirrors:v.sections.filter(s=>s.mirror?.visible).length,
+      resident:v.sections.filter(s=>s.resident).length };
+  };
+  window.streetShot=async ([row,scenery])=>{
+    place(row,2,scenery);
+    await raf();
+    const cn=v.cn,ln=v.ln,n=v.fx.n;
+    v.render();
+    const canvas=v.r.domElement;
+    const data={url:canvas.toDataURL('image/png'),...stats()};
+    if (data.mirrors && ['stone','wood'].includes(row[0])) {
+      const pixels=()=>{
+        const a=new Uint8Array(canvas.width*canvas.height*4);
+        gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,a);
+        return a;
+      };
+      const a=pixels();
+      v.cn=cn; v.ln=ln; v.fx.n=n;
+      const meshes=v.sections.map(s=>s.mirror).filter(Boolean);
+      for (const m of meshes) m.removeFromParent();
+      v.render();
+      const b=pixels();
+      v.scene.add(...meshes);
+      let diff=0;
+      for (let i=0;i<a.length;i+=4) {
+        if (Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>9) diff++;
+      }
+      data.reflected=diff;
+    }
+    return data;
+  };
+  window.streetMove=async ([row,q,scenery])=>{
+    place(row,q,scenery);
+    const timer=gl.getExtension('EXT_disjoint_timer_query_webgl2');
+    const ms=[],queries=[],gpu=[],calls=[],cpu=[],faces=[],lights=[];
+    for(let i=0;i<8;i++){await raf();tick(1/60);}
+    const start=stats();
+    g.keys.add(row[4]);
+    let t=await raf();
+    for(let i=0;i<48;i++){
+      const query=timer && gl.createQuery();
+      if (query) gl.beginQuery(timer.TIME_ELAPSED_EXT,query);
+      const begin=performance.now();
+      tick(1/60);
+      cpu.push(performance.now()-begin);
+      if (query) {
+        gl.endQuery(timer.TIME_ELAPSED_EXT);
+        queries.push(query);
+      }
+      calls.push(v.r.info.render.calls);
+      faces.push(v.r.info.render.triangles);
+      lights.push(v.sections[0]?.main.material.uniforms.uPointCount.value || 0);
+      const next=await raf();
+      ms.push(next-t);
+      t=next;
+    }
+    g.keys.clear();
+    const end=stats();
+    const valid=timer && !gl.getParameter(timer.GPU_DISJOINT_EXT);
+    for (const query of queries) {
+      if (valid && gl.getQueryParameter(query,gl.QUERY_RESULT_AVAILABLE))
+        gpu.push(gl.getQueryParameter(query,gl.QUERY_RESULT)/1e6);
+      gl.deleteQuery(query);
+    }
+    const pct=(vs,p)=>vs.length?+vs.toSorted((a,b)=>a-b)[Math.ceil(p*vs.length)-1].toFixed(2):null;
+    const fps=+(1000*ms.length/ms.reduce((a,b)=>a+b,0)).toFixed(2);
+    return { name:row[0],q,scenery,fps,p95:pct(ms,.95),worst:pct(ms,1),cpu:pct(cpu,.5),gpu:pct(gpu,.5),
+      draw:[Math.min(...calls),Math.max(...calls)],tri:Math.max(...faces),points:Math.max(...lights),
+      dist:+Math.hypot(start.pos[0]-end.pos[0],start.pos[2]-end.pos[2]).toFixed(2),start,end,ms };
+  };
+  return gl.getParameter(debug?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER);
+}
+
+await withBrowser(async(browser,url)=>{
+  const page=await browser.newPage({viewport:{width:1920,height:1080}});
+  const errors=[], images={},results=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('console',e=>{if(e.type()==='error')errors.push(e.text());});
+  const check=()=>{if(errors.length)throw Error(errors.join('\n'));};
+  try {
+    let gpu;
+    for (const before of [true,false]) {
+      if (before && old) await page.route('**/game.js',r=>r.fulfill({path:old,contentType:'text/javascript'}));
+      if (before || old) {
+        if (!before) await page.unroute('**/game.js');
+        await page.goto(url.replace('/#','/?sample='+Number(before)+'#'));
+        await page.waitForFunction(()=>window.__jy || document.querySelector('.boot p'),null,{timeout:60000});
+        check();
+        gpu=await page.evaluate(setup,{...NEW(),main:3,lv:3,time:33,guide:null});
+        console.log(gpu);
+      }
+      for (const row of cases[group]) {
+        const id=(before?'old-':'new-')+row[0];
+        const {url:image,...data}=await page.evaluate(arg=>window.streetShot(arg),[row,Boolean(!before||old)]);
+        writeFileSync(dir+'/'+id+'.png',Buffer.from(image.split(',')[1],'base64'));
+        images[id]=data;
+        console.log(id,data.calls,data.shown.join(' '),data.windows,data.reflected??'');
+        check();
+        if (data.error) throw Error('绘制错误 '+data.error);
+        if (!before) {
+          const prev=images['old-'+row[0]];
+          if (prev.focus.some((x,i)=>Math.abs(x-data.focus[i])>.001)) throw Error('镜头不一致 '+id);
+        }
+      }
+    }
+    writeFileSync(dir+'/shots.json',JSON.stringify(images,null,2));
+    for (const row of cases[group].filter(r=>r[4])) {
+      for (const [q,on] of [[2,false],[2,true],[1,true],[0,true]]) {
+        const result=await page.evaluate(arg=>window.streetMove(arg),[row,q,on]);
+        results.push(result);
+        const {start,end,ms,...out}=result;
+        console.log(JSON.stringify(out));
+        check();
+        if (start.error || end.error || (on && !start.shown.length) || (!on && start.shown.length))
+          throw Error('立体切换异常 '+row[0]);
+      }
+    }
+    writeFileSync(dir+'/move.json',JSON.stringify({gpu,results},null,2));
+    check();
+  } finally {
+    await page.close();
+  }
+});

@@ -53,7 +53,7 @@ export const PAINT = {
 };
 
 const tau = 2 * Math.PI;
-function lantern(b, x, top, z, scale) {
+export function lantern(b, x, top, z, scale) {
   const y = top - .82*scale, r = .225*scale;
   b.pole('char',[x,top,z],[x,y,z],.016);
   b.turn('lamp',x,y,z,[[.59,.53],[.52,.92],[.37,1],[.13,.95],[.06,.68]]
@@ -66,7 +66,7 @@ function lantern(b, x, top, z, scale) {
   b.light(x,y+.31*scale,z,3.45*scale,[1,.51,.17],.94);
 }
 
-function bowl(b, x, y, z, r) {
+export function bowl(b, x, y, z, r) {
   b.turn('china',x,y,z,[[r,r],[r*.7,r],[.01,r*.53],[0,r*.48]]);
   b.turn('tea',x,y,z,[[r*.93,0],[r*.93,r*.9]]);
   b.turn('linen',x,y,z,[[r*.93,r*.9],[r,r],[r*.93,r]],.88);
@@ -86,7 +86,7 @@ function teapot(b,x,y,z) {
   });
 }
 
-function wine(b, x, y, z, r, h, mat='glaze') {
+export function wine(b, x, y, z, r, h, mat='glaze') {
   const shape = [[.84,.48],[.76,.74],[.66,.96],[.5,1],[.26,.89],[.04,.72],[0,.69]];
   b.turn(mat,x,y,z,shape.map(([v,k])=>[h*v,r*k]), 1, 12);
   b.turn('cloth',x,y,z,[[h,0],[h*.98,r*.57],[h*.89,r*.49],[h*.86,r*.53],[h*.78,r*.92]], 1, 12);
@@ -94,13 +94,13 @@ function wine(b, x, y, z, r, h, mat='glaze') {
   b.pole('rope',[x,y+h*.88,z+r*.49],[x+r*.31,y+h*.65,z+r*.94], r*.045);
 }
 
-function hamper(b,x,y,z,r,h,fruit='fruit') {
+export function hamper(b,x,y,z,r,h,fruit='fruit') {
   b.turn('weave',x,y,z,[[h,r],[h*.88,r],[0,r*.79]]);
   b.turn('cord',x,y,z,[[h+.02,r*.97],[h+.01,r*1.05],[h-.03,r*1.03]]);
   b.turn(fruit,x,y+h,z,[[r*.38,0],[r*.31,r*.57],[0,r*.96]], 1.02);
 }
 
-function bench(b,x,z) {
+export function bench(b,x,z) {
   b.box('oak',x,.53,z,1.48,.105,.31,1.08);
   b.box('beam',x,.16,z,1.18,.064,.065);
   for (const s of [-1,1]) {
@@ -185,9 +185,21 @@ function teaHouse(b) {
     const lift = .124*a**4-.064*a;
     return [a*(2.39+.151*v),3.59-.53*v-.191*Math.sin(v*Math.PI)+lift-.041*seam,-.755+1.79*v+.037*seam];
   };
-  b.grid('canopy',30,7,roof);
+  // 原画从侧面看布面，深度方向被压短。沿弧长分三幅，接缝处反向取样。
+  const lengths = [0];
+  for (let j=1;j<=12;j++) {
+    const [,y,z] = roof(.5,j/12), [,a,c] = roof(.5,(j-1)/12);
+    lengths.push(lengths[j-1]+Math.hypot(y-a,z-c));
+  }
+  const cut = t => {
+    const d = t*lengths[12];
+    let i=1;
+    while (i<12 && lengths[i]<d) i++;
+    return (i-1+(d-lengths[i-1])/(lengths[i]-lengths[i-1]))/12;
+  };
+  b.grid('canopy',30,12,(u,v)=>roof(u,cut(v)),1,(u,v)=>[u,1-Math.abs(v*3%2-1)]);
   // 横缝和包边贴着同一张曲面走，镜头移到侧面也要能看见缝线。
-  for(const v of [.712,.945]) b.grid('flap',30,1,(u,d)=>{
+  for(const v of [cut(1/3),cut(2/3),.945]) b.grid('flap',30,1,(u,d)=>{
     const [x,y,z]=roof(u,v+.018*d);
     return [x,y+.011,z];
   },v>.9?.87:.83);
@@ -211,9 +223,9 @@ function teaHouse(b) {
   });
   for(let i=0;i<=5;i++) {
     const u=i/5;
-    b.grid('cord',1,7,(du,v)=>{
-      const [x,y,z]=roof(u,v);
-      return [x+.025*(du-.5),y+.008,z];
+    b.grid('cord',1,12,(du,v)=>{
+      const [x,y,z]=roof(u,cut(v));
+      return [x+.025*(du-.5),y+.009,z];
     },1.1);
   }
 }

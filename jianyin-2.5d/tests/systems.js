@@ -141,6 +141,10 @@ const cases = ({ J, begin, nearest, steps }) => ({
   视野裁剪() { return visibility({ J, begin, full }); },
   前景遮挡() { return occlusion({ J, begin, full, steps }); },
   地势() { return terrain({ J }); },
+  async 立体街段() {
+    const { districts } = await import('./districts.mjs');
+    return districts({ J, begin, full });
+  },
   async 西市布景() {
     const { market } = await import('./market.mjs');
     return market({ J, begin, full, steps });
