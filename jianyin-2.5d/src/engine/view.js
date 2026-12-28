@@ -231,7 +231,7 @@ export class View {
   /** 每帧更新的立绘批次（人物、兵器、掉落物） */
   batch(key, opt) {
     // 后台还没取到的立绘先空着，插到最前面去取，到了下一帧就画出来
-    if (!opt?.tex && !A.tex[key]) { want([key]).catch(() => {}); return LATER; }
+    if (!this.dyn[key] && !opt?.tex && !A.tex[key]) { want([key]).catch(() => {}); return LATER; }
     return this.dyn[key] ||= new SpriteBatch(opt?.tex || A.tex[key], { cap: 48, dynamic: true, actor: !!A.meta.char[key], hero: key === 'hero', fade: this.layers.fade[key], kind: 1, shadow: 1, reflect: !!this.map.water, ...opt }).attach(this);
   }
   sprite(key, s) { this.batch(key).add(s); }
