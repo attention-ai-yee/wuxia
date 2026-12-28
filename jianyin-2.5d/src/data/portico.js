@@ -29,7 +29,7 @@ export function panel(b,mat,x,y,z,w,h,tone=1) {
 // 正脊、垂脊和檐口都沿瓦面的曲线取点，远看是轮廓，走到边上能看见檐底。
 export function roof(b,x,y,z,width,depth,rise,m={},frontOnly=false) {
   const { tile='tiles', ridge='crown', lip='rim', beam='rafters', tone=1 }=m;
-  const count = Math.max(1, Math.round(width/4.45));
+  const count = Math.max(1, Math.round(width/(m.course || 4.45)));
   const lift = Math.min(.52,rise*.37);
   for (const face of frontOnly ? [1] : [1,-1]) {
     const point = (u,v,h=0)=>{
