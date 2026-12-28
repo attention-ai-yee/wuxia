@@ -4,6 +4,8 @@ import { A } from '../engine/assets.js';
 import { frameAxis, gripPoint } from '../engine/posture.js';
 import { REST_HAND } from '../data/posture.js';
 import { motionAngle, aboveGround, weaponBatch } from './heroGrip.js';
+import { foeMotion } from './foeMotion.js';
+import { drawNockedArrow } from './archery.js';
 import { heroMotion, bladeEdge } from './heroMotion.js';
 import { recoil } from './impact.js';
 import { REACTION, FALL } from '../data/effects.js';
@@ -89,7 +91,9 @@ export function drawActor(view, a, dt, hero = false) {
   const pose = a.pose || 'idle', step = (a.dist || 0);
   const free = hero && a.act?.freeHand;
   const d = step - (a.gd ?? step); a.gd = step;
-  const motion = hero ? heroMotion(a, dt, d, k, TALL) : undefined;
+  const foe = !hero && a.moves && (m.bout || key === 'hero');
+  const motion = hero ? heroMotion(a, dt, d, k, TALL) :
+    foe ? foeMotion(a, m, dt, k, TALL) : undefined;
   if (hero) a.motion = motion;
   // 走路与跑步按走过的距离换帧，每一步的跨度和位移对得上，脚不打滑
   const moving = pose === 'run' || pose === 'walk' || pose === 'shuffle';
@@ -206,7 +210,7 @@ export function drawActor(view, a, dt, hero = false) {
       to : a.sWa + wrap(to - a.sWa), pose === 'strike' ? 70 : 20);
     const hx = a.hx, hy = a.hy;
     const grip = GRIP[w] ?? .13;   // 握点在兵器上的位置
-    const ang = a.sWa = hero ? aboveGround(w, (hy - y0)/STRETCH, L, grip, target) : target;
+    const ang = a.sWa = hero || foe ? aboveGround(w, (hy - y0)/STRETCH, L, grip, target) : target;
     const back = a.wback || motion?.behind || other ? -HOLD.layer : HOLD.layer;
     const side = w === 'bow' && (motion?.dir === 'front' || other) ? -face : face;
     const idle = hero && !(a.combatT > 0 || a.guard || a.act);
@@ -216,6 +220,7 @@ export function drawActor(view, a, dt, hero = false) {
       lightX: hero ? ax : undefined, bend: motion?.pull ? motion.pull / HOLD.string.span : 0,
       uv: heldUV, h: L, face: side, upright: 1, rot: ang, alpha: a.alpha ?? 1, flash, glow: a.wglow || 0,
     });
+    if (motion?.nock) drawNockedArrow(view.fx, a, -ang, motion.pull, face);
     if (motion?.blade && !a.shade) bladeEdge(view.fx, motion, sp, w, hx, hy, ang, L, grip, s);
     // 提示光和脱手第一帧都沿用实际兵器中点。弓把在正中，刀柄更靠下。
     const middle = L * (.5 - grip);

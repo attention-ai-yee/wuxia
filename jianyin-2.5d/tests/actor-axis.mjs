@@ -40,6 +40,13 @@ function checkAtlas(char, check) {
         else if (f < CUT.first) check(degrees <= 1 && Math.abs(head[0]) <= 6, error);
         else if (f < CUT.exit) check(pitch >= -6 && pitch <= 23, error);
         else check(degrees <= 7, error);
+      } else if (m.bout && f>=m.bout.side[0]) {
+        const pitch = Math.sign(head[0]-hip[0])*degrees;
+        if (f<m.bout.side[1]) check(pitch>=2 && pitch<=5,error);
+        else if (f<m.bout.front[0]) check(pitch>=6 && pitch<=12,error);
+        else if (f<m.bout.back[1]+STRIDE.count)
+          check(degrees<=1 && Math.abs(head[0])<=6,error);
+        else check(pitch>=-6 && pitch<=23,error);
       } else {
         check(degrees <= (attack ? 8 : 2), error);
         if (!attack) check(Math.abs(head[0]) <= 6, at + ' 头心离开脚下中轴');

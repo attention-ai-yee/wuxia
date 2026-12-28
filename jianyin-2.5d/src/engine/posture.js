@@ -8,7 +8,7 @@ const { across, rows, sole, joint, push, hem } = PUPPET;
 
 function measure(key, m, f) {
   // 新动作的倾角已经由胯、肩、颈分别摆好，不再把头心拉回腰带正上方。
-  if (key === 'hero' && f >= STRIDE.side[0]) return [0, 0, 256, 0];
+  if ((key === 'hero' && f >= STRIDE.side[0]) || f >= m.bout?.side[0]) return [0, 0, 256, 0];
   const hand = PAINTED[key]?.[f];
   let [head, crown, x, y, root = 0, keep = 0] = hand || STANCE[key];
   let turn = keep * degree - Math.atan2(head - x, y - crown);

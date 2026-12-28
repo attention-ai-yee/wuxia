@@ -276,6 +276,9 @@ def cell(p):
 
 def rigged(name, art, cols, fight=False, extra=0):
     """手绘的原画排在前面，后面接骨骼算出的走路（和跑步、出招）帧"""
+    # 重切村民时不能把敌人的连段和追击图集截回旧版。
+    if fight and not FOE_SOURCE and 'bout' in published[name]:
+        return published[name]
     F, H, m = rig.animate(cell(art[0]), name, fight); n0 = len(art) - 1
     if extra: F, H = F[:extra], H[:extra]                    # 出招有手绘原画的，只补走路和跑步
     if fight:
@@ -316,7 +319,12 @@ if '--hero-source' in sys.argv:
     json.dump(meta, open(f'{OUT}/meta.json', 'w'), indent=1)
     sys.exit(0)
 # 主角动作单独由 tools/hero/build.mjs 编排，重切其余角色时保留它。
-meta['char']['hero'] = json.load(open(f'{OUT}/meta.json'))['char']['hero']
+published = json.load(open(f'{OUT}/meta.json'))['char']
+meta['char']['hero'] = published['hero']
+FOE_SOURCE = '--foe-source' in sys.argv
+if FOE_SOURCE:
+    OUT = os.path.join(HERE, 'dist', 'foe-source')
+    os.makedirs(f'{OUT}/char', exist_ok=True)
 meta['char']['xie'] = rigged('xie', rows('hero', 2), 6, True, 22)   # 0立 1-2疾行 3蓄 4击 5受 6-17走 18-27跑
 act, folk = rows('actors', 2), rows('folk', 2)
 meta['char']['blade'] = rigged('blade', act[:3], 6, True, 22)     # 0立 1跨步 2击 3-14走 15-24跑
@@ -327,9 +335,9 @@ singles = dict(zip(names, loc), escort=folk[3], herbgirl=folk[4], guard=act[3], 
 for n, p in singles.items():                                      # 0立 1-12走；能打的再加 13-22跑 23-25蓄 26-28击 29-30受
     f = n in ('chief', 'scout', 'youth', 'raider', 'lady'); meta['char'][n] = rigged(n, [p], 6 if f else 4, f)
 
-if CHAR_ONLY:
+if CHAR_ONLY or FOE_SOURCE:
     json.dump(meta, open(f'{OUT}/meta.json', 'w'), indent=1)
-    print('已重切全部角色图集')
+    print('已生成敌人动作母版' if FOE_SOURCE else '已重切未单独编排的角色图集')
     sys.exit(0)
 
 faces = {'me': walk[0], 'hero': shen[0], 'xie': rows('hero', 2)[0], 'blade': act[0], 'thug': folk[0]} | singles

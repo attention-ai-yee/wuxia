@@ -31,6 +31,11 @@ export async function source(name, col = 0, row = 0) {
   }
   const image = memory.get(name);
   return (pivot, path, end) => {
+    return cut(image, pivot, path, end, col, row);
+  };
+}
+
+export function cut(image, pivot, path, end, col = 0, row = 0) {
     const marks = path.split(' ').map(v => v.split(',').map(Number));
     const min = i => Math.min(...marks.map(p => p[i])) - 2;
     const size = i => Math.max(...marks.map(p => p[i])) + 3 - min(i);
@@ -58,7 +63,6 @@ export async function source(name, col = 0, row = 0) {
       ctx.drawImage(c, x, y);
       ctx.restore();
     };
-  };
 }
 
 // 取样点供导出后复量。横坐标相对画心，纵坐标从图顶算。握点从脚底量。

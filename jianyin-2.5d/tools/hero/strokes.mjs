@@ -66,6 +66,8 @@ const keys = [
   ],
 ];
 
+export const swordKeys = (form, i) => keyAt(keys[form], i);
+
 function keyAt(row, phase) {
   const a = row.findLast(([n]) => n <= phase), b = row.find(([n]) => n > phase);
   return b ? a[1].map((v, j) => lerp(v, b[1][j], (phase-a[0])/(b[0]-a[0]))) : a[1];
