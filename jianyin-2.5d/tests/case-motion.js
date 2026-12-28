@@ -31,7 +31,7 @@ export function motion({ J, begin, full, steps }) {
     if (k === 'hero') {
       const P = POSE.hero;
       const hold = P.hold;
-      check(m.n === hold.bow + hold.count && P.stride.count >= 16 && P.cut.count >= 14,
+      check(m.n === P.trail.draw+P.trail.count && P.trail.stride===hold.bow+hold.count && P.stride.count >= 16 && P.cut.count >= 14,
         '主角走跑、出招或持械图集不完整');
       // 量成品纹理的透明度，防止坐标表本身对得上，画出来的拳心却是空的。
       const canvas = new OffscreenCanvas(im.width, im.height);

@@ -5,13 +5,13 @@ import { gait } from './gait.mjs';
 import { stroke } from './strokes.mjs';
 import { side } from './side.mjs';
 import { hold } from './hold.mjs';
-import { STRIDE, CUT, HOLD } from '../../src/data/hero-motion.js';
+import { STRIDE, CUT, HOLD, TRAIL } from '../../src/data/hero-motion.js';
 
 const root = process.argv[2] || 'dist/hero-source';
 const source = JSON.parse(fs.readFileSync(path.join(root, 'meta.json'))).char.hero;
 const base = await loadImage(path.join(root, 'char/hero.webp'));
 if (source.n !== STRIDE.side[0]) throw Error('请用未扩展的原始图集制帧');
-const cols = 15, rows = 18, w = 270, h = 216;
+const cols = 17, rows = 22, w = 230, h = 184;
 const atlas = createCanvas(cols*w, rows*h), target = atlas.getContext('2d');
 target.imageSmoothingQuality = 'high';
 const meta = { ...source, hand: { ...source.hand }, off: {}, cols, rows, n: cols * rows };
@@ -65,7 +65,11 @@ function draw(frame, pose) {
 }
 
 for (const dir of ['side', 'front', 'back']) for (const run of [0, 1]) {
-  for (let j = 0; j < STRIDE.count; j++) draw(STRIDE[dir][run] + j, g => gait(g, dir, !!run, j));
+  for (let j=0;j<STRIDE.count;j++) {
+    const first=STRIDE[dir][run]+j;
+    draw(first, g=>gait(g,dir,!!run,j));
+    draw(TRAIL.stride+first-STRIDE.side[0], g=>gait(g,dir,!!run,j,true));
+  }
 }
 for (let k = 0; k < 4; k++) {
   for (let j = 0; j < CUT.count; j++) draw(CUT.first + k*CUT.count + j, g => stroke(g, k, j));
@@ -73,13 +77,15 @@ for (let k = 0; k < 4; k++) {
 }
 // 急停先在前脚上压膝，后脚再追至身下。
 for (const n of [0,1]) draw(STRIDE.brake+n, g => side(g, {
-  x: n ? 2 : 10, y: n ? 224 : 235, lean: n ? 2 : 5, turn: -.25, chin: n ? 0 : 4,
+  x: n ? 2 : 10, y: n ? 211 : 220, lean: n ? 2 : 5, turn: -.25, chin: n ? 0 : 4,
   scarf: n ? -13 : 12, tail: n ? -23 : -8,
-  front: [n ? 59 : 85, 499], back: n ? [-38,490,9] : [-56,465,30],
+  front: [n ? 49 : 70, 499], back: n ? [-38,492,4] : [-53,481,14],
   upper: n ? 163 : 173, lower: n ? 112 : 103, counter: 195, fold: 156,
 }));
 
 for (let i = HOLD.side; i < HOLD.bow + HOLD.count; i++) draw(i, g => hold(g, i));
+
+for (let i=TRAIL.side;i<TRAIL.draw+TRAIL.count;i++) draw(i,g=>hold(g,i));
 
 if (marks.filter(Boolean).length + source.n !== meta.n) throw Error('动作帧未排满');
 const file = 'assets/meta.json', raw = fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
@@ -89,4 +95,13 @@ const packed = JSON.stringify(meta, null, 1).replaceAll('\n', '\n  ');
 fs.writeFileSync('assets/char/hero.webp', atlas.toBuffer('image/webp', 94));
 fs.writeFileSync(file, raw.slice(0,start) + packed + raw.slice(stop));
 fs.writeFileSync(path.join(root, 'marks.json'), JSON.stringify(marks));
+const sampleFile='tests/axis-samples.json';
+const samples=fs.readFileSync(sampleFile,'utf8').replaceAll('\r\n','\n');
+const records=JSON.parse(samples).hero.slice(0,source.n).concat(marks);
+const first=samples.indexOf('[',samples.indexOf('"hero":')), last=samples.indexOf('\n  ]',first)+4;
+const lines=[];
+for(let i=0;i<records.length;i+=6) lines.push(records.slice(i,i+6).map(x=>JSON.stringify(x)).join(', '));
+const updated=samples.slice(0,first)+'[\n    '+lines.join(',\n    ')+'\n  ]'+samples.slice(last);
+JSON.parse(updated);
+fs.writeFileSync(sampleFile,updated);
 console.log('主角图集 ' + atlas.width + '×' + atlas.height + '，新增 ' + marks.length + ' 帧');

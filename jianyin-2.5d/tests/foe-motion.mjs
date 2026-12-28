@@ -4,7 +4,7 @@ import { STRETCH } from '../src/engine/common.js';
 import { SITE } from '../src/data/rules.js';
 import { FOE_PAIR } from '../src/data/foes.js';
 import { BOUT, PURSUIT } from '../src/data/foe-motion.js';
-import { STRIDE, CUT } from '../src/data/hero-motion.js';
+import { STRIDE, CUT, HOLD } from '../src/data/hero-motion.js';
 
 export function foeMotion({ J, begin, full }) {
   const { game:g, view:v, A, FOES, makeFoe, rng } = J();
@@ -50,7 +50,8 @@ export function foeMotion({ J, begin, full }) {
       const rows = new Set(), m = A.meta.char[a.sheet];
       const first = (m.bout || STRIDE)[dir][run];
       const v = run ? a.spd : 1.9;
-      const size = (m.bout ? PURSUIT : STRIDE)[run ? 'run' : 'walk']*K*(a.scale || 1);
+      const length = !m.bout && dir!=='side' ? STRIDE.depthCycle[run] : (m.bout ? PURSUIT : STRIDE)[run ? 'run' : 'walk'];
+      const size = length*K*(a.scale || 1);
       const dt = 1/60;
       let start;
       for (let i=0; i<100; i++) {
@@ -131,6 +132,11 @@ export function foeMotion({ J, begin, full }) {
       return launch.call(this,s);
     };
     for (const [kind,d] of Object.entries(FOES)) {
+      const idle=makeFoe(kind,-12,4,3,{aggro:false,face:1,dir:'side',pose:'idle'});
+      const book=A.meta.char[idle.sheet].bout;
+      check(draw(idle) === (book ? book.idle : HOLD.side),kind+' 平时没有自然站立');
+      idle.aggro=true;
+      check(draw(idle) === (book ? book.ready : HOLD.side+3),kind+' 戒备时错误地沿用进攻帧');
       chase(kind);
       for (const move of d.moves) inspect(kind,move,false);
       for (const move of d.rage || []) inspect(kind,move,true);

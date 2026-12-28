@@ -10,7 +10,7 @@ import { heroMotion, bladeEdge } from './heroMotion.js';
 import { recoil } from './impact.js';
 import { REACTION, FALL } from '../data/effects.js';
 import { GAIT } from '../data/rules.js';
-import { STRIDE, CUT, HOLD } from '../data/hero-motion.js';
+import { STRIDE, CUT, HOLD, TRAIL } from '../data/hero-motion.js';
 import { HEM } from '../data/timing.js';
 import * as THREE from 'three';
 
@@ -26,7 +26,7 @@ export const HAND = {
 };
 const span = (a, n = 8) => Array.from({ length: n }, (_, i) => a + i);
 export const POSE = {
-  hero: { stride: STRIDE, cut: CUT, hold: HOLD, idle: 0, front: 15, back: 18, walk: [1, 2, 3, 4, 5, 6, 7, 8], wfront: span(24), rfront: span(32), wback: span(40), rback: span(48), warm: span(68, 12), run: [9, 10, 11, 12, 13, 14], wind: 21, strike: 22, hurt: 23, windSeq: span(86, 3), strikeSeq: span(89, 3), swing: 56, ready: 66, low: 67, block: 80, jolt: 81, shuffle: [80, 82, 83, 84, 83, 85] },
+  hero: { trail: TRAIL, stride: STRIDE, cut: CUT, hold: HOLD, idle: 0, front: 15, back: 18, walk: [1, 2, 3, 4, 5, 6, 7, 8], wfront: span(24), rfront: span(32), wback: span(40), rback: span(48), warm: span(68, 12), run: [9, 10, 11, 12, 13, 14], wind: 21, strike: 22, hurt: 23, windSeq: span(86, 3), strikeSeq: span(89, 3), swing: 56, ready: 66, low: 67, block: 80, jolt: 81, shuffle: [80, 82, 83, 84, 83, 85] },
   xie: { idle: 0, wind: 3, strike: 4, hurt: 5 },
   blade: { idle: 0, wind: 1, strike: 2, hurt: 0 }, thug: { idle: 0, wind: 1, strike: 2, hurt: 0 },
 };
@@ -52,7 +52,7 @@ export function initWeapons() {
     atlas.height = h * 2;
     const layers = atlas.getContext('2d');
     layers.drawImage(c, 0, 0);
-    const fist = n === 'bow' ? 0 : .1 / WLEN[n] * h;
+    const fist = n === 'bow' ? 0 : TRAIL.guardGap / WLEN[n] * h;
     g.clearRect(0, h * (1 - (GRIP[n] ?? .13)) - fist / 2, w, fist);
     layers.drawImage(c, 0, h);
     const t = new THREE.CanvasTexture(atlas);
@@ -200,7 +200,7 @@ export function drawActor(view, a, dt, hero = false) {
   a.hx = ax + face * gx * k;
   a.hy = yy + gy * k * TALL * STRETCH;
   if (w) {
-    const L = WLEN[w] * s, tex = WTEX[w], im = tex.image;
+    const L = WLEN[w] * s * (motion?.extension ?? 1), tex = WTEX[w], im = tex.image;
     const arm = BLADED[w] && h[2] !== undefined ? h[2] + sp.axis[3] : undefined;
     // 兵器的角度由小臂决定：平时与小臂成一个自然的夹角，挥动时也不超过手腕能转的范围
     const to = arm === undefined ? (a.dashT ? REST[w] : a.wa ?? REST[w]) : arm + (a.sSw === undefined ? WRIST.rest : clamp(wrap(a.sSw - arm), WRIST.back, WRIST.on));
@@ -216,9 +216,9 @@ export function drawActor(view, a, dt, hero = false) {
     const idle = hero && !(a.combatT > 0 || a.guard || a.act);
     weaponBatch(view, w, tex, idle).add({
       x: hx - side * Math.sin(ang) * L * grip, y: hy - Math.cos(ang) * L * grip * STRETCH,
-      ground: y0, z: a.z, dz: back, w: L * 2 * im.width / im.height,
+      ground: y0, z: a.z, dz: back, w: WLEN[w] * s * 2 * im.width / im.height,
       lightX: hero ? ax : undefined, bend: motion?.pull ? motion.pull / HOLD.string.span : 0,
-      uv: heldUV, h: L, face: side, upright: 1, rot: ang, alpha: a.alpha ?? 1, flash, glow: a.wglow || 0,
+      uv: back<0 ? looseUV : heldUV, h: L, face: side, upright: 1, rot: ang, alpha: a.alpha ?? 1, flash, glow: a.wglow || 0,
     });
     if (motion?.nock) drawNockedArrow(view.fx, a, -ang, motion.pull, face);
     if (motion?.blade && !a.shade) bladeEdge(view.fx, motion, sp, w, hx, hy, ang, L, grip, s);
