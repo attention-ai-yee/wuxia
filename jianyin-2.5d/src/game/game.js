@@ -116,7 +116,7 @@ export class Game {
   }
   innerColor() { return INNER[this.save.inner].color; }
   // ---------- 地图 ----------
-  async travel(id, at) { if (this.moving || this.rematch || this.arena) return; if (this.save.main < UNLOCK[id]) { this.toast('后山有白衣剑谢孤鸿守着，胜过他才能过去'); return; } this.moving = true; this.ui.fade(true); await wait(420); this.enter(id, at); this.persist(true); await wait(120); this.ui.fade(false); this.moving = false; }
+  async travel(id, at) { if (this.moving || this.rematch || this.arena) return; if (this.save.main < UNLOCK[id]) { this.toast('后山有白衣剑谢孤鸿守着，胜过他才能过去'); return; } this.moving = true; this.ui.fade(true); await wait(420); await this.need?.(id); this.enter(id, at); this.persist(true); await wait(120); this.ui.fade(false); this.moving = false; }
   enter(id, at) {
     this.loot.gather();
     this.quests.duel = null;

@@ -2,7 +2,7 @@
 import { SCENERY, ARCH_POSTS, FLAG_SHIFT } from '../data/scenery.js';
 import * as THREE from 'three';
 import { G, bakeNoise, PITCH, FOV, CAM_DIST, VIEW_W, VIEW_N, VIEW_S, STRETCH, clamp, lerp, rng, pathDist } from './common.js';
-import { A } from './assets.js';
+import { A, upload, want } from './assets.js';
 import { SpriteBatch, BOUNCE, prepareLayers } from './sprites.js';
 import { buildTerrain, buildWater, buildDeck, deckHeight, buildStairs, stairHeight } from './terrain.js';
 import { Fx } from './fx.js';
@@ -15,6 +15,7 @@ import { sceneryVisibility } from './visibility.js';
 
 THREE.ColorManagement.enabled = false;
 const FS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }';
+const LATER = { add: () => -1 };
 const LAMPS = 160, CONTACTS = 256;
 
 // 场景件的默认高度（米）、摆动、投影长度
@@ -228,7 +229,11 @@ export class View {
     for (const k of m.stairs || []) if (stairHeight(k, x, z) !== null) return 'tile'; if (m.water && y < m.water.y + .3) return 'water'; return this.ter.slab(x, z) > .5 ? 'tile' : m.snow ? 'snow' : 'soil';
   }
   /** 每帧更新的立绘批次（人物、兵器、掉落物） */
-  batch(key, opt) { return this.dyn[key] ||= new SpriteBatch(opt?.tex || A.tex[key], { cap: 48, dynamic: true, actor: !!A.meta.char[key], hero: key === 'hero', fade: this.layers.fade[key], kind: 1, shadow: 1, reflect: !!this.map.water, ...opt }).attach(this); }
+  batch(key, opt) {
+    // 后台还没取到的立绘先空着，插到最前面去取，到了下一帧就画出来
+    if (!opt?.tex && !A.tex[key]) { want([key]).catch(() => {}); return LATER; }
+    return this.dyn[key] ||= new SpriteBatch(opt?.tex || A.tex[key], { cap: 48, dynamic: true, actor: !!A.meta.char[key], hero: key === 'hero', fade: this.layers.fade[key], kind: 1, shadow: 1, reflect: !!this.map.water, ...opt }).attach(this);
+  }
   sprite(key, s) { this.batch(key).add(s); }
 
   // ---------- 每帧 ----------
@@ -248,7 +253,7 @@ export class View {
   /** 开局在读条里先编译着色器、上传贴图，进图和首次出招就不会顿一下 */
   warm(map, keys) {
     this.layers = prepareLayers(A.meta, keys.map(([key]) => key));
-    for (const k in A.tex) this.r.initTexture(A.tex[k]); this.r.initTexture(G.uNoise.value); this.load(map); this.look(0, 0, 0, 0, true); for (const [k, tex] of keys) this.batch(k, tex && { tex, cap: 32 }).add({ x: 0, z: 0, w: 1, h: 1, alpha: .5 });
+    upload(this.r); this.r.initTexture(G.uNoise.value); this.load(map); this.look(0, 0, 0, 0, true); for (const [k, tex] of keys) this.batch(k, tex && { tex, cap: 32 }).add({ x: 0, z: 0, w: 1, h: 1, alpha: .5 });
     // 进图前把遮挡和残影用到的透明材质也编译好。
     const prop = this.occl.find(o => !o.bob);
     if (prop) this.occlude([{ x: prop.x, z: prop.z - 1, gy: prop.y }], 0, true);
