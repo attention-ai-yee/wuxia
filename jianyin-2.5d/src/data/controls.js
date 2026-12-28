@@ -1,3 +1,5 @@
+import { DESKTOP } from './graphics.js';
+
 export const ACTIONS = {
   up: ['向上','KeyW','左摇杆','ArrowUp'],
   down: ['向下','KeyS','左摇杆','ArrowDown'],
@@ -41,7 +43,7 @@ export const PAD = {
   dead:.22, edge:.56, delay:.36, repeat:.135, reach:12, cursor:9,
 };
 export const DEFAULTS = {
-  diff:1, q:2, music:50, sfx:80, amb:70, shake:100, scale:100,
+  ...DESKTOP, diff:1, q:2, music:50, sfx:80, amb:70, shake:100, scale:100,
   numbers:true, dim:false, hold:true, autoAim:true,
 };
 const names = {

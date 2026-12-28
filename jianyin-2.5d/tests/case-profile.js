@@ -54,6 +54,30 @@ export async function profileCheck({ J, begin, full }) {
       const rect = version.getBoundingClientRect(), close = ui.win.querySelector('.x').getBoundingClientRect();
       check(rect.top >= 0 && rect.right < close.left && rect.bottom <= ui.win.querySelector('.body').getBoundingClientRect().top, '版本遮挡控件');
     }
+    click('画面');
+    const setting = id => ui.win.querySelector('[data-setting="'+id+'"]');
+    const prefs = ['q','fps','scenery','dof','bloom','atmosphere'];
+    check(prefs.every(k=>setting(k)) && body.scrollWidth<=body.clientWidth+1 && body.scrollHeight<=body.clientHeight+1,
+      '画面设置缺项或小窗口被遮挡');
+    const select = (id,value) => {
+      const el=setting(id);
+      el.value=String(value);
+      el.dispatchEvent(new Event('change'));
+    };
+    const v=g.view;
+    if (setting('dof')) {
+      const q=ui.set.q;
+      select('q',0);
+      check(setting('dof').disabled && !v.rtMain.depthTexture && !v.grade.uBloom.value,'流畅画质还在做景深或泛光');
+      select('q',1);
+      select('dof',false);
+      check(!v.rtMain.resolveDepthBuffer && !v.grade.uDof.value && v.grade.uBloom.value>0,'关闭景深影响了泛光');
+      select('dof',true);
+      select('bloom',false);
+      check(v.rtMain.depthTexture && v.grade.uDof.value>0 && !v.grade.uBloom.value,'关闭泛光影响了景深');
+      select('bloom',true);
+      select('q',q);
+    }
   } finally {
     ui.close();
     if (window.__setViewport) await window.__setViewport(...size);

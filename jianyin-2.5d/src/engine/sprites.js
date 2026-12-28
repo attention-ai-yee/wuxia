@@ -1,7 +1,7 @@
 // 立绘批次：同一张图的所有实例一次画完，并同时提供阴影投射与水面倒影
 import * as THREE from 'three';
 import { SIGHT, WALL } from '../data/visibility.js';
-import { G, LIGHT_GLSL, STRETCH, PITCH } from './common.js';
+import { G, LIGHT_GLSL, POINT_GLSL, STRETCH, PITCH } from './common.js';
 
 const quad = new THREE.PlaneGeometry(1, 1, 2, 10);
 quad.translate(0, .5, 0);
@@ -123,7 +123,7 @@ vec3 dress(vec3 c, vec4 t){
   float cloth=smoothstep(.32,.16,(mx-mn)/max(mx,.01))*smoothstep(.22,.5,mx);
   return mix(c, c*t.rgb, cloth*t.a);
 }`;
-const MAIN_F = LIGHT_GLSL + VARY + RECOLOR + /* glsl */`
+const MAIN_F = LIGHT_GLSL + POINT_GLSL + VARY + RECOLOR + /* glsl */`
 #ifdef VEIL
 varying vec4 vCover;
 #endif
@@ -184,6 +184,10 @@ void main(){
   if(uKind<.5){ c=mix(c,c*uBounce,.5*(1.-vH*.35)); c*=1.12; } else {
     c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.88);
     c*=mix(.90,1.02,smoothstep(.08,.55,vH));
+    if(uPointCount>0){
+      vec3 direct=pointLight(vW,normalize(vec3(side,.28,.72)));
+      lamp+=direct*(.84+rim*.34);
+    }
     envSh=sh;
     sh=clamp(sh+max(0.,side)*.18,0.,1.);
     c*=1.+max(0.,-side)*.06;
@@ -225,7 +229,8 @@ void main(){ common_(); vec2 p=pose(); float d=deep(p), h=(aPos.y-aPos.w)/${STRE
   // 人物与草木按“正对着光”的剪影投影，影子才有身形，不是一条细线
   vec2 q=normalize(vec2(uShadowDir.y,-uShadowDir.x)); if(q.x<0.) q=-q; vec2 across=mix(vec2(1.,0.),q,max(uKind,step(.05,aFx.x)*.75)); across*=mix(1.,.8,uKind); across=mix(across,vec2(1.,0.),aFall.z);
   vec3 w=vec3(aPos.x+p.x*across.x+h*uShadowDir.x*uLen, 0., aPos.z+aSize.w+fallZ-d-.17*uKind+p.x*across.y+h*uShadowDir.y*uLen); vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`;
-const SHADOW_F = VARY + `void main(){ float a=smoothstep(.3,.6,texture2D(map,vUv).a)*vFx.w; if(a<.05) discard; float s=a*mix(1.,.72,vH); gl_FragColor=vec4(s,0.,s*(1.-uKind),a); }`;
+// 影图的透明通道留给立体布景记录投影面的高度。
+const SHADOW_F = VARY + `void main(){ float a=smoothstep(.3,.6,texture2D(map,vUv).a)*vFx.w; if(a<.05) discard; float s=a*mix(1.,.72,vH); gl_FragColor=vec4(s,0.,s*(1.-uKind),0.); }`;
 // 房屋墙脚的接触暗部：沿着画里墙脚的轮廓落地，斜的墙脚也贴得住。FWD 是暗部往前晕开的米数
 const FWD = WALL.forward, DROP = (1 / Math.sin(PITCH)).toFixed(4);
 const BASE_V = ATTRS + `varying float vH1;

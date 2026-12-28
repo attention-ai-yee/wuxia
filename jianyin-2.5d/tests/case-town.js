@@ -23,6 +23,22 @@ export function townDaily({ J, begin, full, steps }) {
   const stalls = view.occl.filter(o => o.b.mesh.material.uniforms.map.value === A.tex.p_teastall);
   if (stalls.length !== 2 || stalls.some(o => o.b.a.aPup.getX(o.i) !== Number(o.x < 0)))
     bad.push('茶摊的进深通道与摆放位置不符');
+  const west = stalls.find(o=>o.x<0);
+  const part = view.sections[0], before = JSON.stringify(g.cols);
+  if(!part || !west?.replaced || !part.main.material.depthWrite || !part.main.material.depthTest ||
+      stalls.some(o=>o.x>0 && o.replaced)) bad.push('立体布景接管了错误的摊位或关闭了深度');
+  else {
+    const original = view.options;
+    for(const scenery of [false,true]) {
+      view.setQuality(ui.set.q, { ...original, scenery });
+      g.update(0);
+      view.render();
+      if(west.replaced!==scenery || west.b.a.aFx.getW(west.i)!==Number(!scenery) ||
+          part.enabled!==scenery || view.r.getContext().getError()) bad.push('切换布景后原画投影或立体场景有误');
+      if(JSON.stringify(g.cols)!==before) bad.push('布景开关改变碰撞');
+    }
+    view.setQuality(ui.set.q,original);
+  }
   const depth = A.tex.deep_p_teastall.image;
   const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
   ctx.canvas.width = depth.width; ctx.canvas.height = depth.height;
@@ -98,7 +114,9 @@ export function townDaily({ J, begin, full, steps }) {
     if (g.player.qi > 15) bad.push('同一次进镇茶摊能反复回内力');
     // 离开再进镇可再喝一回
     g.enter('grove');
+    if (view.sections.length || part?.main.parent || part?.shadow.parent) bad.push('离镇后西市仍在场景里');
     g.enter('town');
+    if (!part || view.sections.length!==1 || view.sections[0]!==part) bad.push('回镇后没有复用西市网格');
     g.place(g.player, -31.4, -.5);
     g.player.qi = 10;
     steps(2);

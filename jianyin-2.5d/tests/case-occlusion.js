@@ -90,6 +90,7 @@ export function occlusion({ J, full, begin, steps }) {
   const { game: g, view: v, makeFoe } = J(), bad = [];
   const cases = [
     ['town', 21, -12.95, 0], ['town', 21, -12.95, 1], ['town', 21, -12.95, 2],
+    ['town', -31.4, -4.53, 0], ['town', -31.4, -4.53, 1], ['town', -31.4, -4.53, 2],
     ['town', 11.5, -46.43, 0, 5], ['town', 18.63, 37.28, 2],
     ['grove', -40.73, 34.33, 0], ['valley', 67.14, 28.45, 1],
     ['fort', 58.55, 26.68, 0, 5], ['temple', -73, -14.8, 2],

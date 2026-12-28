@@ -34,7 +34,7 @@ export function settings(ui) {
   const box=element('div','','preferences');
   const tabs=element('div','','pref-tabs'), page=element('div','','pref-page');
   box.append(tabs,page);
-  const categories=['游玩','按键','手柄'];
+  const categories=['游玩','按键','手柄','画面'];
   for(const [i,t] of categories.entries()) {
     const button=element('button',t);
     button.onclick=()=>open(i);
@@ -42,25 +42,59 @@ export function settings(ui) {
   }
   function open(i) {
     control.capture=null;
-    [...tabs.children].forEach((b,k)=>b.className=k===i?'':'ghost');
+    [...tabs.children].forEach((b,k)=>{
+      b.className=k===i?'on':'ghost';
+      b.setAttribute('aria-pressed',String(k===i));
+    });
     page.replaceChildren();
     if(i===0) general();
     if(i===1) bindings();
     if(i===2) gamepad();
+    if(i===3) graphics();
+  }
+  function select(parent,title,k,entries) {
+    const row=element('label',title), input=element('select');
+    for (const [v,text] of entries) input.add(new Option(text,String(v)));
+    input.value=String(s[k]);
+    input.dataset.setting=k;
+    input.onchange=()=>{
+      s[k]=entries[input.selectedIndex][0];
+      if(['q','scenery','dof','bloom','atmosphere','dim'].includes(k)) ui.applySet();
+      else ui.applySet2();
+    };
+    row.append(input);
+    parent.append(row);
+    return input;
+  }
+  function graphics() {
+    const cols=element('div','','pref-cols');
+    const left=element('div'), right=element('div');
+    const choices=[[true,'开'],[false,'关']];
+    cols.append(left,right);
+    page.append(cols);
+    const quality=select(left,'画质','q',[[0,'流畅'],[1,'均衡'],[2,'精致']]);
+    select(left,'帧率上限','fps',[[60,'60 帧'],[0,'跟随屏幕']]);
+    select(left,'西市布景','scenery',[[true,'立体'],[false,'原画']]);
+    const extra=[
+      select(right,'景深','dof',choices),
+      select(right,'泛光','bloom',choices),
+      select(right,'薄雾与飞叶','atmosphere',choices),
+    ];
+    const note=element('p','','dim');
+    const refresh=()=>{
+      for(const input of extra) input.disabled=s.q===0;
+      note.textContent=s.q===0?'流畅画质暂停景深、泛光、薄雾与飞叶。切回后恢复。':'景深随主角移动。想让远近都清楚，可关闭景深。';
+    };
+    quality.addEventListener('change',refresh);
+    refresh();
+    left.append(element('p','立体布景只在青溪镇西市生效。','dim'));
+    right.append(note);
   }
   function general() {
     const cols=element('div','','pref-cols');
     page.append(cols);
     const left=element('div'),right=element('div');
     cols.append(left,right);
-    function select(parent,title,k,entries) {
-      const row=element('label',title), input=element('select');
-      for (const [v,text] of entries) input.add(new Option(text,String(v)));
-      input.value=String(s[k]);
-      input.dataset.setting=k;
-      input.onchange=()=>{ s[k]=entries[input.selectedIndex][0]; if(k==='q')ui.applySet();else ui.applySet2(); };
-      row.append(input);parent.append(row);
-    }
     function range(parent,title,k,min=0,max=100,step=5) {
       const row=element('label',title),input=element('input'),out=element('output',s[k]+'%');
       input.type='range';input.min=min;input.max=max;input.step=step;
