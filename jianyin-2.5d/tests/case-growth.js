@@ -1,14 +1,6 @@
-// 用标题页创建的行迹走完前三次交谈，避免把满配样例的境界和修为带到镇里。
-export async function growthCases({ J, begin, full, steps, until }) {
-  const { game: g, ui, STORY } = J(), bad = [];
-  const check = (ok, why) => { if (!ok) bad.push(why); };
-  let fresh;
-  const start = ui.begin;
-  try {
-    ui.showTitle();
-    ui.begin = s => { fresh = s; };
-    await [...ui.tEl.querySelectorAll('button')].find(b => b.textContent === '新的旅程').onclick();
-  } finally { ui.begin = start; }
+// 实际开局与首领奖励走同一条路径，标题和结算窗口只在成品里核对。
+function opening({ J, begin, steps }, fresh, check, visitCamp) {
+  const { game: g, ui, STORY } = J();
   begin(fresh);
   const s = g.save;
   for (const who of ['keeper', 'elder', 'escortmaster']) {
@@ -28,26 +20,28 @@ export async function growthCases({ J, begin, full, steps, until }) {
   pack.sort((a, b) => a.lv - b.lv).slice(0, 8).forEach(fall);
   check(s.main === 4 && s.lv === 2, '竹影藏刀打完八人应到第二重');
   const toBoss = structuredClone(g.save);
-  const camp = g.sites.find(q => q.type === 'camp'), guard = g.sites.find(q => q.type === 'guard');
-  for (const f of g.foes.filter(f => f.site === camp.id)) fall(f);
-  check(camp.done && s.lv === 3 && s.sp === 6, '第一处营地历练或修为不对');
-  const foe = g.foes.find(f => f.site === guard.id);
-  fall(foe);
-  check(guard.done && s.lv === 3 && s.sp === 8 && s.inners.chunyang === 1,
-    '听竹林守关后跳重、漏给修为或自动升了内功');
-  const after = [s.lv, s.sp, s.xp].join();
-  fall(foe);
-  check([s.lv, s.sp, s.xp].join() === after, '守关奖励重复结算');
-  check(g.upgrade('inner', 'chunyang') && s.sp === 7 && !g.upgrade('inner', 'chunyang') &&
-    s.inners.chunyang === 2 && s.sp === 7, '过守关后可连点到三层或修为不对');
-  check(g.upgrade('skill', 'luohan') && s.skills.luohan === 2, '内功门槛挡住了武学');
+  if (visitCamp) {
+    const camp = g.sites.find(q => q.type === 'camp'), guard = g.sites.find(q => q.type === 'guard');
+    for (const f of g.foes.filter(f => f.site === camp.id)) fall(f);
+    check(camp.done && s.lv === 3 && s.sp === 6, '第一处营地历练或修为不对');
+    const foe = g.foes.find(f => f.site === guard.id);
+    fall(foe);
+    check(guard.done && s.lv === 3 && s.sp === 8 && s.inners.chunyang === 1,
+      '听竹林守关后跳重、漏给修为或自动升了内功');
+    const after = [s.lv, s.sp, s.xp].join();
+    fall(foe);
+    check([s.lv, s.sp, s.xp].join() === after, '守关奖励重复结算');
+    check(g.upgrade('inner', 'chunyang') && s.sp === 7 && !g.upgrade('inner', 'chunyang') &&
+      s.inners.chunyang === 2 && s.sp === 7, '过守关后可连点到三层或修为不对');
+    check(g.upgrade('skill', 'luohan') && s.skills.luohan === 2, '内功门槛挡住了武学');
 
-  begin(firstTrip);
-  g.enter('grove');
-  const lone = g.sites.find(q => q.type === 'guard');
-  fall(g.foes.find(f => f.site === lone.id));
-  check(lone.done && g.save.lv === 2 && g.save.sp === 5 && g.save.inners.chunyang === 1 &&
-    !g.upgrade('inner', 'chunyang'), '只胜刘七就连跳几重或内功提前开放');
+    begin(firstTrip);
+    g.enter('grove');
+    const lone = g.sites.find(q => q.type === 'guard');
+    fall(g.foes.find(f => f.site === lone.id));
+    check(lone.done && g.save.lv === 2 && g.save.sp === 5 && g.save.inners.chunyang === 1 &&
+      !g.upgrade('inner', 'chunyang'), '只胜刘七就连跳几重或内功提前开放');
+  }
 
   // 直奔杜三更时，击倒、拆招和交回主线合起来也应留在听竹林的境界内。
   begin(toBoss);
@@ -57,6 +51,54 @@ export async function growthCases({ J, begin, full, steps, until }) {
   g.killFoe(ghost, {});
   check(g.save.lv === 4 && g.save.xp === 0 && g.toasts.filter(q => q.s.includes('修为 +')).length === 1 &&
     g.toasts.some(q => q.s.includes('修为 +4')), '首领与拆招重复报数或补得过多');
+}
+
+export function growthCases(ctx) {
+  const { J, begin, full } = ctx;
+  const { game: g, ui, NEW } = J(), bad = [];
+  const check = (ok, why) => { if (!ok) bad.push(why); };
+  opening(ctx, NEW(), check, true);
+
+  for (const [i, lv] of [3, 6, 10, 18].entries()) {
+    const cost = i + 1;
+    begin(full({ map: 'town', lv: lv - 1, sp: 99, inner: 'chunyang', inners: { chunyang: cost, yijin: cost } }));
+    const save = g.save;
+    check(!g.upgrade('inner', 'yijin') && save.sp === 99 && save.inners.yijin === cost,
+      lv + ' 重前换一派就能绕过境界');
+    save.lv = lv;
+    save.sp = cost - 1;
+    check(!g.upgrade('inner', 'chunyang') && save.sp === cost - 1, '修为不足也能练 ' + lv);
+    save.sp = cost;
+    check(g.upgrade('inner', 'chunyang'), lv + ' 重不能提升内功');
+    check(save.sp === 0 && Object.values(save.inners).every(n => n === cost + 1),
+      lv + ' 重花费或六派同层错误');
+  }
+
+  begin(full({ lv: 3, inner: 'chunyang', inners: { chunyang: 5, yijin: 5 } }));
+  g.learnInner('beiming');
+  check(Object.values(g.save.inners).every(n => n === 5) && !g.upgrade('inner', 'chunyang'),
+    '已练层数被收回或新学内功未继承');
+  ui.close();
+  begin(full({ lv: 1, xp: 0, sp: 1 }));
+  g.toasts = [];
+  g.gainXp(200);
+  check(g.save.lv === 3 && g.save.sp === 5 && g.toasts.filter(q => q.s.includes('修为 +')).length === 1 &&
+    g.toasts.some(q => q.s.includes('修为 +4')), '一次跨两重应合并报数，修为照给');
+  return bad;
+}
+
+export async function growthMenu(ctx) {
+  const { J, begin, full, until } = ctx;
+  const { game: g, ui } = J(), bad = [];
+  const check = (ok, why) => { if (!ok) bad.push(why); };
+  let fresh;
+  const start = ui.begin;
+  try {
+    ui.showTitle();
+    ui.begin = s => { fresh = s; };
+    await [...ui.tEl.querySelectorAll('button')].find(b => b.textContent === '新的旅程').onclick();
+  } finally { ui.begin = start; }
+  opening(ctx, fresh, check, false);
   if (!await until(() => ui.dlg)) return [...bad, '杜三更没有交代令牌'];
   for (let i = 0; i < 40 && ui.dlg; i++) {
     const pick = ui.dlg.querySelector('.ch button');
@@ -71,8 +113,6 @@ export async function growthCases({ J, begin, full, steps, until }) {
     const cost = i + 1;
     begin(full({ map: 'town', lv: lv - 1, sp: 99, inner: 'chunyang', inners: { chunyang: cost, yijin: cost } }));
     const save = g.save;
-    check(!g.upgrade('inner', 'yijin') && save.sp === 99 && save.inners.yijin === cost,
-      lv + ' 重前换一派就能绕过境界');
     ui.art = 'chunyang';
     ui.open('arts');
     const button = () => ui.win.querySelector('.info .bs button:nth-child(2)');
@@ -80,8 +120,6 @@ export async function growthCases({ J, begin, full, steps, until }) {
       button().textContent.includes(cost + ' 修为'), '未写清门槛与修为 ' + lv);
     ui.close();
     save.lv = lv;
-    save.sp = cost - 1;
-    check(!g.upgrade('inner', 'chunyang') && save.sp === cost - 1, '修为不足也能练 ' + lv);
     save.sp = cost;
     ui.open('arts');
     button().click();
@@ -90,17 +128,6 @@ export async function growthCases({ J, begin, full, steps, until }) {
     if (lv === 18) check(button().disabled && button().textContent === '圆满', '五层还能再练');
     ui.close();
   }
-
-  begin(full({ lv: 3, inner: 'chunyang', inners: { chunyang: 5, yijin: 5 } }));
-  g.learnInner('beiming');
-  check(Object.values(g.save.inners).every(n => n === 5) && !g.upgrade('inner', 'chunyang'),
-    '已练层数被收回或新学内功未继承');
-  ui.close();
-  begin(full({ lv: 1, xp: 0, sp: 1 }));
-  g.toasts = [];
-  g.gainXp(200);
-  check(g.save.lv === 3 && g.save.sp === 5 && g.toasts.filter(q => q.s.includes('修为 +')).length === 1 &&
-    g.toasts.some(q => q.s.includes('修为 +4')), '一次跨两重应合并报数，修为照给');
   return bad;
 }
 

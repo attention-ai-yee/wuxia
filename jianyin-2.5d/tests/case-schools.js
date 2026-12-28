@@ -4,7 +4,7 @@ import { breathTests } from './case-breath.js';
 import { moreHearts } from './case-hearts.js';
 
 export function schools({ J, begin, full, steps }) {
-  const { game: g, ui, makeFoe, SCHOOL } = J(), bad = [], check = (v, m) => { if (!v) bad.push(m); }, P = { x: -28, z: 1 }, { HEARTS, SCHOOLS } = SCHOOL;
+  const { game: g, makeFoe, SCHOOL } = J(), bad = [], check = (v, m) => { if (!v) bad.push(m); }, P = { x: -28, z: 1 }, { HEARTS, SCHOOLS } = SCHOOL;
   const setup = (inner, hearts = [], boss = 0) => {
     begin(full({ map: 'fort', lv: 15, inner, inners: { [inner]: 3 }, slots: ['luohan', 'saotang', 'tieshan', null, null, null] }));
     const p = g.player, mk = (x, z) => { const f = makeFoe('thug', x, z, 1, { hp: 1e6, maxHp: 1e6, poiseV: 1e6, poise: 1e6, aggro: true, seen: 99, leashless: true, boss }); g.place(f, x, z); f.gy = g.view.ground(f.x, f.z); f.stun = 99; return f; };
@@ -49,6 +49,14 @@ export function schools({ J, begin, full, steps }) {
     g.move(at, 0, retreat);
     check(Math.abs(at.x - x - dx) < .01 && at.z >= z + 5 + retreat - .01, '武当云台南侧没有留足远战退路');
   }
+  check(Object.values(HEARTS).every(h => SCHOOLS[h.school]), '心诀没有流派');
+  return bad;
+}
+
+export function schoolMenu({ J, begin, full, steps }) {
+  const { game: g, ui, SCHOOL } = J(), bad = [], check = (v, m) => { if (!v) bad.push(m); };
+  const run = n => { for (let i = 0; i < n; i++) { g.freeze = 0; steps(1); } };
+  begin(full({ map: 'wudang', lv: 20, inner: 'chunyang', inners: { chunyang: 4 } }));
   g.startArena(); run(2);
   check(ui.win?.querySelectorAll('[data-school]:not([data-school=""])').length === SCHOOL.TRIAL.schools.length, '论剑台没有列全试招流派');
   ui.win?.querySelector('[data-school="jiuyin"]')?.click(); check(g.save.inner === 'jiuyin' && g.save.inners.jiuyin === 4, '论剑台没有换上流派'); check(g.player.inners.jiuyin === 4, '主角身上的内功层数没有跟着换'); run(2);
@@ -59,14 +67,13 @@ export function schools({ J, begin, full, steps }) {
   check(g.arena.hearts.length === 0, '能选到本轮没给出的心诀'); ui.win?.querySelector('[data-heart]')?.click(); check(g.arena.hearts.length === 1, '没有装上心诀');
   for (let i = 0; i < 60 * 60 && g.arena.wave < 4; i++) { ui.win?.querySelector('[data-heart]')?.click(); g.player.hp = g.stats.maxHp; const f = g.foes.find(q => !q.dead); if (f && i % 30 === 0) g.killFoe(f, { type: 'fist' }); g.update(1 / 60); }
   check(g.arena.hearts.length === 2, '过了第二阵没有再得心诀'); g.school.leave(); check(g.save.inner === 'chunyang' && !g.save.inners.jiuyin, '下台后没有换回内功');
-  check(Object.values(HEARTS).every(h => SCHOOLS[h.school]), '心诀没有流派');
   return bad;
 }
 
-const tally = {};
 const seeded = sd => () => { sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 /** 每派一位会用它的模拟玩家。要打得赢；要比只运转纯阳功的普通打法明显快；乱打不能反而更快；各派之间不能差太多 */
 export function power({ J, begin, full, circuit = false }) {
+  const tally = {};
   const { game: g, ui, view, makeFoe, RULES, SCHOOL, SKILLS } = J(), bad = [], rnd = Math.random, N = 4, FPS = 1 / 60;
   const melee = ['luohan', 'saotang', 'tieshan', 'dianxue', 'jingang', 'qinna'], HEAVY = new Set(['tieshan', 'jingang', 'xianglong']);
   const FIGHTS = [['temple', ['luohan'], 14], ['wudang', ['xie'], 18], ['temple', ['monk', 'monk', 'brute', 'thug', 'archer'], 14]];

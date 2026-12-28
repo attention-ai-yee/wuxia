@@ -1,6 +1,6 @@
 // 借实战的命中、碎冰、爆燃和回掌进入合招，保留挡伤、积寒和暗器的独立判定。
 export function jointCases({ J, begin, full, steps }) {
-  const { game: g, ui, makeFoe, SCHOOL: { HEARTS }, SUMMIT: { JOINT } } = J(), bad = [];
+  const { game: g, makeFoe, SCHOOL: { HEARTS }, SUMMIT: { JOINT } } = J(), bad = [];
   const check = (ok, why) => { if (!ok) bad.push(why); };
   let p, f, b, n = 0;
   const hit = (extra = {}) => g.hitFoe(f, { type: 'finger', dir: 0, mul: .5, poise: 5, kb: 0, ...extra });
@@ -99,6 +99,15 @@ export function jointCases({ J, begin, full, steps }) {
   check(!g.shots.some(e => e.team === 'e' && e.probe === 2), '百川入海没有化开飞矢');
   check(g.shots.filter(e => e.probe).length === 2 && g.shots.filter(e => e.o?.echo).length === 2,
     '百川入海误伤远处或己方箭矢，或缺少分掌');
+  return bad;
+}
+
+export function jointMenu({ J, begin, full }) {
+  const { ui, SUMMIT: { JOINT } } = J(), bad = [];
+  const check = (ok, why) => { if (!ok) bad.push(why); };
+  const id = JOINT.beiming.id;
+  begin(full({ lv: 30, map: 'fort', inner: 'beiming', flags: { joint_beiming: 1 },
+    hearts: { art: { beiming: 3, chunyang: 2 }, own: { [id]: 1 }, on: { beiming: [id] } } }));
   ui.hearts(null, 'beiming');
   const joint = ui.win?.querySelector('[data-joint="beiming"]');
   joint?.click();

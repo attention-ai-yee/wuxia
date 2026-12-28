@@ -25,6 +25,17 @@ export const PROP = {
 
 // 有几张画本身偏黄，压到和石板路同一个色温
 const TONE = { p_quay: [.86, .9, 1.02, 0], p_rail: [.88, .92, 1.02, 0], p_stairs: [.9, .93, 1, 0] };
+// 碰撞箱也按素材的实际宽高落位。
+export function measureProps(map) {
+  const by = {};
+  for (const p of map.props) {
+    const def = PROP[p.k]; if (!def) throw new Error('未知场景件 ' + p.k);
+    const key = def[0], [pw, ph] = A.meta.world[key], h = (p.h || def[1]) * (p.s || 1), w = h * pw / ph * (p.sx || 1);
+    p.w = w; p.H = h; (by[key] ||= []).push([p, def]);
+  }
+  return by;
+}
+
 export class View {
   constructor(canvas) {
     this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', alpha: false });
@@ -118,12 +129,7 @@ export class View {
     this.decks = (map.decks || []).map(k => { const d = buildDeck(k, G.uWater.value, map.height); this.scene.add(d.mesh); return d; });
     for (const k of map.stairs || []) { const d = buildStairs(k); this.scene.add(d.mesh); this.decks.push(d); }
     const gd = map.ground || {}, tone = map.snow ? [.93, .97, 1.08] : (gd.cSlab || [1, 1, 1]).map((v, i) => v * [.98, .9, .76][i]), mx = Math.max(...tone); BOUNCE.value.set(...tone.map(v => v / mx * .96));
-    const by = {}; this.feet = []; this.lamps = []; this.occl = [];
-    for (const p of map.props) {
-      const def = PROP[p.k]; if (!def) throw new Error('未知场景件 ' + p.k);
-      const key = def[0], [pw, ph] = A.meta.world[key], h = (p.h || def[1]) * (p.s || 1), w = h * pw / ph * (p.sx || 1);
-      p.w = w; p.H = h; (by[key] ||= []).push([p, def]);
-    }
+    const by = measureProps(map); this.feet = []; this.lamps = []; this.occl = [];
     for (const key in by) {
       const L2 = by[key], big = key.startsWith('b_'), flat = key === 'bg_hills';
       const b = new SpriteBatch(A.tex[key], { cap: L2.length, veil: this.layers.veil[key], foot: this.layers.foot[key], shadow: flat ? 0 : big ? .3 : .75, base: big && key !== 'b_archway' && key !== 'b_gate_fort', reflect: !!map.water && !flat, deep: A.tex['deep_' + key] }).attach(this);

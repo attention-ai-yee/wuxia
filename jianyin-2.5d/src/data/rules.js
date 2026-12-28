@@ -30,6 +30,12 @@ export const PACE = {
   crowd: [2, 5, 9],
   duel: { mid: [14, 60], last: [38, 75], held: .3, lose: .4 },
 };
+// 前两战留给玩家熟悉招式。从赤沙寨起，连续削去三成气血就要提防反扑。
+export const PRESSURE = {
+  loss: .3, max: 3, seconds: 8,
+  power: { chief: .12, luohan: .22, xie: .5, master: .5 },
+  guard: .11,
+};
 /** 弹反。rest 弹空后隔几秒才能再弹；hit 弹中后只隔这么久，接得住连招；rash 没缓过来就又按，至少再等这么久，所以连按弹不出来 */
 export const PARRY = { rest: .9, hit: .25, rash: .5 };
 /** 闪避。inv 免伤秒数，比位移短，早按晚按都会挨打；learn 主线走到第几步多闪一次，最多两次 */

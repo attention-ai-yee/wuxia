@@ -13,7 +13,7 @@ export function detour({ J, begin, full, steps }) {
       const y = C.cell(i, j) ?? p.gy;
       for (let a = -1; a < 2; a++) for (let c = -1; c < 2; c++) if (a || c) { const h = C.cell(i + a, j + c); if (h === null || Math.abs(h - y) > .72) continue; const e = d + Math.hypot(a, c), k = key(i + a, j + c); if (e < (best.get(k) ?? 1e9)) { best.set(k, e); heap.push([e, i + a, j + c]); } }
     }
-    const ratio = found * S / Math.hypot(p.x - b.x, p.z - b.z); (window.__wind ||= {})[id] = +ratio.toFixed(2);
+    const ratio = found * S / Math.hypot(p.x - b.x, p.z - b.z); (globalThis.__wind ||= {})[id] = +ratio.toFixed(2);
     if (!(ratio >= WIND)) bad.push(`${id} 从入口到首领实走只有直线的 ${ratio.toFixed(2)} 倍，路太直`);
     const loops = g.map.roads.length; if (loops < 3) bad.push(`${id} 只有 ${loops} 条路`);
   }

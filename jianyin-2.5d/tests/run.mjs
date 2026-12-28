@@ -1,17 +1,28 @@
-// npm test：先核对剧情与地图数据，再用无头浏览器跑系统检查（需要先 npm run build，并装有 playwright）
+// 日常先跑 test:quick。只有选中界面、画面或音频检查才加载 Playwright 和成品。
 import fs from 'node:fs';
-import http from 'node:http';
 import path from 'node:path';
-import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { readShard, selectTests } from './shards.mjs';
+import { plan, checkPlans } from './plan.mjs';
+import { tests, combatTrace } from './systems.js';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), web = path.join(root, 'dist', 'web');
-let fail = 0; const report = (name, bad) => { console.log(`${bad.length ? '✗' : '✓'} ${name}${bad.length ? '\n    ' + bad.join('\n    ') : ''}`); if (bad.length) fail++; };
-const filters = process.argv.slice(2);
-const shard = readShard(process.env, filters);
+const start = performance.now();
+const elapsed = from => ((performance.now() - from) / 1000).toFixed(2);
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const web = path.join(root, 'dist', 'web');
+const { shard, data, logic, browser } = plan(Object.keys(tests), process.argv.slice(2), process.env);
+const prefix = shard ? `第 ${shard.index + 1}/${shard.total} 组，` : '';
+console.log(`${prefix}数据 ${data ? 5 : 0} 项，Node ${logic.length} 项，浏览器 ${browser.length} 项`);
+if (browser.length && !fs.existsSync(path.join(web, 'game.js'))) throw new Error('成品不存在，请先运行 npm run build');
 
-if (!shard || shard.index === 0) {
+let fail = 0, total = 0;
+function report(name, bad) {
+  total++;
+  console.log(`${bad.length ? '✗' : '✓'} ${name}${bad.length ? '\n    ' + bad.join('\n    ') : ''}`);
+  if (bad.length) fail++;
+}
+
+if (data) {
+  report('测试分组', checkPlans(Object.keys(tests)));
   const { MAP_IDS, makeMap } = await import('../src/data/maps.js');
   const { MAIN, NPC, BOSS } = await import('../src/data/story.js');
   const { FOES } = await import('../src/data/foes.js');
@@ -33,50 +44,53 @@ if (!shard || shard.index === 0) {
   const { cloud } = await import('./cloud.mjs'); report('云存档', await cloud());
 }
 
-let chromium;
-try {
-  ({ chromium } = createRequire(import.meta.url)('playwright'));
-} catch (e) {
-  if (shard || process.env.CI) throw e;
-  console.log('未安装 playwright，跳过浏览器检查');
-  process.exit(fail ? 1 : 0);
-}
-if (!fs.existsSync(path.join(web, 'game.js'))) { console.log('请先运行 npm run build'); process.exit(1); }
-const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.woff2': 'font/woff2' };
-const srv = http.createServer((q, r) => { const u = decodeURIComponent(new URL(q.url, 'http://x').pathname), f = /^\/(?:systems|case-[a-z-]+)\.js$/.test(u) ? path.join(root, 'tests', u.slice(1)) : path.join(web, path.normalize(u === '/' ? '/index.html' : u)); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPE[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); });
-await new Promise(r => srv.listen(0, '127.0.0.1', r)); const url = `http://127.0.0.1:${srv.address().port}/#manual`;
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const buildVersion = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
-const open = async () => { const p = await browser.newPage({ viewport: { width: 640, height: 360 } }); p.errs = []; await p.addInitScript(v => { window.__buildVersion = v; }, buildVersion); await p.exposeFunction('__setViewport', (width, height) => p.setViewportSize({ width, height })); p.on('console',m=>{ if(m.text().match(/^(精英|难度|两种打法|门派强弱|六派实战|脚步)/)) console.log(m.text()); }); p.on('pageerror', e => p.errs.push('脚本报错：' + e.stack.slice(0, 400))); await p.goto(url); await p.waitForFunction('window.__jy', null, { timeout: 120000 }); return p; };
-
-try {
-  const start = performance.now();
-  const first = await open();
-  const names = await first.evaluate(async () => Object.keys((await import('/systems.js')).tests));
-  const queue = selectTests(names, filters, shard);
-  if (shard) console.log(`第 ${shard.index + 1}/${shard.total} 组，浏览器检查 ${queue.length}/${names.length} 项`);
-
-  // 读取清单的页面还没有运行任何检查，交给首项。每项用完即关闭。
-  async function run(page) {
-    while (queue.length) {
-      const name = queue.shift();
-      const from = page ? start : performance.now();
-      page ??= await open();
-      let result;
-      try {
-        result = await page.evaluate(async n => (await import('/systems.js')).tests[n](), name);
-      } catch (e) {
-        result = [e.message.slice(0, 500)];
-      }
-      report(name, [...result, ...page.errs]);
-      await page.close();
-      page = null;
-      if (shard) console.log(`用时 ${name} ${((performance.now() - from) / 1000).toFixed(1)} 秒`);
-    }
+async function check(name, run) {
+  const from = performance.now();
+  try {
+    const issues = await run();
+    if (!Array.isArray(issues)) throw new Error('检查没有返回问题列表');
+    report(name, issues);
+  } catch (e) {
+    report(name, [String(e.stack || e).slice(0, 700)]);
   }
-  await Promise.all(Array.from({ length: process.env.CI ? 2 : 3 }, (_, i) => run(i === 0 ? first : null)));
-} finally {
-  await browser.close();
-  srv.close();
+  console.log(`用时 ${name} ${elapsed(from)} 秒`);
 }
-process.exit(fail ? 1 : 0);
+
+if (logic.length) {
+  const from = performance.now();
+  const { runLogic } = await import('./node-game.mjs');
+  for (const name of logic) await check(name, () => runLogic(name));
+  console.log('Node 合计 ' + elapsed(from) + ' 秒');
+}
+
+if (browser.length) {
+  const from = performance.now();
+  const expected = browser.includes('战斗对照')
+    ? await (await import('./node-game.mjs')).runLogic('战斗对照', combatTrace)
+    : null;
+  const { withBrowser } = await import('./browser.mjs');
+  const version = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
+  await withBrowser(async (instance, url) => {
+    // 同一台机器同时只开一页。关闭该页的上下文之后才开始下一项。
+    for (const name of browser) await check(name, async () => {
+      const page = await instance.newPage({ viewport: { width: 640, height: 360 } });
+      const errors = [];
+      try {
+        await page.addInitScript(v => { window.__buildVersion = v; }, version);
+        await page.exposeFunction('__setViewport', (width, height) => page.setViewportSize({ width, height }));
+        page.on('pageerror', e => errors.push('脚本报错：' + String(e.stack || e).slice(0, 400)));
+        page.on('console', m => { if (m.text().startsWith('脚步')) console.log(m.text()); });
+        await page.goto(url);
+        await page.waitForFunction('window.__jy', null, { timeout: 120000 });
+        const result = await page.evaluate(async ([n, reference]) =>
+          (await import('/systems.js')).tests[n](reference), [name, name === '战斗对照' ? expected : null]);
+        return [...result, ...errors];
+      } finally {
+        await page.close();
+      }
+    });
+  });
+  console.log('浏览器合计 ' + elapsed(from) + ' 秒');
+}
+console.log(`共 ${total} 项，通过 ${total - fail} 项，失败 ${fail} 项，总用时 ${elapsed(start)} 秒`);
+process.exitCode = fail ? 1 : 0;

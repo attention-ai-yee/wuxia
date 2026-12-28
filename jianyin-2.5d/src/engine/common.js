@@ -75,7 +75,14 @@ export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-export const angDiff = (a, b) => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
+// 正后方统一向正角转，避免不同环境的三角函数误差让连斩反向。
+export const angDiff = (a, b) => {
+  let d = (a - b) % (Math.PI * 2);
+  if (Math.abs(Math.abs(d) - Math.PI) < 1e-10) return Math.PI;
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return d;
+};
 export function segDist(px, pz, ax, az, bx, bz) {
   const dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz;
   const t = l ? clamp(((px - ax) * dx + (pz - az) * dz) / l, 0, 1) : 0;

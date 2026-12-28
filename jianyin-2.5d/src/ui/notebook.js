@@ -1,4 +1,4 @@
-import { PACE } from '../data/rules.js';
+import { PACE, PRESSURE } from '../data/rules.js';
 import { READ, MOVES, WISDOM, PEOPLE } from '../data/fieldnotes.js';
 import { NPC } from '../data/story.js';
 import { FOES } from '../data/foes.js';
@@ -62,6 +62,12 @@ function show(ui,box,page,key) {
     portrait(ui,box,key,ATLAS[entry.at][2]+'　交手胜 '+entry.wins+' 次',true);
     box.append(node('h3',foe.name));
     if(foe.grit && entry.wins) box.append(node('p',PACE.grit[foe.grit].note,'note-tip'));
+    if (PRESSURE.power[key]) {
+      const rate = Math.round(PRESSURE.power[key] * 100);
+      box.append(node('p', '反扑　连续削去对方 ' + Math.round(PRESSURE.loss * 100) + '% 气血后，挨招会让他得势。格挡、弹反或闪避可破。', 'note-tip'));
+      box.append(node('p', '每层攻势让首领每招首击增伤 ' + rate + '%，减伤 ' + Math.round(PRESSURE.guard * 100) +
+        '%。你的吸血逐层减少，三层时归零。打出破绽可绕过减伤。' + PRESSURE.seconds + ' 息不挨招，攻势消退。闲游无此变化。', 'dim'));
+    }
     moves(box,foe,key,entry);
   } else if(page==='people') {
     const n=NPC[key];

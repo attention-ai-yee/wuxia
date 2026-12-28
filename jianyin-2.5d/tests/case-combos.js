@@ -74,16 +74,6 @@ export function combos({ J, begin, full, steps }) {
     if (c1.lastPair?.id !== 'lianzhu+feihuang') bad.push('连珠箭接飞蝗石未触发飞石聚影');
     if (!(d1 < d0 - .5 && c2.slow > 0)) bad.push(`飞石聚影未聚拢或减速旁人 (${d0.toFixed(1)} -> ${d1.toFixed(1)})`);
   }
-  // 武学窗口里能看到接应变化，点过去就能装上
-  {
-    const { ui } = J();
-    begin(full({ skills: { saotang: 1, luohan: 1, qinna: 1 }, slots: ['luohan', null, null, null, null, null] }));
-    ui.art = 'saotang'; ui.open('arts');
-    if (!ui.win.querySelector('.info').textContent.includes('连环绊倒')) bad.push('武学窗口没写接应变化');
-    ui.win.querySelector('.info [data-go="qinna"]').click(); [...ui.win.querySelectorAll('.info button')].find(b => b.textContent === '放入').click();
-    if (!g.save.slots.includes('qinna')) bad.push('接应的武学点过去装不上');
-    ui.close();
-  }
   // 镖局院里练功木桩：可试招，不掉东西，不涨修为和经验
   {
     begin(full({ map: 'town', silver: 100, xp: 0, sp: 2, slots: ['saotang', 'luohan', null, null, null, null] }));
@@ -106,10 +96,22 @@ export function combos({ J, begin, full, steps }) {
   return bad;
 }
 
+export function comboMenu({ J, begin, full }) {
+  // 武学窗口里能看到接应变化，点过去就能装上
+  const { game: g, ui } = J(), bad = [];
+  begin(full({ skills: { saotang: 1, luohan: 1, qinna: 1 }, slots: ['luohan', null, null, null, null, null] }));
+  ui.art = 'saotang'; ui.open('arts');
+  if (!ui.win.querySelector('.info').textContent.includes('连环绊倒')) bad.push('武学窗口没写接应变化');
+  ui.win.querySelector('.info [data-go="qinna"]').click(); [...ui.win.querySelectorAll('.info button')].find(b => b.textContent === '放入').click();
+  if (!g.save.slots.includes('qinna')) bad.push('接应的武学点过去装不上');
+  ui.close();
+  return bad;
+}
+
 /** 同一套武学，两种打法。seq 按破绽出招，否则想起来就放 */
 export function styles({ J, begin, full }) {
   const C = J().COMBOS;
-  const { game: g, ui, view, makeFoe, RULES } = J(), bad = [], rnd = Math.random, N = 6, log = window.__styles = [];
+  const { game: g, ui, view, makeFoe, RULES } = J(), bad = [], rnd = Math.random, N = 6, log = globalThis.__styles = [];
   const B = [
     ['valley', 'duniang', 7, 8, ['luohan', 'saotang', 'dianxue', 'chaoshui', 'tieshan', null]],
     ['temple', 'luohan', 12, 15, ['luohan', 'dianxue', 'tieshan', 'jingang', 'qinna', 'chaoshui']],

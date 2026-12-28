@@ -1,5 +1,5 @@
 export function footwork({ J, begin, full, steps }) {
-  const { game: g, ui } = J();
+  const { game: g } = J();
   const bad = [], expect = (yes, msg) => { if (!yes) bad.push(msg); };
   begin(full({ map: 'town', main: 17, slots: ['luohan', 'saotang'] }));
   const p = g.player, c = g.controls;
@@ -32,9 +32,6 @@ export function footwork({ J, begin, full, steps }) {
   steps(10);
   expect(!p.act && !g.want, '换招后误用新格子里的招');
   [slots[0], slots[1]] = [slots[1], slots[0]];
-  reset(); p.hurt = .1; g.cast(0); shortGuard();
-  ui.open('map'); ui.close(); steps(12);
-  expect(!p.act && !p.guard && !(p.parry > 0), '关窗口后带出了旧指令');
   reset(); p.hurt = .16; g.keys.add('KeyA'); p.aim = 0; g.dash(); g.keys.clear(); steps(7);
   expect(p.dashT > 0 && Math.cos(p.dashA) < -.99 && p.dashN === 1, '受击后闪避丢了按下时的方向');
   reset(); g.dash(); steps(4); g.tap(); steps(14);

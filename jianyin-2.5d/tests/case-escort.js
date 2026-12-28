@@ -1,7 +1,11 @@
 /** 押镖：三种镖、两条路都走得到头，三件路上的事都能了结，马一直套在车前 */
 export async function escort({ J, begin, full, until, nearest }) {
   const { game: g, ui } = J(), c = g.controls, bad = [], check = (ok, m) => { if (!ok) bad.push(m); };
-  const pick = t => { while (ui.dlg && !ui.dlg.querySelector('.ch button')) ui.dlgNext(); const b = ui.dlg && [...ui.dlg.querySelectorAll('.ch button')].find(q => q.textContent.includes(t)); if (!b) return false; b.click(); return true; };
+  const pick = t => {
+    const choice = ui.options().find(([label]) => label.includes(t));
+    choice?.[1]();
+    return !!choice;
+  };
   const run = async (kind, road, pool, toll) => {
     const name = `${kind} ${road} ${pool[0]}`; begin(full({ map: 'town', escorts: 5 })); const sp = g.save.sp; g.startEscort(kind); if (!await until(() => g.escort)) return void bad.push(name + ' 没有开始');
     g.escort.pool = [...pool]; const p = g.player, seen = new Set(); let gone = 0, last = 0;

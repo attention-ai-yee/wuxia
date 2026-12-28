@@ -1,3 +1,4 @@
+import { pressure, stealRate } from '../game/pressure.js';
 import { portrait } from './portrait.js';
 import { INNER, JADES, normalPower, xpNeed } from '../data/arts.js';
 import { LIMIT } from '../data/summit.js';
@@ -16,6 +17,10 @@ function state(g) {
   if (flow.is('chunyang') && p.qi >= g.stats.maxQi * SCHOOLS.chunyang.threshold) items.push(['满劲']);
   if (flow.n > 0) items.push([flow.school.name + ' ' + flow.n + '/' + flow.max, flow.t]);
   if (p.guard) items.push(['格挡']);
+  if (pressure(g, g.boss)) {
+    const rate = pct(g.stats.leech * stealRate(g, g.boss));
+    items.push(['首领攻势 ' + g.boss.pressure + ' · 对其吸血 ' + rate, g.boss.pressUntil - g.time, true]);
+  }
   for (const [id, name] of Object.entries({
     inv: '免伤', riposte: '反击', hurt: '受击', poison: '中毒', burn: '灼烧', chill: '寒气', snare: '缠足',
   })) {

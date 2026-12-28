@@ -1,3 +1,4 @@
+import { checkPressure, counterPower, resistance, seizeOpening, stealRate } from './pressure.js';
 import { passFire } from './embers.js';
 import { strikeBell } from './bell.js';
 import { BEARING } from '../data/effects.js';
@@ -41,12 +42,14 @@ export const Combat = {
     const crit = o.type !== 'dot' && (Math.random() < st.crit + (o.crit || 0) || (f.stagger > 0 && Math.random() < .25)); if (crit) d *= 1.7;
     if (f.stagger > 0) d *= 1.35; if (f.frozen > 0 || f.bind > 0) d *= 1.25; if (f.armor && !(f.stagger > 0) && !o.pierce && !(f.sunder > 0)) d *= .72;
     if (f.elite) d *= eliteGuard(this,f,o); d *= this.mode.dealt;
+    if (f.boss) d *= resistance(this, f);
     // 致命一击只显示实际扣掉的气血。练习木桩仍显示整招威力。
     d = Math.max(1, Math.round(d));
     const loss = f.dummy || f.practice ? d : Math.min(d, f.hp);
     f.hp -= loss; if (f.boss) f.lowest = Math.min(f.lowest ?? f.maxHp, f.hp); f.flash = 1; if (!f.dummy) { f.aggro = true; f.back = null; f.seen = f.boss ? AGGRO.bossSeen : AGGRO.seen; }
     this.text(f.x, f.gy + 2.5, f.z, Math.round(loss), { c: crit ? '#ffce54' : o.type === 'dot' ? (o.tc || '#ff9b52') : '#fff8e8', big: crit });
-    if (st.leech && !f.dummy) this.heal(d * st.leech, true);
+    const leech = st.leech + (o.leech || 0);
+    if (leech && !f.dummy) this.heal(loss * leech * stealRate(this, f), true);
     if (o.type !== 'dot') {
       if (!f.dummy) this.gainRage(o.ult ? 0 : clamp(o.mul * 2.2, .8, 6)); p.combo++; p.comboT = 2.6;
       const el = o.el === null ? null : o.el || inn.el;
@@ -66,7 +69,7 @@ export const Combat = {
     if(f.practice || f.dummy) f.hp=f.maxHp;
     if (f.elite) struck(this,f,o);
     if (f.hp <= 0) { if (o.dir !== undefined && Math.abs(Math.cos(o.dir)) > .25) f.face = Math.cos(o.dir) > 0 ? -1 : 1; this.killFoe(f, o); }   // 顺着劲力方向倒下
-    return d;
+    return loss;
   },
   hitFx(f, o, crit, el) {
     this.freeze = Math.max(this.freeze, crit ? .075 : o.mul > 1.4 ? .065 : .034); if (o.dir !== undefined) this.view.kick(o.dir, crit ? 1.5 : clamp(o.mul * .7, .3, 1.3)); this.view.shake = Math.max(this.view.shake, crit ? .42 : clamp(o.mul * .2, .12, .5));
@@ -87,12 +90,17 @@ export const Combat = {
 
   /** 玩家受击，返回是否真的挨到 */
   hurtPlayer(dmg, from, o = {}) {
-    const p = this.player, st = this.stats; if (p.hp <= 0 || p.inv > 0 || this.cine) { if (p.dashT > 0 && !p.dodged && from) { this.school.dodge(); this.flow.slip(from); p.dodged = true; p.qi = Math.min(st.maxQi, p.qi + 6); this.text(p.x, p.gy + 2.8, p.z, '闪', { c: '#bfeee6' }); } return false; }
+    const source = from?.sender || from, move = from?.sender ? from.attack : source?.act;
+    const p = this.player, st = this.stats;
+    if (p.hp > 0 && !this.cine && p.inv > 0 && p.dashT > 0) checkPressure(source, move);
+    if (p.hp <= 0 || p.inv > 0 || this.cine) { if (p.dashT > 0 && !p.dodged && from) { this.school.dodge(); this.flow.slip(from); p.dodged = true; p.qi = Math.min(st.maxQi, p.qi + 6); this.text(p.x, p.gy + 2.8, p.z, '闪', { c: '#bfeee6' }); } return false; }
     const dir = from ? Math.atan2(p.z - from.z, p.x - from.x) : 0, front = !from || Math.abs(angDiff(dir + Math.PI, p.aim)) < 1.9;
     const projectile = !!(o.shot && (from?.vx || from?.vz));
     const incoming = projectile ? Math.atan2(from.vz, from.vx) : dir;
-    if (p.parry > 0 && front && !o.unblock) return this.parried(from, o, dir, dmg, incoming);
-    const source = from?.sender || from;
+    if (p.parry > 0 && front && !o.unblock) {
+      checkPressure(source, move);
+      return this.parried(from, o, dir, dmg, incoming);
+    }
     if (source?.weakened > this.time) dmg *= HEARTS.huajin.mul;
     const brace = front && !o.shot && dmg >= PRACTICE.heavy;
     let guarded = false, broken = false;
@@ -103,6 +111,8 @@ export const Combat = {
       p.qi=st.maxQi;
       return true;
     }
+    if (guarded) checkPressure(source, move);
+    else dmg *= counterPower(this, source, move);
     dmg = Math.max(1, Math.round(dmg * (this.buffs.iron ? 1 - REMEDIES.iron.reduce : 1) * (1 - st.def) * this.mode.hurt));
     dmg = ward(this.flow, dmg);
     if (!dmg) return true;
@@ -112,6 +122,7 @@ export const Combat = {
       const el = this.buffs.clear ? null : o.el || (from?.elite === 'frost' ? 'chill' : null);
       hitPlayer(this, incoming, dmg, o.shot, directed, el);
     }
+    if (!guarded) seizeOpening(this, source, move);
     if (this.boss) this.boss.wounded=true;
     p.hp -= dmg; this.taken = (this.taken || 0) + dmg; p.flash = guarded ? .16 : 1; p.inv = .35; p.combo = 0; this.hurtV = Math.min(1, .35 + dmg / st.maxHp * 2.4); this.view.shake = Math.max(this.view.shake, .5); this.audio.play('hurt', p, { v: dmg > st.maxHp * .15 ? 2 : 0 }); this.text(p.x, p.gy + 2.5, p.z, dmg, { c: '#ff6a55', big: dmg > st.maxHp * .15 });
     this.gainRage(5); const firm = this.flow.firm(); this.flow.road.take(from, brace); this.flow.hurt(dmg, from); if (!this.buffs.iron && !p.act?.super && !p.guard && !firm) { p.hurt = .22; p.act = null; if (Math.abs(Math.cos(dir)) > .25) p.face = Math.cos(dir) > 0 ? -1 : 1; p.dir = 'side'; p.kx = Math.cos(dir) * 5; p.kz = Math.sin(dir) * 5; }

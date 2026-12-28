@@ -1,17 +1,13 @@
-// 浏览器里的系统检查。每项返回问题列表，空列表即通过
-const J = () => window.__jy;
-const hold = ms => new Promise(r => setTimeout(r, ms));
-const steps = (n, cb) => { for (let i = 0; i < n; i++) { cb?.(i); J().game.update(1 / 60); } };
+// 两种环境共用检查与存档样本。每项返回问题列表，空列表即通过。
 const full = (over = {}) => ({ v: 5, hearts: { own: {}, on: {}, art: {} }, arenaRecords: {}, name: '沈行舟', lv: 12, xp: 0, sp: 9, silver: 5000, pill: 9, herbs: 6, herb: {}, ore: { shengtie: 9, shutie: 9, tuangang: 9, bintie: 9, niupi: 9, shengqi: 9, cansi: 9 }, skills: Object.fromEntries(['luohan', 'jingang', 'taiji', 'liumai', 'xianglong', 'dugu', 'podao', 'xuefeng', 'huayu', 'yiyang', 'lingbo', 'jinzhong', 'saotang', 'dianxue', 'chaoshui', 'feihuang', 'tieshan', 'qinna', 'lianzhu', 'chuanyun'].map(k => [k, 2])), inners: { chunyang: 1, yijin: 1, zixia: 1, jiuyin: 1, taijixin: 1, beiming: 1 }, inner: 'yijin', slots: ['luohan', 'jingang', 'taiji', 'liumai', 'xianglong'], weapons: { fist: 0, iron: 2, wild: 1, hunt: 1 }, weapon: 'iron', armed: true, jades: ['jade_wind'], jade: null, main: 17, mainN: 0, flags: {}, side: {}, meds: {}, gear: { n: 0, bag: [], on: {} }, secondary: null, tracked: null, escorts: 0, bounty: null, map: 'town', at: null, seen: ['town'], arenaBest: 0, best: {}, cycle: 0, book: {}, guide: null, time: 0, enc: null, fish: null, deeds: null, ...over });
-function begin(save, slot = 3) { const { game, ui } = J(); ui.close(); ui.dlg?.remove(); ui.dlg = null; ui.tEl?.remove(); ui.tEl = null; ui.title = false; game.start(save, slot); game.cine = false; game.scenes.off = true; }
-const nearest = () => { const g = J().game; let b, d = 1e9; for (const f of g.foes) { const e = Math.hypot(f.x - g.player.x, f.z - g.player.z); if (!f.dead && e < d) { d = e; b = f; } } return b; };
+const hold = ms => new Promise(r => setTimeout(r, ms));
 const until = async (f, ms = 4000) => { const t = performance.now(); while (!f()) { if (performance.now() - t > ms) return false; await hold(30); } return true; };
 
 import { resonance } from './case-resonance.js';
 import { trialCases } from './case-challenge.js';
 import { reviewCases } from './case-review.js';
 import { oldFights } from './case-reprise.js';
-import { jointCases } from './case-joint.js';
+import { jointCases, jointMenu } from './case-joint.js';
 import { heartRoad } from './case-heart-road.js';
 import { bow } from './case-bow.js';
 import { reach } from './case-reach.js';
@@ -19,19 +15,21 @@ import { sites, still } from './case-sites.js';
 import { visibility } from './case-visibility.js';
 import { occlusion } from './case-occlusion.js';
 import { labelCases } from './case-labels.js';
-import { growthCases, markCases, trainingPanel } from './case-growth.js';
+import { growthCases, growthMenu, markCases, trainingPanel } from './case-growth.js';
 import { readyCases } from './case-ready.js';
-import { schools, power } from './case-schools.js';
+import { schools, schoolMenu, power } from './case-schools.js';
 import { post } from './case-post.js';
 import { escort } from './case-escort.js';
 import { side } from './case-side.js';
-import { arts, sets, panel } from './case-arts.js';
+import { arts, artPower, sets, panel } from './case-arts.js';
 import { hard } from './case-hard.js';
+import { pressureTests } from './case-pressure.js';
 import { barMouse, guardStance } from './case-hotbar.js';
 import { profileCheck } from './case-profile.js';
 import { recovery } from './case-recovery.js';
 import { starters } from './case-starters.js';
-import { combos, styles, closing } from './case-combos.js';
+import { starterRoutes, routePower } from './case-routes.js';
+import { combos, styles, closing, comboMenu } from './case-combos.js';
 import { detour, terrain } from './case-maps.js';
 import { hudCheck } from './case-hud.js';
 import { medicine } from './case-medicine.js';
@@ -61,7 +59,31 @@ import { stroke } from './case-stroke.js';
 import { soundChoice } from './case-sound-choice.js';
 import { impact } from './case-impact.js';
 import { aim } from './case-aim.js';
-export const tests = {
+import { numbers, trace } from './case-numbers.js';
+
+function context(J) {
+  const steps = (n, cb) => { for (let i = 0; i < n; i++) { cb?.(i); J().game.update(1 / 60); } };
+  function begin(save, slot = 3) { const { game, ui } = J(); ui.close(); ui.dlg?.remove(); ui.dlg = null; ui.tEl?.remove(); ui.tEl = null; ui.title = false; game.start(save, slot); game.cine = false; game.scenes.off = true; }
+  const nearest = () => { const g = J().game; let b, d = 1e9; for (const f of g.foes) { const e = Math.hypot(f.x - g.player.x, f.z - g.player.z); if (!f.dead && e < d) { d = e; b = f; } } return b; };
+  return { J, begin, nearest, steps, full };
+}
+
+export function createTests(J) {
+  return cases(context(J));
+}
+
+export function combatTrace(J) {
+  return trace(context(J));
+}
+
+const cases = ({ J, begin, nearest, steps }) => ({
+  伤害与冷却() { return numbers({ J, begin, full, steps }); },
+  战斗对照(expected) {
+    const actual = combatTrace(J);
+    const index = actual.findIndex((sample, i) => JSON.stringify(sample) !== JSON.stringify(expected?.[i]));
+    return index < 0 ? [] : ['第 ' + (index + 1) + ' 次抽样不一致。Node ' +
+      JSON.stringify(expected?.[index]) + '，浏览器 ' + JSON.stringify(actual[index])];
+  },
   走路平稳() { return steady({ J }); },
   转身不变薄() { return solid({ J, begin, full }); },
   动作流畅() { return motion({ J, begin, full, steps }); },
@@ -96,11 +118,18 @@ export const tests = {
     return bad;
   },
   界面显示() { return hudCheck({ J, begin, full }); },
-  支线() { return side({ J, begin, full, steps, until }); },
+  支线() { return side({ J, begin, full, steps }); },
+  任务簿交互() { return side({ J, begin, full, steps }, true); },
+  武学威力() { return artPower({ J, begin, full, steps }); },
+  论剑选派() { return schoolMenu({ J, begin, full, steps }); },
+  接招装配() { return comboMenu({ J, begin, full }); },
+  入门连段() { return starterRoutes({ J, begin, full, steps }); },
+  接招对比() { return routePower({ J, begin, full }); },
   武学获取() { return arts({ J, begin, full, steps }); },
   武学窗口() { return panel({ J, begin, full }); },
   套路() { return sets({ J, begin, full, steps }); },
-  开局成长() { return growthCases({ J, begin, full, steps, until }); },
+  开局成长() { return growthCases({ J, begin, full, steps }); },
+  成长界面() { return growthMenu({ J, begin, full, steps, until }); },
   内功标记() { return markCases({ J, begin, full }); },
   武学窗口缩放() { return trainingPanel({ J, begin, full }); },
   野地() { return sites({ J, begin, full, steps }); },
@@ -113,6 +142,8 @@ export const tests = {
   片区与仇恨() { return zonesAndAggro({ J, begin, full, steps }); },
   战斗特效() { return impact({ J, begin, full, steps }); },
   战斗收势() { return stroke({ J, begin, full, steps }); },
+  切换目标按键() { return aim({ J, begin, full, steps }, true); },
+  合招回查() { return jointMenu({ J, begin, full }); },
   瞄准() { return aim({ J, begin, full, steps }); },
   奇遇() { return encounters({ J, begin, full, steps }); },
   钓鱼() { return fishing({ J, begin, full, steps }); },
@@ -126,6 +157,7 @@ export const tests = {
   弓() { return bow({ J, begin, full, steps }); },
   兵器距离() { return reach({ J, begin, full, steps }); },
   难度() { return hard({ J, begin, full }); },
+  首领攻势() { return pressureTests({ J, begin, full, steps }); },
   收尾键() { return closing({ J, begin, full, steps }); },
   战斗文字() { return labelCases({ J, begin, full }); },
   出招提示() { return readyCases({ J, begin, full, steps }); },
@@ -305,25 +337,31 @@ export const tests = {
   },
   打斗节奏() {
     // 固定随机数，让每次检查打的是同一批对局。人物带同境界的良品护具和同档的药
-    const bad = [], { game: g, ui, view, makeFoe, RULES: { PACE: { duel: R }, bossLevel } } = J(), rnd = Math.random; let sd = 7; Math.random = () => { sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    const bad = [], { game: g, ui, view, makeFoe, rng, RULES: { PACE: { duel: R }, bossLevel } } = J(), rnd = Math.random;
+    globalThis.__duel = [];
     const N = 16, B = [['grove', 'ghost', 4, 5, ['luohan', 'saotang', 'dianxue', 'chaoshui']], ['valley', 'duniang', 7, 8, ['luohan', 'saotang', 'dianxue', 'chaoshui', 'tieshan']], ['fort', 'chief', 10, 12, ['luohan', 'dianxue', 'chaoshui', 'tieshan', 'qinna']], ['temple', 'luohan', 12, 15, ['luohan', 'dianxue', 'jingang', 'tieshan', 'chaoshui']], ['wudang', 'xie', 15, 19, ['liumai', 'jingang', 'taiji', 'xianglong', 'jinzhong']], ['snow', 'master', 16, 23, ['liumai', 'jingang', 'taiji', 'xianglong', 'jinzhong']]];
     try {
       B.forEach(([map, kind, main, lv, slots], bi) => {
         let T = 0, held = 0, lose = 0; const k = Math.min(4, 1 + Math.floor(lv / 5)), last = bi === B.length - 1;
         for (let n = 0; n < N; n++) {
+          // 每场独立固定种子，前一场多打一帧不会洗掉后面所有对局。
+          // 六个首领共用同一组操作样本，进图和敌人选招不左右玩家的下一次按键。
+          const input = rng(7 + n);
+          Math.random = rng(7 + bi * N + n);
           begin(full({ map, main, lv, gear: null, pill: 3, meds: lv < 6 ? {} : { [lv < 12 ? 'pill2' : 'pill3']: 3 }, slots, skills: Object.fromEntries(slots.map(s => [s, k])), inners: lv > 11 ? { yijin: 1 } : { chunyang: 1 }, inner: lv > 11 ? 'yijin' : 'chunyang', weapons: { fist: 0, iron: k }, jades: [] })); const p = g.player, b = g.map.boss, f = makeFoe(kind, b.x, b.z, bossLevel(g.map.lv), { base: g.map.lv, aggro: true, seen: 99, leashless: true }); g.foes = [f]; g.place(f, b.x, b.z); g.place(p, b.x, b.z + 5); g.boss = f; p.hp = g.stats.maxHp; let t = 0, react = 0, seen = null;
           while (t < 150 && !f.dead && p.hp > 0) {
             t += 1 / 60; ui.close(); ui.dlg?.remove(); ui.dlg = null; g.cine = g.paused = false; const d = Math.hypot(f.x - p.x, f.z - p.z), q = view.project(f.x, (f.gy || 0) + .6, f.z); g.mouse.x = q.x; g.mouse.y = q.y; g.keys.clear(); g.mouse.l = false; if (f.stagger > 0 || f.stun > 0 || f.hurt > 0 || f.frozen > 0) held += 1 / 60;
-            if (f.act && f.act !== seen && d < 4.5) { seen = f.act; react = Math.random() < .5 ? Math.max(.3, f.act.wind - .1) : 0; } if (react > 0 && (react -= 1 / 60) <= 0) { g.keys.add(p.x > f.x ? 'KeyD' : 'KeyA'); g.dash(); }
-            if (p.hp < g.stats.maxHp * .35) g.drink(); if (p.rage >= 100) g.ult(); if (Math.random() < 1.1 / 60) { const i = Math.random() * 5 | 0; if (slots[i]) g.cast(i); }
+            if (f.act && f.act !== seen && d < 4.5) { seen = f.act; react = input() < .5 ? Math.max(.3, f.act.wind - .1) : 0; } if (react > 0 && (react -= 1 / 60) <= 0) { g.keys.add(p.x > f.x ? 'KeyD' : 'KeyA'); g.dash(); }
+            if (p.hp < g.stats.maxHp * .35) g.drink(); if (p.rage >= 100) g.ult(); if (input() < 1.1 / 60) { const i = input() * 5 | 0; if (slots[i]) g.cast(i); }
             if (d > 2.4) { if (f.x - p.x > .35) g.keys.add('KeyD'); if (f.x - p.x < -.35) g.keys.add('KeyA'); if (f.z - p.z > .35) g.keys.add('KeyS'); if (f.z - p.z < -.35) g.keys.add('KeyW'); } else g.mouse.l = true; g.update(1 / 60);
           }
           T += t; if (p.hp <= 0) lose++;
         }
-        const s = T / N, h = held / T, [lo, hi] = last ? R.last : R.mid, nm = g.foes[0]?.name || kind; (window.__duel ||= []).push([kind, +s.toFixed(1), +h.toFixed(2), lose]);
+        const s = T / N, h = held / T, [lo, hi] = last ? R.last : R.mid, nm = g.foes[0]?.name || kind; globalThis.__duel.push([kind, +s.toFixed(1), +h.toFixed(2), lose]);
         if (s < lo || s > hi) bad.push(`${nm} 一场打 ${s.toFixed(0)} 秒，应在 ${lo.toFixed(0)} 到 ${hi.toFixed(0)}`); if (h > R.held) bad.push(`${nm} 有 ${(h * 100).toFixed(0)}% 的时间动不了`); if (lose / N > R.lose) bad.push(`${nm} ${N} 场倒下 ${lose} 场，太难`);
       });
     } finally { Math.random = rnd; g.keys.clear(); g.mouse.l = false; }
+    console.log('打斗节奏 ' + JSON.stringify(globalThis.__duel));
     return bad;
   },
   声音随机() { return soundChoice({ J }); },
@@ -352,4 +390,6 @@ export const tests = {
     for (const [kind, d] of Object.entries(FOES)) for (const m of d.moves.concat(d.rage || [])) { const f = makeFoe(kind, p.x + Math.max(1.6, (m.min || 0) + .4), p.z, 12, { aggro: true, seen: 99, leashless: true, rest: 0 }); f.moves = [m]; f.boss = 0; if (m.t === 'heal') f.hp = f.maxHp * .3; g.foes = [f]; g.shots = []; g.zones = []; g.queue = []; g.freeze = g.slow = 0; A.log = []; for (let i = 0; i < 260; i++) { p.hp = g.stats.maxHp; p.inv = 1; g.update(1 / 60); } if (!A.log.some(([k]) => k !== 'cue' && !['step', 'hit'].includes(SOUNDS[k].c))) bad.push(`${d.name} ${m.t} 出招没有声音`); }
     g.hurtPlayer = real; A.log = null; return bad;
   },
-};
+});
+
+export const tests = createTests(() => window.__jy);

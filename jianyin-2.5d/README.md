@@ -1,4 +1,4 @@
-# 剑隐千山 2.5D 0.22.1
+# 剑隐千山 2.5D 0.22.2
 
 电脑端即时战斗武侠。地形、桥和石阶是真正的立体地面，人物与屋舍用原有手绘立绘，所有东西共用同一套光照、投影、雾色和水面倒影。
 
@@ -34,7 +34,8 @@ npm run package -- --no-shortcut  # 只打包，保留原桌面入口
 node tests/windows.mjs --smoke  # 真机启动、声音、全屏与重开读档
 node tests/windows.mjs          # 上述检查加三处各一分钟实测
 node tests/windows.mjs --second-display  # 改在副屏做完整检查
-npm run build && npm test   # 数据、字库和浏览器系统检查
+npm run test:quick         # 日常调数值，不开浏览器
+npm run build && npm test   # 提交前完整检查一次
 npm run playthrough        # 从新档跑完十七步主线
 npm run playthrough -- --again  # 通关后另存再入江湖，从头再次打通
 node tests/experience.mjs guide skip  # 键鼠完成一遍练习，另走跳过与读档
@@ -136,9 +137,20 @@ Windows 版入口为 `dist/desktop/剑隐千山-win32-x64/剑隐千山.exe`，�
 
 ### 自动检查
 
-提交合并请求和推送到主线时，GitHub 分六组并行检查。第 1 组还会核对剧情与地图数据、字库、图标和云存档。所有组成功后，「构建与浏览器检查」才通过。
+平时调数值直接检查源码。用 Node.js 22.12 以上和项目原有依赖，无需构建、安装浏览器或启动服务。
 
-本地仍用 `npm run build && npm test` 跑整套，或构建后用 `npm test 悬赏` 按名筛选。要复现某组，给 `npm test` 同时设置 `JY_SHARD_INDEX`（从 0 开始）和 `JY_SHARD_TOTAL`（总组数），不再传名称。新检查自动参加。某组长期偏慢时，可按日志里的用时调整 `tests/shards.mjs` 的权重。
+| 用途 | 在 `jianyin-2.5d/` 里运行 |
+| --- | --- |
+| 每次小改 | `npm run test:quick`。查实扣、冷却、硬直、入门连段、格挡、闪避、预输入、移动、成长和首领攻势 |
+| 只看指定逻辑 | `npm run test:logic -- 普攻收招 开局成长`。只会选择 Node 项，名字写错会报错 |
+| 多场统计 | `npm run test:balance -- 难度`。也可选精英、打斗节奏、两种打法、门派强弱、六派实战、接招对比。不传名字才跑七项 |
+| 全部系统逻辑 | `npm run test:logic`。含多场统计，按顺序跑 |
+| 界面收口 | 先 `npm run build`，再 `npm run test:smoke`。只看短对战对照、键位、人物与版本 |
+| 提交前 | `npm run build && npm test`。完整跑一次。失败只按名复测失败项及相关项 |
+
+`npm test 名字` 仍按名称包含关系筛选，同时跑基础检查。它可能匹配到界面项。涉及画面、窗口、实际输入或音频的检查读取 `dist/web`，改过源码先构建。没有 Playwright 或成品会报错。同机共用本地端口 15180，一次只开一个 Chromium、一个页面。主线试玩和体验脚本也遵守这一限制，仅在需要时单独运行。
+
+GitHub 在六台机器上分组。第一组还检查测试分组、剧情与地图、字库、图标和云存档。每项只分配一次。要复现某组，给 `npm test` 设置 `JY_SHARD_INDEX`（从 0 开始）和 `JY_SHARD_TOTAL`，不再传名称。所有组成功后，「构建与浏览器检查」才通过。
 
 新增人物、武学、敌招或地图前先读 [制作规范](docs/规范.md)，做完跑 `npm test`。
 
