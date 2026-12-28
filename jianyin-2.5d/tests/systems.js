@@ -137,6 +137,10 @@ const cases = ({ J, begin, nearest, steps }) => ({
   视野裁剪() { return visibility({ J, begin, full }); },
   前景遮挡() { return occlusion({ J, begin, full, steps }); },
   地势() { return terrain({ J }); },
+  async 西市布景() {
+    const { market } = await import('./market.mjs');
+    return market({ J, begin, full, steps });
+  },
   镇上日常() { return townDaily({ J, begin, full, steps }); },
   舆图指路() { return directions({ J, begin, full }); },
   片区与仇恨() { return zonesAndAggro({ J, begin, full, steps }); },

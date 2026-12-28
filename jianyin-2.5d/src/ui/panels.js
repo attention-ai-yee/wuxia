@@ -45,7 +45,7 @@ export class UI {
   fade(on) { this.fadeEl.classList.toggle('on', on); }
   refreshHints() { refreshHints(this); if(this.G.guide.active) this.G.guide.render(true); }
   size() { this.root.style.fontSize='calc(clamp(13px, 1.75vh, 19px) * '+this.set.scale/100+')'; }
-  applySet() { this.size(); const s = this.set; this.audio.vol = { music: s.music / 100, sfx: s.sfx / 100, amb: s.amb / 100 }; this.audio.setVol(); this.G.view.setQuality(s.q); store.set('jianyin25-set', JSON.stringify(s)); }
+  applySet() { this.size(); const s = this.set; this.audio.vol = { music: s.music / 100, sfx: s.sfx / 100, amb: s.amb / 100 }; this.audio.setVol(); this.G.view.setQuality(s.q, s); store.set('jianyin25-set', JSON.stringify(s)); }
   close() { if (this.onClose) { const fn = this.onClose; this.onClose = null; fn(); } if(this.G.controls) {this.G.controls.capture=null;this.G.controls.reset(!!this.win || !!this.dlg || this.G.paused);} this.win?.remove(); this.win = null; this.kind = null; if (!this.dlg && !this.title) this.G.paused = false; }
   /** 同一扇窗口里做了操作：外壳不动，只换里面的内容，滚动位置照旧。整扇重开会闪一下 */
   refill(title, body, cls) {

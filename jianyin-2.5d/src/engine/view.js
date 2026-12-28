@@ -8,6 +8,9 @@ import { buildTerrain, buildWater, buildDeck, deckHeight, buildStairs, stairHeig
 import { Fx } from './fx.js';
 import { occlude } from './occlusion.js';
 import { SCENERY_BOUNDS } from '../data/visibility.js';
+import { QUALITY, DESKTOP, FOOT } from '../data/graphics.js';
+import { DOWN, LENS, finish } from './optics.js';
+import { attachSets } from './district.js';
 import { sceneryVisibility } from './visibility.js';
 
 THREE.ColorManagement.enabled = false;
@@ -47,8 +50,13 @@ export class View {
     this.rtShadow = new THREE.WebGLRenderTarget(1024, 1024, { depthBuffer: false, generateMipmaps: false });
     this.rtLight = new THREE.WebGLRenderTarget(256, 256, half);
     G.uNoise.value = bakeNoise(); G.uShadowTex.value = this.rtShadow.texture; G.uLightTex.value = this.rtLight.texture;
-    // 后续泛光、景深和调色只读颜色。保留场内深度测试，跳过多重采样结束后的深度复制。
-    this.rtMain = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: 4, resolveDepthBuffer: false });
+    this.options = DESKTOP;
+    this.scenery = this.atmosphere = true;
+    this.sections = [];
+    this.setCache = {};
+    this.watch = [];
+    this.depth = new THREE.DepthTexture(8, 8, THREE.UnsignedIntType);
+    this.rtMain = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: 4, depthTexture: this.depth });
     this.rtB = [0, 1, 2, 3].map(() => new THREE.WebGLRenderTarget(8, 8, half));
     this.scale = 1; this.quality = 2; this.auto = 1; this.kx = this.kz = 0;
     this.fx = new Fx(); this.scene.add(this.fx.mesh);
@@ -73,21 +81,33 @@ export class View {
   }
   lamp(x, z, rad, col, k = 1) { if (this.ln >= LAMPS) return; if (this.map?.snow) k *= .42; const i = this.ln++; this.lp.setXYZ(i, x, z, rad); this.lc.setXYZ(i, col[0] * k, col[1] * k, col[2] * k); }
   /** 贴地的接触暗部：x z 半宽 半深 浓度 */
-  contact(x, z, rx, rz, k) { if (this.cn >= CONTACTS) return; const i = this.cn++; this.ca.setXYZW(i, x, z, rx, rz); this.cb.setX(i, k); }
+  contact(x, z, rx, rz, k, boots = false) {
+    if (this.cn >= CONTACTS) return;
+    if (boots && this.scenery) for (const section of this.sections) {
+      const [x0,z0,x1,z1] = section.def.bounds;
+      if (x<x0 || x>x1 || z<z0 || z>z1) continue;
+      // 鞋跟的暗部延到石板前缘，离地时仍按人物动作减弱。
+      z += FOOT.offset;
+      rx *= FOOT.width;
+      rz *= FOOT.depth;
+      break;
+    }
+    const i = this.cn++;
+    this.ca.setXYZW(i, x, z, rx, rz);
+    this.cb.setX(i, k);
+  }
   _post() {
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.ps = new THREE.Scene(); this.ps.add(this.quad); this.pc = new THREE.Camera();
     const S = (f, u) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: FS, fragmentShader: f, depthTest: false, depthWrite: false });
     const t = () => ({ value: null });
-    this.mDown = S('varying vec2 vUv; uniform sampler2D t; uniform vec2 px; void main(){ vec4 c=vec4(0.); for(int i=0;i<4;i++){ vec2 o=vec2(float(i%2)*2.-1.,float(i/2)*2.-1.); c+=texture2D(t,vUv+o*px*.5); } gl_FragColor=min(c*.25,vec4(6.)); }', { t: t(), px: { value: new THREE.Vector2() } });
+    this.mDown = S(DOWN, { t: t(), px: { value: new THREE.Vector2() }, bright: { value: false } });
     this.mBlur = S('varying vec2 vUv; uniform sampler2D t; uniform vec2 px; void main(){ vec4 c=texture2D(t,vUv)*.227; c+=(texture2D(t,vUv+px*1.385)+texture2D(t,vUv-px*1.385))*.316; c+=(texture2D(t,vUv+px*3.231)+texture2D(t,vUv-px*3.231))*.0703; gl_FragColor=c; }', { t: t(), px: { value: new THREE.Vector2() } });
-    this.grade = { uLift: { value: new THREE.Vector3(.02, .02, .035) }, uGain: { value: new THREE.Vector3(1.04, 1, .95) }, uSat: { value: 1 }, uVig: { value: .35 }, uHurt: { value: 0 }, uInk: { value: 0 }, uDof: { value: 1 }, uFlash: { value: new THREE.Vector4(1, 1, 1, 0) } };
+    this.grade = { uLift: { value: new THREE.Vector3(.02, .02, .035) }, uGain: { value: new THREE.Vector3(1.04, 1, .95) }, uSat: { value: 1 }, uVig: { value: .35 }, uHurt: { value: 0 }, uInk: { value: 0 }, uDof: { value: QUALITY[2].dof }, uBloom: { value: QUALITY[2].bloom }, uFlash: { value: new THREE.Vector4(1, 1, 1, 0) } };
     this.mFinal = S(/* glsl */`varying vec2 vUv; uniform sampler2D t,b1,b2; uniform vec3 uLift,uGain; uniform float uSat,uVig,uHurt,uInk,uDof,uTime; uniform vec4 uFlash; uniform vec2 res;
+      ${LENS}
       float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
       float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
-      void main(){ vec3 c=texture2D(t,vUv).rgb, s=texture2D(b1,vUv).rgb, g=texture2D(b2,vUv).rgb;
-        float y=vUv.y; float dof=max(smoothstep(.84,1.05,y)*.8,smoothstep(.12,-.03,y)*.8)*uDof;  // 移轴景深：远处屋脊与近景柔化
-        c=mix(c,s,dof);
-        c+=max(g-.9,0.)*.9+max(s-1.05,0.)*.35;
+      void main(){ vec3 c=lens(texture2D(t,vUv).rgb,vUv);
         c=c*uGain+uLift*(1.-c);
         float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,uSat);
         c=clamp(c,0.,1.); c=mix(c,c*c*(3.-2.*c),.3);
@@ -96,7 +116,7 @@ export class View {
         vec2 p=vUv*res; float paper=n(p*.35)*.5+n(p*vec2(.05,.6))*.5; c*=.985+paper*.03;
         c=mix(c,vec3(l)*vec3(.94,.92,.86),uInk);
         c=mix(c,uFlash.rgb,uFlash.a);
-        c+=(h(p+uTime)-.5)*.012; gl_FragColor=vec4(c,1.); }`, { t: t(), b1: t(), b2: t(), uTime: G.uTime, res: { value: new THREE.Vector2() }, ...this.grade });
+        c+=(h(p+uTime)-.5)*.012; gl_FragColor=vec4(c,1.); }`, { t: t(), b1: t(), b2: t(), depthMap: t(), uLens: { value: new THREE.Vector3() }, uHero: { value: new THREE.Vector4() }, uTime: G.uTime, res: { value: new THREE.Vector2() }, ...this.grade });
   }
   resize() {
     const w = innerWidth, h = innerHeight, cap = [1.4e6, 2.6e6, 4.2e6][this.quality], full = Math.min(devicePixelRatio || 1, 2) * this.scale, dpr = Math.min(full, Math.sqrt(cap / (w * h))) * this.auto;
@@ -105,7 +125,40 @@ export class View {
     [2, 2, 5, 5].forEach((k, i) => this.rtB[i].setSize(Math.ceil(W / k), Math.ceil(H / k)));
     this.mFinal.uniforms.res.value.set(w, h); this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
   }
-  setQuality(q) { this.quality = q; this.auto = 1; this.fixed = false; this.scale = [.65, .85, 1][q]; const s = [0, 2, 4][q]; if (this.rtMain.samples !== s) { this.rtMain.dispose(); this.rtMain.samples = s; } this.resize(); }
+  setQuality(q, options = this.options) {
+    const profile = QUALITY[q], rt = this.rtMain;
+    const { dof, bloom, atmosphere, scenery, dim } = this.options = options;
+    const depth = dof && profile.dof > 0;
+    if (rt.samples !== profile.samples || depth !== !!rt.depthTexture) {
+      rt.dispose();
+      rt.samples = profile.samples;
+      rt.depthTexture = depth ? this.depth : null;
+      rt.resolveDepthBuffer = depth;
+    }
+    if (!depth && this.grade.uDof.value) {
+      this.rtB[0].dispose();
+      this.rtB[1].dispose();
+    }
+    if ((!bloom || !profile.bloom) && this.grade.uBloom.value) {
+      this.rtB[2].dispose();
+      this.rtB[3].dispose();
+    }
+    this.grade.uDof.value = depth ? profile.dof : 0;
+    this.grade.uBloom.value = bloom ? profile.bloom * (dim ? .35 : 1) : 0;
+    this.atmosphere = atmosphere && profile.air;
+    G.uHaze.value = this.atmosphere ? .062 : 0;
+    if (this.scenery !== scenery) {
+      this.scenery = scenery;
+      for (const part of this.sections) part.enable(scenery);
+      if (this.sections.length) this.occlude(this.watch, 0, true);
+    }
+    if (this.quality === q && this.scale === profile.scale) return;
+    this.quality = q;
+    this.auto = 1;
+    this.fixed = false;
+    this.scale = profile.scale;
+    this.resize();
+  }
 
   // ---------- 场景搭建 ----------
   load(map) {
@@ -129,7 +182,7 @@ export class View {
     this.decks = (map.decks || []).map(k => { const d = buildDeck(k, G.uWater.value, map.height); this.scene.add(d.mesh); return d; });
     for (const k of map.stairs || []) { const d = buildStairs(k); this.scene.add(d.mesh); this.decks.push(d); }
     const gd = map.ground || {}, tone = map.snow ? [.93, .97, 1.08] : (gd.cSlab || [1, 1, 1]).map((v, i) => v * [.98, .9, .76][i]), mx = Math.max(...tone); BOUNCE.value.set(...tone.map(v => v / mx * .96));
-    const by = measureProps(map); this.feet = []; this.lamps = []; this.occl = [];
+    const by = measureProps(map), rows = []; this.feet = []; this.lamps = []; this.occl = [];
     for (const key in by) {
       const L2 = by[key], big = key.startsWith('b_'), flat = key === 'bg_hills';
       const b = new SpriteBatch(A.tex[key], { cap: L2.length, veil: this.layers.veil[key], foot: this.layers.foot[key], shadow: flat ? 0 : big ? .3 : .75, base: big && key !== 'b_archway' && key !== 'b_gate_fort', reflect: !!map.water && !flat, deep: A.tex['deep_' + key] }).attach(this);
@@ -143,17 +196,23 @@ export class View {
         else if (!flat && !p.float && !big) this.feet.push([p.x, p.z - .1, p.w * (def[2] ? .2 : .52), def[2] ? .7 : .6, .7]);
         if (!flat) {
           const sway = (def[2] || 0) * G.uWind.value * p.H * SCENERY_BOUNDS.lateralSway;
-          this.occl.push({ b, i, x, z: p.z, w: p.w, h: p.H, y: y - .06, a: 1, sway });
+          const o = { b, i, x, z: p.z, w: p.w, h: p.H, y: y - .06, a: 1, sway };
+          this.occl.push(o);
+          if (p.site) rows.push({ p, o });
         }
         if (p.float) this.occl.push({ b, i, bob: true, y, ph: p.x });
       }
       b.flush(); this.static.push(b);
     }
+    if (rows.length) attachSets(this, rows);
     for (const l of map.lamps || []) this.lamps.push(l);
     this.clip = sceneryVisibility(this.ter, this.static);
   }
   unload() {
     this.clip = null;
+    for (const part of this.sections) part.detach();
+    this.sections.length = 0;
+    this.watch = [];
     const keep = this.keep; this.keep = false; // 首张图的材质留着不销毁，编译好的着色器就一直可用
     for (const b of this.static) b.dispose(keep); this.static = []; for (const k in this.dyn) this.dyn[k].dispose(keep); this.dyn = {};
     for (const o of [this.ter, this.water, ...(this.decks || [])]) if (o) { o.mesh.removeFromParent(); o.dispose(keep); }
@@ -196,12 +255,14 @@ export class View {
     this.fx.put(0, 0, 1, 0, 1, 1); this.lamp(0, 0, 2, [1, 1, 1]); this.render(true); this.keep = true;
   }
   /** who: 要保证看得见的人。前面的树木房屋在画面上挡住了他们就变透明；snap 用于刚进图，立即到位 */
-  occlude(who, dt, snap) { occlude(this, who, dt, snap); }
+  occlude(who, dt, snap) { this.watch = who; occlude(this, who, dt, snap); }
   project(x, y, z, out = { x: 0, y: 0 }) { const v = _v.set(x, y, z).project(this.cam); out.x = (v.x * .5 + .5) * this.w; out.y = (.5 - v.y * .5) * this.h; return out; }
   pick(mx, my, y) { _v.set(mx / this.w * 2 - 1, 1 - my / this.h * 2, .5).unproject(this.cam); const o = this.cam.position, t = (y - o.y) / (_v.y - o.y); return { x: o.x + (_v.x - o.x) * t, z: o.z + (_v.z - o.z) * t }; }
   _pass(mat, src, dst, px, py) { this.quad.material = mat; mat.uniforms.t.value = src.texture; mat.uniforms.px?.value.set(px / src.width, py / src.height); this.r.setRenderTarget(dst); this.r.render(this.ps, this.pc); }
   render(warm = false) {
     const r = this.r, t = G.uTime.value; r.info.reset();
+    G.uPointCount.value = 0;
+    for (const part of this.sections) part.update(this, t, warm);
     if (!warm) this.clip?.(this.cam, this.top);
     for (const l of this.lamps) if (Math.abs(l.x - this.focus.x) < 34 && Math.abs(l.z - this.focus.z) < 40) { const fl = l.steady ? 1 : .88 + .12 * Math.sin(t * 7 + l.x) * Math.sin(t * 11.3 + l.z); this.lamp(l.x, l.z, l.r || 4.5, l.c || [1, .55, .22], (l.k ?? .8) * fl); }
     for (const f of this.feet) if (Math.abs(f[0] - this.focus.x) < 34 && Math.abs(f[1] - this.focus.z) < 40) this.contact(...f);
@@ -214,9 +275,7 @@ export class View {
     r.setClearColor(0, 0); r.setRenderTarget(this.rtShadow); r.clear(); r.render(this.shadowScene, this.top);
     r.setRenderTarget(this.rtLight); r.clear(); r.render(this.lightScene, this.top); r.setClearColor(cc, 1);
     r.setRenderTarget(this.rtMain); r.clear(); r.render(this.scene, this.cam);
-    const [a, b, c, d] = this.rtB; this._pass(this.mDown, this.rtMain, a, 1, 1); this._pass(this.mBlur, a, b, 1, 0); this._pass(this.mBlur, b, a, 0, 1);
-    this._pass(this.mDown, a, c, 1, 1); this._pass(this.mBlur, c, d, 1.4, 0); this._pass(this.mBlur, d, c, 0, 1.4);
-    const u = this.mFinal.uniforms; u.t.value = this.rtMain.texture; u.b1.value = a.texture; u.b2.value = c.texture; this.quad.material = this.mFinal; r.setRenderTarget(null); r.render(this.ps, this.pc);
+    finish(this);
   }
 }
 const _v = new THREE.Vector3(), _c = new THREE.Color(), _d = new THREE.Color();

@@ -7,11 +7,15 @@ export const CAM_DIST = 30.5;
 // 立绘是按俯视约 31° 画的平面图，竖直摆放时按镜头俯角补偿高度，看上去才不变形
 export const STRETCH = 1 / Math.cos(PITCH);
 
+export const MAX_LIGHTS = 4;
 // 顶视投影区（阴影图、灯光图共用），跟着镜头走
 export const VIEW_W = 52, VIEW_N = 34, VIEW_S = 16;
 
 export const G = {
   uTime: { value: 0 },
+  uPointCount: { value: 0 },
+  uPoints: { value: Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector4()) },
+  uFlames: { value: Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector3()) },
   uSun: { value: new THREE.Vector3(1.0, 0.95, 0.84) },
   uShade: { value: new THREE.Vector3(0.5, 0.54, 0.66) },
   uFog: { value: new THREE.Vector3(0.86, 0.84, 0.76) },
@@ -22,12 +26,30 @@ export const G = {
   uLightTex: { value: null },
   uNoise: { value: null },
   uSnow: { value: 0 },
+  uHaze: { value: 0 },
   uWind: { value: 1 },
   uWater: { value: -99 },
 };
 
+// 灯光图管地面漫反射，空间中的灯再按表面方向照亮衣料、柱身和棚下的器物。
+export const POINT_GLSL = /* glsl */`
+uniform int uPointCount;
+uniform vec4 uPoints[${MAX_LIGHTS}];
+uniform vec3 uFlames[${MAX_LIGHTS}];
+vec3 pointLight(vec3 w,vec3 normal){
+  vec3 c=vec3(0.);
+  for(int i=0;i<uPointCount;i++){
+    vec3 d=uPoints[i].xyz-w;
+    float dist=max(.001,length(d));
+    float k=max(0.,1.-dist/uPoints[i].w);
+    c+=uFlames[i]*k*k*(.12+.58*max(0.,dot(normal,d/dist)));
+  }
+  return c;
+}
+`;
+
 export const LIGHT_GLSL = /* glsl */`
-uniform float uTime; uniform vec3 uSun, uShade, uFog, uFocus; uniform vec4 uFogRange;
+uniform float uTime, uHaze; uniform vec3 uSun, uShade, uFog, uFocus; uniform vec4 uFogRange;
 uniform sampler2D uShadowTex, uLightTex, uNoise;
 const vec4 VIEW = vec4(${VIEW_W.toFixed(1)}, ${VIEW_N.toFixed(1)}, ${VIEW_S.toFixed(1)}, 0.);
 vec2 viewUv(vec2 xz){ return vec2((xz.x-uFocus.x)/VIEW.x+.5, 1.-(xz.y-uFocus.z+VIEW.y)/(VIEW.y+VIEW.z)); }
@@ -59,6 +81,7 @@ vec3 fogged(vec3 c, vec3 w){
   float d=uFocus.z-w.z;
   float f=smoothstep(uFogRange.x,uFogRange.y,d)*uFogRange.z;
   f=max(f,uFogRange.w*smoothstep(1.2,-1.5,w.y));
+  f+=uHaze*smoothstep(2.8,17.,d)*(1.-f);
   return mix(c,uFog,f);
 }
 float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }

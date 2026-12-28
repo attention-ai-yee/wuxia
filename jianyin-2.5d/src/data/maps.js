@@ -99,10 +99,12 @@ function town() {
   // 上街：药铺正对石阶，前面留一片空场，视线不被主街的屋子挡住
   m.add('herbshop', 2, -20.6).add('manor', -23, -21.4).add('manor', 24, -21.4, { f: -1 }).add('apothecary', 40, -20.6).add('cottage', -40, -20.6).add('hills', -30, -66, { s: 1.1 }).add('hills', 5, -64, { s: 1.2, f: -1 }).add('hills', 40, -66, { s: 1.1 });
   m.add('ginkgo', -8.6, -12.4, { s: 1.05 }).add('well', 11.4, -13).add('millstone', 13.2, -16.4).add('umbrella', -7.4, -15.6).add('table', -4.4, -15.4).add('baskets', 7.4, -18).add('jars', -5.2, -18.4).add('willow', 13.6, -9.4, { s: .8 }).add('maple', -5.4, -8.4, { s: .75 }).add('lanterns', -2.6, -6.4, { h: 3 }).add('lanterns', 6.6, -6.4, { h: 3 });
-  for (const x of [-50.2, -41.7, -33.2, -24.7]) m.add('bank', x, -5.05, { h: 2.15, sx: .475 }); for (const x of [-10.6, -4.9]) m.add('bank', x, -5.05, { h: 2.15, sx: .32 });
+  for (const x of [-50.2, -41.7, -33.2, -24.7]) m.add('bank', x, -5.05, { h: 2.15, sx: .475, site: x >= -33.2 ? 'west' : undefined }); for (const x of [-10.6, -4.9]) m.add('bank', x, -5.05, { h: 2.15, sx: .32 });
   for (const x of [8.9, 15.4]) m.add('bank', x, -5.05, { h: 2.15, sx: .34 }); for (const x of [27.3, 35.2, 43.1, 51.0]) m.add('bank', x, -5.05, { h: 2.15, sx: .44 });
   // 西市：摊子分两排，中间走人
-  m.add('stall', -38.4, -2.4).add('teastall', -31.4, -2.6, { relief: true }).add('umbrella', -25.4, -2.6).add('stall', -36.6, 5, { f: -1 }).add('herbcart', -40.8, 4.6).add('baskets', -34.6, -2.8).add('jars', -28.2, -3).add('table', -26, 4.2);
+  m.add('stall', -38.4, -2.4, { site: 'west' }).add('teastall', -31.4, -2.6, { relief: true, site: 'west' })
+    .add('umbrella', -25.4, -2.6, { site: 'west' }).add('stall', -36.6, 5, { f: -1 }).add('herbcart', -40.8, 4.6)
+    .add('baskets', -34.6, -2.8, { site: 'west' }).add('jars', -28.2, -3, { site: 'west' }).add('table', -26, 4.2, { site: 'west' });
   // 酒肆、镖局门前，十字口，河街
   m.add('jars', -24.6, -7.4).add('table', -12.4, -1.6).add('table', -21, -1.8).add('baskets', 24.4, -7.4).add('cart', 27.6, -1.8).add('signpost', 17, 4.4).add('signpost', -27.6, 6, { f: -1 }).add('archway', 52.5, 1.8).add('archway', -52.5, 1.8);
   m.add('cart', -48, -2.6).add('table', 45.5, -2.2).add('shrine', -46, 26.8, { s: 1.0 }).add('willow', -51.6, 27.8, { s: .8 }).add('ginkgo', 47, 29.2, { s: .78 }).add('maple', 2, 33.8, { s: .75 }).add('table', 27.5, 31.4).add('signpost', 17.5, 31.5);

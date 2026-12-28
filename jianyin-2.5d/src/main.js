@@ -32,6 +32,7 @@ import * as LORE from './data/heart_lore.js';
 import * as ZONE_DATA from './data/zones.js';
 import * as ZONE_SYS from './game/zones.js';
 import { Controls } from './game/controls.js';
+import { clockLimit } from './engine/optics.js';
 import { Game } from './game/game.js';
 import { Hud } from './ui/hud.js';
 import { iconsReady } from './ui/icons.js';
@@ -56,11 +57,14 @@ function main() {
   addEventListener('resize', () => { view.resize(); hud.resize(); });
   let auto = 0, sm = 1 / 60, debt = 0, avg = 1 / 60, slow = 0, best = null;
   // 先约好下一帧再算这一帧：万一某一帧出错，游戏还能继续，不会整个定住
+  const due = clockLimit();
   const frame = now => {
+    requestAnimationFrame(frame);
+    if (!due(now, ui.set.fps)) return;
     const raw = Math.min(.1, (now - last) / 1000); last = now;
     // 抹平逐帧时间的细小抖动，欠下的时间慢慢补上，移动和镜头更匀
     let dt = raw; if (Math.abs(raw - sm) < .006) { sm += (raw - sm) * .12; debt += raw - sm; const c = debt * .1; debt -= c; dt = sm + c; } else { sm = raw; debt = 0; }
-    requestAnimationFrame(frame); tick(dt); if (!game.paused && document.hasFocus()) pace(raw);
+    tick(dt); if (!game.paused && document.hasFocus()) pace(raw);
   };
   /** 跑不满五十帧时逐级降低内部分辨率；降了没有用（例如屏幕本身只有三十赫兹）就退回去，不再尝试 */
   const pace = raw => {

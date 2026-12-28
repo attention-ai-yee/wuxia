@@ -39,6 +39,7 @@ export function occlude(view, who, dt, snap) {
   // 原批次从近向远排，透明层要反过来，从远向近画。
   for (let n = view.occl.length - 1; n >= 0; n--) {
     const o = view.occl[n];
+    if (o.replaced) continue;
     const { b, i } = o;
     if (o.bob) {
       b.a.aPos.setY(i, o.y + Math.sin(G.uTime.value * 1.1 + o.ph) * .06);
