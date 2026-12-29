@@ -1,10 +1,11 @@
+import { STUDY_REWARDS, materialReward } from '../data/training.js';
+import { waiting } from './training.js';
 import { seasoned } from './legacy.js';
-import { xpNeed } from '../data/arts.js';
 import { LEVEL, duelLevel } from '../data/rules.js';
 import { ATLAS } from '../data/maps.js';
 import { SIDE, SIDE_RULE } from '../data/side.js';
 import { WEAPONS } from '../data/arts.js';
-import { takeAny, herbOf, addOre } from './materials.js';
+import { takeAny, herbOf, addHerb, addOre } from './materials.js';
 import { addMedicine } from './medicine.js';
 import { HERBS, ORES } from '../data/materials.js';
 import { makeFoe } from './foe.js';
@@ -27,8 +28,30 @@ export class Quests {
   step(id) { return this.stepsOf(id)[this.s.side?.[id]?.step]; }
   available(id) {
     const q = SIDE[id], s = this.s;
+    if (waiting(s,q.reward.inner||q.reward.learn)) return false;
     if (q.reward.inner && s.inners[q.reward.inner] || q.reward.learn && !q.reward.sp && s.skills[q.reward.learn]) return false;
     return !s.side?.[id] && s.main >= q.gate && (!q.escort || s.escorts > 0);
+  }
+  // 只认当前交付人。任务途中可能改由别人收信，或因已用掉药材而暂时不能交。
+  ready(id) {
+    const s=this.s, state=s.side[id];
+    if (!state || state.done || this.blocked) return false;
+    const step=this.objective(id);
+    if (!step?.npc) return false;
+    if (step.type==='herbs') {
+      return step.need ? Object.entries(step.need).every(([k,n])=>herbOf(s,k)>=n) : s.herbs>=step.n;
+    }
+    if (step.type!=='talk') return false;
+    if (step.choice==='forge' && !Object.keys(s.weapons).some(k=>k!=='fist' && s.weapons[k]<SIDE_RULE.forgeMax)) return false;
+    return state.step===this.stepsOf(id).length-1 || (state.step>0 && SIDE[id].npc===step.npc);
+  }
+  handIns() {
+    const names=new Set();
+    if (this.blocked) return names;
+    for (const id of Object.keys(this.s.side)) if (this.ready(id)) names.add(this.objective(id).npc);
+    const b=this.s.bounty;
+    if (b && !b.failed && b.k>=b.n) names.add('board');
+    return names;
   }
   offer(npc) {
     return !this.blocked && ((npc === 'granny' && !this.s.flags.granny && !this.s.side.granny) ||
@@ -54,6 +77,7 @@ export class Quests {
       if (this.s.tracked === id) this.s.tracked = null;
       const r = q.reward;
       this.grant(r);
+      this.grant(STUDY_REWARDS[id]);
       this.g.toast('了结「'+ q.title +'」', 'gold');
       this.g.audio.play('good');
     } else this.g.toast('「'+ q.title +'」' + this.step(id).text);
@@ -69,6 +93,9 @@ export class Quests {
     if (r.inner) this.g.learnInner(r.inner);
     if (r.sp) { this.s.sp += r.sp; this.g.toast('修为 +' + r.sp, 'gold'); }
     if (r.ore) for (const [k, n] of Object.entries(r.ore)) { addOre(this.s, k, n); this.g.toast((ORES[k]?.name || k) + ' +' + n); }
+    if (r.herb) for (const [k,n] of Object.entries(r.herb)) {
+      addHerb(this.s,k,n); this.g.toast(HERBS[k].name+' +'+n);
+    }
     if (r.meds) for (const [k, n] of Object.entries(r.meds)) addMedicine(this.s, k, n);
     if (r.recipes) this.g.toast('学会铁骨膏和火油的方子', 'gold');
   }
@@ -82,7 +109,7 @@ export class Quests {
   }
   decorate(npc, speech) {
     if (this.blocked) return speech;
-    const add = [];
+    const add = [], ready=[];
     const g=this.g, s=this.s;
     if (npc==='granny' && !s.flags.granny && !s.side.granny) {
       s.side.granny={step:0,count:0};
@@ -90,14 +117,18 @@ export class Quests {
     }
     for (const [id,q] of Object.entries(SIDE)) {
       if (q.npc===npc && this.available(id)) {
+        const reward=materialReward(STUDY_REWARDS[id]);
         add.push(['接下 · '+q.title, () => g.ui.dialogue(pages(npc,q.intro),
-          [['应下此事',()=>this.accept(id)],leave])]);
+          [['应下此事'+(reward?'　可得'+reward:''),()=>this.accept(id)],leave])]);
       }
       const step=this.step(id);
-      if (step?.npc===npc) add.push(['续谈 · '+q.title,()=>this.meet(id,npc)]);
+      if (step?.npc===npc) {
+        const deliver=this.ready(id);
+        (deliver?ready:add).push(['续谈 · '+q.title+(deliver?'（可交）':''),()=>this.meet(id,npc)]);
+      }
     }
-    if (!add.length) return speech;
-    return { ...speech, choices:[...add,...(speech.choices || [leave])] };
+    if (!add.length && !ready.length) return speech;
+    return { ...speech, choices:[...ready,...add,...(speech.choices || [leave])] };
   }
   meet(id,npc) {
     const step=this.step(id), s=this.s, g=this.g;

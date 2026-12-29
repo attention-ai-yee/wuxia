@@ -62,7 +62,14 @@ export function side({J,begin,full,steps}, menu = false) {
         ui.options();
         expect(g.save.side[id].step>now || g.save.side[id].done,id+' 停在第 '+(now+1)+' 步');
       }
-      expect(g.save.side[id].done && g.save[reward[0]][reward[1]]>0,id+' 没学到 '+reward[1]);
+      const art=reward[1];
+      if (g.save.flags['manual_'+art]) {
+        expect(!g.save[reward[0]][art] && !g.save.slots.includes(art),id+' 领谱时自动学会或装入');
+        g.save.sp=10; g.save.silver=1000; g.save.ore.shutie=4;
+        g.save.herb={sanqi:2,fuling:2}; g.save.herbs=4;
+        expect(g.studyArt(art) && !g.studyArt(art),id+' 未独立研习或重复扣费');
+      }
+      expect(g.save.side[id].done && g.save[reward[0]][art]>0,id+' 没学到 '+art);
       ui.close();
     }
   }
@@ -93,11 +100,14 @@ export function side({J,begin,full,steps}, menu = false) {
   win('poison'); win('poison');
   g.enter('town');
   g.save.herbs=4;
+  expect(!g.quests.handIns().has('elder'),'材料不足却亮可交');
   meet('dregs','elder');
   expect(!g.save.side.dregs.done && g.save.herbs===4,'草药不足时也能交差');
   g.save.herbs=5;
+  expect(g.quests.handIns().has('elder'),'材料已齐没有交付标记');
   meet('dregs','elder','交出');
-  expect(g.save.herbs===0 && g.save.side.dregs.done,'药渣未扣药');
+  expect(g.save.herbs===6 && g.save.herb.fuling===3 && g.save.herb.sanqi===3 &&
+    g.save.side.dregs.done && !g.quests.handIns().has('elder'),'药渣未扣药、未给真药或交付标记未消失');
   g.enter('grove');
   g.save.bounty={kind:'archer',map:'grove',k:0,n:2};
   const oldMain=g.save.main;
@@ -105,7 +115,9 @@ export function side({J,begin,full,steps}, menu = false) {
   win('archer');
   expect(g.save.mainN===1 && g.save.bounty.k===1 && g.save.side.letter.step===1,'共用击杀漏记');
   g.save.main=oldMain;
-  g.enter('town'); meet('letter','scholar','送去');
+  g.enter('town');
+  expect(g.quests.handIns().has('scholar'),'未追踪的支线没有标记');
+  meet('letter','scholar','送去');
   g.enter('valley'); const initial=g.save.silver; meet('letter','doctor');
   expect(g.save.side.letter.choice==='deliver' && g.save.silver===initial+SIDE.letter.reward.silver,'未寄的信结局出错');
   g.enter('fort'); win('brute'); g.enter('town');
@@ -204,7 +216,9 @@ export function side({J,begin,full,steps}, menu = false) {
       expect(!!pickStep && pickStep.pick.length >= 2, `${id} 缺少分支选择`);
       expect(q.steps.some(st => st.type !== 'kill'), `${id} 缺少非战斗步骤`);
       for (const opt of pickStep.pick) {
-        begin(full({ main: q.gate, silver: 200, herbs: 10, herb: {} }));
+        const start=full({ main: q.gate, silver: 200, herbs: 10, herb: {} });
+        if (q.reward.learn) delete start.skills[q.reward.learn];
+        begin(start);
         home(q.npc);
         accept(id);
         expect(!!g.save.side[id], `${id} 未接到`);

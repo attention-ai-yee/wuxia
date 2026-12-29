@@ -112,9 +112,13 @@ export function heartRoad({ J, begin, full, steps }) {
   ui.close();
   delete s.inners.beiming;
   s.sp = 18;
-  g.upgrade('inner', 'chunyang');
+  const prior={...s.inners};
+  check(g.upgrade('inner','chunyang'),'纯阳功未升层');
   g.learnInner('beiming');
-  check(Object.values(s.inners).every(lv => lv === 2), '新学内功与原有内功层数不同步');
+  check(!s.inners.beiming && s.flags.manual_beiming,'到手的秘籍不该自动学成');
+  s.herb.fuling=2;s.herbs+=2;
+  check(g.studyArt('beiming') && s.inners.beiming===1 && s.inners.chunyang===2 &&
+    Object.keys(prior).every(k=>k==='chunyang'||s.inners[k]===prior[k]),'新学内功没有独立修炼');
   ui.close();
   return bad;
 }

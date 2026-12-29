@@ -31,7 +31,7 @@ export function direction(h, game, mark) {
     pos.x - dx * gap, pos.y - dy * gap, 13 * u, '#ffe2a0', { al: 'center', bl: 'middle' });
 }
 
-export function landmarks(h, game) {
+export function landmarks(h, game, deliveries) {
   const { field, g, u, o } = h, p = game.player, v = game.view;
   const distance = n => Math.hypot(n.x - p.x, n.z - p.z);
   const visible = () => o.x >= 0 && o.x <= field.w && o.y >= 0 && o.y <= field.end;
@@ -39,14 +39,33 @@ export function landmarks(h, game) {
     if (!visible()) return;
     const size = (exit ? 21 : mark ? 15 : 14) * u, dy = mark ? 11 * u : 0;
     const y = o.y - (exit ? 6 : 11) * u - dy;
-    const at = field.fit(o.x, y, size * s.length + 8 * u, size + dy * 2 + 6 * u, LABELS.reach.name);
+    const delivery=mark==='可交';
+    const at = field.fit(o.x, y, Math.max(size*s.length+8*u,delivery?52*u:0),size+dy*2+6*u,LABELS.reach.name);
     if (!at) return;
     g.globalAlpha = alpha;
-    if (mark) h.text(mark, at.x, at.y - dy, 20 * u, mark === '!' ? '#8dfada' : '#ffd76a',
+    if (delivery) {
+      g.save();
+      g.translate(at.x,at.y-dy);
+      g.scale(u,u);
+      g.lineWidth=1.5;
+      g.fillStyle='#553414';
+      g.strokeStyle='#ffdc80';
+      g.beginPath();
+      g.moveTo(-24,0); g.lineTo(-18,-10); g.lineTo(18,-10);
+      g.lineTo(24,0); g.lineTo(18,10); g.lineTo(-18,10);
+      g.closePath(); g.fill(); g.stroke(); g.restore();
+      h.text(mark,at.x,at.y-dy,14*u,'#ffea98',{al:'center',bl:'middle',w:700,st:1});
+    } else if (mark) h.text(mark, at.x, at.y - dy, 20 * u, mark === '!' ? '#8dfada' : '#ffd76a',
       { al: 'center', bl: 'middle', w: 700 });
     h.text(s, at.x, at.y + dy, size, color, { al: 'center', bl: 'middle',
       w: exit ? '' : 600, f: exit ? '"Brush","KaiTi",serif' : undefined });
     g.globalAlpha = 1;
+  }
+  // 先给能交付的委托留位置，避免名字被路人的闲聊挤掉。
+  for (const n of game.npcs) {
+    if (!deliveries.has(n.talk) || distance(n)>=15) continue;
+    v.projectActor(n,2.15,o);
+    name(n.name,'#fff3ce',clamp((15-distance(n))/4,0,1),'可交');
   }
   for (const n of game.npcs) {
     const selected=!!n.folkId && game.pin?.folkId===n.folkId;
@@ -56,7 +75,7 @@ export function landmarks(h, game) {
       v.projectActor(n,2.15,o);
       name(n.name+' · '+n.job,n.errand?'#ffdf8c':'#fff2d3',clamp((15-d)/4,0,1),n.errand?'？':null);
     }
-    if (n.talk && d < 15) {
+    if (n.talk && !deliveries.has(n.talk) && d < 15) {
       v.projectActor(n, 2.15, o);
       name(n.name, '#fbf1d8', clamp((15 - d) / 4, 0, 1), game.quests.offer(n.talk) ? '!' : null);
     }

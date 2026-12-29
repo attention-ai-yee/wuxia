@@ -24,7 +24,7 @@ export function readiness(g, id) {
   const cd = Math.max(0, p.cds[id] || 0);
   const gap = Math.max(0, Math.ceil(cost - p.qi));
   const blood = g.flow.blood(cost);
-  const ready = !need && !cd && blood !== null;
+  const ready = !!g.save.skills[id] && !need && !cd && blood !== null;
   return { need, weapon, cost, cd, gap, blood, ready };
 }
 

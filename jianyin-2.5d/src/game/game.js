@@ -1,3 +1,4 @@
+import { ORDER_MATS } from '../data/training.js';
 import { stepAffairs, helpFolk, askFolk, holdClock } from './folkLife.js';
 import { hunterDown } from './favor.js';
 import { drawPursuit, returnCargo } from './pursuit.js';
@@ -47,7 +48,7 @@ import { T } from '../engine/fx.js';
 import { A } from '../engine/assets.js';
 import { makeMap, isBuilding, ATLAS, MAP_IDS } from '../data/maps.js';
 import { SKILLS, INNER, WEAPONS, JADES, RESO, RESONANCE, COL, SKILL_GROW, ART_RULE, xpNeed, reso, NEED_NAME } from '../data/arts.js';
-import { foeXp, taleRate, training } from './growth.js';
+import { foeXp, taleRate } from './growth.js';
 import { MAIN, NPC, UNLOCK, BOSS, END, talk } from '../data/story.js';
 import { Combat, scr } from './combat.js';
 import { drawNock } from './archery.js';
@@ -69,7 +70,8 @@ import { TIER, PACE, MODE, DODGE, AIM, LEVEL, foeLevel, bossLevel } from '../dat
 import { isAutoAim, pickAutoTarget, pickGuardTarget, stepAim, idleFacing, cycleTarget, drawAimTarget } from './aim.js';
 import { ACTIONS } from '../data/controls.js';
 import { startEscort, stepEscort, endEscort, drawEscort } from './escort.js';
-import { study, shareLevels } from './heartRoad.js';
+import { study } from './heartRoad.js';
+import { receiveManual, studyManual, improve } from './training.js';
 import { enterSites, stepSites, restAt, depth } from './sites.js';
 import { clamp, lerp, STRETCH } from '../engine/common.js';
 
@@ -88,7 +90,7 @@ export class Game {
   // ---------- 开局与存档 ----------
   start(save, slot) {
     this.rematch = this.kit = null;
-    this.guide.reset(); this.initCombat(); this.src = null; prepareBook(save); prepareSets(save); shareLevels(save);
+    this.guide.reset(); this.initCombat(); this.src = null; prepareBook(save); prepareSets(save);
     this.keys.clear(); this.mouse.l = this.mouse.r = false;
     this.buffs = {}; this.want = null; this.offers = null; this.save = save; this.slot = slot; const s = save;
     this.loot.start(s);
@@ -228,11 +230,12 @@ export class Game {
     if (o.book) this.learn(o.book);
     if (o.inner) this.learnInner(o.inner);
   }
-  learn(id) { const s = this.save; if (s.skills[id]) { s.sp++; this.toast(`重温《${SKILLS[id].name}》，修为 +1`); return; } s.skills[id] = 1; const i = s.slots.indexOf(null); if (i >= 0) s.slots[i] = id; this.audio.play('learn'); this.ui.scroll('习得武学', SKILLS[id].name, id, SKILLS[id].desc, i >= 0 ? `已放入 ${i + 1} 号位` : '按 '+this.controls.name('arts')+' 打开武学，调整招式栏'); }
+  learn(id) { const s = this.save; if (s.skills[id]) { s.sp++; this.toast(`重温《${SKILLS[id].name}》，修为 +1`); return; } if (receiveManual(this,id)) return; s.skills[id] = 1; const i = s.slots.indexOf(null); if (i >= 0) s.slots[i] = id; this.audio.play('learn'); this.ui.scroll('习得武学', SKILLS[id].name, id, SKILLS[id].desc, i >= 0 ? `已放入 ${i + 1} 号位` : '按 '+this.controls.name('arts')+' 打开武学，调整招式栏'); }
   learnInner(id) {
     const s = this.save;
     if (s.inners[id]) { s.sp += 2; return; }
-    s.inners[id] = Math.max(1, ...Object.values(s.inners));
+    if (receiveManual(this,id)) return;
+    s.inners[id] = 1;
     this.audio.play('learn');
     const arts = Object.keys(RESO).filter(k => k.startsWith(id + '+'))
       .map(k => SKILLS[k.split('+')[1]].name);
@@ -244,16 +247,8 @@ export class Game {
     if (id in s.weapons || this.loot.ground.some(d => d.weapon === id)) return this.give({ silver: 150 });
     if (where) return this.loot.scatter({ weapon: id }, where);
     s.weapons[id] = 0; const w = WEAPONS[id]; this.toast(`得兵器「${w.name}」`, 'gold'); if (w.kind !== 'fist' && (s.weapon === 'fist' || w.kind === WEAPONS[s.weapon].kind && w.atk > WEAPONS[s.weapon].atk)) { s.weapon = id; s.armed = true; } this.calc(); }
-  upgrade(kind, id) {
-    const { levels, cost, ready } = training(this, kind, id);
-    if (!ready) return false;
-    this.save.sp -= cost;
-    levels[id]++;
-    if (kind === 'inner') shareLevels(this.save);
-    this.calc();
-    this.audio.play('learn');
-    return true;
-  }
+  studyArt(id) { return studyManual(this,id); }
+  upgrade(kind,id,expected) { return improve(this,kind,id,expected); }
   sellHerbs() { const s = this.save; if (!s.herbs) { this.toast('身上没有草药'); return; } this.give({ silver: sellHerbs(s) }); }
   rest(here) { this.ui.fade(true); setTimeout(() => { const p = this.player; p.hp = this.stats.maxHp; p.qi = this.stats.maxQi; p.poison = p.burn = 0; this.audio.play('heal'); this.ui.fade(false); this.toast(here ? '伤势痊愈' : '一夜好眠'); this.persist(true); }, 500); }
   buff(id, t, name) { this.buffs[id] = { t, max: t, name }; }
@@ -296,13 +291,13 @@ export class Game {
   }
   promote(f,id) { promote(f,id); }
   orderAction(type) { if(type!=='fist') breakOrder(this,'fist'); }
-  claimBounty() { const b = this.save.bounty; if (!b || b.failed || b.k<b.n) return; this.save.bounty = null; this.offers = null; this.give({ silver: b.silver }); this.gainXp(b.xp); this.save.sp++; this.toast('修为 +1', 'gold'); noteStat(this, 'bounties'); this.persist(true); }
+  claimBounty() { const b = this.save.bounty; if (!b || b.failed || b.k<b.n) return; this.save.bounty = null; this.offers = null; this.give({ silver: b.silver }); this.quests.grant(ORDER_MATS[b.map]); this.gainXp(b.xp); this.save.sp++; this.toast('修为 +1', 'gold'); noteStat(this, 'bounties'); this.persist(true); }
   ending() { this.save.flags.end = 1; this.persist(true); setTimeout(() => this.ui.ending(), 900); }
   tip(k) { if(this.guide.active) return; const key=id=>this.controls.name(id);
     const tips = {
       skill: key('skills') + ' 出招，' + key('arts') + ' 调整武学。',
       weapon: key('arm') + ' 切换空手和兵器。刀剑招式会自动拔刃。',
-      inner: key('arts') + ' 换内功，' + key('notebook') + ' 看共鸣。',
+      inner: key('arts') + ' 研习或换内功，' + key('notebook') + ' 看共鸣。',
       level: '按 ' + key('arts') + ' 分配修为。',
       parry: '弹反后，按住格挡也能点普攻反击。',
       close: '破绽已现，按 ' + key('closes') + ' 接招。'
@@ -400,7 +395,7 @@ export class Game {
   }
   cast(i) {
     const p = this.player, s = this.save, id = s.slots[i];
-    if (!id || p.hp <= 0 || this.cine) return;
+    if (!id || !s.skills[id] || p.hp <= 0 || this.cine) return;
     const busy = !this.canAct() && !this.flow.swift();
     if (busy || p.cds[id] > 0) {
       if (busy || p.cds[id] <= INPUT.ready) this.want = { k: 'cast', i, id, t: INPUT.skill };

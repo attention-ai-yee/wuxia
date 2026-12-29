@@ -9,7 +9,7 @@ export const DUELS = [
   ['snow', 'master', 16, 23, ['dianxue', 'jingang', 'tieshan', 'qinna', 'taiji', 'xianglong', 'jinzhong']],
 ];
 
-/** 乱打 mash、只会闪 half、会打 read */
+/** 平砍 hold、乱打 mash、只会闪 half、会打 read */
 export function duel({ J, begin, full }, row, style, n, over = {}) {
   const { game: g, ui, view, makeFoe, rng, closerChoices, RULES } = J();
   const [map, kind, main, lv, slots] = row, k = Math.min(4, 1 + Math.floor(lv / 5)), late = lv > 11;
@@ -54,7 +54,7 @@ export function duel({ J, begin, full }, row, style, n, over = {}) {
     if (hold > 0) { g.update(dt); continue; }
     const low = p.hp < g.stats.maxHp * (style === 'read' ? .5 : .35);
     if (low && (style !== 'read' || !f.act || d > 5)) g.drink();
-    if ((think -= dt) <= 0 && d < 4.8 && g.canAct()) {
+    if (style !== 'hold' && (think -= dt) <= 0 && d < 4.8 && g.canAct()) {
       think = style === 'read' ? .22 + input() * .25 : .5 + input() * .8;
       if (style === 'read') {
         const c = closerChoices(g).find(c => c.ready);

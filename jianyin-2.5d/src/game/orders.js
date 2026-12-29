@@ -1,3 +1,4 @@
+import { ORDER_MATS, materialReward } from '../data/training.js';
 import { TRAITS, ORDERS as R, ELITE } from '../data/contracts.js';
 import { ATLAS, MAP_IDS, makeMap } from '../data/maps.js';
 import { DANGER } from '../data/story.js';
@@ -94,13 +95,18 @@ export function timer(g,dt) {
   if(!b.left) breakOrder(g,'time');
 }
 
+function extraPay(map) {
+  const reward=materialReward(ORDER_MATS[map]);
+  return reward?'，'+reward:'';
+}
+
 export function board(g) {
   const b=g.save.bounty;
   const line=s=>[{say:s}];
   const leave=['告辞',null];
   if(!b) return g.save.main>3 ? {
     pages:line('榜上三桩差事，挑一桩走吧。限时榜进了地界才计时。'),
-    choices:[...g.bountyOffers().map(o=>[describe(o)+'，赏银 '+o.silver+' 两',()=>{
+    choices:[...g.bountyOffers().map(o=>[describe(o)+'，赏银 '+o.silver+' 两'+extraPay(o.map),()=>{
       g.save.bounty={...o}; g.persist(true); g.toast('已揭榜 · '+describe(o));
     }]),leave],
   }:{pages:line('等你在听竹林有了名声，再来揭榜。'),choices:[leave]};
@@ -110,7 +116,7 @@ export function board(g) {
     if (b.type==='rush') b.left=R.time;
     g.persist(true); g.toast('已重新揭榜');
   }]);
-  else if(b.k>=b.n) choices.push(['领赏',()=>g.claimBounty()]);
+  else if(b.k>=b.n) choices.push(['领赏'+extraPay(b.map),()=>g.claimBounty()]);
   choices.push(['撕掉这张榜',()=>{g.save.bounty=null;g.offers=null;g.persist(true);}],leave);
-  return {pages:line((b.failed?'此番失手。':'悬赏未销。')+describe(b)+'（'+b.k+'/'+b.n+'）'),choices};
+  return {pages:line((b.failed?'此番失手。':b.k>=b.n?'差事已成，来领赏吧。':'悬赏未销。')+describe(b)+'（'+b.k+'/'+b.n+'）'),choices};
 }

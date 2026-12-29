@@ -1,3 +1,6 @@
+import { studyLink, trainingRoom } from './training.js';
+import { waiting } from '../game/training.js';
+import { capOf, NUM } from '../data/training.js';
 // 武学和内功只在选定后更换详情。操作按钮始终对应正在阅读的条目。
 import { SKILLS, INNER, RESO, INNER_SRC } from '../data/arts.js';
 import { layerTable } from './innerLevels.js';
@@ -107,16 +110,23 @@ function matesOf(k) {
 
 function tile(k, s, on) {
   const d = SKILLS[k] || INNER[k], lv = SKILLS[k] ? s.skills[k] : s.inners[k], role = SKILLS[k] && roleOf(k);
-  return el(`<button class="tile ${lv ? '' : 'off'} ${on ? 'on' : ''}" data-k="${k}">${iconHtml(k)}${role ? `<i class="dot ${role.mark || ''} ${role.kind === '收尾' ? 'end' : ''}"></i>` : ''}<span${d.name.length > 4 ? ' class="long-name"' : ''}>${d.name}</span>${on ? `<em>${SKILLS[k] ? s.slots.indexOf(k) + 1 : '运'}</em>` : ''}</button>`);
+  return el(`<button class="tile ${lv ? '' : waiting(s,k)?'unlocked':'off'} ${on ? 'on' : ''}" data-k="${k}">${iconHtml(k)}${role ? `<i class="dot ${role.mark || ''} ${role.kind === '收尾' ? 'end' : ''}"></i>` : ''}<span${d.name.length > 4 ? ' class="long-name"' : ''}>${d.name}</span>${on ? `<em>${SKILLS[k] ? s.slots.indexOf(k) + 1 : '运'}</em>` : waiting(s,k)?'<em>研</em>':''}</button>`);
 }
 
 /** 右侧详情 */
 function detail(ui, k, act) {
   const G = ui.G, s = G.save, skill = SKILLS[k], d = skill || INNER[k], lv = skill ? s.skills[k] : s.inners[k];
   const have = q => (SKILLS[q] ? s.skills[q] : s.inners[q]), at = s.slots.indexOf(k), role = skill && roleOf(k);
-  const box = el(`<div class="info-in ${skill ? 'skill' : 'inner'}" data-show="${k}"><div class="top">${iconHtml(k)}<div><b>${d.name}</b><small>${skill ? TYPE[d.type] : '内功'}${skill && d.need ? '，' + NEED[d.need] : ''}　${lv ? lv + ' 层' + (skill ? '' : '（六派共用）') : '未学会'}</small>${skill ? `<small>内力 ${d.cost}　调息 ${d.cd} 息</small>` : ''}</div></div><p>${d.desc}</p></div>`);
+  const box = el(`<div class="info-in ${skill ? 'skill' : 'inner'}" data-show="${k}"><div class="top">${iconHtml(k)}<div><b>${d.name}</b><small>${skill ? TYPE[d.type] : '内功'}${skill && d.need ? '，' + NEED[d.need] : ''}　${lv ? lv+' 层 / '+capOf(k) : (waiting(s,k)?'可研习':'未学会')+' · 上限'+NUM[capOf(k)-1]+'层'}</small>${skill ? `<small>内力 ${d.cost}　调息 ${d.cd} 息</small>` : ''}</div></div><p>${d.desc}</p></div>`);
   const add = h => { const n = el(h); box.append(n); return n; };
-  if (!lv) add(`<p class="dim">来历：${(skill ? d.src : INNER_SRC[k]) || '自幼所学'}</p>`);
+  if (!lv) {
+    add(`<p class="dim">${waiting(s,k)?'功谱已到手，研习后方可使用。':(skill ? d.src : INNER_SRC[k]) || '自幼所学'}</p>`);
+    if (waiting(s,k)) box.append(studyLink(ui,k));
+  } else {
+    const open=el('<button class="rank-link">层次与用料</button>');
+    open.onclick=()=>trainingRoom(ui,k);
+    box.querySelector('.top small').append(open);
+  }
   if (!skill) add(layerTable(G, k));
   if (role) add(`<p class="rs role"><b class="${role.mark || ''}">${role.kind}</b>${role.text}</p>`);
   const row = (name, ids) => {
@@ -234,7 +244,20 @@ export function artsPanel(ui) {
   show(ui.art);
   const header = ui.frame('武学', b, 'wide').querySelector('header');
   header.querySelector('.arts-summary')?.remove();
-  const summary = el(`<div class="arts-summary"><span>修为 <b>${s.sp}</b></span>${tip}</div>`);
+  const summary = el(`<div class="arts-summary"><span>修为 <b>${s.sp}</b></span><span>银两 <b>${s.silver}</b></span>${tip}</div>`);
+  const pending=Object.keys({...INNER,...SKILLS}).filter(id=>waiting(s,id));
+  if (pending.length && !lesson) {
+    const next=el(`<button class="ghost" data-manual>待研习 ${pending.length}</button>`);
+    next.onclick=()=>{
+      const id=pending[(pending.indexOf(ui.art)+1)%pending.length];
+      act.pin(id);
+      const target=b.querySelector('.tile[data-k="'+id+'"]');
+      target?.focus({preventScroll:true});
+      target?.scrollIntoView({block:'nearest'});
+    };
+    summary.append(next);
+  }
+  if (waiting(s,'ult') && !lesson) summary.append(studyLink(ui,'ult'));
   header.querySelector('h2').after(summary);
   if (G.controls.device !== 'pad') b.querySelector('.tile.held')?.focus({ preventScroll: true });
   if (lesson && G.controls.device === 'pad') info.querySelector('.lesson-action')?.focus();

@@ -1,3 +1,6 @@
+import { answerAttack, guarded as inGuard } from './counterplay.js';
+import { COUNTERPLAY } from '../data/counterplay.js';
+import { ultimateKnown } from './training.js';
 import { EXCHANGE } from '../data/exchange.js';
 import { catchStroke } from './exchange.js';
 import { checkPressure, counterPower, pursuing, recordStrike, resistance, seizeOpening, stealRate } from './pressure.js';
@@ -48,13 +51,16 @@ export const Combat = {
     const crit = o.type !== 'dot' && (Math.random() < st.crit + (o.crit || 0) || (f.stagger > 0 && Math.random() < .25)); if (crit) d *= 1.7;
     if (f.stagger > 0) d *= 1.35; if (f.frozen > 0 || f.bind > 0) d *= 1.25; if (f.armor && !(f.stagger > 0) && !o.pierce && !(f.sunder > 0)) d *= .72;
     if (f.elite) d *= eliteGuard(this,f,o); d *= this.mode.dealt;
+    const guard=answerAttack(this,f,o);
+    d*=guard;
     if (f.boss) d *= resistance(this, f) * softened(this, f, o, link);
     // 致命一击只显示实际扣掉的气血。练习木桩仍显示整招威力。
     d = Math.max(1, Math.round(d));
     const loss = f.dummy || f.practice ? d : Math.min(d, f.hp);
     f.hp -= loss; storePalm(f, loss, o); if (f.boss) f.lowest = Math.min(f.lowest ?? f.maxHp, f.hp); f.flash = 1; if (!f.dummy) { f.aggro = true; f.back = null; f.seen = f.boss ? AGGRO.bossSeen : AGGRO.seen; }
     this.text(f.x, f.gy + 2.5, f.z, Math.round(loss), { c: crit ? '#ffce54' : o.type === 'dot' ? (o.tc || '#ff9b52') : '#fff8e8', big: crit });
-    const leech = st.leech + (o.leech || 0);
+    const counter=p.armed && p.weapon==='sand' && f.counterUntil>this.time && o.type==='saber';
+    const leech=guard<1?0:st.leech+(o.leech||0)+(counter?COUNTERPLAY.sandBonus:0);
     if (leech && !f.dummy) this.heal(loss * leech * stealRate(this, f), true);
     if (o.type !== 'dot') {
       if (!f.dummy) this.gainRage(o.ult ? 0 : clamp(o.mul * 2.2, .8, 6)); p.combo++; p.comboT = 2.6;
@@ -64,16 +70,16 @@ export const Combat = {
       // 连续硬换时，开碑仍加伤、加削韧，但不再无视首领刚从破绽中站稳的保护。
       const pace = PACE[f.boss ? 'boss' : 'foe'];
       const firm = f.steady > 0 && (!flow.through || pursuing(this, f));
-      if (!(f.stagger > 0)) f.poiseV -= (o.poise ?? o.mul * 16) * flow.poise * (crit ? 1.4 : 1) * (firm ? pace.firm : 1) * grit(f).take;
+      if (!(f.stagger > 0)) f.poiseV -= (o.poise ?? o.mul * 16) * flow.poise * (crit ? 1.4 : 1) * (firm ? pace.firm : 1) * grit(f).take * (guard<1?COUNTERPLAY.poise:1);
       const heavy = f.armor || f.boss;
       if (f.poiseV <= 0) { if (!f.dummy) this.school.broken(); this.flow.broken(f); openUp(this, f); this.freeze = Math.max(this.freeze, .09); }
-      else if (!heavy || (!f.act && !f.boss)) {
+      else if (guard>=1 && (!heavy || (!f.act && !f.boss))) {
         // 蓄势过半（好手只要起了手）的敌人不会被轻招打断；连续受击后会短暂稳住身形，不能一直压着打
         const late = f.act && f.act.t > f.act.wind * (f.poise >= 70 ? .2 : .5) && o.mul < 1.4; if (this.time - (f.hurtAt ?? -9) > 1.6) f.hurtN = 0;
         if (!f.act?.super && !late && (f.hurtN || 0) < PACE.foe.flinch) { retryMelee(f, o); f.act = null; if (o.dir !== undefined && Math.abs(Math.cos(o.dir)) > .25) f.face = Math.cos(o.dir) > 0 ? -1 : 1; f.hurt = .28; f.hurtN = (f.hurtN || 0) + 1; f.hurtAt = this.time; }
         else answer(this, f, o);
       }
-      const kb = f.dummy ? 0 : (o.kb ?? 2.2) * (f.boss ? .25 : f.armor ? .5 : 1); if (kb && o.dir !== undefined) { f.kx = Math.cos(o.dir) * kb; f.kz = Math.sin(o.dir) * kb; if (kb > 6 && !heavy) f.vy = 3.4; }
+      const kb = f.dummy || guard<1 ? 0 : (o.kb ?? 2.2) * (f.boss ? .25 : f.armor ? .5 : 1); if (kb && o.dir !== undefined) { f.kx = Math.cos(o.dir) * kb; f.kz = Math.sin(o.dir) * kb; if (kb > 6 && !heavy) f.vy = 3.4; }
       if (!o.echo) pull(this.flow, f);
       if (o.stun && !f.boss) f.stun = Math.max(f.stun || 0, o.stun); else if (o.stun) f.stun = Math.max(f.stun || 0, o.stun * .3 * grit(f).take);
     }
@@ -97,7 +103,7 @@ export const Combat = {
   },
   /** 绝技领悟之前不攒怒气 */
   gainRage(n) { const p = this.player; if (this.hasUlt()) p.rage = Math.min(100, p.rage + n * ULT_RULE.gain); },
-  hasUlt() { const s = this.save; return !!s && (s.main >= ULT_RULE.main || !!s.cycle); },
+  hasUlt() { return ultimateKnown(this.save); },
   heal(n, quiet) { const p = this.player; if (p.hp <= 0) return; const b = p.hp; p.hp = Math.min(this.stats.maxHp, p.hp + n); if (!quiet && p.hp - b > 1) this.text(p.x, p.gy + 2.6, p.z, '+' + Math.round(p.hp - b), { c: '#a8ec8f' }); },
 
   /** 玩家受击，返回是否真的挨到 */
@@ -126,7 +132,14 @@ export const Combat = {
       return true;
     }
     if (guarded) checkPressure(this, source, move, true);
-    else dmg *= counterPower(this, source, move);
+    else {
+      dmg *= counterPower(this, source, move);
+      if (source?.overreach && inGuard(this,source)) {
+        source.overreach=false;
+        dmg*=COUNTERPLAY.punish;
+        this.text(p.x,p.gy+3,p.z,'抢攻受制',{c:'#ffc39a'});
+      }
+    }
     dmg = Math.max(1, Math.round(dmg * (this.buffs.iron ? 1 - REMEDIES.iron.reduce : 1) * (1 - st.def) * this.mode.hurt));
     dmg = ward(this.flow, dmg);
     if (!dmg) return true;

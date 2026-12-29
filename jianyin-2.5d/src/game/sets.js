@@ -7,7 +7,7 @@ export const SLOT_OPEN = [1, 1, 1, 1, 1, 1, 10, 18], SET_NAMES = ['套路一', '
 const snapshot = s => ({ inner: s.inner, slots: [...s.slots], weapon: s.weapon, armed: s.armed });
 
 export const slotCount = lv => SLOT_OPEN.filter(n => lv >= n).length;
-const fit = (s, list) => Array.from({ length: slotCount(s.lv) }, (_, i) => list[i] || null);
+const fit = (s, list) => Array.from({ length: slotCount(s.lv) }, (_, i) => s.skills[list[i]] ? list[i] : null);
 /** 按境界备齐格子，返回新开了几格 */
 export function fitSlots(s) { const n = s.slots.length; s.slots = fit(s, s.slots); return s.slots.length - n; }
 
@@ -43,7 +43,7 @@ export function switchSet(g, to) {
   const t = S.list[to];
   if (t) {
     if (s.inners[t.inner] && s.inner !== t.inner) { s.inner = t.inner; g.flow.reset(); }
-    s.slots = fit(s, t.slots.map(id => (s.skills[id] ? id : null)));
+    s.slots = fit(s, t.slots);
     if (t.weapon in s.weapons) { s.weapon = t.weapon; s.armed = t.armed; }
   }
   stashSet(s);
@@ -56,6 +56,7 @@ export function switchSet(g, to) {
 
 /** 把一门武学放进第 i 格。已在栏里就和那一格对调；从外面放进来时，原来那门挪去空格，没有空格才换下 */
 export function putArt(s, id, i) {
+  if (!s.skills[id] || !Number.isInteger(i) || i<0 || i>=s.slots.length) return false;
   const old = s.slots[i], from = s.slots.indexOf(id);
   if (from === i) return;
   s.slots[i] = id;
