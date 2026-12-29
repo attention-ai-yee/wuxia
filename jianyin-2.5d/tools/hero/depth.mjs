@@ -1,6 +1,7 @@
+import { sling } from './sling.mjs';
 import { STRIDE } from '../../src/data/hero-motion.js';
 import { PITCH } from '../../src/engine/common.js';
-import { source, offset, points } from './parts.mjs';
+import { source, offset, points, elbowBend } from './parts.mjs';
 
 const face = await source('walk', 1), rear = await source('walk', 1, 1);
 const still = await source('walk', 0, 1);
@@ -19,7 +20,7 @@ const hair = [
 ];
 const tail = rear([250,62], '239,80 248,58 251,66 245,91 230,123 222,126 227,107');
 const upper = face([217,123], '212,109 216,110 228,131 230,150 211,204 188,207 166,187 179,137', [194,190]);
-const sleeve = rear([293,124], '281,119 296,104 316,117 340,172 322,206 308,205 291,190 282,172 280,144', [312,188]);
+const sleeve = rear([293,124], '281,119 296,113 316,123 340,172 322,206 308,205 291,190 282,172 280,144', [312,188]);
 const wrist = face([190,194], '174,196 204,201 197,277 160,280 164,221', [183,258]);
 const glove = rear([189,190], '176,194 199,199 199,274 171,273 169,227', [184,256]);
 const belt = [
@@ -50,15 +51,13 @@ function leg(g, hip, side, foot, lead, front, lift, idle) {
 }
 
 // 肩和反侧髋一起送出，前臂向观者收短，不能把正面原画的整条胳膊单纯左右甩。
-function arm(g, back, side, shoulder, lead, running) {
-  const bend = running ? .85 : .38;
-  const lift = (.5 + .5 * lead) * bend;
-  const elbow = offset(shoulder, side * (16 + 5 * lift), 70 - Math.abs(lead) * 17 * bend);
-  const hand = back ? offset(elbow, -side * (running ? 7 + 22 * lead : 3 + 15 * lead),
-    running ? 39 - 10 * lead : 58 - 13 * lead) : offset(elbow,
-      side * (running ? -10 - 13 * lead - 9 * (1-lead*lead) : -2 - 8 * lead),
-      running ? 30 - 19 * lead : 61 - 10 * lead);
-  if (!back && running) hand[0]+=side*6;
+function arm(g, back, side, shoulder, lead, running, idle) {
+  // 正背面靠前后缩短表现摆臂，限制横向偏移，避免手肘向外折。
+  const drift = idle ? 0 : Math.abs(lead);
+  const elbow = offset(shoulder,side*(10+drift*(running?4:2)),70-drift*(running?12:5));
+  const reach = running ? 49-12*lead : 62-9*lead;
+  const across = running ? -5-10*lead : 1-6*lead;
+  const hand = offset(elbow,side*(idle ? (back?8:4) : across),idle ? 65 : reach);
   if (back) {
     glove(g, elbow, hand, -side);
     sleeve(g, shoulder, elbow, side);
@@ -66,15 +65,15 @@ function arm(g, back, side, shoulder, lead, running) {
     upper(g, shoulder, elbow, -side);
     wrist(g, elbow, hand, -side);
   }
-  return { hand, elbow };
+  return { hand, elbow, bend:elbowBend(shoulder,elbow,hand) };
 }
 
 export function depth(g, dir, running, i, lead, trail, idle = false, trailing = false) {
   const back = dir === 'back', b = +back, t = i / STRIDE.count * 2 * Math.PI;
   const beat = idle ? 0 : Math.sin(2*t - .18), advance = idle ? 0 : Math.cos(t + .45);
   const r = running ? 1 : .42;
-  const x = 4 * Math.sin(t + 1) * r, y = (running ? 205 : 201) + beat * (running ? 10.8 : 4);
-  const hip = [x, y], skull = [x + 1.6 * Math.sin(t - .7), y - 134 + 1.3 * Math.sin(2*t - 1)];
+  const x = idle ? 0 : 4 * Math.sin(t + 1) * r, y = (running ? 205 : 201) + beat * (running ? 10.8 : 4);
+  const hip = [x, y], skull = idle ? [x,y-142] : [x + 1.6 * Math.sin(t - .7), y - 134 + 1.3 * Math.sin(2*t - 1)];
   const sign = back ? -1 : 1;
   const sole = idle ? 492 : 500 - STRIDE.rise[+running], slope = sign * Math.sin(PITCH) / .93;
   const feet = [];
@@ -92,21 +91,10 @@ export function depth(g, dir, running, i, lead, trail, idle = false, trailing = 
   }
   const hands = [];
   const swing = s => {
-    const shoulder = offset(hip, s * (44 - 4 * advance) - advance * 5, -69 - 8 * advance * s * r);
-    if (trailing && s === -sign) {
-      const elbow=offset(hip,s*(68+3*advance),-3);
-      const hand=offset(hip,s*(back?10:19),14+advance*3);
-      if (back) {
-        sleeve(g,shoulder,elbow,s);
-        glove(g,elbow,hand,-s);
-      } else {
-        wrist(g,elbow,hand,-s);
-        upper(g,shoulder,elbow,-s);
-      }
-      hands[b]={hand,elbow};
-    } else hands[+(s > 0)] = arm(g, back, s, -s===sign?shoulder:offset(shoulder,0,3), -s * advance, running);
+    const shoulder = offset(hip, s * ((idle ? (back?35:40) : 44) - 4 * advance) - advance * 5, -69 - 8 * advance * s * r - (idle ? 5 : 0));
+    hands[+(s > 0)] = arm(g, back, s, -s===sign?shoulder:offset(shoulder,0,idle ? 0 : 3), -s * advance * (trailing ? .85 : 1), running, idle);
   };
-  const far = trailing ? -1 : advance * sign >= 0 ? 1 : -1;
+  const far = advance * sign >= 0 ? 1 : -1;
   swing(far);
   const fold = (idle ? 0 : running ? .65 : .47) * (8 * Math.cos(t - .28) + 3 * Math.sin(2*t - .55));
   lining(g, offset(hip, 0, -2), fold * .61, .92, running ? .6 : .74);
@@ -118,12 +106,14 @@ export function depth(g, dir, running, i, lead, trail, idle = false, trailing = 
     for (const s of [far, -far]) panel(g, offset(hip, 13*s, -2), fold + (running ? 13 : 16)*s, -1.09*s, running ? .89 : 1.01);
   }
   sheath(g, offset(hip, 31 * sign, -1), 7 * Math.sin(t - .3), sign, .92);
-  torso[b](g, hip, -advance * r * 3.5, 1 - .035 * Math.abs(advance));
+  torso[b](g, hip, -advance * r * 3.5, 1 - .035 * Math.abs(advance), idle ? 1.065 : 1);
+  if (trailing) sling(g,hip,dir);
   belt[b](g, hip, advance * 5 * r);
   swing(-far);
-  head[b](g, skull, beat * 1.1);
-  hair[b](g, offset(skull, back ? -11 : -17, -7), -8 + 12 * Math.sin(t - .9), .98);
-  if (back) tail(g, offset(skull, -7, 2), 14 * Math.sin(t - .7));
+  const gaze=idle ? -4 : beat * 1.1;
+  head[b](g, skull, gaze);
+  hair[b](g, offset(skull, back ? -11 : -17, -7, gaze), -8 + gaze + 12 * Math.sin(t - .9), .98);
+  if (back) tail(g, offset(skull, -7, 2, gaze), 14 * Math.sin(t - .7));
   const { hand, elbow } = hands[b];
-  return points(skull, hip, hand, elbow, feet);
+  return { ...points(skull, hip, hand, elbow, feet), bend:hands[b].bend };
 }

@@ -1,8 +1,8 @@
 import { clamp, lerp, rng } from '../engine/common.js';
-import { CUT, HOLD } from '../data/hero-motion.js';
+import { CUT, HOLD, LOW_SWORD } from '../data/hero-motion.js';
 
 const tau = 2 * Math.PI;
-const stable = (dir, weapon) => HOLD.carry[weapon][dir];
+const stable = (dir, weapon) => weapon === 'sword' ? LOW_SWORD.angle[dir] : HOLD.carry[weapon][dir];
 const idle = (face, dir, f, carry, hem) => ({
   face, dir, f, carry, hem, drive: 0, rest: true, behind: dir === 'back',
 });
@@ -11,6 +11,10 @@ const idle = (face, dir, f, carry, hem) => ({
 export function carrying(weapon, dir, run, ph) {
   if (!weapon) return;
   const wave = (dir === 'side' ? Math.cos(ph - .45) : Math.sin(ph - 1.2)) * HOLD.sway[dir];
+  if (weapon === 'sword') {
+    const lift = LOW_SWORD.lift[dir==='side' ? 'side' : 'depth'][+run];
+    return stable(dir,weapon) + (dir==='front' ? lift : -lift) + LOW_SWORD.swing*Math.sin(ph);
+  }
   if (weapon === 'bow') return stable(dir, weapon) - wave - (run ? .19 : 0);
   const raise = dir === 'side' ? (run ? .28 : .12) : (run ? .13 : .055);
   return stable(dir, weapon) + (dir === 'front' ? raise : -raise) + wave;
@@ -31,10 +35,16 @@ export function restPose(a, prev, dt) {
     const u = lower / HOLD.lower;
     if (u < 1) {
       const t = u*u*(3-2*u);
+      if (a.wpn==='sword') {
+        const from=prev.from ?? a.sWa ?? carry;
+        const f=LOW_SWORD.frame + Math.round(2*(1-t));
+        return { ...idle(face,dir,f,lerp(from,carry,t),hem), lower, from };
+      }
       const f = HOLD.side + Math.round((HOLD.raise.length-1)*(1-t));
       return { ...idle(face, dir, f, lerp(HOLD.raise.at(-1), carry, t), hem), lower };
     }
   }
+  if (a.wpn==='sword' && dir==='side') return idle(face,dir,LOW_SWORD.frame,carry,hem);
   const ready = dir==='side' && a.wpn!=='bow' && (a.combatT>0 || a.readyFor>0);
   return idle(face,dir,HOLD[dir]+(ready ? 2 : 0),carry,hem);
 }

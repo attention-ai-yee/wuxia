@@ -1,3 +1,4 @@
+import { sheathe } from './scabbard.js';
 // 角色的姿势与绘制：序列帧、手部挂点、兵器挥动
 import { STRETCH, clamp, lerp } from '../engine/common.js';
 import { A } from '../engine/assets.js';
@@ -10,7 +11,7 @@ import { heroMotion, bladeEdge } from './heroMotion.js';
 import { recoil } from './impact.js';
 import { REACTION, FALL } from '../data/effects.js';
 import { GAIT } from '../data/rules.js';
-import { STRIDE, CUT, HOLD, TRAIL } from '../data/hero-motion.js';
+import { STRIDE, CUT, HOLD, TRAIL, LOW_SWORD } from '../data/hero-motion.js';
 import { HEM } from '../data/timing.js';
 import * as THREE from 'three';
 
@@ -42,6 +43,9 @@ const pickArr = (arr, t) => arr[Math.floor(clamp(t || 0, 0, .999) * arr.length)]
 const metaSeq = v => (Array.isArray(v) ? Array.from({ length: v[1] }, (_, i) => v[0] + i) : v !== undefined ? [v] : null);
 export const WTEX = {};
 const heldUV = [0, 0, 1, .5], looseUV = [0, .5, 1, .5];
+const swordUV = {
+  held: [0, 0, 1, 1/3], loose: [0, 1/3, 1, 1/3], back: [0, 2/3, 1, 1/3],
+};
 const WLEN = { sword: 1.42, saber: 1.35, staff: 2.2, dagger: .72, bow: 1.45 };
 export function initWeapons() {
   // 握在手心里的那一截留空，露出画里的拳头，看上去就是手指包着柄
@@ -49,12 +53,14 @@ export function initWeapons() {
     // 脱手后露出完整的握柄，不能继续沿用掌心留空的握持图。
     // 放进同一张图，第一次有人倒下时不必临时编译新材质。
     const atlas = c.cloneNode();
-    atlas.height = h * 2;
+    const offset = n === 'sword' ? h : 0;
+    atlas.height = h * 2 + offset;
     const layers = atlas.getContext('2d');
-    layers.drawImage(c, 0, 0);
+    if (offset) sheathe(layers,c);
+    layers.drawImage(c, 0, offset);
     const fist = n === 'bow' ? 0 : TRAIL.guardGap / WLEN[n] * h;
     g.clearRect(0, h * (1 - (GRIP[n] ?? .13)) - fist / 2, w, fist);
-    layers.drawImage(c, 0, h);
+    layers.drawImage(c, 0, offset+h);
     const t = new THREE.CanvasTexture(atlas);
     t.colorSpace = THREE.NoColorSpace;
     t.anisotropy = 4;
@@ -92,7 +98,7 @@ export function drawActor(view, a, dt, hero = false) {
   const free = hero && a.act?.freeHand;
   const d = step - (a.gd ?? step); a.gd = step;
   const foe = !hero && a.moves && (m.bout || key === 'hero');
-  const motion = hero ? heroMotion(a, dt, d, k, TALL) :
+  const motion = hero ? heroMotion(a, dt, d, k, TALL, m.spine) :
     foe ? foeMotion(a, m, dt, k, TALL) : undefined;
   if (hero) a.motion = motion;
   // 走路与跑步按走过的距离换帧，每一步的跨度和位移对得上，脚不打滑
@@ -196,29 +202,43 @@ export function drawActor(view, a, dt, hero = false) {
   const other = w && (free || motion?.free) && (m.off?.[f] || HOLD.off[f-P.windSeq[0]]);
   const h = other || HAND[key]?.[f] || m.hand?.[f] || HAND[key]?.[0];
   if (pose === 'dead' || !h) return;
-  const [gx, gy] = gripPoint(sp, h);
+  const [gx, gy] = gripPoint(sp, motion?.mount || h);
   a.hx = ax + face * gx * k;
   a.hy = yy + gy * k * TALL * STRETCH;
   if (w) {
-    const L = WLEN[w] * s * (motion?.extension ?? 1), tex = WTEX[w], im = tex.image;
+    const tex = WTEX[w], im = tex.image;
+    let L = WLEN[w] * s * (motion?.extension ?? 1);
     const arm = BLADED[w] && h[2] !== undefined ? h[2] + sp.axis[3] : undefined;
     // 兵器的角度由小臂决定：平时与小臂成一个自然的夹角，挥动时也不超过手腕能转的范围
     const to = arm === undefined ? (a.dashT ? REST[w] : a.wa ?? REST[w]) : arm + (a.sSw === undefined ? WRIST.rest : clamp(wrap(a.sSw - arm), WRIST.back, WRIST.on));
     // 举刀、收刀走一段弧，不会一帧跳到位；转身和换兵器时直接到位
     const gesture = other ? HOLD.carry[w].side : motion ? motionAngle(m, motion, arm, WRIST) : undefined;
-    const target = gesture ?? blend(a.sWa, arm === undefined || a.sWa === undefined || reset ?
+    let target = gesture ?? blend(a.sWa, arm === undefined || a.sWa === undefined || reset ?
       to : a.sWa + wrap(to - a.sWa), pose === 'strike' ? 70 : 20);
     const hx = a.hx, hy = a.hy;
     const grip = GRIP[w] ?? .13;   // 握点在兵器上的位置
-    const ang = a.sWa = hero || foe ? aboveGround(w, (hy - y0)/STRETCH, L, grip, target) : target;
+    // 持剑时手低于剑长，纵深方向的剑身按步态投影，不随每一帧的手高伸缩。
+    if (hero && w==='sword' && !other && !a.act && !motion?.mount &&
+        (motion?.rest || motion?.moving || motion?.brake)) {
+      const step = motion.dir==='side' && motion.moving;
+      const length = step ? (pose==='run' ? LOW_SWORD.run : LOW_SWORD.walk) : LOW_SWORD.projection[motion.dir];
+      if (step && arm!==undefined && !motion.trailing) {
+        const { follow, maxTurn } = LOW_SWORD;
+        target += clamp(wrap(arm-target)*follow,-maxTurn,maxTurn);
+      }
+      L = Math.min(L, WLEN[w]*s*length);
+    }
+    const ang = a.sWa = !motion?.mount && (hero || foe) ? aboveGround(w, (hy - y0)/STRETCH, L, grip, target) : target;
     const back = a.wback || motion?.behind || other ? -HOLD.layer : HOLD.layer;
     const side = w === 'bow' && (motion?.dir === 'front' || other) ? -face : face;
     const idle = hero && !(a.combatT > 0 || a.guard || a.act);
+    const uv = w === 'sword' ? (motion?.mount ? swordUV.back : back<0 ? swordUV.loose : swordUV.held)
+      : back<0 ? looseUV : heldUV;
     weaponBatch(view, w, tex, idle).add({
       x: hx - side * Math.sin(ang) * L * grip, y: hy - Math.cos(ang) * L * grip * STRETCH,
-      ground: y0, z: a.z, dz: back, w: WLEN[w] * s * 2 * im.width / im.height,
+      ground: y0, z: a.z, dz: back, w: WLEN[w] * s * im.width / (im.height * uv[3]) * (motion?.mount ? TRAIL.width : 1),
       lightX: hero ? ax : undefined, bend: motion?.pull ? motion.pull / HOLD.string.span : 0,
-      uv: back<0 ? looseUV : heldUV, h: L, face: side, upright: 1, rot: ang, alpha: a.alpha ?? 1, flash, glow: a.wglow || 0,
+      uv, h: L, face: side, upright: 1, rot: ang, alpha: a.alpha ?? 1, flash, glow: a.wglow || 0,
     });
     if (motion?.nock) drawNockedArrow(view.fx, a, -ang, motion.pull, face);
     if (motion?.blade && !a.shade) bladeEdge(view.fx, motion, sp, w, hx, hy, ang, L, grip, s);
@@ -246,9 +266,10 @@ function drawDrop(view, a, fall, scale) {
   const rot = w.ang + wrap(Math.PI / 2 - w.ang) * k - .09 * Math.sin(b * Math.PI);
   const ground = floor + .09 * scale;
   const y = Math.max(ground + Math.abs(Math.cos(rot)) * L * .5 * STRETCH, lerp(w.y, ground, t * t)) + rise;
+  const uv = w.id === 'sword' ? swordUV.loose : looseUV;
   view.batch('wpn_' + w.id, { tex, cap: 32 }).add({
     x: x - w.face * Math.sin(rot) * L * .5, y: y - Math.cos(rot) * L * STRETCH * .5,
-    z, ground: floor, upright: 1, face: w.face, rot, alpha, w: L * 2 * tex.image.width / tex.image.height, h: L, uv: looseUV, loose: true,
+    z, ground: floor, upright: 1, face: w.face, rot, alpha, w: L * tex.image.width / (tex.image.height * uv[3]), h: L, uv, loose: true,
   });
   if (t > .8) view.contact(x, z, L * .43, .12, (t - .8) * 2.6 * alpha);
 }

@@ -168,6 +168,7 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
   .win:has(.arts) header { padding-block: .35em .25em; }
   .win:has(.arts) .body { padding-block: .55em .5em; }
   .win .arts .bar .sl { padding-block: .18em; }
+  .win .arts .tiles .tile { padding-block: .20em .14em; }
   .arts .tiles:last-child { margin-bottom: 0; }
   .arts .info p { line-height: 1.36; margin-top: .27em; }
 }

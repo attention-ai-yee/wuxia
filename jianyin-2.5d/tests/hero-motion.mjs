@@ -102,9 +102,12 @@ export function heroMotion({ J, begin, full }) {
     const [u,v] = gripPoint(sp,h);
     if (held) {
       const handle = held.h*(kind === 'bow' ? .5 : .13), a = held.rot;
-      const dx = held.x + held.face*handle*Math.sin(a) - sp.x - sp.face*u*K;
-      const dy = held.y + handle*Math.cos(a)*STRETCH - sp.y - (v+12)*K*TALL*STRETCH;
-      check(Math.hypot(dx,dy) < .0001, '握柄偏离手心 ' + f);
+      const mount = p.motion?.mount;
+      const [mx,my] = mount ? gripPoint(sp,mount) : [u,v];
+      const dx = held.x + held.face*handle*Math.sin(a) - sp.x - sp.face*mx*K;
+      const dy = held.y + handle*Math.cos(a)*STRETCH - sp.y - (my+12)*K*TALL*STRETCH;
+      check(Math.hypot(dx,dy) < .0001, (mount?'剑柄偏离背带 ':'握柄偏离手心 ') + f);
+      if (kind==='sword') check((held.uv[1]===2/3)===!!mount,'剑鞘与出剑不同步 '+f);
       if (p.act?.nock && p.act.looseAt === undefined && p.act.t < p.act.wind) {
         check(!!arrow && held.bend >= 0, '搭箭时弓弦缺失');
         if (arrow) {
@@ -113,18 +116,21 @@ export function heroMotion({ J, begin, full }) {
           check(Math.abs(cross)<.0001 && z === p.z, '箭身偏离弓把');
         }
       } else if (!p.act?.drawArrow) check(!arrow && !held.bend, '离弦后残留搭箭');
-      const tip = v*K*TALL + (held.h-handle)*Math.cos(a);
-      const end = v*K*TALL - handle*Math.cos(a);
+      const tip = my*K*TALL + (held.h-handle)*Math.cos(a);
+      const end = my*K*TALL - handle*Math.cos(a);
       check(Math.min(tip,end) + (p.air || 0) > .04, kind + ' 兵器落到地面以下 ' + f);
       check(held.lightX === sp.x && held.ground === sp.ground && held.z === sp.z && held.upright && sp.upright &&
         !sp.rot, kind + ' 人物与兵器没有共用投影');
-      if(p.motion?.trailing) {
-        check((held.dz<0)===(p.motion.dir==='front'),'背手时剑柄与身体遮挡顺序错误');
-        if(p.drawAmount===0) {
-          const direction=p.motion.dir==='back'?1:-1;
-          check(direction*Math.sin(a)>.5 && Math.cos(a)<0,'脱战时剑锋没有朝后下方');
-          check(Math.abs(u)<52 && v>221,'手离开后腰 '+f);
-        }
+      if (mount) {
+        const dir=p.motion.dir;
+        check((held.dz>0)===(dir==='back'),'剑鞘遮挡错误');
+        const tipX=mx+(held.h-handle)*Math.sin(a)/K;
+        const across=(tipX-hip[0])*(dir==='front'?1:-1);
+        check(across>30 && across<148 && tip/(K*TALL)>95 && tip/(K*TALL)<231,
+          '鞘尾偏离腰胯 '+f+' '+Math.round(across)+' '+Math.round(tip/(K*TALL)));
+        check(Math.abs(my-head[1])<59 && Math.abs(mx-head[0])>35 && Math.abs(mx-head[0])<108,
+          '剑柄离开肩头 '+f);
+        if (!p.drawAmount) check(my-v>55,'背剑时手臂仍在握剑 '+f);
       } else if (p.motion?.dir === 'back') check(held.dz < 0, kind + ' 背身时浮在衣物前');
       if (p.motion?.rest && !p.motion.trailing && p.motion.dir !== 'back') check(held.dz > 0, '正侧面待机时握把被挡');
     }
@@ -205,9 +211,12 @@ export function heroMotion({ J, begin, full }) {
       last = { ground, leg, stance, gait:p.gait };
     }
     check(range(rows.map(r=>r.head[1])) > (walk ? 6 : 19), id + ' 没有下沉和腾起');
-    check(range(rows.map(r=>r.angle)) > .08, id + ' 持械手腕僵直');
-    if (trailing) check(layers.size===1 && layers.has(keys==='S'?-1:1),id+' 背手时握点闪到衣襟前');
-    else if (keys !== 'W') check(layers.size === 2, id + ' 手臂摆至身后没有层次变化');
+    if (trailing) {
+      check(range(rows.map(r=>r.angle)) < .16,id+' 剑鞘随手臂甩动');
+      check(range(rows.map(r=>r.u))+range(rows.map(r=>r.v))>16,id+' 背剑跑动时没有摆臂');
+      check(layers.size===1 && layers.has(keys==='W'?1:-1),id+' 剑鞘在衣襟前闪动');
+    } else check(range(rows.map(r=>r.angle)) > .08, id + ' 持械手腕僵直');
+    if (!trailing && keys !== 'W') check(layers.size === 2, id + ' 手臂摆至身后没有层次变化');
     check(new Set(rows.map(r=>r.f)).size >= (hz === 30 ? 10 : 15), id + ' 跑动姿态太少');
     check(drift.length && Math.max(...drift) < 4, id + ' 支撑脚滑动 ' + Math.max(...drift).toFixed(1));
     if (process.env.JY_MOTION) console.log(id, '滑移', Math.max(...drift).toFixed(2));
@@ -226,7 +235,8 @@ export function heroMotion({ J, begin, full }) {
       g.calc();
       sample(p,1/60);
       if (g.save.armed) {
-        check(held?.h === ({sword:1.42,saber:1.35,bow:1.45})[w.kind], w.name+' 外形比例错误');
+        const projection=w.kind==='sword' ? TRAIL.projection[p.motion.dir] : 1;
+        check(held?.h === ({sword:1.42,saber:1.35,bow:1.45})[w.kind]*projection, w.name+' 外形比例错误');
         g.toggleArm();
         sample(p,1/60);
         check(!held, w.name+' 卸下后仍有兵器');
@@ -252,9 +262,9 @@ export function heroMotion({ J, begin, full }) {
         }
         if (i > 225) {
           check(!(a.combatT > 0) && !a.act && r.f === (weapon==='iron'?TRAIL.side:HOLD.side), weapon+' 脱战站姿不符');
-          check(weapon==='iron' ? r.angle < -2 && r.angle > -2.4 : bow ? r.angle > .7 && r.angle < 1 : r.angle > 2 && r.angle < 2.4,
+          check(weapon==='iron' ? r.angle < -2.95 && r.angle > -3.12 && !!a.motion.mount : bow ? r.angle > .7 && r.angle < 1 : r.angle > 2 && r.angle < 2.4,
             weapon+' 休息时横端或遮脸');
-          idle.push(r.angle);
+          idle.push(weapon==='iron'?r.head[1]:r.angle);
         }
       }
       check(wind && release && range(idle) > .04, weapon+' 没有走完起手、收招和呼吸');
@@ -343,6 +353,20 @@ export function heroMotion({ J, begin, full }) {
     check(p.ghosts.length && p.ghosts.every(h=>h.dir === 'back'), '纵向闪避残影转身');
   }
 
+  function upright() {
+    for (const [weapon,combat] of [['fist',0],['fist',3],['iron',0],['iron',3]]) {
+      const p=start(weapon);
+      p.combatT=combat;
+      for(const angle of [0,Math.PI,Math.PI/2,-Math.PI/2]) {
+        p.faceHold=1/60;
+        p.holdAim=angle;
+        const r=sample(p,1/60);
+        check(Math.abs(r.tilt)<.5 && Math.abs(r.head[0]-r.hip[0])<1.3,
+          weapon+' 站定后头腰没有对齐 '+r.f);
+      }
+    }
+  }
+
   function encounter() {
     const p=start('iron');
     p.combatT=0;
@@ -352,12 +376,40 @@ export function heroMotion({ J, begin, full }) {
     const enemy=J().makeFoe('thug',p.x+5,p.z,2,{aggro:true,stun:5});
     g.foes=[enemy];
     const lifted=new Set();
+    let grasped=false;
     for(let i=0;i<20;i++) {
       g.update(1/60);
       lifted.add(p.motion.f);
+      if (!p.motion.mount && p.motion.f!==TRAIL.draw+3 && p.motion.f!==TRAIL.draw+2) {
+        const wrist=m.hand[p.motion.f][2];
+        check(Math.abs(heading(wrist,p.sWa))<.25,'拔剑后手腕折转 '+p.motion.f);
+      }
+      if (p.motion.mount && p.motion.f===TRAIL.draw+2) {
+        const [x,y]=m.hand[p.motion.f];
+        grasped=Math.hypot(x-p.motion.mount[0],y-p.motion.mount[1])<20;
+      }
     }
-    check(lifted.size>=TRAIL.count && p.drawAmount===1 && Math.sin(p.sWa)>0,'未出招时，来敌没有引出剑锋');
+    check(grasped && lifted.size>=TRAIL.count && p.drawAmount===1 && Math.sin(p.sWa)>0,'未出招时，来敌没有引出剑锋');
+    // 只采集主角的兵器，来敌离场后仍会短暂保持戒备。
     g.foes=[];
+    for (const dir of ['side','front','back']) {
+      p.dir=dir;
+      for (const face of [1,-1]) {
+        p.face=face;
+        p.faceHold=1/60;
+        p.holdAim=dir==='side' ? (face===1 ? 0 : Math.PI) : (dir==='front' ? Math.PI/2 : -Math.PI/2);
+        const r=sample(p,1/60);
+        check(p.motion.dir===dir,dir+' 未保持指定朝向');
+        const aim=held.face*Math.sin(r.angle);
+        const sign=dir==='side' ? face : dir==='front' ? -1 : 1;
+        const floor=(held.y-sp.ground)/STRETCH+held.h*Math.cos(r.angle);
+        check(aim*sign>.20 && Math.cos(r.angle)<-.70,dir+' 持剑没有顺臂下垂');
+        check(floor>.04 && floor<.21,dir+' 剑尖未靠近地面');
+        check(Math.abs(heading(m.hand[r.f][2],r.angle))<(dir==='side' ? .10 : .48),
+          dir+' 持剑偏离小臂');
+      }
+    }
+    p.dir='side';p.face=1;p.facing=p.holdAim=0;
     g.paused=true;
     for(let i=0;i<120;i++) sample(p,1/60);
     check(p.drawAmount===1,'暂停时擅自收剑');
@@ -368,7 +420,7 @@ export function heroMotion({ J, begin, full }) {
     for(const dir of ['front','back','side']) {
       p.dir=dir;
       g.drawWorld(1/60);
-      check(p.motion.f===TRAIL[dir],dir+' 站定后手不在背后');
+      check(p.motion.f===TRAIL[dir],dir+' 站定后没有回到背剑姿势');
       const [, , , ,x,y,u,v]=marks[p.motion.f];
       check(Math.abs(u-x)<95 && Math.abs(y-v)<16,dir+' 站立两脚过分分开');
     }
@@ -392,12 +444,13 @@ export function heroMotion({ J, begin, full }) {
 
   const directions = ['D','A','W','S','WA','WD','SA','SD'];
   try {
-    for (const [w,width] of [['sword',64],['saber',96],['bow',176]]) WTEX[w] = { image: { width, height:768 } };
+    for (const [w,width] of [['sword',64],['saber',96],['bow',176]]) WTEX[w] = { image: { width, height:w==='sword'?1152:768 } };
     drawingLayers(check);
     equipment();
     for (const weapon of ['iron','wild','hunt']) defend(weapon);
     change('iron');
     change('wild');
+    upright();
     encounter();
     skills();
     for (const hz of [30,60,120]) {
