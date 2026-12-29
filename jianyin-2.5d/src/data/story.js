@@ -1,3 +1,4 @@
+import { owing } from './favor.js';
 import { TRAVELERS, greeting } from './roadTales.js';
 // 人物、主线、对话。台词与奖励都在这里；主线进度在 save.main，支线独立保存
 import { POST } from './post.js';
@@ -69,6 +70,10 @@ export function talk(g, id) {
       return { pages: S('回来了？……你师父呢？', me('他让我把这半块玉还给你。他说，欠你的酒钱，下辈子再算。'), '……这个老混账。', '三十年前他说要带我去看寒山的雪。罢了，雪你替我看过了，也一样。', '往后有什么打算？镖局缺人，悬赏榜天天换，武当的论剑台也开了。江湖这么大，慢慢走。'), done: () => { g.give({ silver: 800 }); go(); g.ending(); } };
   }
   const day = everyday(g, id, leave), line = chatFor(id, s) || newsFor(id, s); if (line) day.pages = S(line);
+  if (id==='elder' && owing(s)) {
+    day.pages=S('药行托我捎句话，路上多亏有你。这几瓶金创药收好。');
+    day.choices.splice(-1,0,['领取药行谢礼',()=>g.ui.medicineGift()]);
+  }
   return g.quests.decorate(id, day);
 }
 
@@ -77,7 +82,7 @@ function everyday(g, id, leave) {
   const s = g.save;
   const shop = (t, list) => [t, () => g.ui.shop(t, list)];
   switch (id) {
-    case 'keeper': return { pages: S(s.main >= END ? '老位子给你留着呢。' : '江湖路远，累了就回来坐坐。'), choices: [['歇一晚（回满气血内力，存档）', () => g.rest()], shop('买酒菜', ['pill', 'wine']), ['烹鱼与卖鱼', () => g.ui.openFishKitchen()], ['打听江湖风闻', () => g.ui.roadNews()], leave] };
+    case 'keeper': return { pages: S(s.main >= END ? '老位子给你留着呢。' : '江湖路远，累了就回来坐坐。'), choices: [['歇一晚（回满气血内力，存档）', () => g.rest()], shop('买酒菜', ['pill', 'wine']), ['烹鱼与卖鱼', () => g.ui.openFishKitchen()], ['打听江湖风闻', () => g.ui.roadNews(true)], leave] };
     case 'elder': return { pages: S('药材都是苏丫头从谷里送来的，放心用。'), choices: [['炼药', () => g.ui.pharmacy()], shop('买药', drugs(s)), ['买药材', () => g.ui.herbShop()], ['卖掉身上的药材', () => g.sellHerbs()], leave] };
     case 'escortmaster': return { pages: S(s.main > 4 ? '竹林太平多了。只是镖车照旧要有人押，少侠可愿走一趟？' : '竹林不清，镖车不敢动啊。'), choices: s.main > 4 ? [...cargoList(s).map(([id, c]) => [`${c.tag}：${c.name}${c.time ? '（限时）' : ''}`, () => g.startEscort(id)]), leave] : [leave] };
     case 'smith': return { pages: S('兵器这东西，三分看料，七分看火候。'), choices: [shop('看看兵器', ['hunt', 'wild', 'glove', 'lake', 'horn', ...(s.main >= 12 ? ['frost', 'iron_bow'] : []), ...(s.main >= 13 ? ['vajra'] : []), ...(s.main >= 15 ? ['heaven'] : []), ...(s.main >= END ? ['dragon', 'sunset'] : [])]), ['看看护具', () => g.ui.gearShop()], ['锻造', () => g.ui.forge()], leave] };

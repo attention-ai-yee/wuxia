@@ -34,7 +34,7 @@ function pop(heap) {
 }
 
 // 在主角赶路时逐帧找路。武当这样的悬岛，斜走还要保证两侧都有落脚处。
-function* trace(g, from, to) {
+export function* trace(g, from, to, clearPath) {
   const heap = [], best = new Map(), closed = new Set(), floor = (i, j) => g.paths.cell(i, j);
   const a = Math.round(from.x / S), b = Math.round(from.z / S);
   function offer(i, j, cost, prev) {
@@ -43,6 +43,7 @@ function* trace(g, from, to) {
     const h = floor(i, j);
     if (h === null || (prev && Math.abs(h - prev.h) > ROUTE.maxRise)) return;
     const x = i * S, z = j * S;
+    if (clearPath && !clearPath(x,z)) return;
     // 格子站得住，不代表两格之间能过。用和按键走路相同的碰撞与坡度判断，防止抄近路穿过门柱。
     const origin = prev || from;
     const foot = { x: origin.x, z: origin.z, rad: g.player.rad };
@@ -67,7 +68,7 @@ function* trace(g, from, to) {
     closed.add(id);
     const left = distance(to, p);
     if (left < gap) { closest = p; gap = left; }
-    if (left <= ROUTE.near) break;
+    if (left <= (clearPath ? S*.75 : ROUTE.near)) break;
     for (const [di, dj] of neighbors) {
       const i = p.i + di, j = p.j + dj;
       if (di && dj && (floor(i, p.j) === null || floor(p.i, j) === null)) continue;

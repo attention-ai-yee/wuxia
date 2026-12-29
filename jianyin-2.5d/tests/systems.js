@@ -1,3 +1,6 @@
+import { townLife } from './case-town-life.js';
+import { favor } from './case-favor.js';
+import { pursuit } from './case-pursuit.js';
 import { roads } from './case-roads.js';
 // 两种环境共用检查与存档样本。每项返回问题列表，空列表即通过。
 const full = (over = {}) => ({ v: 6, road:{time:0,started:false,next:0,serial:0,cart:null,power:[48,54,50],news:[],rescued:0,lost:0,passed:0,camps:{}}, hearts: { own: {}, on: {}, art: {} }, arenaRecords: {}, name: '沈行舟', lv: 12, xp: 0, sp: 9, silver: 5000, pill: 9, herbs: 6, herb: {}, ore: { shengtie: 9, shutie: 9, tuangang: 9, bintie: 9, niupi: 9, shengqi: 9, cansi: 9 }, skills: Object.fromEntries(['luohan', 'jingang', 'taiji', 'liumai', 'xianglong', 'dugu', 'podao', 'xuefeng', 'huayu', 'yiyang', 'lingbo', 'jinzhong', 'saotang', 'dianxue', 'chaoshui', 'feihuang', 'tieshan', 'qinna', 'lianzhu', 'chuanyun'].map(k => [k, 2])), inners: { chunyang: 1, yijin: 1, zixia: 1, jiuyin: 1, taijixin: 1, beiming: 1 }, inner: 'yijin', slots: ['luohan', 'jingang', 'taiji', 'liumai', 'xianglong'], weapons: { fist: 0, iron: 2, wild: 1, hunt: 1 }, weapon: 'iron', armed: true, jades: ['jade_wind'], jade: null, main: 17, mainN: 0, flags: {}, side: {}, meds: {}, gear: { n: 0, bag: [], on: {} }, secondary: null, tracked: null, escorts: 0, bounty: null, map: 'town', at: null, seen: ['town'], arenaBest: 0, best: {}, cycle: 0, book: {}, guide: null, time: 0, enc: null, fish: null, deeds: null, ...over });
@@ -96,6 +99,8 @@ const cases = ({ J, begin, nearest, steps }) => ({
     const { wildCase } = await import('./wildlife.mjs');
     return wildCase({ J, begin, full });
   },
+  势力人情() { return favor({J,begin,full}); },
+  商路追赃() { return pursuit({J,begin,full}); },
   商路风闻() { return roads({J,begin,full}); },
   走路平稳() { return steady({ J }); },
   转身不变薄() { return solid({ J, begin, full }); },
@@ -170,6 +175,7 @@ const cases = ({ J, begin, nearest, steps }) => ({
     const { market } = await import('./market.mjs');
     return market({ J, begin, full, steps });
   },
+  青溪百态() { return townLife({J,begin,full}); },
   镇上日常() { return townDaily({ J, begin, full, steps }); },
   舆图指路() { return directions({ J, begin, full }); },
   片区与仇恨() { return zonesAndAggro({ J, begin, full, steps }); },

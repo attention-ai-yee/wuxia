@@ -1,3 +1,4 @@
+import { currentCase, walkFolk, townClock } from './folkLife.js';
 // 青溪镇日常：按时段换位、头顶短对话、茶摊与杂货摊交互
 import { TOWN_FOLK, TOWN_CHATS, TOWN_STALLS, TOWN_DUMMY, TEA_HEAL, townPeriod } from '../data/town.js';
 
@@ -20,25 +21,6 @@ export function townForbidden(map, npcs, x, z) {
   return false;
 }
 
-/** 找一个可站、无碰撞且不在禁区里的落点 */
-function placeFolk(g, n, x, z) {
-  const ok = (px, pz) => {
-    const [qx, qz] = g.tryPos(n, px, pz);
-    return Math.hypot(qx - px, qz - pz) < .02 && g.walkable(px, pz) && !townForbidden(g.map, g.npcs, px, pz);
-  };
-  for (let r = 0; r < 6; r += .4) {
-    const steps = r ? 12 : 1;
-    for (let i = 0; i < steps; i++) {
-      const a = (i / steps) * 6.283, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
-      if (ok(px, pz)) {
-        n.x = px; n.z = pz; n.gy = g.view.ground(px, pz);
-        return true;
-      }
-    }
-  }
-  return g.place(n, x, z);
-}
-
 /** 在青溪镇镖局院里放一个试招木桩 */
 export function spawnDummy(g) {
   if (g.map?.id !== 'town' || g.guide?.active) return;
@@ -56,18 +38,19 @@ export function spawnDummy(g) {
 /** 进入青溪镇时挂载路人与日常状态 */
 export function enterTown(g) {
   if (g.map.id !== 'town') { g.town = null; return; }
-  const per = townPeriod(g.save.time);
-  // 用带作息的十二名路人替换地图里原有的静止路人，保留全部固定对话人物
+  const per = townPeriod(townClock(g.save));
+  // 固定的主线和商店人物不参加轮班。
   g.npcs = g.npcs.filter(n => n.talk);
+  const c=currentCase(g.save);
   const folk = TOWN_FOLK.map((f, i) => {
-    const [hx, hz, roam] = f.spots[per.id];
+    const [hx,hz]=f.spots[per.id];
     const n = {
       id: 'walker', folkId: f.id, sheet: f.sprite, name: f.name, dye: f.dye,
-      talk: null, spots: f.spots, x: hx, z: hz, hx0: hx, hz0: hz, roam,
+      talk:null, index:i, x:hx, z:hz, hx0:hx, hz0:hz,
       face: i % 2 ? 1 : -1, dir: 'side', dist: 0, pose: 'idle',
-      wait: 1.5 + (i % 4), rad: .4, chat: null,
+      rad:.4, chat:null,
     };
-    placeFolk(g, n, hx, hz);
+    walkFolk(g,n,i,0,c);
     return n;
   });
   g.npcs.push(...folk);
@@ -79,31 +62,24 @@ export function enterTown(g) {
 export function stepTown(g, dt) {
   if (g.map.id !== 'town' || !g.town) return;
   if (!g.guide?.active && !g.quests?.duel && !g.foes.some(f => f.dummy) && Math.hypot(g.player.x - TOWN_DUMMY.x, g.player.z - TOWN_DUMMY.z) < 22) spawnDummy(g);
-  const per = townPeriod(g.save.time);
+  const per = townPeriod(townClock(g.save));
   const folk = g.npcs.filter(n => n.folkId);
-  if (per.id !== g.town.period) {
-    g.town.period = per.id;
-    for (const n of folk) {
-      const [hx, hz, roam] = n.spots[per.id];
-      n.hx0 = hx; n.hz0 = hz; n.roam = roam;
-      n.tx = undefined; n.tz = undefined; n.chat = null;
-      n.wait = 1 + Math.random() * 3;
-      placeFolk(g, n, hx, hz);
-    }
+  if (per.id!==g.town.period) {
+    g.town.period=per.id;
+    g.town.reply=null;
+    for(const n of folk) n.chat=null;
   }
-
+  const c=currentCase(g.save);
   for (const n of folk) {
-    if (n.chat) {
-      n.chat.t += dt;
-      if (n.chat.t >= 3.6) n.chat = null;
-    }
-    if (townForbidden(g.map, g.npcs, n.x, n.z)) {
-      placeFolk(g, n, n.hx0, n.hz0);
-      n.tx = n.x; n.tz = n.z;
-    }
+    if(n.chat && (n.chat.t+=dt)>=3.6)n.chat=null;
+    const passing=townForbidden(g.map,g.npcs,n.x,n.z);
+    walkFolk(g,n,n.index,dt,c,passing);
   }
-
   const r = g.town.reply;
+  if(r && (r.a.errand || r.b.errand)) {
+    g.town.reply=null;
+    return;
+  }
   if (r && (r.t -= dt) <= 0) {
     r.b.face = r.a.x >= r.b.x ? 1 : -1;
     r.b.chat = { s: r.s, t: 0 };
@@ -119,7 +95,7 @@ export function stepTown(g, dt) {
 
 /** 挑一对靠得近的路人说一两句头顶闲聊 */
 export function triggerChat(g, folk, periodId) {
-  const idle = folk.filter(n => !n.chat);
+  const idle = folk.filter(n => !n.chat && !n.errand && n.pose==='idle');
   const pairs = [];
   for (let i = 0; i < idle.length; i++) {
     for (let j = i + 1; j < idle.length; j++) {
@@ -140,28 +116,10 @@ export function triggerChat(g, folk, periodId) {
   return true;
 }
 
-/** 筛选路人漫步目标，避开桥头、石阶与固定 NPC */
-export function pickWalkTarget(g, n) {
-  if (g.map.id !== 'town' || !n.folkId) {
-    n.tx = n.hx0 + (Math.random() - .5) * n.roam * 2;
-    n.tz = n.hz0 + (Math.random() - .5) * 3;
-    return;
-  }
-  for (let tries = 0; tries < 8; tries++) {
-    const tx = n.hx0 + (Math.random() - .5) * n.roam * 2;
-    const tz = n.hz0 + (Math.random() - .5) * 2.2;
-    if (g.walkable(tx, tz) && !townForbidden(g.map, g.npcs, tx, tz)) {
-      n.tx = tx; n.tz = tz;
-      return;
-    }
-  }
-  n.tx = n.hx0; n.tz = n.hz0;
-}
-
-/** 检查青溪镇路人下一步是否踩进禁区 */
-export function canStepFolk(g, n, dx, dz) {
-  if (g.map.id !== 'town' || !n.folkId) return true;
-  return !townForbidden(g.map, g.npcs, n.x + dx, n.z + dz);
+/** 镇外原有的漫步人物仍在出生点附近活动。 */
+export function pickWalkTarget(n) {
+  n.tx=n.hx0+(Math.random()-.5)*n.roam*2;
+  n.tz=n.hz0+(Math.random()-.5)*3;
 }
 
 /** 检测玩家附近的可交互摊子 */
