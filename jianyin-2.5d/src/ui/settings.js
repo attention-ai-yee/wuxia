@@ -1,4 +1,5 @@
 import { ACTIONS, keyName } from '../data/controls.js';
+import { WEATHER_CHOICES } from '../data/weather.js';
 import { version } from '../../package.json';
 import { MODE } from '../data/rules.js';
 
@@ -59,7 +60,7 @@ export function settings(ui) {
     input.dataset.setting=k;
     input.onchange=()=>{
       s[k]=entries[input.selectedIndex][0];
-      if(['q','scenery','dof','bloom','atmosphere','dim'].includes(k)) ui.applySet();
+      if(['q','scenery','dof','bloom','atmosphere','dim','weather'].includes(k)) ui.applySet();
       else ui.applySet2();
     };
     row.append(input);
@@ -75,6 +76,7 @@ export function settings(ui) {
     const quality=select(left,'画质','q',[[0,'流畅'],[1,'均衡'],[2,'精致']]);
     select(left,'帧率上限','fps',[[60,'60 帧'],[0,'跟随屏幕']]);
     select(left,'立体布景','scenery',[[true,'立体'],[false,'原画']]);
+    select(left,'天气','weather',WEATHER_CHOICES);
     const extra=[
       select(right,'景深','dof',choices),
       select(right,'泛光','bloom',choices),

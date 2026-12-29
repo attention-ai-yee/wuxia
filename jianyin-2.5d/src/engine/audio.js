@@ -42,13 +42,37 @@ export class Audio {
   update(dt, x, z, river) {
     this.ear.x = x; this.ear.z = z; if (this.duckV > 0) { this.duckV = Math.max(0, this.duckV - dt * .9); if (this.cur && !this.fading) this.cur.volume = this.level(); }
     const m = AMBIENT[this.place]; if (!m || !this.ctx) return; if (this.riverG) { const near = river === undefined ? 1 : 1 / (1 + (Math.max(0, river - 3) / 7) ** 2); this.riverG.gain.setTargetAtTime(this.riverV * Math.max(.04, near), this.ctx.currentTime, .3); }
-    for (const [i, [id, every]] of m.spot.entries()) { this.spotT[i] -= dt; if (this.spotT[i] < 0) { this.spotT[i] = every * (.5 + this.random()); this.play(id, { x: x + (this.random() - .5) * 18, z: z - 4 - this.random() * 6 }); } }
+    for (const [i, [id, every]] of m.spot.entries()) { this.spotT[i] -= dt; if (this.spotT[i] < 0) { const scale = this.birdScale ?? 1; this.spotT[i] = every * (.5 + this.random()) / (id === 'bird' ? Math.max(.25, scale) : 1); if (id === 'bird' && scale < .25) continue; this.play(id, { x: x + (this.random() - .5) * 18, z: z - 4 - this.random() * 6 }); } }
+  }
+  /** 天气风声与虫鸟密度调节（复用已载入的 amb_wind） */
+  setWeather(windBoost = 0, birdScale = 1) {
+    this.birdScale = birdScale;
+    this.windBoost = windBoost;
+    if (!this.ctx || !this.place) return;
+    const target = Math.max(0, windBoost) * amp(-13);
+    if (!this.wWind && target > .001) {
+      const b = this.buf['amb_wind'];
+      if (!b) return;
+      const s = this.ctx.createBufferSource(), g = this.ctx.createGain();
+      s.buffer = b; s.loop = true; g.gain.value = 0;
+      s.connect(g).connect(this.amb);
+      s.start(0, this.random() * b.duration);
+      this.wWind = { s, g };
+    }
+    if (this.wWind) {
+      const t = this.ctx.currentTime;
+      this.wWind.g.gain.cancelScheduledValues(t);
+      this.wWind.g.gain.setTargetAtTime(target, t, .6);
+    }
   }
   /** 换到某张地图的环境声，旧的淡出；传空则静下来 */
   ambient(id) {
     if (this.place === id) return; this.place = id; if (!this.ctx) return; const c = this.ctx, t = c.currentTime;
-    for (const l of this.loops || []) { l.g.gain.cancelScheduledValues(t); l.g.gain.setTargetAtTime(0, t, .4); l.s.stop(t + 2); } this.loops = []; this.riverG = null; const m = AMBIENT[id]; if (!m) return; this.spotT = m.spot.map(([, e]) => e * (.3 + this.random() * .7));
+    for (const l of this.loops || []) { l.g.gain.cancelScheduledValues(t); l.g.gain.setTargetAtTime(0, t, .4); l.s.stop(t + 2); } this.loops = []; this.riverG = null;
+    if (this.wWind) { this.wWind.g.gain.cancelScheduledValues(t); this.wWind.g.gain.setTargetAtTime(0, t, .4); this.wWind.s.stop(t + 2); this.wWind = null; }
+    const m = AMBIENT[id]; if (!m) return; this.spotT = m.spot.map(([, e]) => e * (.3 + this.random() * .7));
     for (const [f, db] of m.loop) { const b = this.buf[f]; if (!b) continue; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; g.gain.setTargetAtTime(amp(db), t, .8); s.connect(g).connect(this.amb); s.start(t, this.random() * b.duration); this.loops.push({ s, g }); if (m.river === f) { this.riverG = g; this.riverV = amp(db); } }
+    if (this.windBoost > 0) this.setWeather(this.windBoost, this.birdScale ?? 1);
   }
   music(name) {
     if (this.name === name) return; this.name = name; const old = this.cur; if (old) { const id = setInterval(() => { old.volume = Math.max(0, old.volume - .04); if (old.volume <= 0) { old.pause(); clearInterval(id); } }, 60); }

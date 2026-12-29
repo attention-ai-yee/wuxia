@@ -44,7 +44,7 @@ export const PAD = {
 };
 export const DEFAULTS = {
   ...DESKTOP, diff:1, q:2, music:50, sfx:80, amb:70, shake:100, scale:100,
-  numbers:true, dim:false, hold:true, autoAim:true,
+  numbers:true, dim:false, hold:true, autoAim:true, weather:'auto',
 };
 const names = {
   Mouse0:'左键',Mouse1:'中键',Mouse2:'右键',Mouse3:'侧键一',Mouse4:'侧键二',

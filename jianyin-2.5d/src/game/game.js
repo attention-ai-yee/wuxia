@@ -9,7 +9,7 @@ import { artCost, cooldown, weaponFor } from './readiness.js';
 import { SIGHT } from '../data/visibility.js';
 import { Guide } from './guide.js';
 import { drawPickups, drawFires } from './pickups.js';
-import { weather } from './weather.js';
+import { weather, initWeather, stepWeather, setWeather, syncWeather, weatherInfo } from './weather.js';
 import { wildlife } from './wildlife.js';
 import { EMIT } from '../data/effects.js';
 import { drawBell } from './bell.js';
@@ -142,8 +142,11 @@ export class Game {
     enterFishing(this);
     this.herbs = m.herbs.map((h, i) => ({ ...h, idx: i, kind: herbAt(id, i), on: true })); for (const h of this.herbs) this.place(h, h.x, h.z); this.chests = m.chests.map(c => ({ ...c, open: !!s.flags['chest_' + c.id] })); for (const c of this.chests) this.place(c, c.x, c.z);
     syncDeeds(this);
-    this.view.look(p.x, p.gy, p.z - 1.6, 0, true); this.view.occlude([p], 0, true); this.banner = { name: m.name, sub: m.sub, t: 0 }; this.audio.music(m.music); this.audio.ambient(m.id); this.calc(); this.near = null;
+    this.view.look(p.x, p.gy, p.z - 1.6, 0, true); this.view.occlude([p], 0, true); this.banner = { name: m.name, sub: m.sub, t: 0 }; this.audio.music(m.music); this.audio.ambient(m.id); initWeather(this); this.calc(); this.near = null;
   }
+  setWeather(id, instant = false) { return setWeather(this, id, instant); }
+  syncWeather() { syncWeather(this); }
+  weatherInfo() { return weatherInfo(this); }
   foeLv() { return foeLevel(this.map.lv || 1, this.save.cycle); }
   spawnBoss() { const m = MAIN[this.save.main]; if (m?.type === 'boss' && m.map === this.map.id && this.map.boss) { const b = this.map.boss, f = makeFoe(b.kind, b.x, b.z, bossLevel(this.map.lv || 1, this.save.cycle), { base: this.foeLv() }); seasoned(this.save, f); this.place(f, f.x, f.z); f.hx0 = f.x; f.hz0 = f.z; f.face = -1; this.foes.push(f); } }
   buildColliders() {
@@ -487,6 +490,7 @@ export class Game {
       for (const z of this.zones) z.draw?.(z, this.fx);
     }
     const p = this.player;
+    stepWeather(this, this.paused ? 0 : real);
     this.drawWorld(this.paused ? 0 : real); this.sounds(real, dt); this.lead(real); comfortableLook(this, p.x + this.ldx, p.gy + (p.air || 0) * .3, p.z - 1.6 + this.ldz, real);
     if (!this.paused) {
       const nearby = this.foes.filter(f => f.aggro && !f.dead && !f.hidden && Math.hypot(f.x - p.x, f.z - p.z) < SIGHT.near);
@@ -688,7 +692,7 @@ export class Game {
     drawRoad(this,dt);
     drawPursuit(this,dt);
     if (m.falls) { const w = m.falls, y = w.y; for (let i = 0; i < 7; i++) fx.put(T.BEAM, w.x + (i - 3) * w.w / 7, y + w.h * .62, w.z + .4 + i * .01, w.h * 1.35, w.w * .42, { up: 1, rot: -1.571 + (i - 3) * .012, color: [.72, .86, .9], a: .44, seed: i * 1.7, add: .12 }); if (dt && this.fx.random() < EMIT.mist * dt) fx.spawn({ type: T.SMOKE, x: w.x + (this.fx.random() - .5) * w.w, y: y + .4, z: w.z + 1.4, w: 1.1, grow: 1.6, up: 1, life: 1, color: [.82, .91, .92], a: .16, add: 0, v: [0, .7, .3] }); }
-    weather(v, dt);
+    weather(v, dt, this.weather);
     wildlife(this, dt);
     const site = reprisePoint(this);
     if (site) {

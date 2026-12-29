@@ -150,6 +150,7 @@ export class View {
     this.grade.uBloom.value = bloom ? profile.bloom * (dim ? .35 : 1) : 0;
     this.atmosphere = atmosphere && profile.air;
     G.uHaze.value = this.atmosphere ? .062 : 0;
+    if (this.baseLight) this.baseLight.haze = G.uHaze.value;
     if (this.scenery !== scenery) {
       this.scenery = scenery;
       for (const part of this.sections) part.enable(scenery);
@@ -179,6 +180,17 @@ export class View {
     set(G.uSun, L.sun || [1, .95, .84]); set(G.uShade, L.shade || [.5, .54, .66]); set(G.uFog, L.fog || [.86, .84, .76]); set(G.uFogRange, L.fogRange || [9, 34, .85, 0]);
     set(G.uShadowDir, L.dir || [.95, .5]); G.uSnow.value = map.snow || 0; G.uWind.value = L.wind ?? 1; G.uWater.value = map.water ? map.water.y : -99;
     set(this.grade.uLift, L.lift || [.02, .02, .035]); set(this.grade.uGain, L.gain || [1.04, 1, .95]); this.grade.uSat.value = L.sat ?? 1;
+    this.baseLight = {
+      sun: [G.uSun.value.x, G.uSun.value.y, G.uSun.value.z],
+      shade: [G.uShade.value.x, G.uShade.value.y, G.uShade.value.z],
+      fog: [G.uFog.value.x, G.uFog.value.y, G.uFog.value.z],
+      fogRange: [G.uFogRange.value.x, G.uFogRange.value.y, G.uFogRange.value.z, G.uFogRange.value.w],
+      lift: [this.grade.uLift.value.x, this.grade.uLift.value.y, this.grade.uLift.value.z],
+      gain: [this.grade.uGain.value.x, this.grade.uGain.value.y, this.grade.uGain.value.z],
+      sat: this.grade.uSat.value,
+      wind: G.uWind.value,
+      haze: G.uHaze.value,
+    };
     this.r.setClearColor(new THREE.Color(...(L.fog || [.86, .84, .76])), 1);
     this.ter = buildTerrain(map); this.scene.add(this.ter.mesh);
     if (map.water) { this.water = buildWater(map, this.ter); this.scene.add(this.water.mesh); }

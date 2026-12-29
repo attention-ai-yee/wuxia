@@ -68,6 +68,7 @@ import { newArts } from './case-new-arts.js';
 import { mobWit } from './case-mob-wit.js';
 import { duels } from './case-challenge-boss.js';
 import { numbers, trace } from './case-numbers.js';
+import { weatherCheck } from './case-weather.js';
 
 export function context(J) {
   const steps = (n, cb) => { for (let i = 0; i < n; i++) { cb?.(i); J().game.update(1 / 60); } };
@@ -411,6 +412,7 @@ const cases = ({ J, begin, nearest, steps }) => ({
     return bad;
   },
   声音随机() { return soundChoice({ J }); },
+  天气() { return weatherCheck({ J, begin, full, steps }); },
   async 声音规范() {
     const bad = [], { game: g, SOUNDS, AMBIENT, SOUND_RULE: R, SKILLS, FOES, makeFoe } = J(), code = await (await fetch('game.js')).text(), A = g.audio;
     for (const [, id] of code.matchAll(/audio\.play\("(\w+)"(?!\+)/g)) if (!SOUNDS[id]) bad.push(`代码里用了没登记的声音 ${id}`);

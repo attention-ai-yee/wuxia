@@ -33,6 +33,7 @@ import * as CHATTER from './data/chatter.js';
 import * as LORE from './data/heart_lore.js';
 import * as ZONE_DATA from './data/zones.js';
 import * as ZONE_SYS from './game/zones.js';
+import * as WEATHER_DATA from './data/weather.js';
 import { Controls } from './game/controls.js';
 import { clockLimit } from './engine/optics.js';
 import { Game } from './game/game.js';
@@ -95,5 +96,5 @@ function main() {
   const tick = dt => { game.controls.poll(dt); if (!game.map || ui.title) return; game.update(dt); view.render(); hud.draw(game, dt); if (!game.paused) { auto += dt; if (auto > 60) { auto = 0; if (game.player.hp > 0) game.persist(true); } } };
   if (!location.hash.includes('manual')) requestAnimationFrame(frame);
   // 贴图取齐之后才放出来，检查和调试拿到的总是完整的游戏
-  const expose = () => { window.__jy = { T, Cloud, HERB_KINDS: Object.keys(HERBS), game, view, ui, hud, tick, A, THREE, HAND, POSE, FOES, TIERS, SKILLS, INNER, RESO, COMBOS, makeMap, cover, TRACES, SIDE, LESSONS, ARENA, SCHOOL, SUMMIT, POST, DANGER: story.DANGER, RULES, SOUNDS, AMBIENT, SOUND_RULE, makeFoe, STORY: { ...scenes, ...story }, ENCOUNTERS, ENC_SYS, FISHING, FISH_SYS, DEED_DATA, DEED_SYS, CHATTER, LORE, ZONE_DATA, ZONE_SYS }; };
+  const expose = () => { window.__jy = { T, Cloud, HERB_KINDS: Object.keys(HERBS), game, view, ui, hud, tick, A, THREE, HAND, POSE, FOES, TIERS, SKILLS, INNER, RESO, COMBOS, makeMap, cover, TRACES, SIDE, LESSONS, ARENA, SCHOOL, SUMMIT, POST, DANGER: story.DANGER, RULES, SOUNDS, AMBIENT, SOUND_RULE, makeFoe, STORY: { ...scenes, ...story }, ENCOUNTERS, ENC_SYS, FISHING, FISH_SYS, DEED_DATA, DEED_SYS, CHATTER, LORE, ZONE_DATA, ZONE_SYS, WEATHER_DATA }; };
 }

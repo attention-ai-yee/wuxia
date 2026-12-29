@@ -27,6 +27,7 @@ import { direction, landmarks } from './landmarks.js';
 import { drawTrail } from './trail.js';
 import { wash, socket, foot, coin, LINE } from './ink.js';
 import { A } from '../engine/assets.js';
+import { weatherInfo } from '../game/weather.js';
 import { clamp } from '../engine/common.js';
 
 const rgb = (c, a = 1) => `rgba(${c.map(v => Math.round(Math.min(1, v) * 255)).join(',')},${a})`;
@@ -343,6 +344,16 @@ export class Hud {
       g.strokeStyle = '#87ffe4'; g.lineWidth = 2*u; g.stroke();
     }
     if (mk) { let dx = (mk.x - p.x) * sc, dz = (mk.z - p.z) * sc; const l = Math.hypot(dx, dz), R = S / 2 - 9 * u; if (l > R) { dx *= R / l; dz *= R / l; } g.fillStyle = '#e89a1c'; g.strokeStyle = '#3a2614'; g.lineWidth = 1.4; g.save(); g.translate(cx + dx, cy + dz); g.rotate(.785); g.beginPath(); g.rect(-5 * u, -5 * u, 10 * u, 10 * u); g.fill(); g.stroke(); g.restore(); }
-    g.translate(cx, cy); g.rotate(p.facing ?? p.aim); g.fillStyle = '#fffdf4'; g.strokeStyle = '#2c211a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(8 * u, 0); g.lineTo(-6 * u, -5 * u); g.lineTo(-3 * u, 0); g.lineTo(-6 * u, 5 * u); g.closePath(); g.fill(); g.stroke(); g.restore(); g.lineWidth = 5 * u; g.strokeStyle = 'rgba(38,29,22,.85)'; g.beginPath(); g.arc(cx, cy, S / 2, 0, 7); g.stroke(); g.lineWidth = 1.4; g.strokeStyle = '#c9a862'; g.beginPath(); g.arc(cx, cy, S / 2 + 2 * u, 0, 7); g.stroke(); g.lineWidth = 1; g.strokeStyle = 'rgba(201,168,98,.45)'; g.beginPath(); g.arc(cx, cy, S / 2 - 2.5 * u, 0, 7); g.stroke(); wash(g, cx - 104 * u, y + S + 5 * u, 208 * u, 23 * u, .72, true); if (G.pin && G.trail) wash(g, cx - 90 * u, y + S + 28 * u, 180 * u, 18 * u, .6, true); const title = G.mapZone ? `${m.name} · ${G.mapZone.name}` : m.name; this.text(title, cx, y + S + 20 * u, (G.mapZone ? 16.5 : 21) * u, '#fbf1d8', { al: 'center', f: BR, st: 2.5 }); if (G.pin && G.trail) this.text(G.pin.label, cx, y + S + 40 * u, 14 * u, '#ffe29c', { al: 'center', st: 3 });
+    g.translate(cx, cy); g.rotate(p.facing ?? p.aim); g.fillStyle = '#fffdf4'; g.strokeStyle = '#2c211a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(8 * u, 0); g.lineTo(-6 * u, -5 * u); g.lineTo(-3 * u, 0); g.lineTo(-6 * u, 5 * u); g.closePath(); g.fill(); g.stroke(); g.restore(); g.lineWidth = 5 * u; g.strokeStyle = 'rgba(38,29,22,.85)'; g.beginPath(); g.arc(cx, cy, S / 2, 0, 7); g.stroke(); g.lineWidth = 1.4; g.strokeStyle = '#c9a862'; g.beginPath(); g.arc(cx, cy, S / 2 + 2 * u, 0, 7); g.stroke(); g.lineWidth = 1; g.strokeStyle = 'rgba(201,168,98,.45)'; g.beginPath(); g.arc(cx, cy, S / 2 - 2.5 * u, 0, 7); g.stroke();
+    // 小地图左上角天气签，始终留在既有 keep 区域内
+    const wi = weatherInfo(G);
+    const ww = (wi.tag.length > 1 ? 46 : 28) * u, wh = 20 * u, wx = x - 6 * u, wy = y + 4 * u;
+    g.save();
+    g.fillStyle = 'rgba(24,18,14,.84)';
+    g.beginPath(); g.roundRect(wx, wy, ww, wh, 5 * u); g.fill();
+    g.lineWidth = 1.2; g.strokeStyle = '#c9a862'; g.stroke();
+    this.text(wi.tag, wx + ww / 2, wy + wh / 2 + .5 * u, 12 * u, wi.color, { al: 'center', bl: 'middle', w: 600, st: 2 });
+    g.restore();
+    wash(g, cx - 104 * u, y + S + 5 * u, 208 * u, 23 * u, .72, true); if (G.pin && G.trail) wash(g, cx - 90 * u, y + S + 28 * u, 180 * u, 18 * u, .6, true); const title = G.mapZone ? `${m.name} · ${G.mapZone.name}` : m.name; this.text(title, cx, y + S + 20 * u, (G.mapZone ? 16.5 : 21) * u, '#fbf1d8', { al: 'center', f: BR, st: 2.5 }); if (G.pin && G.trail) this.text(G.pin.label, cx, y + S + 40 * u, 14 * u, '#ffe29c', { al: 'center', st: 3 });
   }
 }
