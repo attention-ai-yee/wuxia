@@ -64,7 +64,7 @@ export const LENS = /* glsl */`
     if(uDof>0.){
       float z=texture2D(depthMap,uv).x;
       float d=uLens.x*uLens.y/(uLens.y-z*(uLens.y-uLens.x))-uLens.z;
-      float k=smoothstep(${FOCUS.clear},d<0.?${FOCUS.near}:${FOCUS.far},abs(d));
+      float k=smoothstep(${FOCUS.clear.toFixed(2)},d<0.?${FOCUS.near.toFixed(2)}:${FOCUS.far.toFixed(2)},abs(d));
       // 透明檐口写入的深度可能比主角更近。
       k*=smoothstep(1.,1.35,length((uv-uHero.xy)*uHero.zw));
       c=mix(c,texture2D(b1,uv).rgb,k*uDof);
@@ -84,7 +84,7 @@ export function finish(view) {
     view._pass(mBlur, rtB[i], rtB[i+1], spread, 0);
     view._pass(mBlur, rtB[i+1], rtB[i], 0, spread);
   };
-  if (dof) blur(0, false, 1, 1);
+  if (dof) blur(0, false, 1, .75);
   if (glow) blur(2, true, 2.5, 1.4);
   u.t.value = rtMain.texture;
   u.b1.value = dof ? rtB[0].texture : null;
