@@ -1,0 +1,65 @@
+export function townLife({ J, begin, full }) {
+  const { game:g,ui }=J(),bad=[];
+  const check=(ok,msg)=>{if(!ok)bad.push(msg);};
+  const pass=seconds=>{for(let i=0;i<seconds*30;i++)g.update(1/30);};
+  const find=id=>g.npcs.find(n=>n.folkId===id);
+  const start=(time,power=[48,54,50])=>{
+    const s=full({map:'town',at:[-15,2.5],time,main:0,pill:2,silver:20});
+    s.road.power=power;
+    begin(s);pass(.1);
+    return s;
+  };
+  function help(id,word) {
+    const n=find(id);
+    g.place(g.player,n.x,n.z+.55);
+    pass(.1);
+    check(g.near?.t==='town-help',id+' 身边不能交谈');
+    if(g.near?.t!=='town-help')return;
+    g.interact();
+    ui.dlgNext?.();
+    const choice=[...(ui.dlg?.querySelectorAll('button')||[])].find(b=>b.textContent.includes(word));
+    check(choice,id+' 缺少相助选项');
+    choice?.click();
+    pass(.1);
+    check(!find(id).errand,id+' 付过一次还能再付');
+  }
+  let s=start(12);
+  ui.open('map');
+  ui.win.querySelector('.road-open')?.click();
+  ui.win.querySelector('.road-tabs button:nth-child(3)')?.click();
+  const box=ui.win.querySelector('.life-list');
+  check(box?.children.length===12,'镇民簿没有列出十二人');
+  const at=s.time;
+  pass(.25);
+  check(s.time===at,'查看百态时事件仍在走');
+  box?.children[3].click();
+  check(g.pin?.folkId==='youth','点镇民没有设路标');
+  ui.close();
+  help('porter','金创药');
+  const stored=JSON.parse(localStorage.getItem('jianyin25-3'));
+  check(stored?.pill===1 && stored.flags.folkHelp===1,'没有记下送药选择');
+  if(!stored)return bad;
+  begin(structuredClone(stored));
+  g.save.time=85;pass(.1);
+  check(find('porter').z<-10,'挑夫没有亲自到药铺');
+  begin(stored);
+  g.enter('grove',[-12,4]);g.foes=[];g.sites=[];
+  g.save.time=109;pass(.2);
+  check(g.save.silver===36 && g.save.road.power[2]===60,'离镇后送药没有结清');
+  begin(JSON.parse(localStorage.getItem('jianyin25-3')));pass(.1);
+  check(g.save.silver===36 && g.save.road.power[2]===60,'读档后送药重复结算');
+  s=start(15);
+  s.time=56;pass(.1);s.time=111;pass(.1);
+  check(s.road.power[2]===47 && find('porter').z>0 && s.silver===20,'未帮忙时挑夫仍然送货或多发谢银');
+  s=start(15,[48,54,67]);s.time=110;pass(.1);
+  check(s.road.power[2]===77 && s.silver===20,'存药充足时伙计没有自行相助');
+  s=start(215);help('peddler','快脚');
+  s.time=310;pass(.1);
+  check(s.silver===12 && s.flags.messageCart===1,'东街报信未留下援兵');
+  s.main=3;g.enter('grove',[-46,3]);pass(6);
+  check(s.road.cart?.help,'收到口信的药车没有援手');
+  s=start(415);const stock=s.ore.niupi;help('teagirl','牛皮');
+  s.time=511;pass(.1);
+  check(s.ore.niupi===stock-1&&s.pill===4&&find('teagirl').z<10,'夜渡未修好或茶女没有过桥');
+  return bad;
+}

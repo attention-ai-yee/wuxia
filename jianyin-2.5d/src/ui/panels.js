@@ -1,3 +1,5 @@
+import { takeMedicine } from '../game/favor.js';
+import { askKeeper } from '../game/pursuit.js';
 import { addRoadButton, showRoad } from './roadNews.js';
 import { askingPrice, market } from '../game/roadState.js';
 import { cloudWin } from './cloud.js';
@@ -135,7 +137,8 @@ export class UI {
   }
   // ---------- 舆图 ----------
   /** ride 为真时是在驿站选去处；平时按键打开只能看 */
-  roadNews() { showRoad(this); }
+  medicineGift() { takeMedicine(this.G); }
+  roadNews(fromKeeper=false) { if (fromKeeper) askKeeper(this.G); else showRoad(this); }
   atlas(ride = false) {
     const G = this.G, s = G.save, b = el(`<div class="atlas"><img src="${at('assets/ui/map.webp')}" alt=""></div>`), m = MAIN[s.main], safe = !G.guide.active && !G.foes.some(f => f.aggro && !f.dead) && !G.arena && !G.escort && !G.rematch;
     for (const k in ATLAS) {

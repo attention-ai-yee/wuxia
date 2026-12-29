@@ -49,8 +49,13 @@ export function landmarks(h, game) {
     g.globalAlpha = 1;
   }
   for (const n of game.npcs) {
-    if (!n.talk && !n.chat) continue;
+    const selected=!!n.folkId && game.pin?.folkId===n.folkId;
+    if (!n.talk && !n.chat && !n.errand && !selected && !n.folkId) continue;
     const d = distance(n);
+    if ((n.errand||selected||n.folkId&&d<4) && d<15 && !n.chat) {
+      v.projectActor(n,2.15,o);
+      name(n.name+' · '+n.job,n.errand?'#ffdf8c':'#fff2d3',clamp((15-d)/4,0,1),n.errand?'？':null);
+    }
     if (n.talk && d < 15) {
       v.projectActor(n, 2.15, o);
       name(n.name, '#fbf1d8', clamp((15 - d) / 4, 0, 1), game.quests.offer(n.talk) ? '!' : null);

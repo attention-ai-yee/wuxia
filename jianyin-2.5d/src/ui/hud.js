@@ -184,7 +184,10 @@ export class Hud {
       if (at) {
         this.bar(at.x - 60 * u, at.y + 6 * u, 120 * u, 9 * u, e.hp / e.max, 0, '#d9b45e', '#9c7428');
         const n = e.left > 0 ? `　${Math.floor(e.left / 60)}:${String(Math.floor(e.left % 60)).padStart(2, '0')}` : '';
-        const label = G.escort ? '镖车'+n : wagon.phase==='raid' ? '药车遇袭' : '青溪药车';
+        let label = G.escort ? '镖车'+n : '青溪药车';
+        if (!G.escort && wagon.phase==='raid') {
+          label=s.flags.fallbackLoad===wagon.id ? '镖师将撤' : s.flags.signalLoad===wagon.id ? '药车求援' : '药车遇袭';
+        }
         this.text(label, at.x, at.y, 14 * u, '#fbf1d8', { al: 'center' });
       }
     }

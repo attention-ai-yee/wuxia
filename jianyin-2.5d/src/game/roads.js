@@ -1,3 +1,7 @@
+import { drawActor } from './actor.js';
+import { closeBill, dispatch, stepHunt } from './favor.js';
+import { hasAid, FAVOR } from '../data/favor.js';
+import { retreat, signal, stepPursuit } from './pursuit.js';
 import { shift, news, market } from './roadState.js';
 import { ROAD as R } from '../data/roads.js';
 import { ESCORT } from '../data/escort.js';
@@ -16,6 +20,11 @@ function depart(g,w) {
   const count=bandits>=R.hard ? 3 : bandits<=R.weak ? 1 : 2;
   w.cart={id:w.serial,x,z,i:1,phase:'travel',hp:max,max,dist:0,age:0,
     help:guard-bandits>=R.relief.guaranteed || (w.serial>1 && (w.serial*37+23)%100<relief), lives:Array(count).fill(1),kills:0};
+  if(g.save.flags.messageCart===w.serial) {
+    w.cart.help=true;
+    news(w,'东街的口信已经送到，镖师随车接应。');
+  }
+  dispatch(g.save,w.cart);
   news(w,'第'+w.serial+'趟药车从青溪镇发往听竹林，赤沙寨在西路集结。');
   if (g.map.id===R.map) g.toast('药车进了听竹林，西路有劫匪出没。','gold');
 }
@@ -45,11 +54,13 @@ function finish(g,w,won) {
   } else {
     shift(w,[-R.patrol,R.protect,-R.supply]);
     w.lost++;
+    retreat(g,w,c);
   }
   const text=won ? (aided ? '你护住了药车，威远镖局送来谢银。' : '镖师护住了药车，青溪药行已补货。')
-    : '药车在听竹林被劫，赤沙寨声势渐盛。';
+    : '药车被劫，追上携药逃匪可夺回失药！';
   news(w,text);
   if (market(g.save)!==old) news(w,['青溪镇药材短缺，金创药涨价。','药行供需平衡，金创药恢复原价。','药材充足，金创药降价。'][market(g.save)]);
+  closeBill(g,c.id,aided);
   w.next=w.time+R.interval;
   w.cart=null;
   g.roadView=null;
@@ -103,7 +114,12 @@ function fight(g,w,c,dt) {
     if (f.aggro && distance(f,g.player)<R.lure) engaged++;
   }
   const n=c.lives.filter(Boolean).length;
-  if (!n || (c.help && c.age>=R.helpAfter)) {
+  const relief=hasAid(g.save);
+  if (!n || ((c.help || relief) && c.age>=(relief ? FAVOR.aid : R.helpAfter))) {
+    if (n) {
+      g.save.flags.helpedLoad=c.id;
+      if (nearby) g.toast('威远镖局的援手到了！','gold');
+    }
     clearRaid(g,c.id);
     c.phase='safe';
     news(w,n?'威远镖局的援手赶到，劫匪退走。':'劫匪退尽，药车继续赶路。');
@@ -114,12 +130,13 @@ function fight(g,w,c,dt) {
   if (Math.floor(c.age/R.round)>before) {
     c.hp=Math.max(0,c.hp-R.damage*(n-engaged*R.diverted));
     if (g.roadView) g.roadView.flash=1;
+    if (c.hp>0) signal(g,c);
     if (c.hp<=0) finish(g,w,false);
   }
 }
 
 // 在城中、别处赶路时照常演进。特殊玩法使用自己的战场，不向其中刷人。
-export function stepRoad(g,dt) {
+export function stepRoad(g,dt,test) {
   const s=g.save,w=s.road;
   if (!dt || g.paused || g.cine || g.moving || g.guide.active || g.rematch || g.escort ||
       g.arena || g.quests.duel || g.player.hp<=0 || g.boss) return;
@@ -143,9 +160,11 @@ export function stepRoad(g,dt) {
       news(w,'赤沙寨招了新刀客，青溪药行收紧了货源。');
     }
   }
+  stepPursuit(g,test);
+  stepHunt(g);
   const c=w.cart;
   if (!c) {
-    if (w.time>=w.next) depart(g,w);
+    if (w.time>=w.next && !g.foes.some(f=>f.hunter&&!f.dead)) depart(g,w);
     return;
   }
   if (g.pin?.id==='road-cart' && g.map.id===R.map && c.phase==='safe') {
@@ -174,4 +193,20 @@ export function drawRoad(g,dt) {
   const parry=!move && c.age%R.round<R.swing;
   q.pose=move?'walk':parry?'strike':'idle'; q.dist=c.dist; q.wa=move?2.3:parry?1.3:.55;
   drawEscort(g,dt,v,q);
+  const delay=(hasAid(g.save)?FAVOR.aid:R.helpAfter)-c.age;
+  const coming=c.phase==='raid' && c.help && delay<=FAVOR.approach;
+  if (!coming && !(c.phase==='safe' && g.save.flags.helpedLoad===c.id)) return;
+  // 援手从西路赶来，解围后在车后压阵。离图重读仍按当前车程定位。
+  const behind=coming?Math.max(0,delay/FAVOR.approach)*FAVOR.supportGap:0;
+  const escorts=v.support??=[-1,1].map(lane=>({
+    lane,sheet:'escort',wpn:'saber',face:1,dir:'side',rad:.4,dist:0,
+  }));
+  for (const a of escorts) {
+    a.x=c.x-1.35-behind+(a.lane<0 ? .3 : -.45);
+    a.z=c.z+a.lane*1.15-behind*.28;
+    a.dist=c.dist+FAVOR.supportGap-behind;
+    a.pose=coming?'run':'walk';
+    a.wa=coming?1.25:2.1;
+    drawActor(g.view,a,dt);
+  }
 }

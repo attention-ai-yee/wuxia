@@ -1,3 +1,5 @@
+import { addFavorTab } from './favor.js';
+import { addTrail } from './pursuit.js';
 import { ROAD, HOUSES, REGIONS } from '../data/roads.js';
 import { market } from '../game/roadState.js';
 import { pinZone } from '../game/directions.js';
@@ -19,7 +21,7 @@ export function addRoadButton(ui,win) {
   const button=document.createElement('button');
   button.className='road-open';
   const w=ui.G.save.road;
-  button.textContent='江湖风闻'+(w.cart?.phase==='raid'?' · 药车遇袭':'');
+  button.textContent='江湖风闻'+(w.cart?.phase==='raid'?' · 药车遇袭':ui.G.save.flags.stolenLoad?' · 追赃':'');
   button.onclick=()=>showRoad(ui);
   win.querySelector('header .x').before(button);
 }
@@ -29,7 +31,7 @@ function markRoad(ui) {
   let x,z,label;
   if (local) {
     const c=g.save.road.cart;
-    [x,z]=c && c.phase!=='travel' ? [c.x,c.z] : ROAD.path[ROAD.ambush];
+    [x,z]=!g.save.road.started ? ROAD.path[0] : c && c.phase!=='travel' ? [c.x,c.z] : ROAD.path[ROAD.ambush];
     label='竹林药车';
   } else {
     const next=g.route(g.map.id,ROAD.map);
@@ -56,10 +58,12 @@ export function showRoad(ui) {
     <p>${d.text}</p></article>`).join('')}</div>
     <div class="road-stats"><b>金创药　${cost}</b><span>到达 ${w.passed}　遇劫失货 ${w.lost}　出手相救 ${w.rescued}</span></div>
     <h4>沿途消息</h4><ol>${w.news.map(n=>`<li><span>第 ${hour(n)} 日</span>${n.text}</li>`).join('')||'<li>镖局还没发车。到竹林西路走走，或去各地拔除营寨。</li>'}</ol>`;
+  addTrail(ui,sheet);
   const track=sheet.querySelector('.road-track');
   track.onclick=()=>markRoad(ui);
   track.disabled=!!(g.escort || g.arena || g.quests.duel || g.guide.active);
   if (c?.phase==='raid') sheet.classList.add('urgent');
+  addFavorTab(ui,sheet);
   ui.frame('江湖风闻',sheet,'road-window');
   ui.kind='road';
 }

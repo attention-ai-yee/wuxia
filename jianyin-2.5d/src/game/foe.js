@@ -49,6 +49,16 @@ export function stepFoe(g, f, dt) {
   slide(g, f, dt); if (f.frozen > 0) return true;
   if (f.stagger > 0 || f.stun > 0) { f.act = null; f.pose = f.stagger > 0 ? 'hurt' : 'idle'; f.jx = f.stun > 0 ? Math.sin(f.stun * 40) * .02 : 0; if (g.fx.random() < dt * 5) g.fx.spawn({ type: T.STAR, x: f.x + (g.fx.random() - .5), y: f.gy + 2.4, z: f.z, w: .6, life: .3, up: 1, color: COL.gold }); return true; } f.jx = 0;
   if (f.hurt > 0) { f.pose = 'hurt'; return true; }
+  // 携药者只沿车辙逃跑，受击、冻结和击退仍先按普通敌人的规则处理。
+  if (f.courier) {
+    const to=f.destination;
+    const dx=to.x-f.x, dz=to.z-f.z;
+    f.dir=to.dir; f.face=to.face;
+    const left=Math.hypot(dx,dz);
+    if (left>.01 && dt>0) go(g,f,dx,dz,Math.min(f.spd,left/dt),dt,.01);
+    else f.pose='idle';
+    return true;
+  }
   const target = g.flow.lure(f);
   const dx = target.x - f.x, dz = target.z - f.z, d = Math.hypot(dx, dz), ang = Math.atan2(dz, dx), up = p.hp > 0;
   if (f.raid && !f.act && d>ROAD.lure && g.save.road.cart?.id===f.raid) {
