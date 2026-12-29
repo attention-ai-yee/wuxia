@@ -33,18 +33,27 @@ export function gait(g, dir, running, i, trailing=false) {
   if (dir !== 'side') return depth(g, dir, running, i, lead, trail, false, trailing);
   const swing = n => {
     const [a,b]=arms[+running][n];
-    return running ? [177+(a-177)*.68, 119+(b-112)*.52] : [180+(a-180)*.59,165+(b-163)*.52];
+    // 慢行由肩摆动，肘只留很小的余量。加速后才明显收肘。
+    if (!running) {
+      const upper=179+(a-180)*.53;
+      return [upper,upper-10-2*Math.sin(n*Math.PI/8)];
+    }
+    return [177+(a-177)*.62, 134+(b-112)*.58];
   };
-  const [upper,lower]=swing(i), [counter,fold]=swing(j);
+  const [freeUpper,freeLower]=swing(i), [counter,fold]=swing(j);
+  // 执剑时上臂随步幅小摆，手留在胯前，避免剑锋划过膝盖。
+  const upper=trailing ? freeUpper : running ? 165+(freeUpper-177)*.7 : 169+(freeUpper-179)*.56;
+  const lower=trailing ? freeLower+(running ? 6 : 1) : upper-(running ? 27+4*wave : 10+2*wave);
   const toSole = ([x, h, pitch]) => [x, 499 - h - (pitch > 0 ? Math.sin(pitch * Math.PI / 180) * 41 : -pitch * 1.5), pitch];
   return side(g, {
     x: (running ? 3 : 1.6) * Math.sin(2*t),
     y: (running ? 215 : 207) + (running ? 10.8 : 4.5) * sway,
-    lean: running ? 8.7 + 2 * Math.sin(2*t + .46) : 3.4 + Math.sin(2*t + .36),
+    lean: running ? 8.7 + 2 * Math.sin(2*t + .46) : 2.55 + .54*Math.sin(2*t + .36),
+    upright: running ? 0 : .80,
     turn: (running ? -.68 : -.28) * wave, chin: (running ? 2 : -1) + 2 * Math.sin(2*t - .87),
     scarf: (running ? -3 : -23) + 9 * Math.sin(2*t - 1.45),
     tail: (running ? -10 : -25) + (running ? 9 : 5) * Math.sin(2*t - 1.1) - wave * 3,
     front: toSole(lead), back: toSole(trail), upper, lower, counter, fold,
-    relaxed: !running, trailing, wave, running,
+    relaxed: !running, sling:trailing,
   });
 }

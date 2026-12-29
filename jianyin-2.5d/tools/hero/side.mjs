@@ -1,4 +1,5 @@
-import { source, joint, offset, polar, points } from './parts.mjs';
+import { sling } from './sling.mjs';
+import { source, joint, offset, polar, points, elbowBend } from './parts.mjs';
 
 const run = await source('stride');
 const step = await source('stride', 1);
@@ -43,20 +44,16 @@ function leg(g, hip, [x, y, pitch = 0]) {
 
 export function side(g, v) {
   const { x, y, lean, turn, chin, scarf, tail, front, back, upper, lower, counter, fold } = v;
-  const hip = [x, y], skull = polar(hip, 146, lean);
+  // 跑姿母版的肩线和腰线有偏移，站直时分别校正衣领、肩胛与腰带。
+  const tall = v.upright ?? 0;
+  const hip = [x, y], skull = polar(hip, 146+5*tall, lean);
+  const gaze = chin-5*tall;
   const facing = 1 + turn * .07;
-  const tucked=v.trailing ? 1 : v.drawArm ? Math.max(0, (16-v.drawArm[0])/58) : 0;
-  const near = offset(hip, 25 + turn * 18 - 29*tucked, -69 + turn*4, lean);
-  const far = offset(hip, -21 + turn * 9 + 43*tucked, -67 - turn * 5, lean);
+  const tucked=v.drawArm ? Math.max(0, (16-v.drawArm[0])/58) : 0;
+  const near = offset(hip, 25 + turn * 18 - 29*tucked-5*tall, -69 + turn*4-5*tall, lean);
+  const far = offset(hip, -21 + turn * 9 + 43*tucked+11*tall, -67 - turn * 5-5*tall, lean);
   const elbow = polar(near, 72, upper), wrist = polar(elbow, 69, lower);
   const rear = polar(far, 72, counter), free = polar(rear, 66, fold);
-  // 手背贴后腰，肘向后落。跑动时只让腕在腰际小幅跟随。
-  if (v.trailing) {
-    const wave=v.wave || 0;
-    const waveX=4*wave;
-    [elbow[0],elbow[1]]=offset(hip,-54+waveX,-13,lean);
-    [wrist[0],wrist[1]]=offset(hip,-21+waveX,22+3*wave,lean);
-  }
   if (v.drawArm) {
     [elbow[0],elbow[1]]=offset(hip,...v.drawArm.slice(0,2));
     [wrist[0],wrist[1]]=offset(hip,...v.drawArm.slice(2));
@@ -81,19 +78,35 @@ export function side(g, v) {
   g.restore();
   inner(g, offset(hip, 2, 1), tail * .42 + 5, .94, .93);
   leg(g, offset(hip, 16 + turn * 7, 40), front);
-  if (v.relaxed) lap(g,offset(hip,-2,-2),-3,-.98,1.045);
-  if (v.relaxed) lap(g, offset(hip, -2, -2), 4 + lean*1.3, 1.12, 1.02);
+  if (v.relaxed) lap(g,offset(hip,-2,-2),-3+tall,-.98,1.045);
+  if (v.relaxed) lap(g, offset(hip, -2, -2), 4 + lean*1.3 - 9*tall, 1.12, 1.02);
   else skirt(g, offset(hip, 2, -3), tail, 1, 1.04);
-  coat(g, hip, lean - 8, facing);
-  belt(g, hip, -turn * 11, 1.04);
-  head(g, skull, chin);
-  ribbon(g, offset(skull, -17, 9, chin), scarf);
+  coat(g, hip, lean - 8 + 7*tall, facing, 1+.05*tall);
+  // 衣带下和背光的衣褶补一层淡青墨，顺着腰线淡出，不影响头脸和足下。
+  g.save();
+  g.globalCompositeOperation='source-atop';
+  const wash=g.createLinearGradient(x,y-80,x,y+185);
+  wash.addColorStop(0,'rgba(28,113,183,0)');
+  wash.addColorStop(.40,'rgba(28,113,183,.30)');
+  wash.addColorStop(.74,'rgba(28,113,183,.23)');
+  wash.addColorStop(1,'rgba(28,113,183,0)');
+  g.fillStyle=wash;
+  g.beginPath();
+  g.moveTo(x-51,y-80); g.lineTo(x+70,y-80);
+  g.lineTo(x+110,y+185); g.lineTo(x-120,y+185);
+  g.fill();
+  g.restore();
+  if (v.sling) sling(g,hip,'side',lean);
+  belt(g, hip, -turn * 11 - 5*tall, 1.04);
+  head(g, skull, gaze);
+  ribbon(g, offset(skull, -17, 9, gaze), scarf);
   if (v.pull) farArm();
-  const straight = v.trailing || v.drawArm || Math.abs(upper - lower) < 56;
+  const straight = v.drawArm || Math.abs(upper - lower) < 56;
   if (straight) bracer(g, elbow, wrist);
   else fist(g, elbow, wrist);
   (straight ? shoulder : frontSleeve)(g, near, elbow);
   const pose = points(skull, hip, wrist, elbow, [front.slice(0,2), back.slice(0,2)]);
+  pose.bend = elbowBend(near,elbow,wrist);
   pose.off = points(skull, hip, free, rear, []).hand;
   return pose;
 }

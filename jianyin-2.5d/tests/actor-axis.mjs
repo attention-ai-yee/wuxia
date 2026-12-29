@@ -4,7 +4,7 @@ import { NPC } from '../src/data/story.js';
 import { ALL_ENCOUNTERS } from '../src/data/encounters.js';
 import { TOWN_FOLK } from '../src/data/town.js';
 import { fall } from '../src/game/impact.js';
-import { STRIDE, CUT, TRAIL } from '../src/data/hero-motion.js';
+import { STRIDE, CUT, TRAIL, HOLD, LOW_SWORD } from '../src/data/hero-motion.js';
 import { PUPPET } from '../src/data/posture.js';
 import { STRETCH } from '../src/engine/common.js';
 import { frameAxis, gripPoint } from '../src/engine/posture.js';
@@ -40,7 +40,10 @@ function checkAtlas(char, check) {
         else if (frame < STRIDE.front[0]) check(pitch >= 7 && pitch <= 12, error);
         else if (frame < CUT.first) check(degrees <= 1 && Math.abs(head[0]) <= 6, error);
         else if (f < CUT.exit) check(pitch >= -6 && pitch <= 23, error);
-        else check(degrees <= 7, error);
+        else if ([LOW_SWORD.frame,HOLD.front,HOLD.back,TRAIL.side,TRAIL.front,TRAIL.back].includes(f)) {
+          const midFoot=(records[f][4]+records[f][6])/2;
+          check(degrees<.5 && Math.abs(head[0]-midFoot)<2 && Math.abs(hip[0]-midFoot)<2,error);
+        } else check(degrees <= 7, error);
       } else if (m.bout && f>=m.bout.side[0]) {
         const pitch = Math.sign(head[0]-hip[0])*degrees;
         if (f<m.bout.side[1]) check(pitch>=2 && pitch<=5,error);

@@ -36,11 +36,25 @@ export const HOLD = {
   string: { offset: .272, draw: .29, span: .82, fade: .105 },
 };
 
-// 负剑时，正面看见的是执剑臂的外侧，背面看得见掌心与剑格。
+// 正背面投影比侧面窄。侧面用放松的持剑帧，以小臂为准，步行给膝盖让出一点空间。
+export const LOW_SWORD = {
+  frame: HOLD.side + 1,
+  angle: { side: 2.81, front: 3.45, back: 2.83 },
+  lift: { side: [.18,.48], depth: [.025,.12] },
+  swing: .08, follow: .38, maxTurn: .16,
+  projection: { side: .64, front: .65, back: .65 },
+  walk: .68, run: .82,
+  // 出鞘、过肩、送肘、沉腕。过肩后每个角度对应一帧小臂的方向。
+  drawAngles: [3.23, 2.40, 2.04, 2.01, 2.28, 2.55, 2.81],
+};
+
+// 剑柄相对腰带的横、纵偏移。侧身时剑鞘沿脊背，正背面从右肩斜向左胯。
 export const TRAIL = {
   stride: 270, side: 366, front: 367, back: 368, draw: 369, count: 5,
-  angle: { side: -2.08, front: -2.29, back: 2.26 },
-  sway: .062, wind: .78, reach: .53, drawTime: .22, returnTime: .36, watch: 9, linger: 1.3,
-  low: 1.91, minimum: .5, guardGap: .038, shadow: .25,
+  mount: { side: [-51,110], front: [-82,104], back: [82,104] },
+  angle: { side: -3.05, front: 2.54, back: -2.54 },
+  projection: { side: .86, front: .94, back: .94 },
+  sway:.018, width:.78, wind:.78, reach:.53, drawTime:.28, returnTime:.42, watch:9, linger:1.3,
+  minimum:.54, guardGap:.038, shadow:.25,
   dust: { life:.18, width:.48, depth:.28, opacity:.14 },
 };

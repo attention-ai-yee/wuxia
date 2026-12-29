@@ -23,6 +23,12 @@ export function joint(a, b, high, low, bend) {
   return polar(a, u, angle(a, b) + bend * arc);
 }
 
+// 制帧时量肩、肘、腕两段的夹角，跨越正负 180 度时仍取短弧。
+export function elbowBend(shoulder, elbow, wrist) {
+  const delta = (angle(shoulder,elbow)-angle(elbow,wrist))*rad;
+  return Math.abs(Math.atan2(Math.sin(delta),Math.cos(delta)))/rad;
+}
+
 const memory = new Map();
 export async function source(name, col = 0, row = 0) {
   if (!memory.has(name)) {

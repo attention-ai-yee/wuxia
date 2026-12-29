@@ -3,7 +3,7 @@ import { T } from '../engine/fx.js';
 import { clamp, lerp, PITCH, STRETCH } from '../engine/common.js';
 import { GAIT } from '../data/rules.js';
 import { HEM } from '../data/timing.js';
-import { CUT, STRIDE, HOLD, TRAIL } from '../data/hero-motion.js';
+import { CUT, STRIDE, HOLD, TRAIL, LOW_SWORD } from '../data/hero-motion.js';
 import { archeryPose, carrying, restAngle, restPose } from './heroGrip.js';
 
 const tau = 2 * Math.PI;
@@ -152,13 +152,13 @@ function settle(a, prev, dt) {
   }
 }
 
-export function heroMotion(a, dt, distance, k, tall) {
+export function heroMotion(a, dt, distance, k, tall, spine) {
   const prev = a.motion;
   if (dt === 0 && prev && a.sWpn === a.wpn) return prev;
   const ready=passBlade(a,dt);
   const quiet=ready!==undefined && ready<1;
   if(quiet && a.act?.motion && !(a.dashT>0)) {
-    const sweep=waistPose(a,'side',a.face,ready);
+    const sweep=waistPose(spine,a,'side',a.face,ready);
     const wind=attack(a,prev);
     if(ready<TRAIL.reach) return {...sweep,drive:wind.drive};
     return {...wind,carry:sweep.carry,extension:sweep.extension,trailing:true};
@@ -167,18 +167,18 @@ export function heroMotion(a, dt, distance, k, tall) {
   if (a.act?.motion && !a.dashT && a.pose !== 'dead') return attack(a, prev);
   if (a.pose === 'walk' || a.pose === 'run') {
     const step=travel(a,prev,dt,distance,k,tall);
-    return quiet ? waistPose(a,step.dir,step.face,ready,step) : step;
+    return quiet ? waistPose(spine,a,step.dir,step.face,ready,step) : step;
   }
   if (a.act || (a.pose !== 'idle' && a.pose !== 'strike')) return;
   if(quiet) {
     const dir=a.dir||'side';
-    const standing=waistPose(a,dir,dir==='side'?a.face:1,ready);
+    const standing=waistPose(spine,a,dir,dir==='side'?a.face:1,ready);
     if (prev?.moving || prev?.brake) {
       const time=(prev.time||0)+dt;
       if (time<STRIDE.settle && dir===prev.dir) {
         const t=ease(time/STRIDE.settle);
         const f=STRIDE[dir][0]+(loop(a.gait||0)<.5 ? 0 : 8)+(t<.5?3:4);
-        const feet=waistPose(a,dir,standing.face,ready,{...standing,f});
+        const feet=waistPose(spine,a,dir,standing.face,ready,{...standing,f});
         const rise=STRIDE.rise[0];
         const pace=dir==='side' ? null : [0,-rise,STRIDE.height[0]-rise,0];
         return {...feet,brake:true,rest:false,time,pace};
@@ -189,8 +189,10 @@ export function heroMotion(a, dt, distance, k, tall) {
   const end = settle(a, prev, dt);
   if (end) return end;
   if (a.wpn) return restPose(a, prev, dt);
-  if (a.dir === 'side' && a.combatT > 0)
-    return { f: CUT.first, face: a.face, drive: 0, hem: .01 * Math.sin((a.animT || 0)*2) };
+  // 开局空手也沿用直立的肩腰线，避免收步后跳回旧的侧身弓背帧。
+  const dir = a.dir || 'front';
+  return { f: dir==='side' ? LOW_SWORD.frame : HOLD[dir], dir, rest:true,
+    face: dir==='side' ? a.face : 1, drive:0, hem:.01*Math.sin((a.animT||0)*2) };
 }
 
 // 画面里的刃光与地面的命中弧分工。按这帧已经落下的手、剑尖和朝向画，停帧不追加粒子。
