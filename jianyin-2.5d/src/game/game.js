@@ -1,3 +1,5 @@
+import { newRoad } from '../data/roads.js';
+import { stepRoad, drawRoad, raidFall } from './roads.js';
 import { TRAIL } from '../data/hero-motion.js';
 import { watchSword } from './swordCarry.js';
 import { artCost, cooldown, weaponFor } from './readiness.js';
@@ -70,9 +72,9 @@ import { clamp, lerp, STRETCH } from '../engine/common.js';
 
 const DASH = INPUT.dashDuration; // 闪避时长，速度先快后慢
 /** 存档格式。改了格式就加一，旧行迹直接作废，不写兼容代码 */
-export const SAVE = 5;
+export const SAVE = 6;
 const ART_KEYS = [1, 2, 3, 4, 5, 6, 7, 8].map(n => ACTIONS['art' + n][1]);
-export const NEW = () => ({ v: SAVE, name: '沈行舟', lv: 1, xp: 0, sp: 1, silver: 20, pill: 2, herbs: 0, herb: {}, ore: { shutie: 2, niupi: 1 }, skills: { luohan: 1, saotang: 1 }, hearts: { own: {}, on: {}, art: {} }, arenaRecords: {}, inners: { chunyang: 1 }, inner: 'chunyang', slots: ['luohan', 'saotang', null, null, null, null], sets: null, weapons: { fist: 0 }, weapon: 'fist', armed: false, jades: [], jade: null, main: 0, mainN: 0, flags: {}, side: {}, meds: {}, gear: null, secondary: null, tracked: null, escorts: 0, bounty: null, map: 'town', at: null, seen: ['town'], arenaBest: 0, best: {}, cycle: 0, book: {}, posts: {}, enc: null, fish: null, deeds: null, guide: null, time: 0 });
+export const NEW = () => ({ v: SAVE, road:newRoad(), name: '沈行舟', lv: 1, xp: 0, sp: 1, silver: 20, pill: 2, herbs: 0, herb: {}, ore: { shutie: 2, niupi: 1 }, skills: { luohan: 1, saotang: 1 }, hearts: { own: {}, on: {}, art: {} }, arenaRecords: {}, inners: { chunyang: 1 }, inner: 'chunyang', slots: ['luohan', 'saotang', null, null, null, null], sets: null, weapons: { fist: 0 }, weapon: 'fist', armed: false, jades: [], jade: null, main: 0, mainN: 0, flags: {}, side: {}, meds: {}, gear: null, secondary: null, tracked: null, escorts: 0, bounty: null, map: 'town', at: null, seen: ['town'], arenaBest: 0, best: {}, cycle: 0, book: {}, posts: {}, enc: null, fish: null, deeds: null, guide: null, time: 0 });
 const COLLIDE = { ...SMALL_PROP, pine: .5, ginkgo: .45, bamboo: .75, bamboo2: .75, peach: .42, willow: .5, maple: .55, camphor: .6, lion: .6, well: .95, signpost: .25, table: .8, jars: .7, baskets: .6, millstone: .85, shrine: .5 };
 // 正上正下时左右不翻面；正面与侧面之间留一点余量，沿着分界走不会来回跳
 // 药丛的颜色：各味药看得出不同
@@ -122,6 +124,7 @@ export class Game {
   async travel(id, at) { if (this.moving || this.rematch || this.arena) return; if (this.save.main < UNLOCK[id]) { this.toast('后山有白衣剑谢孤鸿守着，胜过他才能过去'); return; } this.moving = true; this.ui.fade(true); await wait(420); await this.need?.(id); this.enter(id, at); this.persist(true); await wait(120); this.ui.fade(false); this.moving = false; }
   enter(id, at) {
     this.loot.gather();
+    this.roadView=null;
     this.quests.duel = null;
     const m = this.map = this.createMap(id), s = this.save; this.view.load(m); s.map = id; if (!s.seen.includes(id)) s.seen.push(id);
     this.shots = []; this.zones = []; this.queue = []; this.boss = null; this.arena = null; this.mapZone = null; this.pin = this.trail = null; endEscort(this); this.cine = false; this.foePair = null; this.flow.reset(); this.pairCd = 1.5; this.pairLog = []; this.buildColliders(); this.paths.reset();
@@ -294,7 +297,7 @@ export class Game {
       weapon: key('arm') + ' 切换空手和兵器。刀剑招式会自动拔刃。',
       inner: key('arts') + ' 换内功，' + key('notebook') + ' 看共鸣。',
       level: '按 ' + key('arts') + ' 分配修为。',
-      parry: '弹反后，下一击威力大增。',
+      parry: '弹反后，按住格挡也能点普攻反击。',
       close: '破绽已现，按 ' + key('closes') + ' 接招。'
     };
     if (this.save.flags['tip_' + k]) return;
@@ -319,6 +322,7 @@ export class Game {
   killFoe(f, o) {
     if (f.dead) return; if (o.type !== 'dot') this.freeze = Math.max(this.freeze, .085); f.dead = true; f.hp = 0; f.deadT = 0; f.act = null; f.hidden = false; this.audio.play('fall', f); if (f.boss) this.audio.play('ult', f, { v: -3, rate: .85 });
     fall(this, f, o);
+    if (f.raid) { raidFall(this,f); return; }
     if (!f.minion && !f.dummy && !f.practice) this.flow.onKill();
     if (this.rematch) return repriseFall(this, f);
     notice(this,f,true);
@@ -472,6 +476,7 @@ export class Game {
     this.drawWorld(this.paused ? 0 : real); this.sounds(real, dt); this.lead(real); comfortableLook(this, p.x + this.ldx, p.gy + (p.air || 0) * .3, p.z - 1.6 + this.ldz, real);
     if (!this.paused) {
       const nearby = this.foes.filter(f => f.aggro && !f.dead && !f.hidden && Math.hypot(f.x - p.x, f.z - p.z) < SIGHT.near);
+      if (this.roadView?.visible) nearby.push(this.roadView,this.roadView.guard);
       v.occlude([p, ...nearby], real);
     }
     this.hurtV = Math.max(0, this.hurtV - real * 1.8); const low = p.hp / this.stats.maxHp; v.grade.uHurt.value = Math.max(this.hurtV * .8, low < .3 && p.hp > 0 ? .3 + Math.sin(this.time * 5) * .12 : 0); if (this.ui.set.dim) v.grade.uHurt.value *= .38; v.grade.uInk.value = lerp(v.grade.uInk.value, p.hp <= 0 ? .95 : this.ultT && this.ultT.t < .45 ? .55 : 0, .12); if (this.ultT) { this.ultT.t += real; if (this.ultT.t > 1.4) this.ultT = null; }
@@ -563,7 +568,10 @@ export class Game {
     guard(this, p);
     if ((p.guard || p.parry > 0) && p.snare > 0) breakSnare(this, '挣脱');
     const tap = this.want?.k === 'atk';
-    if ((this.mouse.l || tap) && !this.cine && !p.guard && !(p.normalRest > 0)) {
+    // 只认弹反成功后新按下的普攻。原来一直按着的左键不会擅自解除格挡。
+    const counter=tap && this.want.counter && p.riposte>0;
+    if ((this.mouse.l || tap) && !this.cine && (!p.guard || counter) && !(p.normalRest > 0)) {
+      if (counter && p.guard) { p.guard=false; p.parry=0; p.jolt=0; }
       if (tap) this.want = null;
       normalAttack(this, p);
       return;
@@ -617,9 +625,10 @@ export class Game {
     else if (w.id === this.save.slots[w.i]) this.cast(w.i);
   }
   /** 快速点一下左键也算数，不会因为松得太快而丢招 */
-  tap() { if (!this.paused && this.player && !this.cine && this.want?.k !== 'close') this.want = { k: 'atk', t: INPUT.attack }; }
+  tap() { if (!this.paused && this.player && !this.cine && this.want?.k !== 'close') this.want = { k: 'atk', t: INPUT.attack, counter:this.player.riposte>0 }; }
   stepWorld(dt) {
     stepTown(this, dt);
+    stepRoad(this,dt);
     const p = this.player; let best = null, bd = 2.1; const test = (t, o, r = 0, label) => { const d = Math.hypot(o.x - p.x, o.z - p.z) - r; if (d < bd) { bd = d; best = { t, o, label }; } };
     for (const n of this.npcs) { const near = Math.hypot(p.x - n.x, p.z - n.z) < 2.6; if (near && Math.abs(p.x - n.x) > .3) n.face = p.x > n.x ? 1 : -1; if (n.talk) test('npc', n, .2, `与${n.name}交谈`); if (n.roam && near) n.pose = 'idle'; else if (n.roam) { n.wait -= dt; if (n.wait < 0) { n.wait = 4 + Math.random() * 6; pickWalkTarget(this, n); } const dx = (n.tx ?? n.x) - n.x, dz = (n.tz ?? n.z) - n.z, l = Math.hypot(dx, dz); if (l > .3) { const sx = dx / l * 1.25 * dt, sz = dz / l * 1.25 * dt; if (!canStepFolk(this, n, sx, sz) || !this.move(n, sx, sz)) n.tx = n.x; n.dist += 1.25 * dt; n.pose = 'walk'; if (Math.abs(dx) > .1) n.face = dx > 0 ? 1 : -1; } else n.pose = 'idle'; } }
     testTownStalls(this, test);
@@ -656,6 +665,7 @@ export class Game {
     for (const f of this.foes) { if (f.alpha !== undefined && f.alpha < .03) continue; if (f.dummy) { const key = A.tex.p_dummy ? 'p_dummy' : 'p_table', dm = A.meta.world[key], dh = key === 'p_dummy' ? 1.85 : 1.4, dw = dm ? dh * dm[0] / dm[1] : 1.35; v.sprite(key, { x: f.x + (f.jx || 0), y: f.gy, ground: f.gy, z: f.z, w: dw, h: dh, upright: 1, tint: key === 'p_dummy' ? undefined : [.92, .82, .64, 0], flash: f.flash }); if (f.frozen > 0) fx.put(T.SHELL, f.x, f.gy + 1.1, f.z, 2.2, 2.5, { up: 1, ground: f.gy, color: COL.ice, a: .8, z: 1 }); continue; } if (f.elite) eliteDraw(this,f); if (f.boss && f.phase && !f.dead) { fx.put(T.RING, f.x, f.gy + .07, f.z, 2.8, 2.8, { color: COL.red, a: .5, t: .5 }); if (dt && this.fx.random() < EMIT.fury * dt) fx.spawn({ type: T.EMBER, x: f.x + (this.fx.random() - .5), y: f.gy + .6, z: f.z, w: 1, h: 1.6, life: .5, up: 1, color: COL.red, v: [0, 1.6, 0], a: .55 }); } const d = f.dye; if (f.dye2) { f.dye = f.dye2; f.glow = .15; } drawActor(v, f, dt); f.dye = d; if (f.frozen > 0) fx.put(T.SHELL, f.x, f.gy + 1.2, f.z, 2.4, 2.8, { up: 1, ground: f.gy, color: COL.ice, a: .8, z: 1 }); }
     const t = this.time, m = this.map; drawPickups(this, t); drawFires(this, t, dt);
     drawEscort(this, dt);
+    drawRoad(this,dt);
     if (m.falls) { const w = m.falls, y = w.y; for (let i = 0; i < 7; i++) fx.put(T.BEAM, w.x + (i - 3) * w.w / 7, y + w.h * .62, w.z + .4 + i * .01, w.h * 1.35, w.w * .42, { up: 1, rot: -1.571 + (i - 3) * .012, color: [.72, .86, .9], a: .44, seed: i * 1.7, add: .12 }); if (dt && this.fx.random() < EMIT.mist * dt) fx.spawn({ type: T.SMOKE, x: w.x + (this.fx.random() - .5) * w.w, y: y + .4, z: w.z + 1.4, w: 1.1, grow: 1.6, up: 1, life: 1, color: [.82, .91, .92], a: .16, add: 0, v: [0, .7, .3] }); }
     weather(v, dt);
     wildlife(this, dt);

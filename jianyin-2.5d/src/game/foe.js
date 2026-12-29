@@ -1,3 +1,4 @@
+import { ROAD } from '../data/roads.js';
 import { checkPressure, clearPressure, stepPressure } from './pressure.js';
 import { flank, follow, held, pickMove, plan } from './wit.js';
 import { stepFall, stepImpact } from './impact.js';
@@ -50,6 +51,16 @@ export function stepFoe(g, f, dt) {
   if (f.hurt > 0) { f.pose = 'hurt'; return true; }
   const target = g.flow.lure(f);
   const dx = target.x - f.x, dz = target.z - f.z, d = Math.hypot(dx, dz), ang = Math.atan2(dz, dx), up = p.hp > 0;
+  if (f.raid && !f.act && d>ROAD.lure && g.save.road.cart?.id===f.raid) {
+    const c=g.save.road.cart;
+    f.aggro=false;
+    f.face=c.x>f.x?1:-1;
+    f.dir='side';
+    const a=Math.atan2(c.z-f.z,c.x-f.x);
+    if (Math.hypot(f.x-c.x,f.z-c.z)>ROAD.cartReach) go(g,f,Math.cos(a),Math.sin(a),f.spd,dt,0);
+    else f.pose=c.age%ROAD.round>ROAD.round-ROAD.swing ? 'strike' : 'idle';
+    return true;
+  }
   if (f.practice && !f.act) {
     if(g.guide.ready(f,dt,d,ang)) begin(g,f,f.moves[0],ang);
     return true;

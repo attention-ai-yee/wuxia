@@ -18,6 +18,7 @@ export function needs(id) {
   for (const [k] of map.spawns) keys.add(FOES[k]?.sheet);
   for (const n of map.npcs) keys.add(n.sprite || NPC[n.id]?.sheet);
   if (map.boss) keys.add(FOES[map.boss.kind]?.sheet);
+  if(id==='grove') keys.add('escort');
   keys.delete(undefined);
   return known[id] = [...keys];
 }

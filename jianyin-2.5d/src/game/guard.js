@@ -4,9 +4,9 @@ import { COL } from '../data/arts.js';
 
 /** 架住期间：地上的扇面标出挡得住的方向，身前立一道弧光；弹反那一瞬是金色 */
 export function drawGuard(g, p) {
-  const { fx } = g, sharp = p.parry > 0, z = p.z + Math.sin(p.aim) * .5, k = p.jolt > 0 ? 1 : 0, color = sharp ? COL.gold : [.72, .9, 1];
+  const { fx } = g, sharp = p.parry > 0 || !!p.impact?.parried, z = p.z + Math.sin(p.aim) * .5, k = p.impact?.kind==='block' ? 1-p.impact.age/p.impact.time : 0, color = sharp ? COL.gold : [.72, .9, 1];
   fx.put(T.CONE, p.x, p.gy + .08, p.z, 2.6, 2.6, { rot: p.aim, color, a: sharp ? .9 : .4 + k * .3, t: 1 });
-  fx.put(T.WARD, p.x, p.gy + 1.05, z, 2.3 + k * .2, 2.3 + k * .2, { up: 1, ground: p.gy, rot: Math.cos(p.aim) < 0 ? Math.PI : 0, color, a: sharp ? 1 : .6 + k * .4, zb: 2 });
+  fx.put(T.WARD, p.x, p.gy + 1.05, z, 2.02 + k * .36, 2.02 + k * .36, { up: 1, ground: p.gy, rot: Math.cos(p.aim) < 0 ? Math.PI : 0, color, a: sharp ? .78 : .38 + k * .44, zb: 2 });
 }
 
 /** 挡下一击：手臂一沉，人往后滑半步，火花四溅 */

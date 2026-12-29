@@ -86,7 +86,7 @@ export function hitEnemy(g, f, o, crit, el) {
   const kind = big ? 'heavy' : 'light';
   const blade = ['saber', 'sword', 'blade'].includes(o.type);
   const dart = ['hidden', 'finger', 'bow'].includes(o.type);
-  const color = o.type === 'hidden' ? V.dart : V[o.type] || o.color || R.steel;
+  const color = o.swing?.cue?.counter ? R.parry : o.type === 'hidden' ? V.dart : V[o.type] || o.color || R.steel;
   const at = point(f, dir);
   contact(g, f, at, dir, el);
   const size = R[kind].size * (dart ? .8 : 1);
@@ -140,7 +140,8 @@ export function clash(g, a, dir, kind) {
   const heading = screenAngle(dir), w = broken || parry ? R.break.size : R.block.size;
   if (a === g.player) bearing(g, heading, kind);
   jolt(a, dir, broken ? 'break' : 'block');
-  g.fx.spawn({ ...at, type: T.WAKE, up: 1, w: w * .54, grow: 2.18, life: .24, color, zb: 3, seed: dir });
+  if (parry) a.impact.parried=true;
+  g.fx.spawn({ ...at, type: T.WAKE, up: 1, w: w * .54, grow: parry ? 1.5 : 2.18, life: .24, a:parry ? .58 : 1, color, zb: 3, seed: dir });
   spray(g, at, broken ? 9 : parry ? 7 : 4, dir, (i, rnd) => {
     const rot = heading + (i % 2 ? 1 : -1) * (1.1 + rnd() * .95);
     return { type: broken ? T.ROCK : T.SPARK, up: 1, w: (.13 + rnd() * .24) * w, h: broken ? .14 : .064,

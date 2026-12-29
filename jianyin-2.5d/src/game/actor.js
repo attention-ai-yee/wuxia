@@ -1,3 +1,5 @@
+import { bladeGlint } from './exchange.js';
+import { EXCHANGE } from '../data/exchange.js';
 import { sheathe } from './scabbard.js';
 // 角色的姿势与绘制：序列帧、手部挂点、兵器挥动
 import { STRETCH, clamp, lerp } from '../engine/common.js';
@@ -27,7 +29,7 @@ export const HAND = {
 };
 const span = (a, n = 8) => Array.from({ length: n }, (_, i) => a + i);
 export const POSE = {
-  hero: { trail: TRAIL, stride: STRIDE, cut: CUT, hold: HOLD, idle: 0, front: 15, back: 18, walk: [1, 2, 3, 4, 5, 6, 7, 8], wfront: span(24), rfront: span(32), wback: span(40), rback: span(48), warm: span(68, 12), run: [9, 10, 11, 12, 13, 14], wind: 21, strike: 22, hurt: 23, windSeq: span(86, 3), strikeSeq: span(89, 3), swing: 56, ready: 66, low: 67, block: 80, jolt: 81, shuffle: [80, 82, 83, 84, 83, 85] },
+  hero: { exchange: EXCHANGE, trail: TRAIL, stride: STRIDE, cut: CUT, hold: HOLD, idle: 0, front: 15, back: 18, walk: [1, 2, 3, 4, 5, 6, 7, 8], wfront: span(24), rfront: span(32), wback: span(40), rback: span(48), warm: span(68, 12), run: [9, 10, 11, 12, 13, 14], wind: 21, strike: 22, hurt: 23, windSeq: span(86, 3), strikeSeq: span(89, 3), swing: 56, ready: 66, low: 67, block: 80, jolt: 81, shuffle: [80, 82, 83, 84, 83, 85] },
   xie: { idle: 0, wind: 3, strike: 4, hurt: 5 },
   blade: { idle: 0, wind: 1, strike: 2, hurt: 0 }, thug: { idle: 0, wind: 1, strike: 2, hurt: 0 },
 };
@@ -215,6 +217,8 @@ export function drawActor(view, a, dt, hero = false) {
     const gesture = other ? HOLD.carry[w].side : motion ? motionAngle(m, motion, arm, WRIST) : undefined;
     let target = gesture ?? blend(a.sWa, arm === undefined || a.sWa === undefined || reset ?
       to : a.sWa + wrap(to - a.sWa), pose === 'strike' ? 70 : 20);
+    if (motion?.bind && motion.index!==0 && motion.form!==3)
+      target += (motion.form===1 ? 1 : -1)*EXCHANGE.contactAngle*motion.bind;
     const hx = a.hx, hy = a.hy;
     const grip = GRIP[w] ?? .13;   // 握点在兵器上的位置
     // 持剑时手低于剑长，纵深方向的剑身按步态投影，不随每一帧的手高伸缩。
@@ -240,6 +244,7 @@ export function drawActor(view, a, dt, hero = false) {
       lightX: hero ? ax : undefined, bend: motion?.pull ? motion.pull / HOLD.string.span : 0,
       uv, h: L, face: side, upright: 1, rot: ang, alpha: a.alpha ?? 1, flash, glow: a.wglow || 0,
     });
+    if (hero && motion?.brace) bladeGlint(view.fx,a,motion,hx,hy,a.z,ang,L,side,STRETCH);
     if (motion?.nock) drawNockedArrow(view.fx, a, -ang, motion.pull, face);
     if (motion?.blade && !a.shade) bladeEdge(view.fx, motion, sp, w, hx, hy, ang, L, grip, s);
     // 提示光和脱手第一帧都沿用实际兵器中点。弓把在正中，刀柄更靠下。

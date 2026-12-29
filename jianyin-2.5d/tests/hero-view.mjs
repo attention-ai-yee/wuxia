@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { withBrowser } from './browser.mjs';
-import { TRAIL } from '../src/data/hero-motion.js';
+import { EXCHANGE } from '../src/data/exchange.js';
 import { NEW } from '../src/game/game.js';
 import { runLogic } from './node-game.mjs';
 import { combatTrace } from './systems.js';
@@ -152,7 +152,7 @@ await withBrowser(async(browser,url)=>{
       check();
       const info = await page.evaluate(prepare,NEW());
       console.log(prefix, info);
-      if (info.frames !== (old ? 92 : TRAIL.draw+TRAIL.count)) throw Error('载入了错误的动作图集');
+      if (info.frames !== (old ? 92 : EXCHANGE.end)) throw Error('载入了错误的动作图集');
       for (const name of names) {
         const {png,...data} = await page.evaluate(key=>window.burst(key),name);
         check();

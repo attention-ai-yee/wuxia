@@ -1,3 +1,5 @@
+import { EXCHANGE } from '../data/exchange.js';
+import { catchStroke } from './exchange.js';
 import { checkPressure, counterPower, pursuing, recordStrike, resistance, seizeOpening, stealRate } from './pressure.js';
 import { answer, crush, daunt, softened } from './wit.js';
 import { returnSpeed, stepPalms, storePalm, turnAside } from './newarts.js';
@@ -82,6 +84,7 @@ export const Combat = {
   },
   hitFx(f, o, crit, el) {
     this.freeze = Math.max(this.freeze, crit ? .075 : o.mul > 1.4 ? .065 : .034); if (o.dir !== undefined) this.view.kick(o.dir, crit ? 1.5 : clamp(o.mul * .7, .3, 1.3)); this.view.shake = Math.max(this.view.shake, crit ? .42 : clamp(o.mul * .2, .12, .5));
+    catchStroke(this.player,o,crit);
     hitEnemy(this, f, o, crit, el);
     // 刀剑、拳掌、指力、暗器各有入肉声；重招再叠一层闷响
     const soft = o.mul < .5 ? -4 : 0; this.audio.play({ sword: 'hit_blade', saber: 'hit_blade', blade: 'hit_blade', finger: 'hit_qi', hidden: 'hit_dart', bow: 'hit_dart' }[o.type] || 'hit_fist', f, { v: soft }); if (crit || o.mul > 1.4) this.audio.play('hit_heavy', f);
@@ -136,7 +139,7 @@ export const Combat = {
     if (!guarded) seizeOpening(this, source, move);
     if (this.boss) this.boss.wounded=true;
     p.hp -= dmg; this.taken = (this.taken || 0) + dmg; p.flash = guarded ? .16 : 1; p.inv = .35; p.combo = 0; this.hurtV = Math.min(1, .35 + dmg / st.maxHp * 2.4); this.view.shake = Math.max(this.view.shake, .5); this.audio.play('hurt', p, { v: dmg > st.maxHp * .15 ? 2 : 0 }); this.text(p.x, p.gy + 2.5, p.z, dmg, { c: '#ff6a55', big: dmg > st.maxHp * .15 });
-    this.gainRage(5); const firm = this.flow.firm(); this.flow.road.take(from, brace); this.flow.hurt(dmg, from); if (!this.buffs.iron && !p.act?.super && !p.guard && !firm) { p.hurt = .22; p.act = null; if (Math.abs(Math.cos(dir)) > .25) p.face = Math.cos(dir) > 0 ? -1 : 1; p.dir = 'side'; p.kx = Math.cos(dir) * 5; p.kz = Math.sin(dir) * 5; }
+    this.gainRage(5); const firm = this.flow.firm(); this.flow.road.take(from, brace); this.flow.hurt(dmg, from); if (!this.buffs.iron && !p.act?.super && !p.guard && !firm) { p.hurt = EXCHANGE.hurtTime; p.act = null; if (Math.abs(Math.cos(dir)) > .25) p.face = Math.cos(dir) > 0 ? -1 : 1; p.dir = 'side'; p.kx = Math.cos(dir) * 5; p.kz = Math.sin(dir) * 5; }
     if (!this.buffs.clear) {
       if (o.el === 'poison') { p.poison = 4; p.poisonD = st.maxHp * .012; } if (o.el === 'chill' || from?.elite==='frost') p.chill = 2.2; if (o.el === 'burn') { p.burn = 2.5; p.burnD = st.maxHp * .015; }
     }
@@ -146,8 +149,8 @@ export const Combat = {
     this.school.parry(); this.flow.parry(from, dmg, o.shot); clash(this, this.player, incoming, 'parry');
     if(from?.practice) this.guide.defend(true);
     const p = this.player; p.inv = .3; p.parryCd = PARRY.hit; p.qi = Math.min(this.stats.maxQi, p.qi + (p.jade === 'jade_cloud' ? 26 : 14)); this.gainRage(12); this.freeze = .11; this.view.shake = .45; this.audio.play('parry', p);
-    const x = p.x + Math.cos(p.aim) * .7, z = p.z + Math.sin(p.aim) * .7; this.fx.spawn({ type: T.IMPACT, x, y: p.gy + 1.5, z, w: 3.2, life: .21, up: 1, rot: -dir - .87, color: COL.gold, zb: 5 }); this.fx.spawn({ type: T.RING, x, y: p.gy + 1.4, z, w: 1, grow: 3.2, life: .3, up: 1, color: COL.gold }); this.text(p.x, p.gy + 2.9, p.z, '弹反', { c: '#ffd76a', big: true });
-    this.flashLight(x, z, COL.gold, .86); p.riposte = 1.6; this.tip?.('parry');
+    const x = p.x + Math.cos(p.aim) * .7, z = p.z + Math.sin(p.aim) * .7; this.fx.spawn({ type: T.IMPACT, x, y: p.gy + 1.5, z, w: 1.95, h: .88, life: .15, a:.78, up: 1, rot: -dir - .87, color: COL.gold, zb: 5 }); this.fx.spawn({ type: T.RING, x, y: p.gy + 1.4, z, w: .65, grow: 1.75, life: .24, a:.65, up: 1, color: COL.gold }); this.text(p.x, p.gy + 2.9, p.z, '弹反', { c: '#ffd76a', big: true });
+    this.flashLight(x, z, COL.gold, .86); p.riposte = EXCHANGE.counter; this.tip?.('parry');
     if (from?.poise && !o.shot) {
       daunt(this, from);
       const G = grit(from), firm = from.steady > 0 && from.boss ? PACE.boss.firm : 1; from.poiseV -= from.boss ? PACE.boss.parry * G.take * firm : 90;

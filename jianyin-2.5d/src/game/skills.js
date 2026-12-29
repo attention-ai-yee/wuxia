@@ -212,11 +212,12 @@ export function normalAttack(g, p) {
   const rest = INPUT.normalRest[kind];
   if (last) p.normalRest = wind + rest;
   const power = mul * normalPower(kind, g.save.lv);
-  const rip = p.riposte > 0 ? 1.8 : 1; if (rip > 1) p.riposte = 0;
+  const rip = p.riposte > 0 ? 1.8 : 1;
+  if (rip > 1) { p.riposte = 0; action.motion.counter=true; action.motion.tint=COL.gold; }
   g.after(wind, () => {
     strike();
     if (last) p.normalRest = rest;
-    const c = g.buffs.oil ? COL.fire : V[kind];
+    const c = g.buffs.oil ? COL.fire : rip>1 ? COL.gold : V[kind];
     if (kind === 'fist') { const [x, z] = spin(p.x, p.z, a, 1.35); g.fx.spawn({ type: last ? T.PALM : T.STAR, x, y: p.gy + 1.45, z, w: last ? 2.5 : 1.3, life: last ? .28 : .14, up: 1, color: c, rot: last && p.face < 0 ? Math.PI : 0, zb: 3 }); g.audio.play(last ? 'swing_heavy' : 'swing_fist', p, { v: last ? -2 : 0, rate: last ? 1.2 : 1 }); stroke(g, p, a, last ? 2.6 : 1.9, last ? .9 : .5, c, { life: .18, tilt: (i % 2 ? 1 : -1) * .18, flip: i % 2, seed: i, ink: last }); }
     else {
       // 锋尖由本帧的手位带动。地面层只提示实际出手方向，直刺不再带出横斩。
@@ -237,7 +238,7 @@ export function normalAttack(g, p) {
         g.fx.spawn({ type: T.CRACK, x, y: p.gy + .05, z, w: 3.6, life: .8, color: [.2, .12, .08], add: 0 });
       }
     }
-    const swing = {};
+    const swing = {cue:action.motion};
     g.cone(p.x, p.z, a, R, half, f => { const hit=g.hitFoe(f, { normal: i + 1, swing, mul: power * rip, type: kind, el: g.buffs.oil ? 'burn' : undefined, dir: a, kb, color: c, poise: power * 15 * rip, crit: rip > 1 ? .4 : 0 }); if(hit && last) { g.school.expose(f); const mark = STRIKE[kind]; if (!f.practice && mark && (mark !== 'bleed' || bleed)) brand(g, f, mark, false, true, kind); } if(hit && f.practice)g.guide.trainHit(false,false); });
     for (const s of g.shots) if (s.team !== 'p' && !s.big && Math.hypot(s.x - p.x, s.z - p.z) < R && Math.abs(angDiff(Math.atan2(s.z - p.z, s.x - p.x), a)) < half) { s.dead = true; g.audio.play('deflect', s); g.fx.spawn({ type: T.STAR, x: s.x, y: p.gy + Y, z: s.z, w: 1.2, life: .15, up: 1, color: COL.white }); }
   });
