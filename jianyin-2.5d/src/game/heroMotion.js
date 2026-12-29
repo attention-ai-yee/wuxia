@@ -1,3 +1,4 @@
+import { respond, bindStroke, recoverStride } from './exchange.js';
 import { passBlade, waistPose } from './swordCarry.js';
 import { T } from '../engine/fx.js';
 import { clamp, lerp, PITCH, STRETCH } from '../engine/common.js';
@@ -103,18 +104,18 @@ function attack(a, prev) {
   const drop = hit ? CUT.drop[form] * (1-ease(u)) : 0;
   const fromRest = prev?.rest || prev?.moving || prev?.brake;
   const carryIn = prev?.trailing ? undefined : fromRest && prev.dir === 'side' && prev.face === a.face ? a.sWa : prev?.carryIn;
-  if (!t && !hit && prev?.moving && prev.face === a.face) return { ...prev, moving: false, carryIn };
+  if (!t && !hit && (prev?.moving || prev?.brace) && prev.face === a.face) return { ...prev, moving: false, carryIn };
   if (!t && !hit && a.wpn && form === 0 && prev?.form === undefined) {
     return { f: HOLD.side+1, face: a.face, drive: 0, hem: 0, carry: HOLD.raise[1],
       carryIn: carryIn ?? HOLD.raise[1] };
   }
   const f = first + i;
-  return {
+  return bindStroke({
     form, f, first, position, drive, hem, drop, face: a.face,
     elapsed: t-at, blade: motion.blade, tint: motion.tint, index: i,
     free: !motion.blade && !a.act.normal,
     carryIn: hit ? undefined : carryIn, raised: ease(u / .73),
-  };
+  },motion);
 }
 
 function settle(a, prev, dt) {
@@ -156,6 +157,8 @@ export function heroMotion(a, dt, distance, k, tall, spine) {
   const prev = a.motion;
   if (dt === 0 && prev && a.sWpn === a.wpn) return prev;
   const ready=passBlade(a,dt);
+  const defence=respond(a,prev,dt,distance);
+  if (defence) return defence;
   const quiet=ready!==undefined && ready<1;
   if(quiet && a.act?.motion && !(a.dashT>0)) {
     const sweep=waistPose(spine,a,'side',a.face,ready);
@@ -167,7 +170,7 @@ export function heroMotion(a, dt, distance, k, tall, spine) {
   if (a.act?.motion && !a.dashT && a.pose !== 'dead') return attack(a, prev);
   if (a.pose === 'walk' || a.pose === 'run') {
     const step=travel(a,prev,dt,distance,k,tall);
-    return quiet ? waistPose(spine,a,step.dir,step.face,ready,step) : step;
+    return quiet ? waistPose(spine,a,step.dir,step.face,ready,step) : recoverStride(a,prev,step,dt);
   }
   if (a.act || (a.pose !== 'idle' && a.pose !== 'strike')) return;
   if(quiet) {

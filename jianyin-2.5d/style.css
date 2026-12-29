@@ -407,3 +407,29 @@ button.ghost,.x,.title nav button,.pin{box-shadow:none}
 .win select{appearance:none;padding-right:1.8em!important;border-radius:2px;color:var(--ink);background:#fbf3dc url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%237d6a52' stroke-width='1.5'/%3E%3C/svg%3E") right .6em center/.7em no-repeat}
 .win input[type=range]{appearance:none;height:1.2em;background:linear-gradient(#bda577,#bda577) center/100% 3px no-repeat;cursor:pointer}
 .win input[type=range]::-webkit-slider-thumb{appearance:none;width:.72em;height:.72em;transform:rotate(45deg);background:var(--red);border:1px solid #6d1f16;box-shadow:0 0 0 2px var(--paper)}
+
+/* 风闻与舆图共用纸面，卷首保留商路状况和指路入口。 */
+.win .road-open{margin-left:auto;margin-right:1em;background:#365d52;color:#fff4d6;border-color:#284d42;font-size:1em;padding:.36em .95em}
+.win.road-window{width:min(52em,92vw)}
+.road-news{line-height:1.6}
+.road-lead{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:1em;padding-bottom:.9em;border-bottom:1px solid #b39c6b}
+.road-lead small{color:var(--dim);letter-spacing:.09em}
+.road-news h3,.road-news h4,.road-news p{margin:0}
+.road-news h3{font:2em Brush,serif;color:#30584a}
+.road-news.urgent h3{color:var(--red)}
+.road-news p,.road-news li,.road-stats{font-size:.9em}
+.road-seal{background:#9c3428;color:#fff0cd;box-shadow:inset 0 0 0 .12em #9c3428,inset 0 0 0 .18em #f0d8ae;font:1.25em/1.08 Brush,serif;transform:rotate(-4deg);padding:.45em}
+.road-houses{display:grid;grid-template-columns:repeat(3,1fr);margin:1em 0;gap:1.15em}
+.road-houses article{--house:#395b55;min-width:0}
+.road-houses article:nth-child(2){--house:#9b3e2a}
+.road-houses article:nth-child(3){--house:#8b6128}
+.road-news h4{font:1.45em Brush,serif}
+.road-houses h4,.road-houses b{color:var(--house)}
+.road-houses b{float:right;font-variant-numeric:tabular-nums}
+.road-houses i,.road-houses i span{display:block;height:.35em;background:#39271020}
+.road-houses i span{background:var(--house)}
+.road-houses p{margin-top:.5em;color:#604e36}
+.road-stats{display:flex;flex-wrap:wrap;justify-content:space-between;padding:.48em .7em;margin-bottom:1em;background:#8c67331c}
+.road-news ol{list-style:none;padding:0;margin:.3em 0}
+.road-news li{border-top:1px dotted #b9a078;padding:.3em 0}
+.road-news li span{display:inline-block;min-width:5.3em;color:var(--dim)}

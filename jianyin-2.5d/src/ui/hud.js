@@ -1,3 +1,4 @@
+import { EXCHANGE } from '../data/exchange.js';
 import { drawPressure } from './pressure.js';
 import { healingBlocked } from '../game/pressure.js';
 import { LIMIT } from '../data/summit.js';
@@ -175,14 +176,16 @@ export class Hud {
     v.projectActor(p, 2.1, o);
     field.keep(o.x - 21 * u, o.y, 42 * u, foot - o.y);
     drawFlow(this, G, u);
-    if (G.escort) {
-      const e = G.escort;
+    const wagon = G.roadView?.visible && G.save.road.cart;
+    if (G.escort || wagon) {
+      const e = G.escort || G.roadView;
       v.project(e.x, e.gy + 3, e.z, o);
       const at = field.fit(o.x, o.y - 6 * u, 128 * u, 36 * u, LABELS.reach.prompt);
       if (at) {
         this.bar(at.x - 60 * u, at.y + 6 * u, 120 * u, 9 * u, e.hp / e.max, 0, '#d9b45e', '#9c7428');
         const n = e.left > 0 ? `　${Math.floor(e.left / 60)}:${String(Math.floor(e.left % 60)).padStart(2, '0')}` : '';
-        this.text('镖车' + n, at.x, at.y, 14 * u, '#fbf1d8', { al: 'center' });
+        const label = G.escort ? '镖车'+n : wagon.phase==='raid' ? '药车遇袭' : '青溪药车';
+        this.text(label, at.x, at.y, 14 * u, '#fbf1d8', { al: 'center' });
       }
     }
     if (this.choices.length) this.cues(this.choices, G, v, u);
@@ -283,8 +286,19 @@ export class Hud {
     }
 
     const w = WEAPONS[s.armed ? s.weapon : G.fistWeapon()], lx = x0 - 52 * u, rx = x0 + tot + 52 * u, nx = lx - 66 * u;
-    spots.add('arm', lx, cy, side); spots.add('set', nx, cy, side); this.icons.draw('weapon', w.kind, lx, cy, side, {}, now); over(G.controls.hint('attack'), lx);
-    under(`${w.name}${s.weapons[s.weapon] && s.armed ? '+' + s.weapons[s.weapon] : ''}`, lx);
+    spots.add('arm', lx, cy, side);
+    spots.add('set', nx, cy, side);
+    const counter=p.riposte>0 && p.hp>0;
+    this.icons.draw('weapon', w.kind, lx, cy, side, {glow:counter ? .46 : 0}, now);
+    over(G.controls.hint('attack'), lx, side, counter ? 14 : 12, counter ? '#ffda76' : warm);
+    if (counter) {
+      const x=lx-side/2, line=cy+side/2+2*u;
+      g.fillStyle='#2b2018';
+      g.fillRect(x,line,side,3*u);
+      g.fillStyle='#ffda76';
+      g.fillRect(x,line,side*clamp(p.riposte/EXCHANGE.counter,0,1),3*u);
+      this.text('反击', lx, y+S+17*u, 14*u, '#ffda76', {al:'center',w:700});
+    } else under(`${w.name}${s.weapons[s.weapon] && s.armed ? '+' + s.weapons[s.weapon] : ''}`, lx);
     this.icons.draw('inner', s.inner, nx, cy, side, {}, now);
     const setKey = G.controls.name('set'), set = SET_NAMES[s.sets.at];
     const long = setKey.length > 3;

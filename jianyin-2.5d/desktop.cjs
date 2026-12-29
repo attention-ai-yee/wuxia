@@ -8,6 +8,14 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'jianyin', privileges: { standar
 app.commandLine.appendSwitch('force_high_performance_gpu');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
+// 动态江湖从第六版行迹开始，保留旧版用户目录，也尊重测试和自定义的独立目录。
+if (!app.commandLine.hasSwitch('user-data-dir')) {
+  const dir=path.join(app.getPath('appData'),'剑隐千山-行迹6');
+  require('node:fs').mkdirSync(dir,{recursive:true});
+  app.setPath('userData',dir);
+  app.setPath('sessionData',dir);
+}
+
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   let win;

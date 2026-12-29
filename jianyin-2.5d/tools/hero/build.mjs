@@ -1,3 +1,5 @@
+import { exchangeFrame } from './exchange.mjs';
+import { EXCHANGE } from '../../src/data/exchange.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createCanvas, loadImage } from './parts.mjs';
@@ -11,7 +13,7 @@ const root = process.argv[2] || 'dist/hero-source';
 const source = JSON.parse(fs.readFileSync(path.join(root, 'meta.json'))).char.hero;
 const base = await loadImage(path.join(root, 'char/hero.webp'));
 if (source.n !== STRIDE.side[0]) throw Error('请用未扩展的原始图集制帧');
-const cols = 17, rows = 22, w = 230, h = 184;
+const cols = 18, rows = 22, w = 225, h = 180;
 const atlas = createCanvas(cols*w, rows*h), target = atlas.getContext('2d');
 target.imageSmoothingQuality = 'high';
 const meta = { ...source, hand: { ...source.hand }, off: {}, cols, rows, n: cols * rows };
@@ -94,6 +96,8 @@ for (const n of [0,1]) draw(STRIDE.brake+n, g => side(g, {
 for (let i = HOLD.side; i < HOLD.bow + HOLD.count; i++) draw(i, g => hold(g, i));
 
 for (let i=TRAIL.side;i<TRAIL.draw+TRAIL.count;i++) draw(i,g=>hold(g,i));
+
+for(let i=EXCHANGE.raise; i<EXCHANGE.end; i++) draw(i,g=>exchangeFrame(g,i));
 
 if (marks.filter(Boolean).length + source.n !== meta.n) throw Error('动作帧未排满');
 const file = 'assets/meta.json', raw = fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n');

@@ -186,6 +186,6 @@ export function refreshHints(ui) {
     key.textContent=controls.hint(key.dataset.hint);
   const hint=ui.root.querySelector('.dlg i');
   if(hint) hint.textContent='按 '+controls.name('use')+' 继续';
-  const version=ui.root.querySelector('.ver');
-  if(version) version.textContent='2.5D · 即时战斗　'+controls.name('move')+' 移动，'+controls.name('aim')+'瞄准';
+  const label=ui.root.querySelector('.ver');
+  if(label) label.textContent='动态江湖 v'+version+' · 第六版行迹　'+controls.name('move')+' 移动，'+controls.name('aim')+'瞄准';
 }

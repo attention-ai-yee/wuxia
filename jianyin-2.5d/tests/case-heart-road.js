@@ -62,7 +62,7 @@ export function heartRoad({ J, begin, full, steps }) {
   check(stones === 12 && guards === 6 && seen.size === 36 && Object.keys(SCHOOL.HEARTS).every(id => seen.has(id)),
     '悟道石、守关人、心诀数量不符 ' + [stones, guards, seen.size]);
   const stored = JSON.parse(localStorage.getItem('jianyin25-3'));
-  check(stored.v === 5 && Object.keys(stored.hearts.own).length === 36, '存档缺心诀或版本有误');
+  check(stored.v === 6 && Object.keys(stored.hearts.own).length === 36, '存档缺心诀或版本有误');
   begin({ ...stored, map: 'town', at: null, lv: 1, inner: 'chunyang' });
   const s = g.save;
   const oldTime = g.time;

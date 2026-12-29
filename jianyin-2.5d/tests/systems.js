@@ -1,5 +1,6 @@
+import { roads } from './case-roads.js';
 // 两种环境共用检查与存档样本。每项返回问题列表，空列表即通过。
-const full = (over = {}) => ({ v: 5, hearts: { own: {}, on: {}, art: {} }, arenaRecords: {}, name: '沈行舟', lv: 12, xp: 0, sp: 9, silver: 5000, pill: 9, herbs: 6, herb: {}, ore: { shengtie: 9, shutie: 9, tuangang: 9, bintie: 9, niupi: 9, shengqi: 9, cansi: 9 }, skills: Object.fromEntries(['luohan', 'jingang', 'taiji', 'liumai', 'xianglong', 'dugu', 'podao', 'xuefeng', 'huayu', 'yiyang', 'lingbo', 'jinzhong', 'saotang', 'dianxue', 'chaoshui', 'feihuang', 'tieshan', 'qinna', 'lianzhu', 'chuanyun'].map(k => [k, 2])), inners: { chunyang: 1, yijin: 1, zixia: 1, jiuyin: 1, taijixin: 1, beiming: 1 }, inner: 'yijin', slots: ['luohan', 'jingang', 'taiji', 'liumai', 'xianglong'], weapons: { fist: 0, iron: 2, wild: 1, hunt: 1 }, weapon: 'iron', armed: true, jades: ['jade_wind'], jade: null, main: 17, mainN: 0, flags: {}, side: {}, meds: {}, gear: { n: 0, bag: [], on: {} }, secondary: null, tracked: null, escorts: 0, bounty: null, map: 'town', at: null, seen: ['town'], arenaBest: 0, best: {}, cycle: 0, book: {}, guide: null, time: 0, enc: null, fish: null, deeds: null, ...over });
+const full = (over = {}) => ({ v: 6, road:{time:0,started:false,next:0,serial:0,cart:null,power:[48,54,50],news:[],rescued:0,lost:0,passed:0,camps:{}}, hearts: { own: {}, on: {}, art: {} }, arenaRecords: {}, name: '沈行舟', lv: 12, xp: 0, sp: 9, silver: 5000, pill: 9, herbs: 6, herb: {}, ore: { shengtie: 9, shutie: 9, tuangang: 9, bintie: 9, niupi: 9, shengqi: 9, cansi: 9 }, skills: Object.fromEntries(['luohan', 'jingang', 'taiji', 'liumai', 'xianglong', 'dugu', 'podao', 'xuefeng', 'huayu', 'yiyang', 'lingbo', 'jinzhong', 'saotang', 'dianxue', 'chaoshui', 'feihuang', 'tieshan', 'qinna', 'lianzhu', 'chuanyun'].map(k => [k, 2])), inners: { chunyang: 1, yijin: 1, zixia: 1, jiuyin: 1, taijixin: 1, beiming: 1 }, inner: 'yijin', slots: ['luohan', 'jingang', 'taiji', 'liumai', 'xianglong'], weapons: { fist: 0, iron: 2, wild: 1, hunt: 1 }, weapon: 'iron', armed: true, jades: ['jade_wind'], jade: null, main: 17, mainN: 0, flags: {}, side: {}, meds: {}, gear: { n: 0, bag: [], on: {} }, secondary: null, tracked: null, escorts: 0, bounty: null, map: 'town', at: null, seen: ['town'], arenaBest: 0, best: {}, cycle: 0, book: {}, guide: null, time: 0, enc: null, fish: null, deeds: null, ...over });
 const hold = ms => new Promise(r => setTimeout(r, ms));
 const until = async (f, ms = 4000) => { const t = performance.now(); while (!f()) { if (performance.now() - t > ms) return false; await hold(30); } return true; };
 
@@ -95,6 +96,7 @@ const cases = ({ J, begin, nearest, steps }) => ({
     const { wildCase } = await import('./wildlife.mjs');
     return wildCase({ J, begin, full });
   },
+  商路风闻() { return roads({J,begin,full}); },
   走路平稳() { return steady({ J }); },
   转身不变薄() { return solid({ J, begin, full }); },
   动作流畅() { return motion({ J, begin, full, steps }); },
@@ -318,9 +320,14 @@ const cases = ({ J, begin, nearest, steps }) => ({
     return bad;
   },
   武学规范() {
-    const bad = [], { game: g, SKILLS, RULES: { TIER } } = J(); begin(full({ map: 'grove', main: 4 })); const s = g.save, f = g.foes[0], p = g.player; g.foes = [f];
+    // 从西口进入会自动发车，后来赶到的劫匪会抢走单目标武学的瞄准。直接在靶前开局。
+    const bad = [], { game: g, SKILLS, RULES: { TIER } } = J();
+    begin(full({ map: 'grove', main: 4, at: [-36, 1] }));
+    const s = g.save, f = g.foes[0], p = g.player;
+    g.foes = [f];
     for (const [id, d] of Object.entries(SKILLS)) {
       const t = TIER[d.tier]; if (!t) { bad.push(`${d.name} 没有定分量`); continue; } steps(260, () => { p.inv = 1; }); g.zones = []; g.shots = []; g.queue = []; s.slots[0] = id; p.act = null; p.hurt = 0; p.shield = 0; p.kx = p.kz = 0; g.place(p, f.x - 2, f.z); f.hp = f.maxHp = 1e6; f.invul = f.poison = f.burn = 0; f.stagger = f.kx = f.kz = 0; f.stun = 5; f.mark = null; f.aggro = false; f.act = null; p.qi = 999; p.cds = {}; const aim = () => { const q = J().view.project(f.x, (f.gy || 0) + .6, f.z); g.mouse.x = q.x; g.mouse.y = q.y; }; aim(); g.freeze = g.slow = 0; steps(1, () => { p.inv = 1; });
+      if (g.foes.length!==1 || g.foes[0]!==f) bad.push(d.name+' 单目标检查混入其他敌人');
       const h = f.hp, n = g.fx.list.length; g.cast(0); const w = p.act?.wind ?? 0; if (w < t.wind[0] || w > t.wind[1]) bad.push(`${d.name} 起手 ${w} 秒，不在 ${d.tier} 的 ${t.wind}`); if (t.cue && !g.fx.list.slice(n).some(e => e.follow === p && e.fade === 'in')) bad.push(`${d.name} 没有聚气提示`);
       let hit = 0; for (let i = 1; i < 90 && !hit; i++) { p.inv = 1; g.freeze = 0; aim(); g.update(1 / 60); if (f.hp < h) hit = i / 60; } if (hit && hit < w - .02) bad.push(`${d.name} 还在起手就已命中（${hit.toFixed(2)} 秒）`); if (!hit && !['move', 'guard'].includes(d.type)) bad.push(`${d.name} 一秒半内没有命中`);
     }

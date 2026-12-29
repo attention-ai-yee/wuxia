@@ -1,3 +1,5 @@
+import { addRoadButton, showRoad } from './roadNews.js';
+import { askingPrice, market } from '../game/roadState.js';
 import { cloudWin } from './cloud.js';
 import { at } from '../engine/files.js';
 import { posted, postBlock, ride as rideTo } from '../game/post.js';
@@ -66,7 +68,7 @@ export class UI {
   // ---------- 标题 ----------
   showTitle() {
     this.G.guide.reset(); this.title = true; this.G.paused = true; this.close(); this.fade(false); const slots = [1, 2, 3, EXTRA_SLOT].map(i => { try { const s = JSON.parse(store.get('jianyin25-' + i)); return s?.v === SAVE ? s : null; } catch { return null; } }); const last = slots.map((s, i) => [s, i + 1]).filter(a => a[0]).sort((a, b) => b[0].when - a[0].when)[0];
-    this.tEl?.remove(); const t = this.tEl = el(`<div class="title"><div class="ink"></div><div class="name"><h1><span>剑</span><span>隐</span><span>千</span><span>山</span></h1></div><nav></nav><p class="ver">2.5D · 即时战斗</p></div>`), nav = t.querySelector('nav'); const btn = (s, f, sub) => { const b = el(`<button>${s}${sub ? `<small>${sub}</small>` : ''}</button>`); b.onclick = async () => { await this.audio.init(); this.audio.play('click'); f(); }; nav.append(b); };
+    this.tEl?.remove(); const t = this.tEl = el(`<div class="title"><div class="ink"></div><div class="name"><h1><span>剑</span><span>隐</span><span>千</span><span>山</span></h1></div><nav></nav><p class="ver">动态江湖 · 第六版行迹</p></div>`), nav = t.querySelector('nav'); const btn = (s, f, sub) => { const b = el(`<button>${s}${sub ? `<small>${sub}</small>` : ''}</button>`); b.onclick = async () => { await this.audio.init(); this.audio.play('click'); f(); }; nav.append(b); };
     if (last) btn('继续江湖', () => this.begin(last[0], last[1]), `${ATLAS[last[0].map][2]}　第 ${last[0].lv} 重`);
     btn('新的旅程', () => { const f = slots.slice(0,3).findIndex(s => !s); if (f >= 0) this.begin(NEW(), f + 1, true); else this.slotsWin(slots.slice(0,3), true); }); if (last) btn('行迹', () => this.slotsWin(slots[3]?slots:slots.slice(0,3))); btn('设置', () => this.settings()); if (this.cloud?.on) btn('云存档', () => cloudWin(this)); this.root.append(t); this.refreshHints();
   }
@@ -133,6 +135,7 @@ export class UI {
   }
   // ---------- 舆图 ----------
   /** ride 为真时是在驿站选去处；平时按键打开只能看 */
+  roadNews() { showRoad(this); }
   atlas(ride = false) {
     const G = this.G, s = G.save, b = el(`<div class="atlas"><img src="${at('assets/ui/map.webp')}" alt=""></div>`), m = MAIN[s.main], safe = !G.guide.active && !G.foes.some(f => f.aggro && !f.dead) && !G.arena && !G.escort && !G.rematch;
     for (const k in ATLAS) {
@@ -164,10 +167,13 @@ export class UI {
       bar.append(zBox);
       b.append(bar);
     }
-    this.frame(ride ? '驿站 · 去哪里' : '舆图　远行请到驿站找驿夫', b, 'map'); this.kind = 'map';
+    const win=this.frame(ride ? '驿站 · 去哪里' : '舆图　远行请到驿站找驿夫', b, 'map');
+    if (!ride && !win.querySelector('.road-open')) addRoadButton(this,win);
+    this.kind='map';
   }
   // ---------- 商店与锻造 ----------
-  shop(title, list) { const G = this.G, s = G.save, b = el('<div class="list"></div>'); b.append(el(`<p class="dim">银两 ${s.silver}</p>`)); for (const id of list) { const d = good(id), own = d.own?.(G), c = this.card(d.kind || (id.startsWith('note') ? 'book' : id === 'wine' ? 'wine' : JADES[id] ? 'jade' : 'med_' + id.replace('5', '')), [.8, .7, .5], d.name, `${d.sub ? d.sub + '　' : ''}${d.desc}`), q = el(`<button ${own || s.silver < d.price ? 'disabled' : ''}>${own ? '已有' : d.price + ' 两'}</button>`); q.onclick = () => { s.silver -= d.price; this.audio.play('coins'); if (!d.own) G.toast('买下 ' + d.name); d.buy(G); G.persist(true); this.shop(title, list); }; c.append(q); b.append(c); } this.frame(title, b, 'narrow'); }
+  shop(title, list) { const G = this.G, s = G.save, b = el('<div class="list"></div>'); b.append(el(`<p class="dim">银两 ${s.silver}</p>`)); if (list.includes('pill') && market(s)!==1) b.append(el('<p class="dim">'+(market(s)===0?'商路不安，金创药缺货涨价。':'药车已到，金创药降价。')+'</p>'));
+    for (const id of list) { const item=good(id), d={...item,price:askingPrice(s,id,item.price)}, own = d.own?.(G), c = this.card(d.kind || (id.startsWith('note') ? 'book' : id === 'wine' ? 'wine' : JADES[id] ? 'jade' : 'med_' + id.replace('5', '')), [.8, .7, .5], d.name, `${d.sub ? d.sub + '　' : ''}${d.desc}`), q = el(`<button ${own || s.silver < d.price ? 'disabled' : ''}>${own ? '已有' : d.price + ' 两'}</button>`); q.onclick = () => { s.silver -= d.price; this.audio.play('coins'); if (!d.own) G.toast('买下 ' + d.name); d.buy(G); G.persist(true); this.shop(title, list); }; c.append(q); b.append(c); } this.frame(title, b, 'narrow'); }
   forge() { const G = this.G, s = G.save, b = el('<div class="list"></div>'); b.append(el(`<p class="dim">银两 ${s.silver}　兵器每锻一次攻击提升约一成，护具提升半成，最高 +9。</p>`)); for (const k in s.weapons) { if (k === 'fist') continue; const w = WEAPONS[k], n = s.weapons[k], cost = Math.round((40 + w.atk * 6) * (1 + n * .7)), c = this.card(w.kind, [.9, .6, .4], `${w.name} +${n}`, `攻击 +${weaponAtk(w, n)}${n < 9 ? ` → +${weaponAtk(w, n + 1)}` : ''}${n < 9 ? '<br>用料　' + useText(s, 'weapon', n) : ''}`), q = el(`<button ${n >= 9 || s.silver < cost || !canForge(s, 'weapon', n) ? 'disabled' : ''}>${n >= 9 ? '已至极' : cost + ' 两'}</button>`); q.onclick = () => { if (!payForge(s, 'weapon', n)) return; s.silver -= cost; s.weapons[k]++; G.calc(); this.audio.play('forge'); this.forge(); }; c.append(q); b.append(c); } forgeRows(this, b); if (b.children.length < 2) b.append(el('<p>身上没有可锻的东西。</p>')); oreRows(this, b); this.frame('锻造', b, 'narrow'); }
   herbShop() { herbShop(this); }
   grocerShop() { grocerShop(this); }

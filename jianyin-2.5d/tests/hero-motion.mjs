@@ -1,3 +1,4 @@
+import { EXCHANGE as E } from '../src/data/exchange.js';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { weaponBatch } from '../src/game/heroGrip.js';
@@ -353,6 +354,54 @@ export function heroMotion({ J, begin, full }) {
     check(p.ghosts.length && p.ghosts.every(h=>h.dir === 'back'), '纵向闪避残影转身');
   }
 
+  function exchange(hz) {
+    const dt=1/hz, id=hz+' 帧 ';
+    const frames=new Set();
+    const advance=(p,t)=>{for (let j=0;j<Math.ceil(t*hz);j++)frames.add(sample(p,dt).f);};
+    const p=start(), attacker=J().makeFoe('thug',p.x+1.4,p.z,1,{rest:99,block:0,aggro:true});
+    g.mouse.r=true;
+    p.parryCd=p.inv=0;
+    advance(p,.11);
+    check(p.guard && p.motion.brace && frames.size>=3,id+'格挡没有举剑');
+    p.aim=0;
+    check(g.hurtPlayer(8,attacker)==='parry',id+'未弹开来刀');
+    g.mouse.l=true;
+    advance(p,.17);
+    check(!p.act && p.riposte>0 && p.motion.deflect,id+'按住普攻误触反击或缺少弹剑');
+    const time=p.riposte, at=p.motion.f;
+    g.paused=true; advance(p,.11); g.paused=false;
+    check(time===p.riposte && p.motion.f===at,id+'暂停时反击计时仍在走');
+    g.tap();
+    sample(p,dt);
+    check(!p.guard && !p.parry && p.act?.motion?.counter && !p.riposte,id+'点按没有消耗一次反击');
+    g.mouse.l=false;
+    advance(p,.72);
+    check(p.guard && !p.parry && !p.act && p.motion.brace,id+'反击后没有回防或白送弹反');
+    p.aim=0;p.inv=p.parry=0;p.qi=100;
+    g.hurtPlayer(8,attacker);
+    frames.clear();advance(p,.20);
+    check([...frames].some(f=>f>=E.brace && f<E.parry),id+'挡住后未卸力');
+    g.tap();advance(p,.06);
+    check(!p.act && p.guard,id+'普通格挡误触反击');
+    g.want=null;g.mouse.r=false;
+    advance(p,.25);
+    check(p.motion.rest && !p.motion.brace,id+'松开格挡未落腕');
+    p.inv=0;
+    g.hurtPlayer(20,attacker);
+    frames.clear();advance(p,.38);
+    check([...frames].filter(f=>f>=E.hurt && f<E.end).length>=3,id+'受伤缺少回正动作');
+    const a=start();
+    g.tap();advance(a,.11);
+    check(!a.act?.motion?.contact,id+'空挥误触命中回震');
+    const b=start(), target=J().makeFoe('thug',b.x+1.5,b.z,1,{dummy:true,block:0});
+    g.foes=[target];g.tap();
+    let bound=false;
+    // 木桩也应反馈命中，测试只读动作，不凭特效数量判断。
+    for (let i=0;i<hz*.21;i++) {g.update(dt);bound ||= b.motion.bind>0;}
+    check(bound,id+'命中没有回震');
+    g.foes=[];g.mouse.r=g.mouse.l=false;
+  }
+
   function upright() {
     for (const [weapon,combat] of [['fist',0],['fist',3],['iron',0],['iron',3]]) {
       const p=start(weapon);
@@ -450,6 +499,7 @@ export function heroMotion({ J, begin, full }) {
     for (const weapon of ['iron','wild','hunt']) defend(weapon);
     change('iron');
     change('wild');
+    for (const hz of [30,60,120]) exchange(hz);
     upright();
     encounter();
     skills();

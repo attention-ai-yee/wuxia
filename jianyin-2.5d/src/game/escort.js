@@ -1,3 +1,4 @@
+import { delivered } from './roadState.js';
 import { EMIT } from '../data/effects.js';
 // 押镖：马拉着镖车沿路走，镖师跟在车旁助战；岔口选路，路上会有人要买路钱、断车轴、惊马
 import { T } from '../engine/fx.js';
@@ -91,6 +92,7 @@ export function stepEscort(g, dt) {
 
 function arrive(g) {
   const e = g.escort, s = g.save, r = (E.pay.base + s.lv * E.pay.lv) * e.pay * (s.side.flag?.done ? 1 + SIDE.flag.reward.escortBonus : 1), whole = e.hp / e.max; endEscort(g);
+  delivered(s);
   s.escorts = (s.escorts || 0) + 1; g.give({ silver: Math.round(r * (.6 + .4 * whole)), pill: 2 }); g.gainXp((E.pay.xp + s.lv * E.pay.xpLv) * Math.max(1, e.pay)); s.sp++;
   g.toast(`${CARGO[e.kind].name}平安送到，修为 +1`, 'gold'); g.audio.play('good'); g.persist(true);
 }
@@ -112,12 +114,12 @@ export function stepHorse(e, dt) {
   const hx = e.x + e.face * E.lead * (1 - wide * .35), hz = e.z + clamp(e.dz || 0, -1, 1) * 1.1 + .02; e.hx = lerp(e.hx, hx, dt ? 1 - Math.exp(-dt * 9) : 1); e.hz = lerp(e.hz, hz, dt ? 1 - Math.exp(-dt * 9) : 1);
 }
 
-export function drawEscort(g, dt) {
-  const e = g.escort; if (!e) return; const v = g.view, go = e.moving > 0, [w, h] = E.cart, [hw, hh] = E.horse;
+export function drawEscort(g, dt, e=g.escort, guard=g.guard) {
+  if (!e) return; const v = g.view, go = e.moving > 0, [w, h] = E.cart, [hw, hh] = E.horse;
   stepHorse(e, dt);
   const hy = v.ground(e.hx, e.hz), f = go ? Math.floor(((e.gait % 1) + 1) % 1 * E.frames) : E.frames, tilt = e.halt === 'axle' ? -.12 : 0;
   v.sprite('p_wagon', { x: e.x, y: e.gy + (go ? Math.abs(Math.sin(e.gait * 6)) * .03 : 0), ground: e.gy, z: e.z, w, h, face: e.face, flash: e.flash, rot: tilt });
   v.sprite('p_horse' + f, { x: e.hx, y: hy, ground: hy, z: e.hz, w: hw, h: hh, face: e.face, flash: e.flash * .4 });
   if (go && dt && g.fx.random() < EMIT.cart * dt) g.fx.spawn({ type: T.SMOKE, x: e.x - e.face * .8, y: e.gy + .15, z: e.z + .3, w: .7, grow: 1.3, up: 1, life: .7, color: [.72, .62, .46], a: .16, add: 0, v: [-e.face * .5, .3, 0] });
-  if (g.guard) drawActor(v, g.guard, dt);
+  if (guard) drawActor(v, guard, dt);
 }
