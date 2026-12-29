@@ -19,6 +19,8 @@ let queue = [], lanes = 0, onStep;
 export async function loadMeta() {
   A.meta = await (await fetch(at('assets/meta.json'))).json();
   for (const n of TILES) urls[n] = at(`assets/tile/${n}.webp`);
+  if (A.meta.char.hero?.cels) urls.heroSteps = at('assets/char/hero-steps.webp');
+  if (A.meta.char.hero?.oblique) urls.heroOblique = at('assets/char/hero-oblique.webp');
   for (const n in A.meta.char) urls[n] = at(`assets/char/${n}.webp`);
   for (const n in A.meta.world) urls[n] = at(`assets/world/${n}.webp`);
   for (const n of A.meta.depth) urls['deep_' + n] = at(`assets/depth/${n}.webp`);
@@ -32,7 +34,13 @@ function next() {
 }
 /** 取这几张贴图，已经在排队的提到最前面 */
 export function want(keys, first = true) {
-  const list = [...new Set(keys)].filter(k => urls[k] && !A.tex[k]);
+  const unique = new Set(keys);
+  const steps = unique.has('hero') && urls.heroSteps;
+  if (steps) {
+    unique.add('heroSteps');
+    unique.add('heroOblique');
+  }
+  const list = [...unique].filter(k => urls[k] && !A.tex[k]);
   for (const key of list) jobs[key] ||= (() => {
     const job = { fetch: () => tex(urls[key], { repeat: TILES.includes(key) }) };
     job.wait = new Promise((done, fail) => { job.done = done; job.fail = fail; }); job.wait.catch(() => { delete jobs[key]; });
@@ -40,7 +48,13 @@ export function want(keys, first = true) {
   })();
   if (first) { const front = new Set(list); queue = [...queue.filter(k => front.has(k)), ...queue.filter(k => !front.has(k))]; }
   next();
-  return Promise.all(list.map(k => jobs[k].wait));
+  const loaded=Promise.all(list.map(k => jobs[k].wait));
+  if (steps) return loaded.then(textures=>{
+    A.tex.hero.userData.steps=A.tex.heroSteps;
+    A.tex.hero.userData.oblique=A.tex.heroOblique;
+    return textures;
+  });
+  return loaded;
 }
 export const wantAll = () => want(Object.keys(urls), false);
 export const onLoad = fn => { onStep = fn; };

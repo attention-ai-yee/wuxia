@@ -72,9 +72,9 @@ function prepare(save) {
       for (let i = 0; list.length < take; i++) {
         hit = false;
         const key = turn ? (i<15 ? 'D' : i<25 ? 'A' : i<34 ? 'W' : '') :
-          join ? (i<13 ? 'D' : '') : combo || rest || shift ? '' : name.at(-1);
+          join ? (i<13 ? 'D' : '') : combo || rest || shift ? '' : name.slice(walk ? 4 : 3);
         g.keys.clear();
-        if (key) g.keys.add('Key'+key);
+        for (const letter of key) g.keys.add('Key'+letter);
         if (i === (join ? 13 : rest ? 3 : 0) && attack) g.controls.perform('attack','KeyK');
         if (i === (join ? 19 : rest ? 5 : 72) && attack) g.controls.release('KeyK');
         if (shift) {
@@ -125,6 +125,7 @@ function prepare(save) {
 }
 
 const names = ['combo','runW','runS','runA','runD','turn','join','walkW','walkS','walkA','walkD',
+  'walkWA','walkWD','walkSA','walkSD','runWA','runWD','runSA','runSD',
   'restSword','restSaber','restBow','equip'];
 const smoke = ['人物规范','动作流畅','纵向跑姿','上下走步态','走路平稳','转身不变薄','战斗对照','键位','人物与版本'];
 const expected = await runLogic('战斗对照',combatTrace);

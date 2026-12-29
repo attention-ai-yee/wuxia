@@ -65,7 +65,7 @@ export function archeryPose(a) {
 // 握点随画格，腕角在相邻格之间转动。挥砍时的手腕活动范围沿用所有持刀角色的限制。
 export function motionAngle(m, pose, arm, limits) {
   if (pose.carry !== undefined) {
-    if (pose.trailing || pose.dir !== 'side' || arm === undefined) return pose.carry;
+    if (pose.trailing || pose.oblique || pose.dir !== 'side' || arm === undefined) return pose.carry;
     if (arm < 0) arm += tau;
     return clamp(pose.carry, arm + limits.back, arm + limits.on);
   }

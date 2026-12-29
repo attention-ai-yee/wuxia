@@ -1,3 +1,4 @@
+import { jacket, collar, clenched } from './bearing.mjs';
 import { sling } from './sling.mjs';
 import { source, joint, offset, polar, points, elbowBend } from './parts.mjs';
 
@@ -28,7 +29,7 @@ const shin = step([271,373], '249,391 265,388 281,386 293,394 295,449 248,455', 
 const shoe = step([260,448], '235,446 267,444 283,442 322,439 320,489 225,491');
 
 // 脚尖离地绕踝，着地绕脚掌。前脚落地后，膝仍在缓冲，不能把脚底拉离地面。
-function leg(g, hip, [x, y, pitch = 0]) {
+function leg(g, hip, [x, y, pitch = 0], fine) {
   const sole = [x, y], ankle = offset(sole, -2, -30, pitch);
   const knee = joint(hip, ankle, 111, 98, -1);
   // 膝盖向前送，后跟离地时小腿折回，避免跨步时膝盖顶到腰带。
@@ -37,21 +38,23 @@ function leg(g, hip, [x, y, pitch = 0]) {
     knee[0] -= 13*tuck;
     knee[1] += 10*tuck;
   }
-  thigh(g, hip, knee);
+  thigh(g, hip, knee, fine ? .88 : 1);
   shin(g, knee, ankle);
-  shoe(g, ankle, pitch, x < -20 ? .87 : 1);
+  const scale=fine ? .945+.055*Math.tanh(x/44) : x < -20 ? .87 : 1;
+  shoe(g, ankle, pitch, scale);
 }
 
 export function side(g, v) {
   const { x, y, lean, turn, chin, scarf, tail, front, back, upper, lower, counter, fold } = v;
   // 跑姿母版的肩线和腰线有偏移，站直时分别校正衣领、肩胛与腰带。
   const tall = v.upright ?? 0;
-  const hip = [x, y], skull = polar(hip, 146+5*tall, lean);
-  const gaze = chin-5*tall;
+  const poised=!!v.fine;
+  const hip = [x,y], skull=polar(hip,poised ? 154 : 146+5*tall,lean);
+  const gaze = poised ? -10 + chin*.55 : chin-5*tall;
   const facing = 1 + turn * .07;
   const tucked=v.drawArm ? Math.max(0, (16-v.drawArm[0])/58) : 0;
-  const near = offset(hip, 25 + turn * 18 - 29*tucked-5*tall, -69 + turn*4-5*tall, lean);
-  const far = offset(hip, -21 + turn * 9 + 43*tucked+11*tall, -67 - turn * 5-5*tall, lean);
+  const near = offset(hip, 25 + turn * (poised?12:18) - 29*tucked+(poised ? 3 : -5*tall), -69 + turn*4-(poised?1:5*tall), lean);
+  const far = offset(hip, 43*tucked + (poised ? -20 : -21+turn*9+11*tall), -67 - turn * 5-(poised?2:5*tall), lean);
   const elbow = polar(near, 72, upper), wrist = polar(elbow, 69, lower);
   const rear = polar(far, 72, counter), free = polar(rear, 66, fold);
   if (v.drawArm) {
@@ -71,24 +74,31 @@ export function side(g, v) {
     rear[0]+=9*tucked;
     free[0]+=11*tucked;
   }
-  if (!v.pull) farArm();
+  if (!v.pull && !poised) farArm();
   g.save();
   g.filter='brightness(85%)';
-  leg(g, offset(hip, -16 - turn * 7, 39), back);
+  leg(g, offset(hip, -16 - turn * 7, 39), back, poised);
   g.restore();
   inner(g, offset(hip, 2, 1), tail * .42 + 5, .94, .93);
-  leg(g, offset(hip, 16 + turn * 7, 40), front);
-  if (v.relaxed) lap(g,offset(hip,-2,-2),-3+tall,-.98,1.045);
-  if (v.relaxed) lap(g, offset(hip, -2, -2), 4 + lean*1.3 - 9*tall, 1.12, 1.02);
-  else skirt(g, offset(hip, 2, -3), tail, 1, 1.04);
-  coat(g, hip, lean - 8 + 7*tall, facing, 1+.05*tall);
+  leg(g, offset(hip, 16 + turn * 7, 40), front, poised);
+  if (poised && !v.relaxed) {
+    const flare=Math.min(1,Math.abs(front[0]-back[0])/205);
+    const lead = Math.max(front[0],back[0]);
+    lap(g,offset(hip,-3,-2),1-lead*.087,-1.09,.96-.085*flare);
+    lap(g,offset(hip,-2,-2),11+7*flare+(tail+10)*.28,1.16,.99);
+  } else if (v.relaxed) {
+    lap(g,offset(hip,-2,-2),-3+tall,-.98,1.045);
+    lap(g,offset(hip,-2,-2),4+lean*1.3-9*tall,1.12,1.02);
+  } else skirt(g, offset(hip, 2, -3), tail, 1, 1.04);
+  if (poised) jacket(g,hip,lean);
+  else coat(g, hip, lean - 8 + 7*tall, facing, 1+.05*tall);
   // 衣带下和背光的衣褶补一层淡青墨，顺着腰线淡出，不影响头脸和足下。
   g.save();
   g.globalCompositeOperation='source-atop';
   const wash=g.createLinearGradient(x,y-80,x,y+185);
   wash.addColorStop(0,'rgba(28,113,183,0)');
-  wash.addColorStop(.40,'rgba(28,113,183,.30)');
-  wash.addColorStop(.74,'rgba(28,113,183,.23)');
+  wash.addColorStop(.40,poised?'rgba(51,92,110,.18)':'rgba(28,113,183,.30)');
+  wash.addColorStop(.74,poised?'rgba(51,92,110,.14)':'rgba(28,113,183,.23)');
   wash.addColorStop(1,'rgba(28,113,183,0)');
   g.fillStyle=wash;
   g.beginPath();
@@ -96,10 +106,22 @@ export function side(g, v) {
   g.lineTo(x+110,y+185); g.lineTo(x-120,y+185);
   g.fill();
   g.restore();
+  if (poised && !v.pull) {
+    // 远手从衣身后面画入，肤色不能吃到衣襟上的青墨。
+    g.save();
+    g.globalCompositeOperation='destination-over';
+    cuff(g,far,rear);
+    if (v.relaxed) palm(g,rear,free);
+    else clenched(g,rear,free);
+    g.restore();
+  }
   if (v.sling) sling(g,hip,'side',lean);
-  belt(g, hip, -turn * 11 - 5*tall, 1.04);
-  head(g, skull, gaze);
-  ribbon(g, offset(skull, -17, 9, gaze), scarf);
+  if (poised) collar(g,hip,skull,lean,gaze,scarf+27);
+  else {
+    belt(g, hip, -turn * 11 - 5*tall, 1.04);
+    head(g, skull, gaze);
+    ribbon(g, offset(skull, -17, 9, gaze), scarf);
+  }
   if (v.pull) farArm();
   const straight = v.drawArm || Math.abs(upper - lower) < 56;
   if (straight) bracer(g, elbow, wrist);
@@ -110,3 +132,5 @@ export function side(g, v) {
   pose.off = points(skull, hip, free, rear, []).hand;
   return pose;
 }
+
+export const profileParts = { thigh, shin, shoe, bracer, lap, cuff };

@@ -91,7 +91,11 @@ vec4 projectSprite(vec3 w){
     // 朝镜头跨出的靴尖在画面上低于中点，深度仍应落在地表上。
     // 倒影整个在脚底以下，照搬这一步会浮到地面上，雪地和石板上就多出一个倒着的人。
     #ifndef MIRROR
-    if(aPace.y<0. && w.y<aPos.w) {
+    bool nearSole=aPace.y<0.;
+#ifdef MAIN_HERO
+    nearSole=nearSole||aStep.w>0.||abs(aStep.y)>.0001;
+#endif
+    if(nearSole && w.y<aPos.w) {
       vec3 sole=vec3(w.x,aPos.w,w.z+(aPos.w-w.y)/${TAN});
       clip=projectionMatrix*viewMatrix*vec4(sole,1.);
     }
@@ -107,6 +111,9 @@ void common_(){ vAsh=aFall.w; vUv=aUv.xy+uv*aUv.zw; vTint=aTint; vFx=aFx; vH=pos
 const VARY = `varying float vAsh; varying vec2 vUv; varying vec4 vTint; varying vec4 vFx; varying vec3 vW; varying float vH; varying vec2 vFoot; varying float vGlow; varying float vS; varying float vW2; uniform float uKind; uniform sampler2D map;`;
 
 const MAIN_V = ATTRS + `
+#ifdef MAIN_HERO
+varying vec4 vCel;
+#endif
 uniform float uHero;
 varying float vRelief;
 varying vec2 vLighting;
@@ -130,6 +137,11 @@ void main(){
   if(aFx.w<=0. || (uSplit && (aFx.w<1.)!=uFade)){ gl_Position=vec4(2.,2.,2.,1.); return; }
 #endif
   common_();
+#ifdef MAIN_HERO
+  // 斜向和纵向在靴底下多留一段，避免把迎面的一步挤回原来的画幅。
+  vec2 pos=vec2((uv.x-.5)*640./(512.+aStep.w),uv.y)*aCel.w;
+  vCel=vec4(aCel.xy+pos,pos.x,aCel.z);
+#endif
   vRelief=aPup.x;
   vLighting=vec2(vFoot.x,uHero);
 #ifndef PROP
@@ -156,12 +168,30 @@ varying vec4 vCover;
 #endif
 uniform sampler2D tDeep; varying float vRelief;
 uniform vec2 uTexel; uniform float uSnow, uDeep; uniform vec3 uBounce; uniform vec2 uShadowDir;
+#ifdef MAIN_HERO
+varying vec4 vCel;
+uniform sampler2D tCels;
+uniform float uCelPx;
+#define SAMPLE(p) (vCel.w>0. ? texture2D(tCels,p) : texture2D(map,p))
+#define LOD(p,l) (vCel.w>0. ? textureLod(tCels,p,l) : textureLod(map,p,l))
+#else
+#define SAMPLE(p) texture2D(map,p)
+#define LOD(p,l) textureLod(map,p,l)
+#endif
 void main(){
-  vec4 t=texture2D(map,vUv);
+  vec2 st=vUv, px=uTexel;
+#ifdef MAIN_HERO
+  if(vCel.w>0.){
+    if(abs(vCel.z)>vCel.w) discard;
+    st=vCel.xy*uCelPx;
+    px=vec2(uCelPx);
+  }
+#endif
+  vec4 t=SAMPLE(st);
   float fw=max(fwidth(t.a),.0001);
   float a=clamp((t.a-.42)/fw+.5,0.,1.);
   if(vAsh>0.){
-    float grain=fbm(vUv/uTexel*.048)*.62+fbm(vUv/uTexel*.012)*.38;
+    float grain=fbm(st/px*.048)*.62+fbm(st/px*.012)*.38;
     float edge=grain+.25*vH-vAsh*1.35;
     a*=smoothstep(.0,.13,edge);
     t.rgb=mix(t.rgb,vec3(.13,.11,.105),.68*(1.-smoothstep(.0,.26,edge)));
@@ -170,28 +200,28 @@ void main(){
   vec3 c=dress(t.rgb,vTint); if(vTint.a<.001) c*=vTint.rgb;
   if(uSnow>0.){
     // 朝上的边缘积雪
-    float up=texture2D(map,vUv+vec2(0.,uTexel.y*7.)).a;
+    float up=SAMPLE(st+vec2(0.,px.y*7.)).a;
     float l=dot(t.rgb,vec3(.33));
-    float s=(1.-up)*.9+smoothstep(.35,.8,l+noise(vUv/uTexel*.05)*.35-.1)*smoothstep(.15,1.,vH)*.55;
+    float s=(1.-up)*.9+smoothstep(.35,.8,l+noise(st/px*.05)*.35-.1)*smoothstep(.15,1.,vH)*.55;
     c=mix(c,vec3(.93,.95,.98),clamp(s,0.,.92)*uSnow*(1.-uKind));
   }
   float side=0., rim=0., skin=0., lightCloth=0.;
   if(uKind>.5){
     // 从剪影的模糊透明度估出朝向：迎光微亮、背光微暗，保留立体感但不过曝
-    vec2 d=uTexel*11.; float ax=textureLod(map,vUv+vec2(d.x,0.),3.5).a-textureLod(map,vUv-vec2(d.x,0.),3.5).a, ay=textureLod(map,vUv+vec2(0.,d.y),3.5).a-textureLod(map,vUv-vec2(0.,d.y),3.5).a;
-    side=clamp(ay*.55-ax*vS*sign(uShadowDir.x)*1.1,-1.,1.); rim=smoothstep(.98,.55,textureLod(map,vUv,3.).a);
+    vec2 d=px*11.; float ax=LOD(st+vec2(d.x,0.),3.5).a-LOD(st-vec2(d.x,0.),3.5).a, ay=LOD(st+vec2(0.,d.y),3.5).a-LOD(st-vec2(0.,d.y),3.5).a;
+    side=clamp(ay*.55-ax*vS*sign(uShadowDir.x)*1.1,-1.,1.); rim=smoothstep(.98,.55,LOD(st,3.).a);
     // 区分浅色衣料与暖色肤色：浅色衣料多沾场景色，肤色少沾
     float mx=max(t.r,max(t.g,t.b)), mn=min(t.r,min(t.g,t.b)), sat=(mx-mn)/max(mx,.01);
     skin=smoothstep(.07,.22,t.r-t.b)*smoothstep(.45,.75,t.r)*(1.-smoothstep(.38,.58,sat));
     lightCloth=smoothstep(.36,.12,sat)*smoothstep(.36,.72,mx)*(1.-skin*.75);
     // 保留墨线轮廓，只在最粗黑边处微柔，并补衣纹暗部与淡纸纹，让线条和质感接近场景
-    vec3 soft=dress(textureLod(map,vUv,2.2).rgb,vTint); if(vTint.a<.001) soft*=vTint.rgb;
+    vec3 soft=dress(LOD(st,2.2).rgb,vTint); if(vTint.a<.001) soft*=vTint.rgb;
     float ink=smoothstep(.24,.06,dot(t.rgb,vec3(.33)))*rim;
     c=mix(c,soft*.42,ink*.15);
-    vec3 midBlur=textureLod(map,vUv,1.8).rgb;
+    vec3 midBlur=LOD(st,1.8).rgb;
     float fold=clamp(dot(midBlur-t.rgb,vec3(.33)),0.,.28);
     c*=1.-fold*.55;
-    vec2 tp=vUv/uTexel;
+    vec2 tp=st/px;
     float grain=(noise(tp*.18)-.5)*.055+(noise(tp*.45)-.5)*.035;
     c*=1.+grain*(.38+lightCloth*.62);
   }
@@ -260,6 +290,13 @@ void main(){
     pale*=1.-.47*smoothstep(.48,.68,dot(c,vec3(.299,.587,.114)));
     vec3 fill=mix(vec3(-.54,-.59,-.50),pale,silk);
     c*=1.+mix(vec3(.035),fill,warm)*vLighting.y*(1.-envSh)*lightCloth;
+#ifdef MAIN_HERO
+    // 暖色路面的反光会盖住半阴处的衣纹，只在衣料暗部补淡青墨。
+    if(vCel.w>0.) {
+      float foldShade=smoothstep(.18,.37,envSh)*(1.-smoothstep(.56,.95,envSh))*warm*lightCloth*(1.-skin);
+      c*=1.-vec3(.32,.29,.23)*foldShade;
+    }
+#endif
     // 迎光微弱轮廓提气，再经高光压缩曲线压住白衣过曝，使之不冲破场景亮部也不触发泛光
     c+=uSun*rim*max(0.,-side)*.045*(1.-sh*.75);
     float l=dot(c,vec3(.299,.587,.114));
@@ -279,8 +316,14 @@ void main(){
   gl_FragColor=vec4(c,a*vFx.w);
 #endif
 }`;
-const SHADOW_V = ATTRS + `uniform vec2 uShadowDir; uniform float uLen, uKind;
-void main(){ common_(); vec2 p=pose(); float d=deep(p), h=(aPos.y-aPos.w)/${STRETCH.toFixed(5)}+p.y-d*${SIN};
+const SHADOW_V = ATTRS + `
+uniform vec2 uShadowDir; uniform float uLen, uKind;
+void main(){
+#ifdef MAIN_HERO
+  // 主角走跑由双足分别投下接触阴影，不再把整条腿重复投到地上。
+  if(aCel.w>0.){gl_Position=vec4(2.,2.,2.,1.);return;}
+#endif
+  common_(); vec2 p=pose(); float d=deep(p), h=(aPos.y-aPos.w)/${STRETCH.toFixed(5)}+p.y-d*${SIN};
   // 人物与草木按“正对着光”的剪影投影，影子才有身形，不是一条细线
   vec2 q=normalize(vec2(uShadowDir.y,-uShadowDir.x)); if(q.x<0.) q=-q; vec2 across=mix(vec2(1.,0.),q,max(uKind,step(.05,aFx.x)*.75)); across*=mix(1.,.8,uKind); across=mix(across,vec2(1.,0.),aFall.z);
   vec3 w=vec3(aPos.x+p.x*across.x+h*uShadowDir.x*uLen, 0., aPos.z+aSize.w+fallZ-d-.17*uKind+p.x*across.y+h*uShadowDir.y*uLen); vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`;
@@ -380,7 +423,8 @@ export class SpriteBatch {
     const q = opt.deep ? relief[opt.base ? 0 : 1] : opt.actor ? actor : quad;
     g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv);
     this.a = {};
-    this.fields = this.dynamic ? DYNAMIC : FIELDS;
+    const steps=opt.hero && tex.userData?.steps;
+    this.fields = steps ? [...DYNAMIC,'aCel','aStep'] : this.dynamic ? DYNAMIC : FIELDS;
     for (const f of this.fields) {
       const at = new THREE.InstancedBufferAttribute(new Float32Array(this.cap * 4), 4);
       if (opt.dynamic) at.setUsage(THREE.DynamicDrawUsage);
@@ -391,9 +435,15 @@ export class SpriteBatch {
     const im = tex.image || { width: 1024, height: 1024 };
     const u = { ...G, map: { value: tex }, uTexel: { value: new THREE.Vector2(1 / im.width, 1 / im.height) }, uKind: { value: opt.kind || 0 }, uBounce: BOUNCE, uLen: { value: opt.shadow ?? 1 }, tDeep: { value: opt.deep || null }, uDeep: { value: opt.deep ? DEEP : 0 } };
     u.uHero = { value: opt.hero ? 1 : 0 };
+    if (steps) {
+      this.sheets=tex.userData;
+      u.tCels={value:steps};
+      u.uCelPx={value:1/steps.image.width};
+    }
     const mk = (v, f, o) => {
       const mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: v, fragmentShader: f, side: THREE.DoubleSide, ...o });
       if (!this.dynamic) mat.defines.PROP = 1;
+      if (steps) mat.defines.MAIN_HERO=1;
       const m = new THREE.Mesh(g, mat);
       m.frustumCulled = false;
       return m;
@@ -408,6 +458,7 @@ export class SpriteBatch {
     if (!this.dynamic) this.veiled = new THREE.InstancedBufferAttribute(new Float32Array(this.cap), 1);
     if (this.layer) {
       Object.assign(this.layer.material.uniforms, u);
+      if (steps) this.layer.material.defines.MAIN_HERO=1;
       this.layer.visible = false;
       this.mesh.add(this.layer);
       if (this.dynamic) {
@@ -458,6 +509,18 @@ export class SpriteBatch {
     const u = s.uv; if (u) a.aUv.setXYZW(i, u[0], u[1], u[2], u[3]); else a.aUv.setXYZW(i, 0, 0, 1, 1);
     a.aFx.setXYZW(i, s.sway || 0, s.upright || 0, s.flash || 0, s.alpha ?? 1);
     const t = s.tint; if (t) a.aTint.setXYZW(i, t[0], t[1], t[2], t[3] || 0); else a.aTint.setXYZW(i, 1, 1, 1, 0);
+    if(a.aCel) {
+      if(s.step) a.aStep.set(s.step,i*4);
+      else a.aStep.setXYZW(i,0,0,0,0);
+      if (s.cel) {
+        // 只有主角读独立画格，同批的侠客和旧招式仍取共用图集。
+        const sheet=s.oblique ? this.sheets.oblique : this.sheets.steps;
+        const u=this.mesh.material.uniforms;
+        u.tCels.value=sheet;
+        u.uCelPx.value=1/sheet.image.width;
+        a.aCel.set(s.cel.rect,i*4);
+      } else a.aCel.setXYZW(i,0,0,0,0);
+    }
     if (a.aAxis) {
       if (s.pace) a.aPace.set(s.pace, i * 4);
       else a.aPace.setXYZW(i, s.bend || 0, 0, s.lightX ?? 0, +(s.lightX !== undefined));

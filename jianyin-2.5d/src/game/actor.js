@@ -1,3 +1,5 @@
+import { heroFrame } from './heroFrames.js';
+import { footfall } from './footfall.js';
 import { bladeGlint } from './exchange.js';
 import { EXCHANGE } from '../data/exchange.js';
 import { sheathe } from './scabbard.js';
@@ -13,7 +15,7 @@ import { heroMotion, bladeEdge } from './heroMotion.js';
 import { recoil } from './impact.js';
 import { REACTION, FALL } from '../data/effects.js';
 import { GAIT } from '../data/rules.js';
-import { STRIDE, CUT, HOLD, TRAIL, LOW_SWORD } from '../data/hero-motion.js';
+import { STRIDE, CUT, HOLD, TRAIL, LOW_SWORD, DETAIL } from '../data/hero-motion.js';
 import { HEM } from '../data/timing.js';
 import * as THREE from 'three';
 
@@ -46,7 +48,8 @@ const metaSeq = v => (Array.isArray(v) ? Array.from({ length: v[1] }, (_, i) => 
 export const WTEX = {};
 const heldUV = [0, 0, 1, .5], looseUV = [0, .5, 1, .5];
 const swordUV = {
-  held: [0, 0, 1, 1/3], loose: [0, 1/3, 1, 1/3], back: [0, 2/3, 1, 1/3],
+  palm: [0, 0, 1, .25], held: [0, .25, 1, .25],
+  loose: [0, .5, 1, .25], back: [0, .75, 1, .25],
 };
 const WLEN = { sword: 1.42, saber: 1.35, staff: 2.2, dagger: .72, bow: 1.45 };
 export function initWeapons() {
@@ -56,13 +59,19 @@ export function initWeapons() {
     // 放进同一张图，第一次有人倒下时不必临时编译新材质。
     const atlas = c.cloneNode();
     const offset = n === 'sword' ? h : 0;
-    atlas.height = h * 2 + offset;
+    atlas.height = h * 2 + offset * 2;
     const layers = atlas.getContext('2d');
     if (offset) sheathe(layers,c);
     layers.drawImage(c, 0, offset);
     const fist = n === 'bow' ? 0 : TRAIL.guardGap / WLEN[n] * h;
     g.clearRect(0, h * (1 - (GRIP[n] ?? .13)) - fist / 2, w, fist);
     layers.drawImage(c, 0, offset+h);
+    if (offset) {
+      // 主角垂剑时有纵深缩短，按拳宽让出整排指节，保留两端握柄。
+      const gap=DETAIL.palm*h;
+      g.clearRect(0,h*(1-.13)-gap/2,w,gap);
+      layers.drawImage(c,0,offset+2*h);
+    }
     const t = new THREE.CanvasTexture(atlas);
     t.colorSpace = THREE.NoColorSpace;
     t.anisotropy = 4;
@@ -100,7 +109,7 @@ export function drawActor(view, a, dt, hero = false) {
   const free = hero && a.act?.freeHand;
   const d = step - (a.gd ?? step); a.gd = step;
   const foe = !hero && a.moves && (m.bout || key === 'hero');
-  const motion = hero ? heroMotion(a, dt, d, k, TALL, m.spine) :
+  const motion = hero ? heroMotion(a, dt, d, k, TALL, m) :
     foe ? foeMotion(a, m, dt, k, TALL) : undefined;
   if (hero) a.motion = motion;
   // 走路与跑步按走过的距离换帧，每一步的跨度和位移对得上，脚不打滑
@@ -188,6 +197,14 @@ export function drawActor(view, a, dt, hero = false) {
   const sp = { x: ax, y: yy - 12 * k * TALL * STRETCH, ground: y0, z: a.z, w: 640 * k, h: 512 * k * TALL, face, upright: 1 - (fall?.turn || 0), uv: [(f % m.cols) / m.cols, 1 - (Math.floor(f / m.cols) + 1) / m.rows, 1 / m.cols, 1 / m.rows], tint: a.dye, flash, fall, alpha: a.alpha ?? 1, squash, rot, hem: hemOut, drive: driveOut, glow: a.glow || 0 };
   sp.axis = frameAxis(key, m, f);
   if (motion?.pace) sp.pace = motion.pace;
+  if (hero && !fall && !a.shade) {
+    sp.cel=heroFrame(m,f,motion);
+    if (sp.cel) {
+      sp.oblique=!!(motion?.transfer || m.oblique?.[motion?.oblique]?.[f]);
+      const [dx=0,dy=0,dz=0]=motion?.step||[];
+      sp.step=[dx,dy,dz,sp.cel.pad||0];
+    }
+  }
   view.sprite(key, sp);
   if (fall) {
     if (fall.weapon) drawDrop(view, a, fall, s);
@@ -198,11 +215,13 @@ export function drawActor(view, a, dt, hero = false) {
       view.contact(ax + reach * fall.dx, a.z + reach * fall.dz, .47 * s, .34 * s,
         contact * (i ? turn * .77 : .62));
     }
+  } else if (sp.cel) {
+    footfall(view,sp,s,k,TALL,a.air||0);
   } else if (!a.shade) { const air = clamp(1 - (a.air || 0) * .5, .2, 1) * (a.alpha ?? 1), wide = pose === 'dead' ? 1.1 : pose === 'strike' || pose === 'run' ? .72 : .5; view.contact(ax, a.z - .15, wide * s, .25 * s, .78 * air, true); if (pose !== 'dead') view.contact(ax, a.z - .13, .3 * s, .15 * s, .95 * air); }
   a.hx = ax; a.hy = yy + 1.1; a.hz = a.z;
   const w = a.wpn;
   const other = w && (free || motion?.free) && (m.off?.[f] || HOLD.off[f-P.windSeq[0]]);
-  const h = other || HAND[key]?.[f] || m.hand?.[f] || HAND[key]?.[0];
+  const h = other || sp.cel?.hand || HAND[key]?.[f] || m.hand?.[f] || HAND[key]?.[0];
   if (pose === 'dead' || !h) return;
   const [gx, gy] = gripPoint(sp, motion?.mount || h);
   a.hx = ax + face * gx * k;
@@ -224,8 +243,10 @@ export function drawActor(view, a, dt, hero = false) {
     // 持剑时手低于剑长，纵深方向的剑身按步态投影，不随每一帧的手高伸缩。
     if (hero && w==='sword' && !other && !a.act && !motion?.mount &&
         (motion?.rest || motion?.moving || motion?.brake)) {
-      const step = motion.dir==='side' && motion.moving;
-      const length = step ? (pose==='run' ? LOW_SWORD.run : LOW_SWORD.walk) : LOW_SWORD.projection[motion.dir];
+      const step = motion.dir==='side' && !motion.oblique && motion.moving;
+      const depth=motion.oblique ? 'front' : motion.dir;
+      const length = step ? (pose==='run' ? LOW_SWORD.run : LOW_SWORD.walk) :
+        motion.moving && pose==='walk' ? LOW_SWORD.depthWalk : LOW_SWORD.projection[depth];
       if (step && arm!==undefined && !motion.trailing) {
         const { follow, maxTurn } = LOW_SWORD;
         target += clamp(wrap(arm-target)*follow,-maxTurn,maxTurn);
@@ -236,7 +257,7 @@ export function drawActor(view, a, dt, hero = false) {
     const back = a.wback || motion?.behind || other ? -HOLD.layer : HOLD.layer;
     const side = w === 'bow' && (motion?.dir === 'front' || other) ? -face : face;
     const idle = hero && !(a.combatT > 0 || a.guard || a.act);
-    const uv = w === 'sword' ? (motion?.mount ? swordUV.back : back<0 ? swordUV.loose : swordUV.held)
+    const uv = w === 'sword' ? (motion?.mount ? swordUV.back : back<0 ? swordUV.loose : sp.cel && !other ? swordUV.palm : swordUV.held)
       : back<0 ? looseUV : heldUV;
     weaponBatch(view, w, tex, idle).add({
       x: hx - side * Math.sin(ang) * L * grip, y: hy - Math.cos(ang) * L * grip * STRETCH,

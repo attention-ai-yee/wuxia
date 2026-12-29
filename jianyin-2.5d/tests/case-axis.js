@@ -35,6 +35,10 @@ export function axisProbe({ THREE, view }, target, camera = view.cam) {
       const { aPos, aUv, aFx } = batch.a;
       const layer = aFx.getW(index) < 1 && batch.layer.visible ? batch.layer : batch.mesh;
       if (layer.material.vertexShader !== mat.vertexShader) throw new Error('人物批次切换了投影路径');
+      if (mat.defines.MAIN_HERO !== layer.material.defines.MAIN_HERO) {
+        mat.defines = { ...layer.material.defines };
+        mat.needsUpdate = true;
+      }
       mesh.geometry = batch.geo;
       foot.set(aPos.getX(index), aPos.getZ(index));
       cell.fromBufferAttribute(aUv, index);
@@ -108,7 +112,10 @@ export function checkRunAxis(J, actor, check) {
       check(false, '没有取到一个持剑侧跑的主角');
       return;
     }
-    const [x, y, bx, by] = samples[step % 8], h = A.meta.char.hero.hand[frame];
+    const details=A.meta.char.hero.cels?.[frame];
+    const part=details?.find(d=>d.rect.every((v,j)=>v===batch.a.aCel?.array[4*i+j]));
+    if(details) check(!!part,'主角步态图集坐标错误');
+    const [x,y,bx,by]=part?.axis||samples[step%8], h=part?.hand||A.meta.char.hero.hand[frame];
     const foot = new THREE.Vector3(actor.x, actor.gy, actor.z).applyMatrix4(camera.matrixWorldInverse);
     const unit = -.5 * target.width * camera.projectionMatrix.elements[0] / foot.z;
     let middle;
@@ -131,5 +138,72 @@ export function checkRunAxis(J, actor, check) {
   } finally {
     probe.dispose();
     target.dispose();
+  }
+}
+
+// 从同一镜头量小腿中心两侧的标记。整张立绘宽度不变时，靴子仍可能被局部挤扁。
+export function checkTravelWidth(J,begin,full,check) {
+  const {game:g,view,THREE,A}=J;
+  begin(full({map:'grove',weapon:'iron',armed:true,main:3}));
+  g.foes=[]; g.npcs=[];
+  const p=g.player, target=new THREE.WebGLRenderTarget(1440,810,{depthBuffer:false});
+  let probe;
+  try {
+    const widths=[];
+    for (const key of ['D','WD','SD','WA','SA']) {
+      g.keys.clear();
+      g.place(p,-12,4);
+      p.vel=0;
+      p.combatT=0;
+      p.drawAmount=0;
+      for(const c of key)g.keys.add('Key'+c);
+      let found=false;
+      for(let i=0;i<48;i++) {
+        g.update(1/60);
+        const m=p.motion;
+        if(i<12 || !m?.moving || m.transfer || Math.min(m.sample,16-m.sample)>.26)continue;
+        const dir=key.length===1 ? undefined : key.includes('W')?'away':'toward';
+        check(m.oblique===dir,key+' 主角没有朝行进方向迈步');
+        const row=(dir?A.meta.char.hero.oblique[dir]:A.meta.char.hero.cels)[m.f][m.part];
+        const batch=view.dyn.hero;
+        const index=batch.n-1;
+        check(batch.mesh.material.uniforms.tCels.value===(dir?A.tex.heroOblique:A.tex.heroSteps),
+          key+' 未取到该方向的原画');
+        const camera=view.cam.clone();
+        camera.aspect=target.width/target.height;
+        camera.zoom*=1.6;
+        camera.updateProjectionMatrix();
+        camera.updateMatrixWorld();
+        const foot=new THREE.Vector3(p.x,p.gy,p.z).applyMatrix4(camera.matrixWorldInverse);
+        // 连拍可能留下近景镜头。平移离屏相机对准脚下，保留实际景深和量尺。
+        camera.translateX(foot.x);
+        camera.translateY(foot.y);
+        camera.updateMatrixWorld();
+        const unit=-.5*target.width*camera.projectionMatrix.elements[0]/foot.z;
+        const width=unit*Math.abs(batch.a.aSize.getX(index))*30/640;
+        const height=512+(row.pad||0);
+        batch.flush(false);
+        probe=axisProbe(J,target,camera);
+        for (const j of [0,2]) {
+          const x=.6*row.feet[j]+.4*row.knees[j];
+          const y=.6*(row.feet[j+1]-30)+.4*row.knees[j+1];
+          const marks=[-15,15].map(dx=>[.5+(x+dx)/640,1-y/height,64,height/10]);
+          const [a,b]=probe.read(batch,index,marks);
+          const ratio=Math.abs(b.x-a.x)/width;
+          check(ratio>.86 && ratio<1.15,key+' 主角小腿投影宽度异常 '+ratio.toFixed(2));
+          widths.push([key,j/2,+ratio.toFixed(2)]);
+        }
+        probe.dispose();
+        probe=null;
+        found=true;
+        break;
+      }
+      check(found,key+' 未采到落地画格');
+    }
+    console.log('直行与斜行的双腿投影比例 '+JSON.stringify(widths));
+  } finally {
+    probe?.dispose();
+    target.dispose();
+    g.keys.clear();
   }
 }
