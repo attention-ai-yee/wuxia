@@ -1,3 +1,4 @@
+import { rushes } from './swordWard.js';
 // 首领的应对：护体与空门、藏锋、连环、抢药、看破。开关和数值见 src/data/wit.js
 import { MODE } from '../data/rules.js';
 import { CHAINS, MOB_WIT, WIT } from '../data/wit.js';
@@ -105,7 +106,7 @@ export function follow(g, f, a) {
   const next = CHAINS[f.kind]?.[a.m.t];
   if (!on(g, f)) return;
   if (f.chained) { f.chained = false; f.rest += WIT.chain.rest; return; }
-  if (!next || Math.random() > WIT.chain.odds[f.phase ? 1 : 0] * often(g)) return;
+  if (!next || (!rushes(g,f,a) && Math.random() > WIT.chain.odds[f.phase ? 1 : 0] * often(g))) return;
   f.link = next;
   f.rest = WIT.chain.gap;
 }

@@ -33,7 +33,7 @@ export function beginCast(g, id) {
     g.fx.spawn({ type: T.RING, x: p.x, y: p.gy + .1, z: p.z, w: 1, grow: 4, life: .4, color: [.6, .95, .82] });
   }
   const level = SKILLS[id].levels?.[(g.save.skills[id] || 1) - 1];
-  return { id, n: ++casts, paid: false, level };
+  return { id, n: ++casts, paid: false, level, started:g.time };
 }
 
 /** 普攻只续同类破绽，不改掉已经排好的下一手。 */

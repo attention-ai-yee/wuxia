@@ -214,7 +214,7 @@ export function normalAttack(g, p) {
   else { p.comboFoe = null; if (isAutoAim(g)) { const far = pickAutoTarget(g, AIM.autoRange); if (far) p.aim = Math.atan2(far.z - p.z, far.x - p.x); } }
   const a = p.aim, gap = near ? Math.hypot(near.x - p.x, near.z - p.z) : 2.4;
   const lunge = near ? clamp((gap - 1.3) * 9, 0, 7) : 3; p.kx = Math.cos(a) * lunge; p.kz = Math.sin(a) * lunge; g.act({ dur, wind, a0, a1, normal: true, aimLock: true, track: near, trackRange: R + 1.5 });
-  const action = p.act, strike = strikeCue(action, i, kind !== 'fist');
+  const started=g.time, action = p.act, strike = strikeCue(action, i, kind !== 'fist');
   // 收招记在主角身上，取消动作、换兵器都不能清掉。末击判定时再对齐到实际出手帧。
   const rest = INPUT.normalRest[kind];
   if (last) p.normalRest = wind + rest;
@@ -245,7 +245,7 @@ export function normalAttack(g, p) {
         g.fx.spawn({ type: T.CRACK, x, y: p.gy + .05, z, w: 3.6, life: .8, color: [.2, .12, .08], add: 0 });
       }
     }
-    const swing = {cue:action.motion};
+    const swing = {cue:action.motion,started};
     g.cone(p.x, p.z, a, R, half, f => { const hit=g.hitFoe(f, { normal: i + 1, swing, mul: power * rip, type: kind, el: g.buffs.oil ? 'burn' : undefined, dir: a, kb, color: c, poise: power * 15 * rip, crit: rip > 1 ? .4 : 0 }); if(hit && last) { g.school.expose(f); const mark = STRIKE[kind]; if (!f.practice && mark && (mark !== 'bleed' || bleed)) brand(g, f, mark, false, true, kind); } if(hit && f.practice)g.guide.trainHit(false,false); });
     for (const s of g.shots) if (s.team !== 'p' && !s.big && Math.hypot(s.x - p.x, s.z - p.z) < R && Math.abs(angDiff(Math.atan2(s.z - p.z, s.x - p.x), a)) < half) { s.dead = true; g.audio.play('deflect', s); g.fx.spawn({ type: T.STAR, x: s.x, y: p.gy + Y, z: s.z, w: 1.2, life: .15, up: 1, color: COL.white }); }
   });

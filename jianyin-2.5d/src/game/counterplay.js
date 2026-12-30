@@ -1,3 +1,4 @@
+import { readyReply } from './swordWard.js';
 import { MODE } from '../data/rules.js';
 import { COUNTERPLAY as R, LATE, CHALLENGE_HITS, COUNTER_TAKE, RIPOSTE } from '../data/counterplay.js';
 
@@ -46,7 +47,9 @@ export function resetGuard(f) {
 export function answerMove(g,f,blocked) {
   if (!active(g,f)) return;
   resetGuard(f);
-  f.counterUntil=g.time+(blocked?R.block:R.opening);
+  const span=blocked?R.block:R.opening;
+  f.counterUntil=g.time+span;
+  readyReply(g,f,span);
 }
 
 export function guarded(g,f) {

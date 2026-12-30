@@ -17,3 +17,8 @@ export const LATE = {
 export const CHALLENGE_HITS=2;
 export const COUNTER_TAKE=.18;
 export const RIPOSTE=1.12;
+
+// 武当主战。每次化解敌招，只能用下一次主动命中削去一层剑罡。
+export const SWORD_WARD={
+  layers:[3,4], take:.24, returnHit:.55, breather:.055, broken:6, rush:['charge','blink'],
+};

@@ -1,3 +1,4 @@
+import { swordDefense } from './swordWard.js';
 import { swordReturn } from './ninth.js';
 import { answerAttack, braced, frontGuard, guarded as inGuard } from './counterplay.js';
 import { COUNTERPLAY } from '../data/counterplay.js';
@@ -54,7 +55,7 @@ export const Combat = {
     if (f.elite) d *= eliteGuard(this,f,o); d *= this.mode.dealt;
     const guard=answerAttack(this,f,o);
     d*=guard*frontGuard(this,f,o,link);
-    if (f.boss) d *= resistance(this, f) * softened(this, f, o, link);
+    if (f.boss) d *= resistance(this, f) * softened(this, f, o, link) * swordDefense(this,f,o);
     // 致命一击只显示实际扣掉的气血。练习木桩仍显示整招威力。
     d = Math.max(1, Math.round(d));
     const loss = f.dummy || f.practice ? d : Math.min(d, f.hp);

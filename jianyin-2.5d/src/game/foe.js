@@ -1,3 +1,4 @@
+import { swordWard } from './swordWard.js';
 import { resetGuard, movePower } from './counterplay.js';
 import { ROAD } from '../data/roads.js';
 import { checkPressure, clearPressure, stepPressure } from './pressure.js';
@@ -31,6 +32,7 @@ export function stepFoeCoord(g, dt) {
 export function stepFoe(g, f, dt) {
   stepImpact(f, dt);
   if ((!f.aggro || f.dead || g.mode===MODE[0]) && (f.closed || f.reckless || f.counterUntil)) resetGuard(f);
+  if (f.kind==='xie') f.swordWard=swordWard(g,f);
   if (f.boss) stepPressure(g, f);
   const p = g.player; f.flash = Math.max(0, (f.flash || 0) - dt * 6); f.inv0 = 0;
   if (f.dummy) {
@@ -86,7 +88,7 @@ export function stepFoe(g, f, dt) {
   }
   const lose = f.boss ? AGGRO.bossLose : AGGRO.lose, leash = f.boss ? AGGRO.bossLeash : f.site ? AGGRO.siteLeash : AGGRO.leash, seenT = f.boss ? AGGRO.bossSeen : AGGRO.seen;
   f.seen = d < lose ? seenT : f.seen - dt;
-  if (!up || (f.seen < 0 && !f.leashless) || (!f.leashless && d > lose && Math.hypot(f.x - f.hx0, f.z - f.hz0) > leash)) { f.aggro = false; f.act = null; f.back = 0; if (f.boss) { if(g.boss===f)g.boss=null; f.hp = f.maxHp; f.phase = f.seasoned ? 1 : 0; if (!f.seasoned) { f.moves = FOES[f.kind].moves; f.spd = FOES[f.kind].spd; } f.link = f.chained = null; f.elapsed=0; f.wounded=false; clearPressure(f); } f.tx = f.hx0; f.tz = f.hz0; f.think = 6; return true; }
+  if (!up || (f.seen < 0 && !f.leashless) || (!f.leashless && d > lose && Math.hypot(f.x - f.hx0, f.z - f.hz0) > leash)) { f.aggro = false; f.act = null; f.back = 0; if (f.boss) { if(g.boss===f)g.boss=null; f.swordWard=null; f.hp = f.maxHp; f.phase = f.seasoned ? 1 : 0; if (!f.seasoned) { f.moves = FOES[f.kind].moves; f.spd = FOES[f.kind].spd; } f.link = f.chained = null; f.elapsed=0; f.wounded=false; clearPressure(f); } f.tx = f.hx0; f.tz = f.hz0; f.think = 6; return true; }
   for (const k in f.cds) f.cds[k] -= dt; f.rest = (f.rest || 0) - dt * g.mode.pace;
   if (f.boss && !f.phase && f.hp < f.maxHp * .55) { f.phase = 1; f.invul = .8; if (HALF[f.kind]) f.say = { s: HALF[f.kind], t: 0 }; f.poiseV = f.poise; g.text(f.x, f.gy + 3.4, f.z, '怒！', { c: '#ff5a3c', big: true }); g.fx.spawn({ type: T.RING, x: f.x, y: f.gy + .1, z: f.z, w: 1, grow: 9, life: .6, color: COL.red }); g.view.shake = .9; g.audio.play('rage', f); g.flashLight(f.x, f.z, COL.red, 2, 8, .8); f.moves = [...f.moves, ...(f.rage || [])]; f.spd *= 1.12; g.bossLine?.(f); }
   const mv = f.moves, way = g.arena ? null : g.paths.steer(f, dt); if (!holdingForPair(g, f) && f.rest <= 0 && (f.boss || f.press > g.time || g.attackers() < g.maxAttackers())) {
