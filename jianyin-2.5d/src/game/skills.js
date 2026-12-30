@@ -1,9 +1,10 @@
+import { throughSeal } from './ninth.js';
 import { glideTime } from '../data/innerLevels.js';
 import { COUNTERPLAY } from '../data/counterplay.js';
 // 武学招式。每个函数即一门武学的全部表现与判定；共鸣（内功搭配）在招式里直接分支
 import { TECHNIQUE as V } from '../data/effects.js';
 import { T } from '../engine/fx.js';
-import { COL, SKILLS, WEAPONS, normalPower, reso, RESONANCE as LINK, ART_RULE as RULE, ULT_RULE } from '../data/arts.js';
+import { COL, SKILLS, WEAPONS, deflections, bellRatio, rayHeal, normalPower, reso, RESONANCE as LINK, ART_RULE as RULE, ULT_RULE } from '../data/arts.js';
 import { aftershock, dragonWake, lineTargets, restoreQi, snowTrail, spinningGuard } from './resonance.js';
 import { Y, scr, arc } from './combat.js';
 import { isAutoAim, pickAutoTarget, pickMeleeTarget, pickRangedTarget, resolvePointAim, resolveRangedAim } from './aim.js';
@@ -81,7 +82,7 @@ export const CAST = {
   },
   taiji(g, p, r) {
     const mt = pickMeleeTarget(g, 3.5); if (mt) p.aim = Math.atan2(mt.z - p.z, mt.x - p.x);
-    const tj = r && p.inner === 'taijixin', R = tj ? 4.3 : 3.5, life = tj ? 4.2 : 3.2; let left = RULE.deflect + p.skills.taiji - 1 + (tj ? RULE.deflectHeart : 0); g.act({ dur: .56, wind: .16, a0: -.6, a1: 7.4, super: true, aimLock: true }); g.audio.play('taiji', p); g.buff('taiji', life, '太极剑圈');
+    const tj = r && p.inner === 'taijixin', R = tj ? 4.3 : 3.5, life = tj ? 4.2 : 3.2; let left = deflections(p.skills.taiji) + (tj ? RULE.deflectHeart : 0); g.act({ dur: .56, wind: .16, a0: -.6, a1: 7.4, super: true, aimLock: true }); g.audio.play('taiji', p); g.buff('taiji', life, '太极剑圈');
     g.fx.spawn({ type: T.SHOCK, x: p.x, y: p.gy + .12, z: p.z, w: 1.4, grow: R * 1.6, life: .55, color: COL.cyan }); stroke(g, p, p.aim, 3.6, 1.7, [.8, .97, 1], { life: .4 });
     g.zone({ life, every: .34, follow: p, R, id: 'taiji',
       step(z, dt) { const rr = R * clamp(z.t * 4, 0, 1); for (const f of g.foes) { const d = Math.hypot(f.x - p.x, f.z - p.z); if (!f.dead && d < rr + 1.4 && !f.boss) { const a = Math.atan2(f.z - p.z, f.x - p.x); f.slow = .3; g.move(f, (-Math.cos(a) * .9 - Math.sin(a) * 1.3) * dt, (-Math.sin(a) * .9 + Math.cos(a) * 1.3) * dt); } }
@@ -96,7 +97,10 @@ export const CAST = {
     const bei = r && p.inner === 'beiming', n = bei ? 12 : 6, gap = bei ? .055 : .085; g.act({ dur: .2 + n * gap, wind: .06, walk: .5 });
     const cs = [[.5, .88, 1], [.62, .95, .95], [.72, .9, 1], [.5, .82, .95], [.66, .97, 1], [.86, .96, 1]];
     for (let i = 0; i < n; i++) g.after(.08 + i * gap, () => { const aim = resolveRangedAim(g, 13, .45); p.aim = aim.angle; const [x, z] = hand(p), a = aim.angle + (i % 2 ? 1 : -1) * (.12 + (i >> 1) * .13), c = cs[i % 6]; g.audio.play('liumai', p); g.fx.spawn({ type: T.STAR, x, y: p.gy + 1.3, z, w: 1.1, life: .12, up: 1, color: c });
-      g.shoot({ team: 'p', x, z, vx: Math.cos(a) * 19, vz: Math.sin(a) * 19, homing: 5.5, target: aim.target, life: 1.1, color: c, lamp: 2.6, o: { mul: g.sk('liumai'), type: 'finger', color: c, kb: 2, elx: r && p.inner === 'jiuyin' ? 2 : 1 }, onHit() { if (bei) p.qi = Math.min(g.stats.maxQi, p.qi + 1.1); },
+      g.shoot({ team: 'p', x, z, vx: Math.cos(a) * 19, vz: Math.sin(a) * 19, homing: 5.5, target: aim.target, life: 1.1, color: c, lamp: 2.6, o: { mul: g.sk('liumai'), type: 'finger', color: c, kb: 2, elx: r && p.inner === 'jiuyin' ? 2 : 1 }, onHit(f, shot, hit) {
+          if (bei) p.qi = Math.min(g.stats.maxQi, p.qi + 1.1);
+          throughSeal(g,f,shot,hit);
+        },
         draw(s, fx) { const d = Math.atan2(s.vz, s.vx); const r2 = scr(Math.cos(d), Math.sin(d)); fx.put(T.WISP, s.x - Math.cos(d) * 1.3, s.wy, s.z - Math.sin(d) * 1.3, 3, .5, { up: 1, rot: r2, color: c, a: .7, seed: i, t: .6 }); fx.put(T.BEAM, s.x - Math.cos(d) * .7, s.wy, s.z - Math.sin(d) * .7, 2.2, .34, { up: 1, rot: r2, color: c }); fx.put(T.SWORD, s.x, s.wy, s.z, 1.3, .34, { up: 1, rot: r2, color: c, a: .9 }); } }); });
   },
   huayu(g, p, r) {
@@ -117,7 +121,7 @@ export const CAST = {
     const warm = r && p.inner === 'chunyang', line = r && p.inner === 'yijin';
     const t = pickRangedTarget(g, 11, .55);
     p.aim = t ? Math.atan2(t.z - p.z, t.x - p.x) : (p.mouseAim ?? p.aim);
-    g.act({ dur: .4, wind: .12, aimLock: true }); g.after(.14, () => { const [x, z] = hand(p), a = t ? Math.atan2(t.z - z, t.x - x) : p.aim, L = line ? LINK.ray.length : t ? Math.hypot(t.x - x, t.z - z) : 8, c = SKILLS.yiyang.color; g.audio.play('yiyang', p); g.fx.spawn({ type: T.BEAM, x: x + Math.cos(a) * L / 2, y: p.gy + 1.4, z: z + Math.sin(a) * L / 2, w: L, h: .45, rot: a, life: .3, color: c }); gather(g, p, c, 8, .16); for (let i = 1; i < 4; i++) g.fx.spawn({ type: T.WAKE, x: x + Math.cos(a) * L * i / 4, y: p.gy + 1.4, z: z + Math.sin(a) * L * i / 4, w: .4, h: .9, up: 1, grow: 1.9, life: .22 + i * .06, color: c }); g.heal(g.stats.maxHp * .04 * (1 + .12 * (p.skills.yiyang - 1)) * (warm ? 2 : 1)); g.fx.spawn({ type: T.LOTUS, x: p.x, y: p.gy + .08, z: p.z, w: 2.4, life: .7, color: c, follow: p, oy: .08 });
+    g.act({ dur: .4, wind: .12, aimLock: true }); g.after(.14, () => { const [x, z] = hand(p), a = t ? Math.atan2(t.z - z, t.x - x) : p.aim, L = line ? LINK.ray.length : t ? Math.hypot(t.x - x, t.z - z) : 8, c = SKILLS.yiyang.color; g.audio.play('yiyang', p); g.fx.spawn({ type: T.BEAM, x: x + Math.cos(a) * L / 2, y: p.gy + 1.4, z: z + Math.sin(a) * L / 2, w: L, h: .45, rot: a, life: .3, color: c }); gather(g, p, c, 8, .16); for (let i = 1; i < 4; i++) g.fx.spawn({ type: T.WAKE, x: x + Math.cos(a) * L * i / 4, y: p.gy + 1.4, z: z + Math.sin(a) * L * i / 4, w: .4, h: .9, up: 1, grow: 1.9, life: .22 + i * .06, color: c }); g.heal(g.stats.maxHp * rayHeal(p.skills.yiyang) * (warm ? 2 : 1)); g.fx.spawn({ type: T.LOTUS, x: p.x, y: p.gy + .08, z: p.z, w: 2.4, life: .7, color: c, follow: p, oy: .08 });
       const targets = line ? lineTargets(g, x, z, a) : t && !t.dead ? [t] : [];
       targets.forEach((f, i) => {
         const mul = g.sk('yiyang') * (i ? LINK.ray.shared / (targets.length - 1) : 1);
@@ -159,7 +163,7 @@ export const CAST = {
     p.bellWide = !!r && p.inner === 'yijin';
     p.bellWarm = !!r && p.inner === 'chunyang';
     g.act({ dur: .42, wind: .2 });
-    p.shield = g.stats.maxHp * (RULE.bell + RULE.bellGrow * (p.skills.jinzhong - 1)) * (p.bellWide ? RULE.bellWide : 1);
+    p.shield = g.stats.maxHp * bellRatio(p.skills.jinzhong) * (p.bellWide ? RULE.bellWide : 1);
     p.bellStart = p.shield;
     p.bellStrike = p.shieldT = RULE.bellTime;
     g.buff('jinzhong', RULE.bellTime, '金钟罩');
@@ -210,7 +214,7 @@ export function normalAttack(g, p) {
   else { p.comboFoe = null; if (isAutoAim(g)) { const far = pickAutoTarget(g, AIM.autoRange); if (far) p.aim = Math.atan2(far.z - p.z, far.x - p.x); } }
   const a = p.aim, gap = near ? Math.hypot(near.x - p.x, near.z - p.z) : 2.4;
   const lunge = near ? clamp((gap - 1.3) * 9, 0, 7) : 3; p.kx = Math.cos(a) * lunge; p.kz = Math.sin(a) * lunge; g.act({ dur, wind, a0, a1, normal: true, aimLock: true, track: near, trackRange: R + 1.5 });
-  const action = p.act, strike = strikeCue(action, i, kind !== 'fist');
+  const started=g.time, action = p.act, strike = strikeCue(action, i, kind !== 'fist');
   // 收招记在主角身上，取消动作、换兵器都不能清掉。末击判定时再对齐到实际出手帧。
   const rest = INPUT.normalRest[kind];
   if (last) p.normalRest = wind + rest;
@@ -241,7 +245,7 @@ export function normalAttack(g, p) {
         g.fx.spawn({ type: T.CRACK, x, y: p.gy + .05, z, w: 3.6, life: .8, color: [.2, .12, .08], add: 0 });
       }
     }
-    const swing = {cue:action.motion};
+    const swing = {cue:action.motion,started};
     g.cone(p.x, p.z, a, R, half, f => { const hit=g.hitFoe(f, { normal: i + 1, swing, mul: power * rip, type: kind, el: g.buffs.oil ? 'burn' : undefined, dir: a, kb, color: c, poise: power * 15 * rip, crit: rip > 1 ? .4 : 0 }); if(hit && last) { g.school.expose(f); const mark = STRIKE[kind]; if (!f.practice && mark && (mark !== 'bleed' || bleed)) brand(g, f, mark, false, true, kind); } if(hit && f.practice)g.guide.trainHit(false,false); });
     for (const s of g.shots) if (s.team !== 'p' && !s.big && Math.hypot(s.x - p.x, s.z - p.z) < R && Math.abs(angDiff(Math.atan2(s.z - p.z, s.x - p.x), a)) < half) { s.dead = true; g.audio.play('deflect', s); g.fx.spawn({ type: T.STAR, x: s.x, y: p.gy + Y, z: s.z, w: 1.2, life: .15, up: 1, color: COL.white }); }
   });

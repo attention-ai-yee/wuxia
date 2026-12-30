@@ -248,16 +248,18 @@ export async function trainingPanel({ J, begin, full }) {
       tile.click();
       const id = tile.dataset.k, table = win.querySelector('.layers');
       if (!table) { bad.push(id + ' 没有逐层效果'); continue; }
-      const rows = Object.fromEntries([...table.rows].map(r =>
-        [r.cells[0].textContent, [...r.cells].slice(1).map(c => c.textContent)]));
-      if (rows['层数'].join() !== '一层,二层,三层,四层,五层' ||
-          rows['所需境界'].join() !== '初学,3重,6重,10重,18重' ||
-          rows['所需修为'].join() !== '—,1,2,3,4' ||
-          table.querySelector('thead .current')?.cellIndex !== s.inners[id])
+      const cap = {chunyang:5,zixia:7,yijin:7,jiuyin:9,taijixin:9,beiming:9}[id];
+      const body = [...table.tBodies[0].rows];
+      const rows = Object.fromEntries([...table.tHead.rows[0].cells].map((th,i) =>
+        [th.getAttribute('aria-label') || th.textContent, body.map(tr=>tr.cells[i].textContent)]));
+      if (rows['层数'].join() !== [...'一二三四五六七八九'].slice(0,cap).map(k=>k+'层').join() ||
+          rows['所需境界'].join() !== ['初学','3重','6重','10重','18重','21重','24重','28重','32重'].slice(0,cap).join() ||
+          rows['所需修为'].join() !== ['—',1,2,3,4,5,6,7,8].slice(0,cap).join() ||
+          Number(table.querySelector('tr.current')?.dataset.level) !== s.inners[id])
         bad.push(id + ' 层数、门槛、消耗或当前层有误');
       const active = s.inner, rank = s.inners[id];
       s.inner = id;
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < cap; i++) {
         s.inners[id] = i + 1;
         g.calc();
         if (Number(rows['气血上限'][i]) !== g.stats.maxHp ||
@@ -267,11 +269,15 @@ export async function trainingPanel({ J, begin, full }) {
       s.inner = active;
       s.inners[id] = rank;
       g.calc();
-      if (id === 'zixia' && (rows['灼烧时长'].join() !== '3.3息,3.6息,3.9息,4.2息,4.5息' ||
-          rows['每息灼伤'].join() !== '6.7%,7.9%,9.1%,10.3%,11.5%')) bad.push('紫霞灼烧有误');
-      if (id === 'jiuyin' && rows['冻结时长'].join() !== '1.36息,1.42息,1.48息,1.54息,1.60息')
+      if (id === 'zixia' && (rows['灼烧时长'].join() !== '3.3息,3.6息,3.9息,4.2息,4.5息,4.8息,5.1息' ||
+          rows['每息灼伤'].join() !== '6.7%,7.9%,9.1%,10.3%,11.5%,12.7%,13.9%')) bad.push('紫霞灼烧有误');
+      if (id === 'jiuyin' && rows['冻结时长'].join() !== '1.36息,1.42息,1.48息,1.54息,1.60息,1.66息,1.72息,1.78息,1.84息')
         bad.push('九阴冻结时长有误');
-      if (id === 'yijin' && rows['额外削韧'].join() !== '+4,+5,+6,+7,+8') bad.push('易筋削韧有误');
+      if (id === 'yijin' && rows['额外削韧'].join() !== '+4,+5,+6,+7,+8,+9,+10') bad.push('易筋削韧有误');
+      if (id === 'taijixin' && rows['借势威力'].slice(5).join() !== '1.86倍,1.92倍,1.98倍,2.04倍')
+        bad.push('太极高层借势倍率有误');
+      if (id === 'beiming' && rows['吸气加成'].slice(5).join() !== '+8%,+16%,+24%,+32%')
+        bad.push('北冥高层吸气加成有误');
     }
   } finally {
     ui.close();

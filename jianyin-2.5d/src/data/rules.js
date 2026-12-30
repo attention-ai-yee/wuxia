@@ -28,7 +28,8 @@ export const PACE = {
   },
   /** 主角到这几重时，同时出手的敌人各多一个 */
   crowd: [2, 5, 9],
-  duel: { mid: [14, 70], last: [38, 85], held: .3, lose: .4 },
+  // 谢孤鸿的长决斗单独统计，留够超时余量，不能把到点未分胜负算成过关。
+  duel: { mid: [14, 70], xie: [120, 150], xieTimeout: 270, last: [38, 85], held: .3, lose: .4 },
 };
 // 前两战留给玩家熟悉招式。从赤沙寨起，连续削去三成气血就要提防反扑。
 export const PRESSURE = {

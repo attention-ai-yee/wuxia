@@ -126,7 +126,8 @@ export function styles({ J, begin, full }) {
     let paid = 0; const play = g.audio.play; g.audio.play = function (k, ...a) { if (k === 'combo') paid++; return play?.call(this, k, ...a); };
     let t = 0, react = 0, think = 0;
     const seen = new WeakMap();
-    while (t < 150 && !f.dead && p.hp > 0) {
+    const limit=kind==='xie'?RULES.PACE.duel.xieTimeout:150;
+    while (t < limit && !f.dead && p.hp > 0) {
       t += 1 / 60; ui.close(); ui.dlg?.remove(); ui.dlg = null; g.cine = g.paused = false;
       const d = Math.hypot(f.x - p.x, f.z - p.z), q = view.project(f.x, (f.gy || 0) + .6, f.z);
       g.mouse.x = q.x; g.mouse.y = q.y; g.keys.clear(); g.mouse.l = false;
@@ -148,7 +149,7 @@ export function styles({ J, begin, full }) {
       if (d > 2.4) { if (f.x - p.x > .35) g.keys.add('KeyD'); if (f.x - p.x < -.35) g.keys.add('KeyA'); if (f.z - p.z > .35) g.keys.add('KeyS'); if (f.z - p.z < -.35) g.keys.add('KeyW'); } else g.mouse.l = true;
       g.update(1 / 60);
     }
-    g.audio.play = play; return [t, p.hp > 0 && f.dead, paid];
+    g.audio.play = play; return [t, p.hp > 0 && !!f.dead, paid];
   };
   try {
     let a = 0, b = 0;

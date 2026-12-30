@@ -1,3 +1,4 @@
+import { ninthCases, swordWardCases } from './case-ninth.js';
 import { trainingMenu, handInMenu } from './case-training-menu.js';
 import { saberBalance, guardCases } from './case-counterplay.js';
 import { trainingCases } from './case-training.js';
@@ -90,8 +91,10 @@ export function combatTrace(J) {
 
 const cases = ({ J, begin, nearest, steps }) => ({
   研习与突破界面: () => trainingMenu({J,begin,full}),
-  交付金签: () => handInMenu({J,begin,full}),
+  交付金色感叹号: () => handInMenu({J,begin,full}),
   赤沙刀实战: () => saberBalance({J,begin,full}),
+  九层变化: () => ninthCases({J,begin,full}),
+  云台剑罡: () => swordWardCases({J,begin,full,steps}),
   拆解守势: () => guardCases({J,begin,full}),
   秘籍研习: () => trainingCases({J,begin,full}),
   新武学: () => newArts({ J, begin, full }),
@@ -397,22 +400,30 @@ const cases = ({ J, begin, nearest, steps }) => ({
     const N = 16, B = [['grove', 'ghost', 4, 5, ['luohan', 'saotang', 'dianxue', 'chaoshui']], ['valley', 'duniang', 7, 8, ['luohan', 'saotang', 'dianxue', 'chaoshui', 'tieshan']], ['fort', 'chief', 10, 12, ['luohan', 'dianxue', 'chaoshui', 'tieshan', 'qinna']], ['temple', 'luohan', 12, 15, ['luohan', 'dianxue', 'jingang', 'tieshan', 'chaoshui']], ['wudang', 'xie', 15, 19, ['liumai', 'jingang', 'taiji', 'xianglong', 'jinzhong']], ['snow', 'master', 16, 23, ['liumai', 'jingang', 'taiji', 'xianglong', 'jinzhong']]];
     try {
       B.forEach(([map, kind, main, lv, slots], bi) => {
-        let T = 0, held = 0, lose = 0; const k = Math.min(4, 1 + Math.floor(lv / 5)), last = bi === B.length - 1;
+        let T = 0, held = 0, lose = 0, timeout = 0, winTime = 0, wins = 0;
+        const k = Math.min(4, 1 + Math.floor(lv / 5)), last = bi === B.length - 1;
+        const limit = kind === 'xie' ? R.xieTimeout : 150;
         for (let n = 0; n < N; n++) {
           // 每场独立固定种子，前一场多打一帧不会洗掉后面所有对局。
           // 六个首领共用同一组操作样本，进图和敌人选招不左右玩家的下一次按键。
           const input = rng(7 + n);
           Math.random = rng(7 + bi * N + n);
           begin(full({ map, main, lv, gear: null, pill: 3, meds: lv < 6 ? {} : { [lv < 12 ? 'pill2' : 'pill3']: 3 }, slots, skills: Object.fromEntries(slots.map(s => [s, k])), inners: lv > 11 ? { yijin: 1 } : { chunyang: 1 }, inner: lv > 11 ? 'yijin' : 'chunyang', weapons: { fist: 0, iron: k }, jades: [] })); const p = g.player, b = g.map.boss, f = makeFoe(kind, b.x, b.z, bossLevel(g.map.lv), { base: g.map.lv, aggro: true, seen: 99, leashless: true }); g.foes = [f]; g.place(f, b.x, b.z); g.place(p, b.x, b.z + 5); g.boss = f; p.hp = g.stats.maxHp; let t = 0, react = 0; const seen = new WeakMap();
-          while (t < 150 && !f.dead && p.hp > 0) {
+          while (t < limit && !f.dead && p.hp > 0) {
             t += 1 / 60; ui.close(); ui.dlg?.remove(); ui.dlg = null; g.cine = g.paused = false; const d = Math.hypot(f.x - p.x, f.z - p.z), q = view.project(f.x, (f.gy || 0) + .6, f.z); g.mouse.x = q.x; g.mouse.y = q.y; g.keys.clear(); g.mouse.l = false; if (f.stagger > 0 || f.stun > 0 || f.hurt > 0 || f.frozen > 0) held += 1 / 60;
             if (d < 4.5 && flashed(f, seen)) react = input() < .85 ? .1 + input() * .05 : 0; if (react > 0 && (react -= 1 / 60) <= 0) { g.keys.add(p.x > f.x ? 'KeyD' : 'KeyA'); g.dash(); }
             if (p.hp < g.stats.maxHp * .35) g.drink(); if (p.rage >= 100) g.ult(); if (input() < 1.1 / 60) { const i = input() * 5 | 0; if (slots[i]) g.cast(i); }
             if (d > 2.4) { if (f.x - p.x > .35) g.keys.add('KeyD'); if (f.x - p.x < -.35) g.keys.add('KeyA'); if (f.z - p.z > .35) g.keys.add('KeyS'); if (f.z - p.z < -.35) g.keys.add('KeyW'); } else g.mouse.l = true; g.update(1 / 60);
           }
           T += t; if (p.hp <= 0) lose++;
+          else if (f.dead) { wins++; winTime+=t; }
+          else timeout++;
         }
-        const s = T / N, h = held / T, [lo, hi] = last ? R.last : R.mid, nm = g.foes[0]?.name || kind; globalThis.__duel.push([kind, +s.toFixed(1), +h.toFixed(2), lose]);
+        if (kind==='xie') {
+          console.log('武当长决斗 '+JSON.stringify({wins,lose,timeout,avg:+(T/N).toFixed(1),winAvg:+(winTime/Math.max(1,wins)).toFixed(1)}));
+          if (timeout) bad.push('谢孤鸿有 '+timeout+' 场超时未分胜负');
+        }
+        const s = T / N, h = held / T, [lo, hi] = kind==='xie' ? R.xie : last ? R.last : R.mid, nm = g.foes[0]?.name || kind; globalThis.__duel.push([kind, +s.toFixed(1), +h.toFixed(2), lose]);
         if (s < lo || s > hi) bad.push(`${nm} 一场打 ${s.toFixed(0)} 秒，应在 ${lo.toFixed(0)} 到 ${hi.toFixed(0)}`); if (h > R.held) bad.push(`${nm} 有 ${(h * 100).toFixed(0)}% 的时间动不了`); if (lose / N > R.lose) bad.push(`${nm} ${N} 场倒下 ${lose} 场，太难`);
       });
     } finally { Math.random = rnd; g.keys.clear(); g.mouse.l = false; }

@@ -1,8 +1,32 @@
+import { readyReply } from './swordWard.js';
 import { MODE } from '../data/rules.js';
-import { COUNTERPLAY as R } from '../data/counterplay.js';
+import { COUNTERPLAY as R, LATE, CHALLENGE_HITS, COUNTER_TAKE, RIPOSTE } from '../data/counterplay.js';
 
 const active=(g,f)=>f && !f.dead && !f.dummy && !f.practice && !f.duel && !f.courier &&
   !g.guide?.active && g.mode!==MODE[0];
+
+// 旧战、论剑台和护镖另有各自的战斗强度。
+function late(g,f) {
+  return active(g,f) && !g.arena && !g.rematch && !g.escort && !f.ambush && !f.raid ?
+    LATE[g.map?.id] : null;
+}
+
+export function braced(g,f) {
+  return !!(f.overreach && guarded(g,f) && late(g,f));
+}
+
+export function movePower(g,f) {
+  return f.atkV * (late(g,f)?.attack ?? 1);
+}
+
+const behind=(g,f)=>(g.player.x-f.x)*f.face < -R.step;
+
+export function frontGuard(g,f,o,link) {
+  if (f.boss || o.type==='dot' || o.pierce || o.ult || o.through || o.payoff || link>1 ||
+      f.stagger>0 || f.frozen>0 || f.stun>0 || f.bind>0 || f.sunder>0 ||
+      f.counterUntil>g.time || behind(g,f)) return 1;
+  return late(g,f)?.front ?? 1;
+}
 
 // 每次出招对同一人只记一次，连针、剑圈和火场不能把一次出手算成一串。
 function direct(g,f,o) {
@@ -17,13 +41,15 @@ function direct(g,f,o) {
 }
 
 export function resetGuard(f) {
-  f.reckless=0; f.frontUntil=0; f.closed=false; f.overreach=false; f.counterUntil=0;
+  f.reckless=0; f.insist=0; f.frontUntil=0; f.closed=false; f.overreach=false; f.counterUntil=0;
 }
 
 export function answerMove(g,f,blocked) {
   if (!active(g,f)) return;
   resetGuard(f);
-  f.counterUntil=g.time+(blocked?R.block:R.opening);
+  const span=blocked?R.block:R.opening;
+  f.counterUntil=g.time+span;
+  readyReply(g,f,span);
 }
 
 export function guarded(g,f) {
@@ -43,7 +69,12 @@ export function answerAttack(g,f,o) {
   const threshold=R.boss[f.kind];
   if (f.boss ? !threshold : f.lv<R.mobLevel) return 1;
   const directHit=direct(g,f,o);
-  if (f.counterUntil>g.time || f.openUntil>g.time) return f.boss && g.src?.lent ? R.repay : 1;
+  if (f.counterUntil>g.time || f.openUntil>g.time) {
+    if (f.boss && g.src?.lent) return R.repay;
+    // 同时有空门与反击时间，才是接住了敌招。只用独孤破守不会多算一次。
+    return f.boss && f.openUntil>g.time && f.counterUntil>g.time && late(g,f) &&
+      o.type!=='dot' && !o.payoff && !o.echo ? RIPOSTE : 1;
+  }
   if (f.boss) {
     if (directHit && !f.closed) {
       f.reckless=(f.reckless||0)+1;
@@ -62,22 +93,29 @@ export function answerAttack(g,f,o) {
       g.text(f.x,f.gy+3.3,f.z,'开碑破守',{c:'#ffe5a1'});
       return R.breakPower;
     }
-    if (blade) {
-      // 重刀迎着守势硬拼，下一招被反击。挡住、弹开、闪过或换兵破守都能解除。
-      if (directHit) f.overreach=true;
-      return R.bladeGuard;
+    const region=late(g,f);
+    // 重刀一次就露破绽。其他兵器仅在后期连撞守势时露破绽，同一次反击不叠加。
+    if (directHit && !f.overreach && (blade || region)) {
+      f.insist=(f.insist||0)+1;
+      if (blade || f.insist>=CHALLENGE_HITS) {
+        f.overreach=true;
+        f.insist=0;
+      }
     }
+    if (region && f.overreach) return COUNTER_TAKE;
+    if (blade) return R.bladeGuard;
     const range=Math.hypot(f.x-g.player.x,f.z-g.player.z);
     if (g.kind()==='bow') {
       if (range<R.bowReach) return R.closeBow;
       if (range>=R.range) return o.type==='bow' ? R.fullDraw : 1;
     }
     if (range>=R.range) return o.normal ? R.distance : R.aimed;
-    return f.pressure>0 && f.pressUntil>g.time ? R.pressed : R.guard;
+    const defense=region || R;
+    return f.pressure>0 && f.pressUntil>g.time ? defense.pressed : defense.guard;
   }
   // 熟手只架正面的连砍。横移到背后或换武学都可以拆开。
   if (!o.normal || f.stagger>0 || f.frozen>0 || f.stun>0 || f.bind>0 ||
-      (g.player.x-f.x)*f.face < -R.step) {
+      behind(g,f)) {
     if (directHit) resetGuard(f);
     return 1;
   }

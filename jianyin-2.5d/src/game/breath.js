@@ -1,3 +1,5 @@
+import { braced } from './counterplay.js';
+import { gatherTide } from './ninth.js';
 import { drainScale } from '../data/innerLevels.js';
 // 余劲和长虹只跟着真正打中的一招。不能靠它们自己再触发满劲、吸取或收尾。
 import { joint } from './joint.js';
@@ -84,7 +86,7 @@ export function sunHit(flow, f, o, src, finish) {
 export function absorb(flow, f) {
   const g = flow.g, p = g.player, main = flow.is('beiming');
   if (!main && !flow.has('tiegu') && !flow.has('huajin') && !flow.has('daoliu')) return;
-  if (g.time < flow.drainAt || f.dummy || f.practice) return;
+  if (g.time < flow.drainAt || f.dummy || f.practice || braced(g,f)) return;
   const hp = p.hp / g.stats.maxHp, dx = p.x - f.x, dz = p.z - f.z, d = Math.hypot(dx, dz);
   const close = flow.has('tiegu') && d <= sea.close;
   const qi = sea.qi * (1 + sea.low * (1 - hp)) * (close ? H.tiegu.mul : 1) *
@@ -123,6 +125,7 @@ function tide(flow, f) {
       up: 1, life: .25, color: sea.color, rot: Math.cos(a) * -.36, a: .78 });
     g.audio.play('qi_mid', f, { v: -6, rate: .8 });
     if (g.hitFoe(f, { mul: q.mul, dir: a, type: 'fist', el: null, echo: true, kb: 0, poise: q.poise, tc: sea.c })) {
+      if (!braced(g,f)) gatherTide(g,f);
       joint(g, 'beiming', f);
     }
   });

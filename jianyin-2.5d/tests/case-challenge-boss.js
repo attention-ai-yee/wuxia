@@ -28,7 +28,8 @@ export function duel({ J, begin, full }, row, style, n, over = {}) {
     if (Math.abs(x) > .35) g.keys.add(x > 0 ? 'KeyD' : 'KeyA');
     if (Math.abs(z) > .35) g.keys.add(z > 0 ? 'KeyS' : 'KeyW');
   };
-  while (t < 150 && !f.dead && p.hp > 0) {
+  const limit=kind==='xie'?RULES.PACE.duel.xieTimeout:150;
+  while (t < limit && !f.dead && p.hp > 0) {
     t += dt; ui.close(); ui.dlg?.remove(); ui.dlg = null; g.cine = g.paused = false;
     const live = g.foes.filter(q => !q.dead), far = q => Math.hypot(q.x - p.x, q.z - p.z);
     const foe = live.reduce((a, q) => far(q) < far(a) ? q : a, f), d = far(foe), q = view.project(foe.x, (foe.gy || 0) + .6, foe.z);
@@ -69,7 +70,7 @@ export function duel({ J, begin, full }, row, style, n, over = {}) {
     g.update(dt);
   }
   g.mouse.r = g.mouse.l = false; g.keys.clear();
-  return { t, win: p.hp > 0 && f.dead, left: Math.max(0, f.hp / f.maxHp), taken: g.taken / g.stats.maxHp };
+  return { t, win: p.hp > 0 && !!f.dead, left: Math.max(0, f.hp / f.maxHp), taken: g.taken / g.stats.maxHp };
 }
 
 /** 每位首领各打八场：乱打最多赢两场，会看招的最多输两场 */

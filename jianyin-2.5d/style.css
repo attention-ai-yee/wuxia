@@ -29,6 +29,8 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 .quest-row button{position:absolute;right:.3em;top:50%;transform:translateY(-50%);font-size:.9em;padding:.4em .7em}
 .quest-row.chosen{box-shadow:inset .23em 0 #397463;background:#faf1d995}
 .quest-row.chosen button{background:#34594d}
+.hand-in::before { content:"!"; display:inline-block; margin-right:.32em; font:bold 1.18em/1 Noto,sans-serif; color:#ffcf52; text-shadow:0 0 2px #422409,0 1px 1px #422409 }
+.quest-row .hand-in::before { color:#bc770d; text-shadow:0 1px #fff5d9 }
 .journal>.dim{margin:1.6em 0 .15em;font-size:.9em}
 .supplies .stat dl{grid-template-columns:3.8em 1fr 3.4em 1fr;gap:.3em .45em;margin-bottom:.9em}
 .supplies .stat dd{white-space:nowrap}
@@ -196,13 +198,21 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 .info .inner-actions .ghost:disabled{opacity:1;color:#705c45;border-color:#b4a07d;border-style:dashed}
 .info .bs{display:flex;gap:.5em;margin-top:.5em}.info .to{display:flex;gap:.25em;align-items:center;margin-top:.35em;font-size:.88em}.info .to button{padding:.15em .6em}.info .to .on{background:var(--red);color:#fff8e6}
 .set-tab u{text-decoration:none}
-.arts .layers { width: 100%; margin: .78em 0; font-size: .87em; border-collapse: collapse; color: var(--ink); text-align: center; font-variant-numeric: tabular-nums; }
-.arts .layers th, .arts .layers td { border-block: 1px solid #9d74452e; padding: .27em .1em; white-space: nowrap; }
-.arts .layers thead { background: #966c3814; }
-.arts .layers th:first-child { width: 4.55em; color: var(--dim); text-align: left; font-weight: 400; }
-.arts .layers .current { background: #b0692818; color: var(--red); font-weight: 600; }
-.arts .layers thead .current { color: var(--paper); background: var(--red); }
-.arts .layers tbody tr:nth-last-child(2) { border-top: 1px solid #ac895a; }
+.arts .layers { width:100%; margin:.5em 0; font-size:.87em; line-height:1.32; border-collapse:collapse; color:var(--ink); text-align:center; font-variant-numeric:tabular-nums }
+.arts .layers th, .arts .layers td { border-block:1px solid #9d74452e; padding:.2em .08em; white-space:nowrap }
+.arts .layers thead { background:#966c3814 }
+.arts .layers th { color:#685332; font-weight:500 }
+.arts .layers [data-level] { cursor:pointer }
+.arts .layers [data-level]:hover, .arts .layers tr:focus-within { background:#c8a65a28 }
+.arts .layers button { padding:0; font:inherit; background:transparent; color:inherit; border:0; width:100%; box-shadow:none }
+.arts .layers button:hover:not(:disabled) { background:transparent; color:inherit }
+.arts .layers .current, .arts .layers .current:hover { background:#b0692818; color:var(--red); font-weight:600 }
+.arts .layers thead .current, .arts .layers .current th { color:var(--paper); background:var(--red); font-weight:600 }
+.arts .inner .layers tbody tr:last-child:not(.current), .arts .skill-levels td:last-child:not(.current) { color:#305b46; background:#47785012; font-weight:600 }
+.arts .skill-levels th, .arts .skill-levels td { padding:.26em .04em }
+.arts .skill-levels th:first-child { text-align:left; width:3.5em }
+.arts .skill-levels th[data-level] { min-width:1.6em }
+.arts .skill-levels [data-level] { border-left:1px solid #ac8a503d }
 
 /* 舆图待办、药材分组 */
 .pin{max-width:13em}.pin .pin-meta{font:600 .44em Noto,sans-serif;color:#ffd88c;margin-top:.12em;white-space:nowrap}
@@ -477,7 +487,7 @@ button.ghost,.x,.title nav button,.pin{box-shadow:none}
 /* 功谱与突破。内功九层和全部用料在同一扇窗口里查。 */
 .arts .tile.unlocked { background:#fae6b8; border-color:#b58737; box-shadow:inset 0 0 0 2px #fff2d5 }
 .arts .tile.unlocked em,.study-link,.study-actions [data-confirm]:enabled { background:#8c3927; border-color:#652c19 }
-.arts .rank-link { padding:0 .28em; font-size:.95em; margin-left:.4em; border:0; background:transparent; color:var(--red); text-decoration:underline; text-underline-offset:.14em }
+.arts .rank-link { padding:.13em .42em; font-size:.84em; margin-left:.6em; border:1px solid #ba986d; background:#fff8e675; color:var(--red); vertical-align:.14em }
 .arts .rank-link:hover:not(:disabled) { background:#e5cb95; color:var(--ink) }
 .arts .study-link { margin-top:.45em }
 .arts-summary { gap:.75em }
@@ -512,3 +522,16 @@ button.ghost,.x,.title nav button,.pin{box-shadow:none}
 .study-actions { display:flex; justify-content:space-between; gap:.5em; padding-top:.8em; margin-top:.8em; border-top:3px double #b59c6e }
 .study-actions button { min-width:8em }
 @media(max-width:760px) { .win:has(.study-room){font-size:1em} .study-grid { grid-template-columns:1fr } .study-cost {border-left:none;padding:0} }
+
+/* 九层变化和逐层数值放在一起，保留八格装配区的高度。 */
+.arts .info .ninth {
+  display:block; width:100%; text-align:left; font-size:.84em; padding:.26em .3em;
+  background:#f4e3bd; color:#5f432a; border:1px solid #ccb079; line-height:1.38;
+}
+.arts .ninth b,.study-grid .ninth-detail b { color:#8d3422 }
+.arts .ninth.learned { background:#d8e0c4; border-color:#a1aa7b; color:#294d3c }
+.arts .ninth.learned b { color:#235646 }
+.arts .ninth:hover:not(:disabled) { background:#f4d498 }
+.arts .info-in:has(.ninth) .layers { margin-block:.36em }
+.arts .inner:has(.ninth) .layers :is(th,td) { padding-block:.14em }
+.study-grid .ninth-detail { color:#543719; border-top:1px solid #ba9767; padding-top:.45em; margin:0 }

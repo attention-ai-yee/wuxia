@@ -1,3 +1,4 @@
+import { returnStep, iceSeal } from './ninth.js';
 import { borrowedPower } from '../data/innerLevels.js';
 // 流派心法。战斗代码只在命中、挨打、弹反、闪过、出招这些地方通知这里，数值见 src/data/schools.js
 import { joint } from './joint.js';
@@ -111,6 +112,7 @@ export class Flow {
     const g = this.g, S = this.school, src = g.src; if (!S || o.type === 'dot' || o.echo) return;
     if (!f.practice && !g.guide.plain) {
       this.road.hit(f, src, finish);
+      if (!o.payoff) returnStep(g,f,src);
       if (src?.sun) joint(g, 'chunyang', f);
       if (src?.open) joint(g, 'yijin', f);
       if (src?.lent) joint(g, 'taijixin', f);
@@ -160,6 +162,7 @@ export class Flow {
     const quick = deliberate && !second && g.time - f.frozenAt <= q.early;
     const scale = second ? H.chegu.mul : quick ? q.quick : deliberate ? q.follow : q.incidental;
     if (quick) {
+      iceSeal(g,f,brand);
       o.poise = (o.poise ?? o.mul * 16) + q.poise;
       o.kb = 0;
     }

@@ -47,7 +47,7 @@ import { SIDE } from '../data/side.js';
 import { T } from '../engine/fx.js';
 import { A } from '../engine/assets.js';
 import { makeMap, isBuilding, ATLAS, MAP_IDS } from '../data/maps.js';
-import { SKILLS, INNER, WEAPONS, JADES, RESO, RESONANCE, COL, SKILL_GROW, ART_RULE, xpNeed, reso, NEED_NAME } from '../data/arts.js';
+import { SKILLS, INNER, WEAPONS, JADES, RESO, RESONANCE, COL, skillFactor, ART_RULE, xpNeed, reso, NEED_NAME } from '../data/arts.js';
 import { foeXp, taleRate } from './growth.js';
 import { MAIN, NPC, UNLOCK, BOSS, END, talk } from '../data/story.js';
 import { Combat, scr } from './combat.js';
@@ -121,8 +121,7 @@ export class Game {
   fistWeapon() { const w = this.save.weapons; return Object.keys(w).filter(k => WEAPONS[k].kind === 'fist').sort((a, b) => WEAPONS[b].atk - WEAPONS[a].atk)[0] || 'fist'; }
   kind() { return WEAPONS[this.save.armed ? this.save.weapon : 'fist'].kind; }
   sk(id) {
-    const { mul, grow = SKILL_GROW } = SKILLS[id];
-    return mul * (1 + grow * ((this.save.skills[id] || 1) - 1));
+    return SKILLS[id].mul * skillFactor(id, this.save.skills[id] || 1);
   }
   innerColor() { return INNER[this.save.inner].color; }
   // ---------- 地图 ----------

@@ -1,9 +1,11 @@
+import { NINTH, perfect } from '../data/ninth.js';
 import { studyLink, trainingRoom } from './training.js';
 import { waiting } from '../game/training.js';
 import { capOf, NUM } from '../data/training.js';
 // 武学和内功只在选定后更换详情。操作按钮始终对应正在阅读的条目。
 import { SKILLS, INNER, RESO, INNER_SRC } from '../data/arts.js';
 import { layerTable } from './innerLevels.js';
+import { skillTable } from './skillLevels.js';
 import { SET_NAMES, switchSet, putArt, stashSet, canChange, SLOT_OPEN } from '../game/sets.js';
 import { MARKS, roleOf, ROUTES } from '../data/combos.js';
 import { routes } from '../game/routes.js';
@@ -122,12 +124,20 @@ function detail(ui, k, act) {
   if (!lv) {
     add(`<p class="dim">${waiting(s,k)?'功谱已到手，研习后方可使用。':(skill ? d.src : INNER_SRC[k]) || '自幼所学'}</p>`);
     if (waiting(s,k)) box.append(studyLink(ui,k));
-  } else {
-    const open=el('<button class="rank-link">层次与用料</button>');
-    open.onclick=()=>trainingRoom(ui,k);
-    box.querySelector('.top small').append(open);
   }
-  if (!skill) add(layerTable(G, k));
+  const open=el('<button class="rank-link">各层效果与用料</button>');
+  open.onclick=()=>trainingRoom(ui,k);
+  box.querySelector('.top b').after(open);
+  const table=add(skill?skillTable(G,k):layerTable(G,k));
+  table.onclick=e=>{
+    const target=e.target.closest('[data-level]');
+    if (target) trainingRoom(ui,k,+target.dataset.level);
+  };
+  const last=NINTH[k];
+  if (last) {
+    const gain=add(`<button class="ninth${perfect(k,lv)?' learned':''}" data-ninth="${k}" title="${last.desc}"><b>九层 · ${last.name}</b> ${last.hint}</button>`);
+    gain.onclick=()=>trainingRoom(ui,k,capOf(k));
+  }
   if (role) add(`<p class="rs role"><b class="${role.mark || ''}">${role.kind}</b>${role.text}</p>`);
   const row = (name, ids) => {
     if (!ids.length) return;

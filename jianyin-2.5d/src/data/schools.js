@@ -26,7 +26,7 @@ export const SCHOOLS = {
     open: { power: 2, poise: 3, range: 3.2, self: .5, mul: .9, shock: 24, kb: 7, mobKb: 5 },
   },
   taijixin: {
-    name: '太极', how: '弹反或贴身闪避得势。下一招可中断自身动作，免耗气、威力加八成。',
+    name: '太极', how: '弹反或贴身闪避得势。下一招可中断自身动作，免耗气，威力至少加八成。',
     cost: '势留四息。',
     mark: '#8cddd3', max: 1, color: [.55, .95, .92], c: '#a8f0e6',
     life: 4, mul: 1.8,

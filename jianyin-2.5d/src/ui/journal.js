@@ -58,7 +58,8 @@ export function journal(ui) {
         g.persist(true);
         journal(ui);
       };
-      text.textContent=(g.quests.ready(id)?'可交 · ':'')+g.quests.detail(id);
+      if (g.quests.ready(id)) name.classList.add('hand-in');
+      text.textContent=g.quests.detail(id);
       const reward=materialReward(STUDY_REWARDS[id]);
       if(reward) text.append('　可得'+reward);
       row.append(button);
@@ -69,7 +70,7 @@ export function journal(ui) {
   if (!completed.childElementCount) completed.textContent='尚无了结之事。';
   const foot=document.createElement('p');
   foot.className='dim';
-  foot.textContent='找头顶有「可交」的人交差。小地图金点表示交付人，青环表示追踪目标。';
+  foot.textContent='青色叹号接差事，金色叹号交差。小地图金点标出交付人，青环标出追踪目标。';
   box.append(foot);
   ui.frame('任务簿',box,'wide');
   ui.kind='journal';
