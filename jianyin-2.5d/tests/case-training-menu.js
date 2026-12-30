@@ -29,6 +29,22 @@ export async function trainingMenu({J,begin,full}) {
     await document.fonts.ready;
     check(find('[data-manual]')?.textContent.includes('1') && find('[data-learn="ult"]') &&
       !g.hasUlt(),'待研习秘籍和绝技入口未分清');
+    const snapshot=JSON.stringify([s.inners,s.skills,s.sp,s.silver,s.herb,s.ore]);
+    pick('.tile[data-k="jiuyin"]');
+    const high=find('.info [data-level="9"]');
+    check(high?.textContent.includes('1.84息'),'未得九阴真经，不能直接看到九层冻结效果');
+    pick('.info [data-level="9"] button');
+    check(find('[data-rank="9"].chosen') && find('[data-confirm]').disabled &&
+      find('.study-cost').textContent.includes('5200'),'未得功谱时不能看九层用料，或直接能学');
+    pick('[data-return]');
+    pick('.tile[data-k="taiji"]');
+    check(find('.info [aria-label="九层可挡飞矢 10枚"]') &&
+      find('.info [aria-label="九层每击威力为初学的 172%"]'),'未学太极剑时未列明九层威力与挡箭数');
+    pick('.info [data-level="9"] button');
+    check(find('.study-result').textContent.includes('172%') && find('[data-confirm]').disabled,
+      '太极剑高层预览有误或允许越级');
+    pick('[data-return]');
+    check(snapshot===JSON.stringify([s.inners,s.skills,s.sp,s.silver,s.herb,s.ore]),'未确认预览改变行迹');
     pick('[data-manual]');
     check(!find('.info [data-to]') && !find('.info [data-train]'),'未学秘籍能直接装配或突破');
     pick('[data-learn="podao"]');
@@ -86,19 +102,24 @@ export function handInMenu({J,begin,full}) {
   const marked=()=>{
     const lines=[], text=hud.text;
     hud.text=function(label,...args) {
-      lines.push(label);
+      lines.push({label,x:args[0],y:args[1],color:args[3]});
       return text.call(this,label,...args);
     };
     try { hud.draw(g,0); }
     finally { hud.text=text; }
-    return lines.includes('可交') && lines.includes(n.name);
+    check(!lines.some(q=>q.label==='可交'),'头顶仍绘制交付文字');
+    const name=lines.find(q=>q.label===n.name);
+    return !!name && lines.some(q=>q.label==='!' && q.color==='#ffcf52' &&
+      Math.abs(q.x-name.x)<1 && q.y<name.y);
   };
-  check(marked() && !s.tracked,'未追踪时实际画面没画出交付人和金签');
+  check(marked() && !s.tracked,'未追踪时实际画面没画出交付人和金色感叹号');
   ui.open('journal');
-  check(ui.win.querySelector('.active').textContent.includes('可交'),'任务簿缺少可交字样');
+  const hasGold=node=>node && getComputedStyle(node,'::before').content==='"!"' &&
+    !node.textContent.includes('可交');
+  check(hasGold(ui.win.querySelector('.active .hand-in')),'任务簿没有用感叹号标出交差人');
   ui.close();
   s.herbs=4;
-  check(!marked(),'用掉草药后仍有金签');
+  check(!marked(),'用掉草药后仍有金色感叹号');
   s.herbs=5;
   g.near={t:'npc',o:n};
   g.interact();
@@ -107,7 +128,7 @@ export function handInMenu({J,begin,full}) {
     return ui.dlg?.querySelector('.ch button');
   };
   const option=first();
-  check(option?.textContent.includes('药渣（可交）'),'交付选项没有排在可接委托前面');
+  check(hasGold(option) && option.textContent.includes('药渣'),'交付选项没有排在可接委托前面');
   option?.click(); first()?.click();
   check(s.side.dregs.done && !marked(),'交付完成仍未清除头顶标识');
   return bad;

@@ -90,7 +90,7 @@ export function combatTrace(J) {
 
 const cases = ({ J, begin, nearest, steps }) => ({
   研习与突破界面: () => trainingMenu({J,begin,full}),
-  交付金签: () => handInMenu({J,begin,full}),
+  交付金色感叹号: () => handInMenu({J,begin,full}),
   赤沙刀实战: () => saberBalance({J,begin,full}),
   拆解守势: () => guardCases({J,begin,full}),
   秘籍研习: () => trainingCases({J,begin,full}),

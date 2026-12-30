@@ -53,6 +53,10 @@ export const INNER_OPEN = [1, 3, 6, 10, 18];
 export const INNER_GROW = .06;
 /** 每精进一层，招式威力加几成 */
 export const SKILL_GROW = .09;
+export const skillFactor = (id, n) => 1 + (SKILLS[id].grow ?? SKILL_GROW) * (n - 1);
+export const deflections = n => ART_RULE.deflect + n - 1;
+export const bellRatio = n => ART_RULE.bell + ART_RULE.bellGrow * (n - 1);
+export const rayHeal = n => .04 * (1 + .12 * (n - 1));
 /** 劲力的上限。freeze 积几重寒冻住，thaw 解冻后几秒内冻不住（首领更久） */
 export const FORCE = { freeze: 8, frozen: 1.3, thaw: 6, burn: .055, burnGrow: .012 };
 /** 太极剑圈能化去几枚飞矢，金钟罩能挡气血上限的几成，凌波时两次闪避至少隔多久 */
@@ -66,7 +70,7 @@ export const INNER = {
   zixia:    { name: '紫霞神功', glyph: '霞', color: COL.fire, desc: '三步半外点火，灼伤按攻击力算。武学追击，收尾引爆。六步起火种亮金，威力最强。', el: null },
   jiuyin:   { name: '九阴真经', glyph: '阴', color: COL.ice, desc: '积寒八重冻结，首领受寒缚。另出重招碎冰，一息内接上可回气、削韧。', el: 'chill' },
   yijin:    { name: '易筋经', glyph: '易', color: [1, .82, .4], desc: '气血上限 +12%。受击或重击命中攒劲。攒满三点，下一招开碑，威力翻倍、削韧三倍。闪避调息多 25%。', el: 'force', hp: 1.12 },
-  taijixin: { name: '太极心法', glyph: '极', color: cyan, desc: '格挡耗气减半，弹反更易。弹反或贴身闪避得势，四息内抢招免耗气、威力加八成。', el: null, regen: 1.15, parry: 1.35 },
+  taijixin: { name: '太极心法', glyph: '极', color: cyan, desc: '格挡耗气减半，弹反更易。弹反或贴身闪避得势，四息内抢招免耗气，初学威力加八成，六层起逐层增强。', el: null, regen: 1.15, parry: 1.35 },
   beiming:  { name: '北冥神功', glyph: '冥', color: COL.purple, desc: '内力不自回。命中吸气回血，血越少吸得越多。三步内连吸三口，反推一掌。', el: 'drain', regen: 0 },
 };
 /** 内功 × 武学 共鸣：装备了对应内功，招式会变 */

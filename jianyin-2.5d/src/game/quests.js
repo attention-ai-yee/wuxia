@@ -124,7 +124,7 @@ export class Quests {
       const step=this.step(id);
       if (step?.npc===npc) {
         const deliver=this.ready(id);
-        (deliver?ready:add).push(['续谈 · '+q.title+(deliver?'（可交）':''),()=>this.meet(id,npc)]);
+        (deliver?ready:add).push(['续谈 · '+q.title,()=>this.meet(id,npc),deliver?'handIn':null]);
       }
     }
     if (!add.length && !ready.length) return speech;

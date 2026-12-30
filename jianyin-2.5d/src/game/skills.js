@@ -3,7 +3,7 @@ import { COUNTERPLAY } from '../data/counterplay.js';
 // 武学招式。每个函数即一门武学的全部表现与判定；共鸣（内功搭配）在招式里直接分支
 import { TECHNIQUE as V } from '../data/effects.js';
 import { T } from '../engine/fx.js';
-import { COL, SKILLS, WEAPONS, normalPower, reso, RESONANCE as LINK, ART_RULE as RULE, ULT_RULE } from '../data/arts.js';
+import { COL, SKILLS, WEAPONS, deflections, bellRatio, rayHeal, normalPower, reso, RESONANCE as LINK, ART_RULE as RULE, ULT_RULE } from '../data/arts.js';
 import { aftershock, dragonWake, lineTargets, restoreQi, snowTrail, spinningGuard } from './resonance.js';
 import { Y, scr, arc } from './combat.js';
 import { isAutoAim, pickAutoTarget, pickMeleeTarget, pickRangedTarget, resolvePointAim, resolveRangedAim } from './aim.js';
@@ -81,7 +81,7 @@ export const CAST = {
   },
   taiji(g, p, r) {
     const mt = pickMeleeTarget(g, 3.5); if (mt) p.aim = Math.atan2(mt.z - p.z, mt.x - p.x);
-    const tj = r && p.inner === 'taijixin', R = tj ? 4.3 : 3.5, life = tj ? 4.2 : 3.2; let left = RULE.deflect + p.skills.taiji - 1 + (tj ? RULE.deflectHeart : 0); g.act({ dur: .56, wind: .16, a0: -.6, a1: 7.4, super: true, aimLock: true }); g.audio.play('taiji', p); g.buff('taiji', life, '太极剑圈');
+    const tj = r && p.inner === 'taijixin', R = tj ? 4.3 : 3.5, life = tj ? 4.2 : 3.2; let left = deflections(p.skills.taiji) + (tj ? RULE.deflectHeart : 0); g.act({ dur: .56, wind: .16, a0: -.6, a1: 7.4, super: true, aimLock: true }); g.audio.play('taiji', p); g.buff('taiji', life, '太极剑圈');
     g.fx.spawn({ type: T.SHOCK, x: p.x, y: p.gy + .12, z: p.z, w: 1.4, grow: R * 1.6, life: .55, color: COL.cyan }); stroke(g, p, p.aim, 3.6, 1.7, [.8, .97, 1], { life: .4 });
     g.zone({ life, every: .34, follow: p, R, id: 'taiji',
       step(z, dt) { const rr = R * clamp(z.t * 4, 0, 1); for (const f of g.foes) { const d = Math.hypot(f.x - p.x, f.z - p.z); if (!f.dead && d < rr + 1.4 && !f.boss) { const a = Math.atan2(f.z - p.z, f.x - p.x); f.slow = .3; g.move(f, (-Math.cos(a) * .9 - Math.sin(a) * 1.3) * dt, (-Math.sin(a) * .9 + Math.cos(a) * 1.3) * dt); } }
@@ -117,7 +117,7 @@ export const CAST = {
     const warm = r && p.inner === 'chunyang', line = r && p.inner === 'yijin';
     const t = pickRangedTarget(g, 11, .55);
     p.aim = t ? Math.atan2(t.z - p.z, t.x - p.x) : (p.mouseAim ?? p.aim);
-    g.act({ dur: .4, wind: .12, aimLock: true }); g.after(.14, () => { const [x, z] = hand(p), a = t ? Math.atan2(t.z - z, t.x - x) : p.aim, L = line ? LINK.ray.length : t ? Math.hypot(t.x - x, t.z - z) : 8, c = SKILLS.yiyang.color; g.audio.play('yiyang', p); g.fx.spawn({ type: T.BEAM, x: x + Math.cos(a) * L / 2, y: p.gy + 1.4, z: z + Math.sin(a) * L / 2, w: L, h: .45, rot: a, life: .3, color: c }); gather(g, p, c, 8, .16); for (let i = 1; i < 4; i++) g.fx.spawn({ type: T.WAKE, x: x + Math.cos(a) * L * i / 4, y: p.gy + 1.4, z: z + Math.sin(a) * L * i / 4, w: .4, h: .9, up: 1, grow: 1.9, life: .22 + i * .06, color: c }); g.heal(g.stats.maxHp * .04 * (1 + .12 * (p.skills.yiyang - 1)) * (warm ? 2 : 1)); g.fx.spawn({ type: T.LOTUS, x: p.x, y: p.gy + .08, z: p.z, w: 2.4, life: .7, color: c, follow: p, oy: .08 });
+    g.act({ dur: .4, wind: .12, aimLock: true }); g.after(.14, () => { const [x, z] = hand(p), a = t ? Math.atan2(t.z - z, t.x - x) : p.aim, L = line ? LINK.ray.length : t ? Math.hypot(t.x - x, t.z - z) : 8, c = SKILLS.yiyang.color; g.audio.play('yiyang', p); g.fx.spawn({ type: T.BEAM, x: x + Math.cos(a) * L / 2, y: p.gy + 1.4, z: z + Math.sin(a) * L / 2, w: L, h: .45, rot: a, life: .3, color: c }); gather(g, p, c, 8, .16); for (let i = 1; i < 4; i++) g.fx.spawn({ type: T.WAKE, x: x + Math.cos(a) * L * i / 4, y: p.gy + 1.4, z: z + Math.sin(a) * L * i / 4, w: .4, h: .9, up: 1, grow: 1.9, life: .22 + i * .06, color: c }); g.heal(g.stats.maxHp * rayHeal(p.skills.yiyang) * (warm ? 2 : 1)); g.fx.spawn({ type: T.LOTUS, x: p.x, y: p.gy + .08, z: p.z, w: 2.4, life: .7, color: c, follow: p, oy: .08 });
       const targets = line ? lineTargets(g, x, z, a) : t && !t.dead ? [t] : [];
       targets.forEach((f, i) => {
         const mul = g.sk('yiyang') * (i ? LINK.ray.shared / (targets.length - 1) : 1);
@@ -159,7 +159,7 @@ export const CAST = {
     p.bellWide = !!r && p.inner === 'yijin';
     p.bellWarm = !!r && p.inner === 'chunyang';
     g.act({ dur: .42, wind: .2 });
-    p.shield = g.stats.maxHp * (RULE.bell + RULE.bellGrow * (p.skills.jinzhong - 1)) * (p.bellWide ? RULE.bellWide : 1);
+    p.shield = g.stats.maxHp * bellRatio(p.skills.jinzhong) * (p.bellWide ? RULE.bellWide : 1);
     p.bellStart = p.shield;
     p.bellStrike = p.shieldT = RULE.bellTime;
     g.buff('jinzhong', RULE.bellTime, '金钟罩');

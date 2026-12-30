@@ -39,24 +39,15 @@ export function landmarks(h, game, deliveries) {
     if (!visible()) return;
     const size = (exit ? 21 : mark ? 15 : 14) * u, dy = mark ? 11 * u : 0;
     const y = o.y - (exit ? 6 : 11) * u - dy;
-    const delivery=mark==='可交';
-    const at = field.fit(o.x, y, Math.max(size*s.length+8*u,delivery?52*u:0),size+dy*2+6*u,LABELS.reach.name);
+    const delivery=mark==='handIn';
+    const at = field.fit(o.x, y, size*s.length+8*u,size+dy*2+6*u,LABELS.reach.name);
     if (!at) return;
     g.globalAlpha = alpha;
-    if (delivery) {
-      g.save();
-      g.translate(at.x,at.y-dy);
-      g.scale(u,u);
-      g.lineWidth=1.5;
-      g.fillStyle='#553414';
-      g.strokeStyle='#ffdc80';
-      g.beginPath();
-      g.moveTo(-24,0); g.lineTo(-18,-10); g.lineTo(18,-10);
-      g.lineTo(24,0); g.lineTo(18,10); g.lineTo(-18,10);
-      g.closePath(); g.fill(); g.stroke(); g.restore();
-      h.text(mark,at.x,at.y-dy,14*u,'#ffea98',{al:'center',bl:'middle',w:700,st:1});
-    } else if (mark) h.text(mark, at.x, at.y - dy, 20 * u, mark === '!' ? '#8dfada' : '#ffd76a',
-      { al: 'center', bl: 'middle', w: 700 });
+    if (mark) {
+      const ink=delivery?'#ffcf52':mark==='!'?'#8dfada':'#ffd76a';
+      h.text(delivery?'!':mark, at.x, at.y-dy, (delivery?23:20)*u, ink,
+        {al:'center', bl:'middle', w:700});
+    }
     h.text(s, at.x, at.y + dy, size, color, { al: 'center', bl: 'middle',
       w: exit ? '' : 600, f: exit ? '"Brush","KaiTi",serif' : undefined });
     g.globalAlpha = 1;
@@ -65,7 +56,7 @@ export function landmarks(h, game, deliveries) {
   for (const n of game.npcs) {
     if (!deliveries.has(n.talk) || distance(n)>=15) continue;
     v.projectActor(n,2.15,o);
-    name(n.name,'#fff3ce',clamp((15-distance(n))/4,0,1),'可交');
+    name(n.name,'#fff3ce',clamp((15-distance(n))/4,0,1),'handIn');
   }
   for (const n of game.npcs) {
     const selected=!!n.folkId && game.pin?.folkId===n.folkId;
