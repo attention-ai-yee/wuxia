@@ -98,6 +98,18 @@ export async function labelCases({ J, begin, full }) {
       f.hidden = true;
       if (capture().words.some(a => ['火', '碎', '趁虚而入', f.say.s].includes(a.s))) bad.push(name + ' 隐去后还跟着头顶提示');
 
+      // 雪岭的储气、攻势和收掌指引要能同时读到，尤其是两位数储气。
+      const last = makeFoe('master', p.x+2, p.z, 23, {aggro:true});
+      g.boss=last;
+      g.foes=[last];
+      last.pressure=3;
+      last.pressUntil=g.time+6;
+      last.reckless=4;
+      last.sea={phase:1,stored:36,channel:{m:{stage:1},wind:1.55,t:.5}};
+      const sea=capture().words;
+      const labels=['逆流 吸气36','攻势 3/3 · 将转守','收尾或退圈'].map(s=>sea.find(q=>q.s===s));
+      if (labels.some(v=>!v) || labels[0].r+2>labels[1].x || labels[1].r+2>labels[2].x)
+        bad.push(name+' 寒山决战的蓄气、攻势或收掌提示缺失或挤在一起');
       begin(full({ map: 'town', main: 17, lv: 32, slots }));
       g.place(g.player, 21, -13.35);
       view.look(g.player.x, g.player.gy, g.player.z - 1.6, 0, true);

@@ -126,7 +126,7 @@ export function styles({ J, begin, full }) {
     let paid = 0; const play = g.audio.play; g.audio.play = function (k, ...a) { if (k === 'combo') paid++; return play?.call(this, k, ...a); };
     let t = 0, react = 0, think = 0;
     const seen = new WeakMap();
-    const limit=kind==='xie'?RULES.PACE.duel.xieTimeout:150;
+    const limit=RULES.duelTimeout(kind);
     while (t < limit && !f.dead && p.hp > 0) {
       t += 1 / 60; ui.close(); ui.dlg?.remove(); ui.dlg = null; g.cine = g.paused = false;
       const d = Math.hypot(f.x - p.x, f.z - p.z), q = view.project(f.x, (f.gy || 0) + .6, f.z);

@@ -1,3 +1,4 @@
+import { drawFinale } from './finale.js';
 import { SWORD_WARD as W } from '../data/counterplay.js';
 import { guarded, aboutToGuard } from '../game/counterplay.js';
 import { PRESSURE } from '../data/rules.js';
@@ -9,8 +10,8 @@ export function drawPressure(hud, game, center, u) {
   const f = game.boss, n = pressure(game, f);
   const closed=guarded(game,f), soon=aboutToGuard(game,f);
   const ward=f.swordWard;
-  if (!ward && !n && !closed && !soon && !readyToCounter(game, f)) return;
-  const g = hud.g, w = (ward ? 322 : (closed || soon) && n ? 268 : 204) * u;
+  if (!f.sea && !ward && !n && !closed && !soon && !readyToCounter(game, f)) return;
+  const g = hud.g, w = (f.sea ? 336 : ward ? 322 : (closed || soon) && n ? 268 : 204) * u;
   const x = center - w/2, y = 72 * u;
   const chase = pursuing(game, f);
   const color = !chase && n < PRESSURE.max && !(closed && f.overreach) ? '#ffd189' : '#ff9673';
@@ -25,10 +26,15 @@ export function drawPressure(hud, game, center, u) {
     reply ? (ward.answer-game.time)/(ward.answer-ward.start) :
     f.pressUntil>game.time ? (f.pressUntil-game.time)/PRESSURE.seconds : 1;
   if (broken || reply) g.fillStyle='#99eee1';
-  g.fillRect(x, y + 25 * u, w * left, 2 * u);
+  if (!f.sea) g.fillRect(x, y + 25 * u, w * left, 2 * u);
   const pressureText=n ? (chase?'追击 ':'攻势 ')+n+'/'+PRESSURE.max : '';
   const stance=closed?'守势':soon?'将转守':'';
   const label=[pressureText,stance].filter(Boolean).join(' · ') || (readyToCounter(game,f)?'将反扑':'');
+  if (f.sea) {
+    drawFinale(hud,game,f,x,y,w,u,label,color);
+    g.restore();
+    return;
+  }
   if (ward) {
     const teal='#a8f0e6';
     hud.text(broken?'剑罡已破':'剑罡 '+ward.left+'/'+ward.max,x+10*u,y+19*u,16*u,teal);

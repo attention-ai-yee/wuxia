@@ -1,3 +1,4 @@
+import { stepSea, tryTide, tideStep } from './finale.js';
 import { swordWard } from './swordWard.js';
 import { resetGuard, movePower } from './counterplay.js';
 import { ROAD } from '../data/roads.js';
@@ -33,6 +34,7 @@ export function stepFoe(g, f, dt) {
   stepImpact(f, dt);
   if ((!f.aggro || f.dead || g.mode===MODE[0]) && (f.closed || f.reckless || f.counterUntil)) resetGuard(f);
   if (f.kind==='xie') f.swordWard=swordWard(g,f);
+  if (f.kind==='master') stepSea(g,f);
   if (f.boss) stepPressure(g, f);
   const p = g.player; f.flash = Math.max(0, (f.flash || 0) - dt * 6); f.inv0 = 0;
   if (f.dummy) {
@@ -88,11 +90,12 @@ export function stepFoe(g, f, dt) {
   }
   const lose = f.boss ? AGGRO.bossLose : AGGRO.lose, leash = f.boss ? AGGRO.bossLeash : f.site ? AGGRO.siteLeash : AGGRO.leash, seenT = f.boss ? AGGRO.bossSeen : AGGRO.seen;
   f.seen = d < lose ? seenT : f.seen - dt;
-  if (!up || (f.seen < 0 && !f.leashless) || (!f.leashless && d > lose && Math.hypot(f.x - f.hx0, f.z - f.hz0) > leash)) { f.aggro = false; f.act = null; f.back = 0; if (f.boss) { if(g.boss===f)g.boss=null; f.swordWard=null; f.hp = f.maxHp; f.phase = f.seasoned ? 1 : 0; if (!f.seasoned) { f.moves = FOES[f.kind].moves; f.spd = FOES[f.kind].spd; } f.link = f.chained = null; f.elapsed=0; f.wounded=false; clearPressure(f); } f.tx = f.hx0; f.tz = f.hz0; f.think = 6; return true; }
+  if (!up || (f.seen < 0 && !f.leashless) || (!f.leashless && d > lose && Math.hypot(f.x - f.hx0, f.z - f.hz0) > leash)) { f.aggro = false; f.act = null; f.back = 0; if (f.boss) { if(g.boss===f)g.boss=null; f.swordWard=null; f.sea=null; f.hp = f.maxHp; f.phase = f.seasoned ? 1 : 0; if (!f.seasoned) { f.moves = FOES[f.kind].moves; f.spd = FOES[f.kind].spd; } f.link = f.chained = null; f.elapsed=0; f.wounded=false; clearPressure(f); } f.tx = f.hx0; f.tz = f.hz0; f.think = 6; return true; }
   for (const k in f.cds) f.cds[k] -= dt; f.rest = (f.rest || 0) - dt * g.mode.pace;
-  if (f.boss && !f.phase && f.hp < f.maxHp * .55) { f.phase = 1; f.invul = .8; if (HALF[f.kind]) f.say = { s: HALF[f.kind], t: 0 }; f.poiseV = f.poise; g.text(f.x, f.gy + 3.4, f.z, '怒！', { c: '#ff5a3c', big: true }); g.fx.spawn({ type: T.RING, x: f.x, y: f.gy + .1, z: f.z, w: 1, grow: 9, life: .6, color: COL.red }); g.view.shake = .9; g.audio.play('rage', f); g.flashLight(f.x, f.z, COL.red, 2, 8, .8); f.moves = [...f.moves, ...(f.rage || [])]; f.spd *= 1.12; g.bossLine?.(f); }
+  if (f.boss && !f.phase && (f.sea ? f.sea.phase>0 : f.hp < f.maxHp * .55)) { f.phase = 1; f.invul = .8; if (HALF[f.kind]) f.say = { s: HALF[f.kind], t: 0 }; f.poiseV = f.poise; g.text(f.x, f.gy + 3.4, f.z, '怒！', { c: '#ff5a3c', big: true }); g.fx.spawn({ type: T.RING, x: f.x, y: f.gy + .1, z: f.z, w: 1, grow: 9, life: .6, color: COL.red }); g.view.shake = .9; g.audio.play('rage', f); g.flashLight(f.x, f.z, COL.red, 2, 8, .8); f.moves = [...f.moves, ...(f.rage || [])]; f.spd *= 1.12; g.bossLine?.(f); }
   const mv = f.moves, way = g.arena ? null : g.paths.steer(f, dt); if (!holdingForPair(g, f) && f.rest <= 0 && (f.boss || f.press > g.time || g.attackers() < g.maxAttackers())) {
-    const can = mv.map((m, i) => [m, i]).filter(([m, i]) => !(f.cds[i] > 0) && d < m.range + .4 && d > (m.min || 0) && !(way !== null && d > 3 && m.t !== 'summon' && m.t !== 'heal') && !(m.t === 'summon' && g.foes.filter(q => q.minion && !q.dead).length > 2) && !(m.t === 'heal' && f.hp > f.maxHp * .5));
+    if (f.sea && tryTide(g,f,d)) return true;
+    const can = mv.map((m, i) => [m, i]).filter(([m, i]) => !(f.cds[i] > 0) && d < m.range + .4 && d > (m.min || 0) && !(way !== null && d > 3 && m.t !== 'summon' && m.t !== 'heal') && !(m.t === 'summon' && g.foes.filter(q => q.minion && !q.dead).length > 2) && !(m.t === 'heal' && (f.sea || f.hp > f.maxHp * .5)));
     const next = way === null || d < 3 ? pickMove(g, f, d) : null;
     if (next) { f.cds[mv.indexOf(next)] = next.cd; begin(g, f, next, ang); return true; }
     if (can.length) { const [m, i] = can[(Math.random() * can.length) | 0]; f.cds[i] = m.cd * (.8 + Math.random() * .5); begin(g, f, m, ang); return true; }
@@ -182,6 +185,7 @@ function stepAct(g, f, dt, d, ang) {
     // 出手前一瞬兵器闪光：所有敌招同一个信号，看见就该闪或弹反
     if (!a.cue && m.t !== 'heal' && m.t !== 'summon' && m.t !== 'blink' && a.t > w - FOE_RULE.flash) cue(g, f, a); } else f.glow = 0;
   switch (m.t) {
+    case 'tide': return tideStep(g,f,a,dt,dmg,connects,end);
     case 'slash': case 'combo': {
       const step = REACH.follow, n = m.n || 1; if (a.t < w) { sector(fx, f, a.ang, m.r, REACH.slash, wt); return; }
       const k = Math.floor((a.t - w) / step);

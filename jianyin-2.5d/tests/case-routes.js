@@ -350,7 +350,7 @@ export function routePower({ J, begin, full }) {
       g.boss = boss;
       g.player.hp = g.stats.maxHp;
       let t = 0, think = 0;
-      const limit=kind==='xie'?RULES.PACE.duel.xieTimeout:150;
+      const limit=RULES.duelTimeout(kind);
       while (t < limit && !boss.dead && g.player.hp > 0) {
         t += 1 / 60;
         ui.close(); ui.dlg?.remove(); ui.dlg = null; g.cine = g.paused = false;

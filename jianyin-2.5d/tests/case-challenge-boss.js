@@ -28,7 +28,7 @@ export function duel({ J, begin, full }, row, style, n, over = {}) {
     if (Math.abs(x) > .35) g.keys.add(x > 0 ? 'KeyD' : 'KeyA');
     if (Math.abs(z) > .35) g.keys.add(z > 0 ? 'KeyS' : 'KeyW');
   };
-  const limit=kind==='xie'?RULES.PACE.duel.xieTimeout:150;
+  const limit=RULES.duelTimeout(kind);
   while (t < limit && !f.dead && p.hp > 0) {
     t += dt; ui.close(); ui.dlg?.remove(); ui.dlg = null; g.cine = g.paused = false;
     const live = g.foes.filter(q => !q.dead), far = q => Math.hypot(q.x - p.x, q.z - p.z);

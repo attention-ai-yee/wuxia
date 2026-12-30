@@ -1,3 +1,4 @@
+import { seaDefense, takeQi } from './finale.js';
 import { swordDefense } from './swordWard.js';
 import { swordReturn } from './ninth.js';
 import { answerAttack, braced, frontGuard, guarded as inGuard } from './counterplay.js';
@@ -55,7 +56,7 @@ export const Combat = {
     if (f.elite) d *= eliteGuard(this,f,o); d *= this.mode.dealt;
     const guard=answerAttack(this,f,o);
     d*=guard*frontGuard(this,f,o,link);
-    if (f.boss) d *= resistance(this, f) * softened(this, f, o, link) * swordDefense(this,f,o);
+    if (f.boss) d *= resistance(this, f) * softened(this, f, o, link) * swordDefense(this,f,o) * seaDefense(this,f,o,checkPressure);
     // 致命一击只显示实际扣掉的气血。练习木桩仍显示整招威力。
     d = Math.max(1, Math.round(d));
     const loss = f.dummy || f.practice ? d : Math.min(d, f.hp);
@@ -151,7 +152,10 @@ export const Combat = {
       const el = this.buffs.clear ? null : o.el || (from?.elite === 'frost' ? 'chill' : null);
       hitPlayer(this, incoming, dmg, o.shot, directed, el);
     }
-    if (!guarded) seizeOpening(this, source, move);
+    if (!guarded) {
+      seizeOpening(this, source, move);
+      if (source?.kind==='master') takeQi(this,source,move);
+    }
     if (this.boss) this.boss.wounded=true;
     p.hp -= dmg; this.taken = (this.taken || 0) + dmg; p.flash = guarded ? .16 : 1; p.inv = .35; p.combo = 0; this.hurtV = Math.min(1, .35 + dmg / st.maxHp * 2.4); this.view.shake = Math.max(this.view.shake, .5); this.audio.play('hurt', p, { v: dmg > st.maxHp * .15 ? 2 : 0 }); this.text(p.x, p.gy + 2.5, p.z, dmg, { c: '#ff6a55', big: dmg > st.maxHp * .15 });
     this.gainRage(5); const firm = this.flow.firm(); this.flow.road.take(from, brace); this.flow.hurt(dmg, from); if (!this.buffs.iron && !p.act?.super && !p.guard && !firm) { p.hurt = EXCHANGE.hurtTime; p.act = null; if (Math.abs(Math.cos(dir)) > .25) p.face = Math.cos(dir) > 0 ? -1 : 1; p.dir = 'side'; p.kx = Math.cos(dir) * 5; p.kz = Math.sin(dir) * 5; }
