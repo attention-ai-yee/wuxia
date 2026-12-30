@@ -49,7 +49,10 @@ export async function hudCheck({ J, begin, full }) {
 
   // 舆图：标出每张图未做支线与未开木匣数量
   {
-    begin(full({ map: 'town', main: 17, flags: {}, side: {} }));
+    const beforeTea = full({ map: 'town', main: 17, flags: {}, side: {} });
+    // 这次要把船家的「私茶旧账」计在可接支线里。全武学样本已经有铁蒺藜。
+    delete beforeTea.skills.jili;
+    begin(beforeTea);
     ui.open('map');
     const counts = { town: 2, grove: 6, valley: 5, fort: 5, temple: 7, wudang: 7, snow: 7 };
     for (const [id, n] of Object.entries(counts)) {
@@ -57,6 +60,11 @@ export async function hudCheck({ J, begin, full }) {
       if (id === 'town' && !info.includes('支线 17')) bad.push('舆图青溪镇未标出支线 ' + info);
       if (!info.split(' · ').includes('木匣 ' + n)) bad.push('舆图 ' + id + ' 应有木匣 ' + n + '，实际显示 ' + info);
     }
+    ui.close();
+    g.learn('jili');
+    ui.open('map');
+    const afterTea = ui.win.querySelector('.pin[data-map="town"] .pin-meta')?.textContent || '';
+    if (!afterTea.split(' · ').includes('支线 16')) bad.push('已有铁蒺藜后仍计入私茶旧账 ' + afterTea);
     ui.close();
   }
 
