@@ -1,3 +1,4 @@
+import { finaleCases } from './case-finale.js';
 import { ninthCases, swordWardCases } from './case-ninth.js';
 import { trainingMenu, handInMenu } from './case-training-menu.js';
 import { saberBalance, guardCases } from './case-counterplay.js';
@@ -95,6 +96,7 @@ const cases = ({ J, begin, nearest, steps }) => ({
   赤沙刀实战: () => saberBalance({J,begin,full}),
   九层变化: () => ninthCases({J,begin,full}),
   云台剑罡: () => swordWardCases({J,begin,full,steps}),
+  寒山决战: () => finaleCases({J,begin,full,steps}),
   拆解守势: () => guardCases({J,begin,full}),
   秘籍研习: () => trainingCases({J,begin,full}),
   新武学: () => newArts({ J, begin, full }),
@@ -395,14 +397,14 @@ const cases = ({ J, begin, nearest, steps }) => ({
   },
   打斗节奏() {
     // 固定随机数，让每次检查打的是同一批对局。人物带同境界的良品护具和同档的药
-    const bad = [], { game: g, ui, view, makeFoe, rng, RULES: { PACE: { duel: R }, bossLevel } } = J(), rnd = Math.random;
+    const bad = [], { game: g, ui, view, makeFoe, rng, RULES: { PACE: { duel: R }, bossLevel, duelTimeout } } = J(), rnd = Math.random;
     globalThis.__duel = [];
     const N = 16, B = [['grove', 'ghost', 4, 5, ['luohan', 'saotang', 'dianxue', 'chaoshui']], ['valley', 'duniang', 7, 8, ['luohan', 'saotang', 'dianxue', 'chaoshui', 'tieshan']], ['fort', 'chief', 10, 12, ['luohan', 'dianxue', 'chaoshui', 'tieshan', 'qinna']], ['temple', 'luohan', 12, 15, ['luohan', 'dianxue', 'jingang', 'tieshan', 'chaoshui']], ['wudang', 'xie', 15, 19, ['liumai', 'jingang', 'taiji', 'xianglong', 'jinzhong']], ['snow', 'master', 16, 23, ['liumai', 'jingang', 'taiji', 'xianglong', 'jinzhong']]];
     try {
       B.forEach(([map, kind, main, lv, slots], bi) => {
         let T = 0, held = 0, lose = 0, timeout = 0, winTime = 0, wins = 0;
         const k = Math.min(4, 1 + Math.floor(lv / 5)), last = bi === B.length - 1;
-        const limit = kind === 'xie' ? R.xieTimeout : 150;
+        const limit = duelTimeout(kind);
         for (let n = 0; n < N; n++) {
           // 每场独立固定种子，前一场多打一帧不会洗掉后面所有对局。
           // 六个首领共用同一组操作样本，进图和敌人选招不左右玩家的下一次按键。
@@ -419,9 +421,9 @@ const cases = ({ J, begin, nearest, steps }) => ({
           else if (f.dead) { wins++; winTime+=t; }
           else timeout++;
         }
-        if (kind==='xie') {
-          console.log('武当长决斗 '+JSON.stringify({wins,lose,timeout,avg:+(T/N).toFixed(1),winAvg:+(winTime/Math.max(1,wins)).toFixed(1)}));
-          if (timeout) bad.push('谢孤鸿有 '+timeout+' 场超时未分胜负');
+        if (kind==='xie' || kind==='master') {
+          console.log((kind==='master'?'寒山决战 ':'武当长决斗 ')+JSON.stringify({wins,lose,timeout,avg:+(T/N).toFixed(1),winAvg:+(winTime/Math.max(1,wins)).toFixed(1)}));
+          if (timeout) bad.push((kind==='master'?'陆长风':'谢孤鸿')+'有 '+timeout+' 场超时未分胜负');
         }
         const s = T / N, h = held / T, [lo, hi] = kind==='xie' ? R.xie : last ? R.last : R.mid, nm = g.foes[0]?.name || kind; globalThis.__duel.push([kind, +s.toFixed(1), +h.toFixed(2), lose]);
         if (s < lo || s > hi) bad.push(`${nm} 一场打 ${s.toFixed(0)} 秒，应在 ${lo.toFixed(0)} 到 ${hi.toFixed(0)}`); if (h > R.held) bad.push(`${nm} 有 ${(h * 100).toFixed(0)}% 的时间动不了`); if (lose / N > R.lose) bad.push(`${nm} ${N} 场倒下 ${lose} 场，太难`);

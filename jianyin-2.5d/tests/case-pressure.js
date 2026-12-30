@@ -126,6 +126,8 @@ export function pressureTests({ J, full, begin, steps }) {
     // 同样一击在两段反扑中分别核对，两位首领都不许给余段重复加伤。
     for (const kind of ['xie', 'master']) {
       const boss = make(kind);
+      // 两人护体不同。在同一人身上先测零攻势，再核对三层追击的比例。
+      const baseline = g.hitFoe(boss, { type:'dot', mul:1, pierce:true });
       p.hp = g.stats.maxHp;
       swing(boss); hit(boss);
       swing(boss);
@@ -137,7 +139,7 @@ export function pressureTests({ J, full, begin, steps }) {
         Math.abs(next - normal * (1 + 2 * R.pursuit.power[kind])) <= 1 &&
         hit(boss) === normal && boss.pressure === 3, kind + ' 反扑转追击时增伤或层数不符');
       const guarded = g.hitFoe(boss, { type: 'dot', mul: 1, pierce: true });
-      check(Math.abs(guarded - direct * (1 - R.max * R.pursuit.guard)) <= 1, kind + ' 追击减伤取值不符');
+      check(baseline>0 && Math.abs(guarded - baseline * (1 - R.max * R.pursuit.guard)) <= 1, kind + ' 追击减伤取值不符');
     }
     // 开碑仍有原来的威力。只有追击中刚站稳的首领保留站稳削韧保护。
     const opening = (chasing, steady) => {
