@@ -143,6 +143,7 @@ export class Game {
     enterFishing(this);
     this.herbs = m.herbs.map((h, i) => ({ ...h, idx: i, kind: herbAt(id, i), on: true })); for (const h of this.herbs) this.place(h, h.x, h.z); this.chests = m.chests.map(c => ({ ...c, open: !!s.flags['chest_' + c.id] })); for (const c of this.chests) this.place(c, c.x, c.z);
     syncDeeds(this);
+    this.view.setDistance(this.ui.set.cameraSize,true);
     this.view.look(p.x, p.gy, p.z - 1.6, 0, true); this.view.occlude([p], 0, true); this.banner = { name: m.name, sub: m.sub, t: 0 }; this.audio.music(m.music); this.audio.ambient(m.id); initWeather(this); this.calc(); this.near = null;
   }
   setWeather(id, instant = false) { return setWeather(this, id, instant); }

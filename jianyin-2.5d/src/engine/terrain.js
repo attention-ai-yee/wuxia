@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { G, LIGHT_GLSL, clamp } from './common.js';
 import { A } from './assets.js';
 import { ridgeRise } from './ridges.js';
+import { riverbed } from './riverbed.js';
 
 export const MARGIN = 26, CELL = .5;
 // 地表笔刷图每米几个像素。图再大也不超过多数显卡都支持的边长。
@@ -138,9 +139,7 @@ function brush(x) {
 }
 
 export function buildWater(map, ter) {
-  const n = ter.nx * ter.nz;
-  // DataTexture 行距按 4 字节对齐会错位，改用 RGBA
-  const px = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { px[i * 4] = clamp((ter.H[i] + 4) / 8, 0, 1) * 255; px[i * 4 + 3] = 255; }
+  const px = riverbed(map, ter, deckTop, G.uShadowDir.value);
   const ht = new THREE.DataTexture(px, ter.nx, ter.nz); ht.minFilter = ht.magFilter = THREE.LinearFilter; ht.needsUpdate = true;
   const w = map.water;
   const u = { ...G, tH: { value: ht }, uExt: { value: new THREE.Vector4(ter.x0, ter.z0, ter.W, ter.D) }, uDeep: { value: new THREE.Vector3(...(w.deep || [.16, .38, .37])) }, uShal: { value: new THREE.Vector3(...(w.shallow || [.46, .66, .56])) }, uFlow: { value: new THREE.Vector2(...(w.flow || [0, .5])) }, uIce: { value: w.ice || 0 } };
@@ -150,25 +149,38 @@ export function buildWater(map, ter) {
     float y=u.y+(u.x*u.x*1.5-.16)*(q>.5?1.:-1.)+(q-.5)*.3, w=.07*smoothstep(.48,-.25,u.x+(q-.5)*.3);
     return smoothstep(w,w*.3,abs(y))*smoothstep(.5,.34,abs(u.x))*step(.52,r)*smoothstep(-.1,.8,sin(uTime*.9+r*40.)); }
   void main(){
-    vec2 p=vW.xz; float h=texture2D(tH,(p-uExt.xy)/uExt.zw).r*8.-4.; float dep=vW.y-h; if(dep<-.05) discard;
+    vec2 p=vW.xz, grid=vec2(textureSize(tH,0));
+    vec3 bed=texture2D(tH,((p-uExt.xy)/uExt.zw*(grid-1.)+.5)/grid).rgb;
+    float dep=vW.y-(bed.r*8.-4.);
+    if(dep<-.05) discard;
     vec2 f=normalize(uFlow+1e-4), q=vec2(dot(p,f),dot(p,vec2(-f.y,f.x)));   // 顺流坐标
     float t=uTime*length(uFlow);
     float n1=fbm(vec2(q.x*.45-t*.5,q.y*1.5)), n2=fbm(vec2(q.x*.9-t*.9,q.y*3.4)+4.);
-    vec3 c=mix(uShal,uDeep,smoothstep(.1,1.5,dep+n1*.5-.2));
-    c=mix(c,vec3(dot(c,vec3(.33)))*vec3(.98,1.06,1.04),.3);   // 压低艳度，和岸边的草木土石同一个调子
-    c*=.9+n2*.24;
-    // 国画式水纹：疏落的短弧，起笔重收笔轻，明灭着顺流而下
-    float line=ripple(p-f*t*.9,vec2(.5,1.7),0.)+ripple(p-f*t*1.2+3.7,vec2(.85,2.6),5.)*.6;
-    float sh=shadowAt(p,3.);
-    c+=line*.3*(1.-sh*.6)*vec3(1.,.98,.9);
-    float foam=smoothstep(.34,.0,dep-.12*sin(uTime*1.3+n1*9.)-.05);
-    c=mix(c,vec3(.93,.95,.9),foam*.55);
-    float spark=smoothstep(.8,.86,noise(p*vec2(5.,13.)+vec2(uTime*.8,-uTime*.5)))*smoothstep(.5,.66,n1);
-    c+=spark*.32*(1.-sh)*uSun;
+    // 同一水深在岸边会透出河床，河心留给天空和岸景的倒影。
+    float eddy=fbm(p*.32+vec2(n1,n2)*.48-f*t*.09);
+    float bank=1.-smoothstep(.12,1.,bed.g+(eddy-.5)*.54);
+    float depth=smoothstep(.05,1.7,dep+(n1-.5)*.5)*(1.-bank*.72);
+    vec3 c=mix(uShal,uDeep,depth);
+    c=mix(c,vec3(dot(c,vec3(.33)))*vec3(.97,1.06,1.03),.28);
+    c*=.78+n2*.14+eddy*.30;
+    float sh=max(shadowAt(p,2.4),bed.b*.86);
+    c*=1.-.13*bank;
+    // 顺流的长波与岸边短碎的反光分开。远处的小亮点逐渐减弱。
+    vec2 path=p+vec2(n1,n2)*.24;
+    float line=ripple(path-f*t*.72,vec2(.46,1.38),0.)+ripple(path-f*t+3.7,vec2(.73,2.1),5.)*.48;
+    float glint=1.-smoothstep(.04,.14,length(fwidth(p)));
+    float veil=smoothstep(.56,.85,eddy+n2*.14);
+    c+=line*(.15+veil*.095)*(1.-sh*.75)*vec3(.86,1.,.96);
+    c+=vec3(.065,.075,.067)*veil;
+    float foam=1.-smoothstep(.018,.28,dep-.09*sin(uTime*1.25+n1*9.));
+    c=mix(c,vec3(.86,.95,.91),foam*(.14+.32*n2));
+    float spark=smoothstep(.83,.96,noise(p*vec2(3.4,8.)+vec2(uTime*.46,-uTime*.32)))*smoothstep(.51,.77,n1);
+    c+=spark*.24*glint*(1.-sh)*uSun;
     c=mix(c,vec3(.8,.88,.94)*(.86+n1*.25),uIce*smoothstep(.2,.6,n1+.25));
     vec3 lamp=lampAt(p+vec2(sin(p.y*6.+uTime*3.)*.25,-1.2));
-    c=lit(c,sh*.7,vec3(0.))+lamp*.55;
-    gl_FragColor=vec4(fogged(c,vW),mix(.6,.86,smoothstep(0.,1.2,dep))+uIce*.12);
+    c=lit(c,max(sh*.8,cloudAt(p)*.55),vec3(0.))+lamp*.48;
+    c=mix(c,c*vec3(.61,.79,.85),bed.b*.74);
+    gl_FragColor=vec4(fogged(c,vW),mix(.68,.85,smoothstep(0.,1.2,dep))+uIce*.12);
   }` });
   const g = new THREE.PlaneGeometry(ter.W, ter.D).rotateX(-Math.PI / 2).translate(ter.x0 + ter.W / 2, w.y, ter.z0 + ter.D / 2);
   const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 3; mesh.frustumCulled = false;

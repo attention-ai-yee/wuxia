@@ -81,9 +81,9 @@ function town() {
   // 北岸是砌直的石驳岸，栏杆和河街都贴着它；南岸是土岸，略有出入
   const south = x => 17.9 + Math.sin(x * .16) * .35;
   const m = new Maker({ id: 'town', name: '青溪镇', sub: '市井秋渡', w: 118, d: 90, ox: 0, oz: -7, seed: 11, safe: true, music: 'valley', ambient: 'brook', leaf: [[.86, .5, .16], [.8, .28, .12]],
-    water: { y: -.95, flow: [.7, .05], deep: [.13, .34, .34], shallow: [.42, .62, .52] },
-    ground: { cSlab: [.84, .87, .93], cDirt: [.98, .95, .9], cGrass: [.95, .93, .8], cWall: [.9, .9, .88] },
-    light: { sun: [1.04, .97, .85], shade: [.43, .47, .62], fog: [.88, .84, .74], fogRange: [10, 36, .82, 0], gain: [1.04, 1, .94] },
+    water: { y: -.95, flow: [.7, .05], deep: [.13, .53, .55], shallow: [.49, .78, .68] },
+    ground: { cSlab: [.92, .935, .975], cDirt: [1, .98, .94], cGrass: [.8, .99, .98], cMoss: [.79, .98, 1.03], cWall: [.94, .96, 1] },
+    light: { sun: [1.025, 1, .96], shade: [.51, .57, .70], fog: [.79, .85, .89], fogRange: [14, 42, .73, 0], gain: [1, 1.01, 1.025], lift: [.022, .026, .038], dir: [1.02, .65] },
     height: (x, z) => {
       let h = 1.25 * step(-5.0, -5.6, z); h += .5 * step(-15, -20, z);
       h = lerp(-2.6, h, Math.max(1 - step(9, 9.5, z), step(south(x) - .5, south(x) + .3, z)));
@@ -133,9 +133,9 @@ function town() {
 function grove() {
   const sx = z => 8 + Math.sin(z * .11) * 3.2;
   const m = new Maker({ id: 'grove', rock: 1, name: '听竹林', sub: '竹影藏刀', seed: 23, music: 'bamboo', lv: 1, leaf: [[.5, .62, .24], [.66, .68, .3]],
-    water: { y: -.85, flow: [.05, .8], deep: [.12, .34, .3], shallow: [.44, .62, .46] },
-    ground: { cDirt: [.93, .92, .8], cMoss: [1, 1.02, .92], cGrass: [.86, .92, .74], cWall: [.82, .86, .74] },
-    light: { sun: [1.0, 1, .84], shade: [.44, .54, .56], fog: [.74, .82, .72], fogRange: [6, 27, .92, .0], lift: [.01, .03, .03], gain: [.98, 1.03, .92] },
+    water: { y: -.85, flow: [.05, .8], deep: [.105, .515, .51], shallow: [.44, .77, .63] },
+    ground: { cDirt: [.99, .96, .93], cMoss: [.70, .96, 1.15], cGrass: [.72, .97, 1.02], cWall: [.85, .90, .98] },
+    light: { sun: [1, 1.01, .96], shade: [.42, .54, .63], fog: [.66, .82, .82], fogRange: [11, 37, .79, 0], lift: [.014, .026, .036], gain: [.98, 1.01, 1.045], dir: [1.1, .72] },
     height: (x, z) => {
       let h = Math.sin(x * .13) * .22 + Math.cos(z * .17 + x * .05) * .22 + 1.5 * step(-17, -20, z + Math.sin(x * .22) * 2.2) + 1.1 * step(24, 27, Math.abs(x - 34) < 0 ? z : z + Math.sin(x * .3));
       const d = Math.abs(x - sx(z)); return lerp(-2.1, h, step(2.7, 3.7, d));
@@ -161,9 +161,9 @@ function valley() {
   const c = [18, -14];
   const rx = z => 18 + (z + 14) * .16 + Math.sin(z * .15) * 1.8;
   const m = new Maker({ id: 'valley', rock: 1, name: '回春谷', sub: '花溪隐医', seed: 37, music: 'valley', ambient: 'brook', lv: 5, leaf: [[1, .68, .74], [1, .84, .86]],
-    water: { y: -.75, flow: [.1, .7], deep: [.15, .42, .42], shallow: [.5, .74, .64] },
-    ground: { cGrass: [.96, 1, .84], cDirt: [1, .97, .88], cMoss: [1.05, 1.08, .9], cWall: [.95, .95, .9] },
-    light: { sun: [1.04, 1, .92], shade: [.53, .58, .7], fog: [.87, .89, .85], fogRange: [9, 34, .85, 0], gain: [1.02, 1.01, .97], sat: 1.02 },
+    water: { y: -.75, flow: [.1, .7], deep: [.155, .56, .59], shallow: [.5, .79, .69] },
+    ground: { cGrass: [.81, 1, 1.01], cDirt: [1, .985, .95], cMoss: [.805, 1.035, 1.10], cWall: [.91, .96, .99] },
+    light: { sun: [1.025, 1.01, .98], shade: [.51, .585, .71], fog: [.79, .89, .87], fogRange: [12, 39, .78, 0], gain: [1, 1.01, 1.02], sat: 1.025 },
     height: (x, z) => {
       let h = Math.sin(x * .1 + 1) * .25 + Math.cos(z * .14) * .22 + 3.4 * step(-21, -23.5, z + Math.sin(x * .2) * 1.2) + 1.1 * step(-4, -7, z + Math.sin(x * .3)) * step(2, -4, x);
       const p = Math.hypot((x - c[0]) / 9, (z - c[1]) / 5.6), rv = Math.abs(x - rx(z)) / (z > -14 ? 2.9 : .01); h = lerp(-2.2, h, Math.min(step(.92, 1.1, p), z > -14 ? step(.92, 1.25, rv) : 1)); return h;
@@ -189,8 +189,8 @@ function valley() {
 // ================= 赤沙寨 =================
 function fort() {
   const m = new Maker({ id: 'fort', rock: 1, name: '赤沙寨', sub: '残旗落照', seed: 41, music: 'encounter', lv: 9, leaf: [[.7, .42, .2]], dust: 1,
-    ground: { cDirt: [.93, .84, .77], cGrass: [.93, .82, .62], cMoss: [.95, .84, .66], cSlab: [.86, .82, .82], cWall: [.92, .76, .64] },
-    light: { sun: [1.06, .93, .79], shade: [.47, .43, .56], fog: [.87, .74, .6], fogRange: [8, 32, .86, 0], gain: [1.04, .99, .93], lift: [.035, .015, .03], dir: [1.3, .4] },
+    ground: { cDirt: [.96, .89, .83], cGrass: [.82, .88, .8], cMoss: [.86, .9, .8], cSlab: [.9, .86, .89], cWall: [.93, .83, .77] },
+    light: { sun: [1.045, .965, .88], shade: [.5, .49, .62], fog: [.86, .78, .715], fogRange: [11, 36, .82, 0], gain: [1.02, 1, .98], lift: [.035, .015, .03], dir: [1.3, .4] },
     height: (x, z) => {
       let h = Math.sin(x * .12) * .2 + Math.cos(z * .15) * .2 + 1.6 * step(-9.4, -10.4, z) * step(3, 5, x) * step(44, 38, x) + 4 * step(-23.5, -26, z + Math.sin(x * .24) * 1.6); h += 2.2 * step(33.5, 36, x + Math.sin(z * .3) * 1.4); return h + 2.4 * step(24, 26.6, z + Math.sin(x * .2) * 2) * step(-20, -14, x);
     } });
@@ -212,8 +212,8 @@ function fort() {
 // ================= 少室山 =================
 function temple() {
   const m = new Maker({ id: 'temple', rock: 1, name: '少室山', sub: '晨钟古刹', seed: 53, music: 'valley', ambient: 'bird', lv: 13, leaf: [[.94, .72, .2], [.86, .55, .16]],
-    ground: { slab: 'brick', cSlab: [.8, .85, .97], cGrass: [.93, .92, .74], cMoss: [.95, .95, .78], cDirt: [.96, .92, .85], cWall: [.88, .86, .84] },
-    light: { sun: [1.06, .98, .82], shade: [.48, .52, .66], fog: [.86, .84, .74], fogRange: [9, 34, .86, 0], gain: [1.04, 1, .92] },
+    ground: { slab: 'brick', cSlab: [.86, .9, .97], cGrass: [.79, .96, .93], cMoss: [.79, .98, 1.06], cDirt: [.995, .96, .92], cWall: [.9, .915, .95] },
+    light: { sun: [1.045, .995, .935], shade: [.49, .55, .7], fog: [.82, .85, .85], fogRange: [12, 39, .8, 0], gain: [1.01, 1, 1.005] },
     height: (x, z) => (1.5 * step(12.4, 11.4, z) + 1.5 * step(-6.4, -7.4, z)) * step(-50, -43, x) + 3.5 * step(-27, -30, z + Math.sin(x * .2) * 1.5) + (Math.abs(x) > 26 ? Math.sin(x * .3 + z * .2) * .3 : 0) });
   m.stairs = [{ x: 0, wid: 8, z0: 11.4, z1: 15, y0: 1.5, y1: 0 }, { x: 0, wid: 8, z0: -7.4, z1: -3.8, y0: 3, y1: 1.5 }, { x: -34.5, wid: 3, z0: 11.4, z1: 15, y0: 1.5, y1: 0 }, { x: 34.5, wid: 3, z0: -7.4, z1: -3.8, y0: 3, y1: 1.5 }];
   m.roads = [[[[0, 38], [0, 31], [-3, 27], [-3, 22.6], [0, 18.6], [0, 13]], 4.4, 'slab'], [[[0, -4], [0, 10]], 5, 'slab'], [[[19, 3], [26, 6], [33, 4], [38, -2]], 3],
@@ -236,7 +236,7 @@ function temple() {
 function wudang() {
   const m = new Maker({ id: 'wudang', rock: 1, name: '武当云台', sub: '云海听剑', seed: 67, music: 'bamboo', lv: 17, leaf: [[.75, .8, .75]], mist: 1,
     ground: { slab: 'brick', cSlab: [.84, .92, 1.04], cGrass: [.8, .92, .82], cMoss: [.85, .98, .9], cDirt: [.88, .92, .9], cWall: [.72, .8, .84] },
-    light: { sun: [.98, 1, .98], shade: [.47, .56, .7], fog: [.82, .88, .9], fogRange: [6, 28, .94, .99], gain: [.97, 1.01, 1.03], lift: [.02, .03, .05], sat: .94 },
+    light: { sun: [.98, 1, .98], shade: [.47, .56, .7], fog: [.82, .88, .9], fogRange: [8, 32, .9, .99], gain: [.97, 1.01, 1.03], lift: [.02, .03, .05], sat: .94 },
     height: (x, z) => { const e = (cx, cz, a, b) => Math.hypot((x - cx) / a, (z - cz) / b); const isl = Math.min(e(-31, 16, 13, 10), e(-6, 6, 11.5, 10), e(19, -8, 15.5, 13), e(15.5, -1.5, 10, 11.5), e(22, 3, 3.5, 3.6), e(24, 18, 10, 8), e(-11, -13, 9, 6), ...WILDS.wudang.isles.map(q => e(...q))); const b = step(1.09, .965, isl + Math.sin(x * .8 + z * .3) * .014 + Math.sin(z * 1.1 - x * .35) * .012); return lerp(-3.8, 0, b) + 1.2 * step(-12, -13, z) * step(2, 4, x) * b; } });
   m.decks = [{ axis: 'x', c: [-17.8, 11], len: 9.4, wid: 3.6, rise: .7 }, { axis: 'x', c: [6, 1], len: 9.4, wid: 3.6, rise: .8 }, { axis: 'z', c: [22, 9], len: 7.2, wid: 3.4, rise: .45, wood: 1 }, { axis: 'z', c: [-9, -5.4], len: 9, wid: 2.8, rise: .5, wood: 1 }, { axis: 'x', c: [.6, -10.6], len: 10, wid: 2.8, rise: .5, wood: 1 }];
   m.stairs = [{ x: 18, wid: 6, z0: -13, z1: -10.2, y0: 1.2, y1: 0 }];
@@ -255,7 +255,7 @@ function snow() {
   const m = new Maker({ id: 'snow', rock: 1, name: '寒山雪岭', sub: '血衣残雪', seed: 79, music: 'highlands', lv: 21, snow: 1, leaf: [],
     water: { y: -.7, flow: [.02, .06], deep: [.24, .38, .46], shallow: [.55, .7, .76], ice: .85 },
     ground: { slab: 'brick', cSlab: [.82, .87, .95], cGrass: [.82, .86, .88], cMoss: [.74, .8, .82], cDirt: [.82, .84, .88], cWall: [.7, .75, .84] },
-    light: { sun: [1, .99, 1], shade: [.5, .58, .76], fog: [.8, .86, .92], fogRange: [7, 30, .93, 0], gain: [.98, 1, 1.05], lift: [.02, .025, .05], sat: .9, wind: 1.6 },
+    light: { sun: [1, .99, 1], shade: [.5, .58, .76], fog: [.8, .86, .92], fogRange: [9, 34, .91, 0], gain: [.98, 1, 1.05], lift: [.02, .025, .05], sat: .9, wind: 1.6 },
     height: (x, z) => { let h = Math.max(-.15, Math.sin(x * .11) * .3 + Math.cos(z * .13 + x * .04) * .3) + 1.8 * step(-7, -8.2, z) * step(54, 46, x) + 4 * step(-25, -28, z + Math.sin(x * .2) * 2); const p = Math.hypot((x + 6) / 12, (z - 11) / 5); return lerp(-1.9, h, step(.95, 1.12, p)); } });
   m.roads = [[[[-40, 24], [-32, 20], [-34, 11], [-27, 5], [-20, -1], [-11, -3], [-2, 2], [6, 4], [10, 10], [17, 12], [21, 7], [20, 0], [20, -8]], 4], [[[-32, 21], [-18, 23], [-4, 20.6], [8, 21], [14, 15], [17, 12]], 3], [[[18, 12], [26, 14], [32, 16]], 3], [[[-27, 4], [-30, -8]], 2.6]];
   // 山门台基往南拖出一条石脊，把冰湖和山道隔开；其余是雪岭伸进来的坡脚

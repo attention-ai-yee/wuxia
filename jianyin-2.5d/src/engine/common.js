@@ -66,7 +66,7 @@ float propShade(vec2 xz, vec2 dir, float w){
   return s/18.;
 }
 // 云影：人物、建筑、地面同时变暗，不会出现地面阴了人还亮着
-float cloudAt(vec2 xz){ return smoothstep(.56,.74,texture2D(uNoise,(xz*.07+vec2(uTime*.012,3.))*.03125).r)*.5; }
+float cloudAt(vec2 xz){ return smoothstep(.56,.74,texture2D(uNoise,(xz*.07+vec2(uTime*.012,3.))*.03125).r)*.34; }
 // 脚底与墙根的接触暗部，画在阴影图的绿色通道里
 float contactAt(vec2 xz){ vec2 uv=viewUv(xz); if(uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.) return 0.; return texture2D(uShadowTex,uv).g; }
 vec3 lampAt(vec2 xz){ vec3 l=texture2D(uLightTex,viewUv(xz)).rgb; float m=max(l.r,max(l.g,l.b)); return l*.72/(1.+m*.75); } // 多盏灯叠加时压住亮部，不会把地面烧白

@@ -56,7 +56,7 @@ export async function profileCheck({ J, begin, full }) {
     }
     click('画面');
     const setting = id => ui.win.querySelector('[data-setting="'+id+'"]');
-    const prefs = ['q','fps','scenery','dof','bloom','atmosphere'];
+    const prefs = ['q','fps','scenery','dof','bloom','atmosphere','cameraSize'];
     check(prefs.every(k=>setting(k)) && body.scrollWidth<=body.clientWidth+1 && body.scrollHeight<=body.clientHeight+1,
       '画面设置缺项或小窗口被遮挡');
     const select = (id,value) => {
@@ -65,6 +65,25 @@ export async function profileCheck({ J, begin, full }) {
       el.dispatchEvent(new Event('change'));
     };
     const v=g.view;
+    if (setting('cameraSize')) {
+      check(ui.set.cameraSize===80 && v.cam.zoom===.8,'默认镜头没有采用八成比例');
+      const p=g.player;
+      const measure=percent=>{
+        select('cameraSize',percent);
+        for(let i=0;i<25;i++) v.look(p.x,p.gy,p.z-1.6,.05,true);
+        const foot=v.projectActor(p,0), head=v.projectActor(p,2);
+        const a=v.project(p.x-3,p.gy+4,p.z-8), b=v.project(p.x+3,p.gy+4,p.z-8);
+        const pick=v.pick(foot.x,foot.y,p.gy);
+        check(Math.hypot(pick.x-p.x,pick.z-p.z)<.001,'缩放后鼠标地面选点偏移');
+        return [foot.y-head.y,b.x-a.x];
+      };
+      const original=measure(100);
+      for (const percent of [90,80]) {
+        const size=measure(percent);
+        check(size.every((n,i)=>Math.abs(n/original[i]-percent/100)<.001),
+          '人物和远景没有按同一比例缩放 '+percent);
+      }
+    }
     if (setting('dof')) {
       const q=ui.set.q;
       select('q',0);

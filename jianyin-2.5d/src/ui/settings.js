@@ -1,3 +1,4 @@
+import { CAMERA_SIZES } from '../data/graphics.js';
 import { ACTIONS, keyName } from '../data/controls.js';
 import { WEATHER_CHOICES } from '../data/weather.js';
 import { version } from '../../package.json';
@@ -60,6 +61,7 @@ export function settings(ui) {
     input.dataset.setting=k;
     input.onchange=()=>{
       s[k]=entries[input.selectedIndex][0];
+      if(k==='cameraSize') ui.G.view.setDistance(s[k]);
       if(['q','scenery','dof','bloom','atmosphere','dim','weather'].includes(k)) ui.applySet();
       else ui.applySet2();
     };
@@ -77,6 +79,7 @@ export function settings(ui) {
     select(left,'帧率上限','fps',[[60,'60 帧'],[0,'跟随屏幕']]);
     select(left,'立体布景','scenery',[[true,'立体'],[false,'原画']]);
     select(left,'天气','weather',WEATHER_CHOICES);
+    select(right,'镜头距离','cameraSize',CAMERA_SIZES);
     const extra=[
       select(right,'景深','dof',choices),
       select(right,'泛光','bloom',choices),
@@ -89,7 +92,7 @@ export function settings(ui) {
     };
     quality.addEventListener('change',refresh);
     refresh();
-    left.append(element('p','切换立体与原画不影响通行。','dim'));
+    left.append(element('p','近景为原距离。拉远镜头不缩小界面。','dim'));
     right.append(note);
   }
   function general() {

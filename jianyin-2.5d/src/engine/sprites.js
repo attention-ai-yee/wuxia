@@ -167,6 +167,7 @@ varying vec2 vLighting;
 varying vec4 vCover;
 #endif
 uniform sampler2D tDeep; varying float vRelief;
+uniform vec3 uLeaves;
 uniform vec2 uTexel; uniform float uSnow, uDeep; uniform vec3 uBounce; uniform vec2 uShadowDir;
 #ifdef MAIN_HERO
 varying vec4 vCel;
@@ -198,6 +199,13 @@ void main(){
   }
   if(a<.02) discard;
   vec3 c=dress(t.rgb,vTint); if(vTint.a<.001) c*=vTint.rgb;
+  #ifdef PROP
+  if(uLeaves.r>0.){
+    // 用叶片与枝干的色相差分开着色，树根仍承接地面的暖反光。
+    float leaf=smoothstep(-.185,-.01,c.g-c.r)*smoothstep(.022,.16,c.g-c.b);
+    c*=mix(vec3(1.),uLeaves,leaf*smoothstep(.02,.4,vH));
+  }
+  #endif
   if(uSnow>0.){
     // 朝上的边缘积雪
     float up=SAMPLE(st+vec2(0.,px.y*7.)).a;
@@ -435,6 +443,7 @@ export class SpriteBatch {
     const im = tex.image || { width: 1024, height: 1024 };
     const u = { ...G, map: { value: tex }, uTexel: { value: new THREE.Vector2(1 / im.width, 1 / im.height) }, uKind: { value: opt.kind || 0 }, uBounce: BOUNCE, uLen: { value: opt.shadow ?? 1 }, tDeep: { value: opt.deep || null }, uDeep: { value: opt.deep ? DEEP : 0 } };
     u.uHero = { value: opt.hero ? 1 : 0 };
+    u.uLeaves = { value: new THREE.Vector3(...(opt.leaves || [0,0,0])) };
     if (steps) {
       this.sheets=tex.userData;
       u.tCels={value:steps};

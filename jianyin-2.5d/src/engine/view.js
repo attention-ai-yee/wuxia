@@ -9,7 +9,7 @@ import { buildTerrain, buildWater, buildDeck, deckHeight, buildStairs, stairHeig
 import { Fx } from './fx.js';
 import { occlude } from './occlusion.js';
 import { SCENERY_BOUNDS, REACH } from '../data/visibility.js';
-import { QUALITY, DESKTOP, FOOT } from '../data/graphics.js';
+import { QUALITY, DESKTOP, FOOT, CAMERA, cameraSize, LEAVES, TREE_SHADOW } from '../data/graphics.js';
 import { DOWN, LENS, finish } from './optics.js';
 import { attachSets, updateSets, detachSets } from './district.js';
 import { sceneryVisibility } from './visibility.js';
@@ -105,7 +105,7 @@ export class View {
     const t = () => ({ value: null });
     this.mDown = S(DOWN, { t: t(), px: { value: new THREE.Vector2() }, bright: { value: false } });
     this.mBlur = S('varying vec2 vUv; uniform sampler2D t; uniform vec2 px; void main(){ vec4 c=texture2D(t,vUv)*.227; c+=(texture2D(t,vUv+px*1.385)+texture2D(t,vUv-px*1.385))*.316; c+=(texture2D(t,vUv+px*3.231)+texture2D(t,vUv-px*3.231))*.0703; gl_FragColor=c; }', { t: t(), px: { value: new THREE.Vector2() } });
-    this.grade = { uLift: { value: new THREE.Vector3(.02, .02, .035) }, uGain: { value: new THREE.Vector3(1.04, 1, .95) }, uSat: { value: 1 }, uVig: { value: .35 }, uHurt: { value: 0 }, uInk: { value: 0 }, uDof: { value: QUALITY[2].dof }, uBloom: { value: QUALITY[2].bloom }, uFlash: { value: new THREE.Vector4(1, 1, 1, 0) } };
+    this.grade = { uLift: { value: new THREE.Vector3(.02, .02, .035) }, uGain: { value: new THREE.Vector3(1.04, 1, .95) }, uSat: { value: 1 }, uVig: { value: .24 }, uHurt: { value: 0 }, uInk: { value: 0 }, uDof: { value: QUALITY[2].dof }, uBloom: { value: QUALITY[2].bloom }, uFlash: { value: new THREE.Vector4(1, 1, 1, 0) } };
     this.mFinal = S(/* glsl */`varying vec2 vUv; uniform sampler2D t,b1,b2; uniform vec3 uLift,uGain; uniform float uSat,uVig,uHurt,uInk,uDof,uTime; uniform vec4 uFlash; uniform vec2 res;
       ${LENS}
       float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
@@ -149,7 +149,7 @@ export class View {
     this.grade.uDof.value = depth ? profile.dof : 0;
     this.grade.uBloom.value = bloom ? profile.bloom * (dim ? .35 : 1) : 0;
     this.atmosphere = atmosphere && profile.air;
-    G.uHaze.value = this.atmosphere ? .062 : 0;
+    G.uHaze.value = this.atmosphere ? .043 : 0;
     if (this.baseLight) this.baseLight.haze = G.uHaze.value;
     if (this.scenery !== scenery) {
       this.scenery = scenery;
@@ -196,11 +196,11 @@ export class View {
     if (map.water) { this.water = buildWater(map, this.ter); this.scene.add(this.water.mesh); }
     this.decks = (map.decks || []).map(k => { const d = buildDeck(k, G.uWater.value, map.height); this.scene.add(d.mesh); return d; });
     for (const k of map.stairs || []) { const d = buildStairs(k); this.scene.add(d.mesh); this.decks.push(d); }
-    const gd = map.ground || {}, tone = map.snow ? [.93, .97, 1.08] : (gd.cSlab || [1, 1, 1]).map((v, i) => v * [.98, .9, .76][i]), mx = Math.max(...tone); BOUNCE.value.set(...tone.map(v => v / mx * .96));
+    const gd = map.ground || {}, tone = map.snow ? [.93, .97, 1.08] : (gd.cSlab || [1, 1, 1]).map((v, i) => v * [.98, .94, .88][i]), mx = Math.max(...tone); BOUNCE.value.set(...tone.map(v => v / mx * .96));
     const by = measureProps(map), rows = []; this.feet = []; this.lamps = []; this.occl = [];
     for (const key in by) {
       const L2 = by[key], big = key.startsWith('b_'), flat = key === 'bg_hills';
-      const b = new SpriteBatch(A.tex[key], { cap: L2.length, veil: this.layers.veil[key], foot: this.layers.foot[key], cast: this.layers.cast[key], shadow: flat ? 0 : big ? .3 : .75, base: big && key !== 'b_archway' && key !== 'b_gate_fort', reflect: !!map.water && !flat, deep: A.tex['deep_' + key] }).attach(this);
+      const b = new SpriteBatch(A.tex[key], { cap: L2.length, veil: this.layers.veil[key], foot: this.layers.foot[key], cast: this.layers.cast[key], leaves: LEAVES[key], shadow: flat ? 0 : big ? .3 : TREE_SHADOW[L2[0][0].k] ?? .75, base: big && key !== 'b_archway' && key !== 'b_gate_fort', reflect: !!map.water && !flat, deep: A.tex['deep_' + key] }).attach(this);
       L2.sort((a, c) => c[0].z - a[0].z);
       for (const [p, def] of L2) {
         const y = p.y ?? this.ground(p.x, p.z);
@@ -257,8 +257,26 @@ export class View {
 
   // ---------- 每帧 ----------
   begin(time) { G.uTime.value = time; for (const k in this.dyn) this.dyn[k].reset(); this.fx.begin(); this.ln = 0; this.cn = 0; }
+  setDistance(percent, snap=false) {
+    this.zoomTarget=cameraSize(percent)/100;
+    if (snap) this.frameCamera(this.zoomTarget);
+  }
+  frameCamera(scale) {
+    const cam=this.cam;
+    if (cam.zoom===scale) return;
+    cam.zoom=scale;
+    // 不动相机的俯角和眼点。上下移取景框，让角色留在中央，屏幕选点共用同一逆矩阵。
+    const offset=CAMERA.reframe*(1-scale)/(1-CAMERA.size/100);
+    if (offset) cam.setViewOffset(this.w,this.h,0,this.h*offset,this.w,this.h);
+    else cam.clearViewOffset();
+  }
   look(x, y, z, dt, snap) {
-    const m = this.map, f = this.focus, k = snap ? 1 : 1 - Math.exp(-dt * 7), hx = 11 * Math.min(1.25, this.cam.aspect / 1.6);
+    if (this.zoomTarget!=null && this.cam.zoom!==this.zoomTarget) {
+      const scale=lerp(this.cam.zoom,this.zoomTarget,1-Math.exp(-CAMERA.speed*dt));
+      this.frameCamera(Math.abs(scale-this.zoomTarget)<.0005?this.zoomTarget:scale);
+    }
+    const m = this.map, f = this.focus, k = snap ? 1 : 1 - Math.exp(-dt * 7);
+    const hx = 11 * Math.min(1.25, this.cam.aspect / 1.6) / Math.sqrt(this.cam.zoom);
     f.x = lerp(f.x, clamp(x, m.ox - m.w / 2 + hx, m.ox + m.w / 2 - hx), k); f.y = lerp(f.y, y, k * .6 + (snap ? .4 : 0)); f.z = lerp(f.z, clamp(z, m.oz - m.d / 2 + 9, m.oz + m.d / 2 - 6), k);
     this.shake = Math.max(0, this.shake - dt * 2.6); const s = this.shake ** 2 * .5, t = G.uTime.value * 40;
     const kd = Math.exp(-dt * 13); this.kx *= kd; this.kz *= kd; const ox = Math.sin(t * 1.3) * s + this.kx, oy = Math.sin(t * 1.7 + 2) * s, D = CAM_DIST * this.zoom;
