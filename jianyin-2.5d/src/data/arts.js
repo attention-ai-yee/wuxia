@@ -25,8 +25,8 @@ export const SKILLS = {
   liumai:   { name: '六脉神剑', tier: 'light', glyph: '脉', type: 'finger', cost: 34, cd: 12, mul: .40, color: cyan, desc: '六道无形剑气自指端连发，追索敌人。', src: '奇遇「家传六脉」，段公子' },
   huayu:    { name: '漫天花雨', tier: 'light', glyph: '雨', type: 'hidden', cost: 22, cd: 9.5, mul: .29, color: [.7, .9, .5], desc: '十二枚飞针扇面撒出，中者染毒。', src: '击败鬼手杜三更' },
   yiyang:   { name: '一阳指', tier: 'light', glyph: '阳', type: 'finger', cost: 26, cd: 16, mul: .75, color: [1, .9, .55], desc: '隔空点穴，定住敌人一息半，并为自己略疗伤势。', src: '支线「指上春风」，苏女医' },
-  lingbo:   { name: '凌波微步', tier: 'move', glyph: '凌', type: 'move', cost: 30, cd: 22, mul: 0, color: jade, desc: '四息内疾行，闪避不限次数，擦身伤敌，使人失衡。', src: '奇遇「水上足迹」，段公子' },
-  podao:    { name: '破军刀', tier: 'heavy', glyph: '破', type: 'saber', need: 'saber', cost: 30, cd: 11, mul: 2.0, color: [1, .5, .25], desc: '腾身跃起，一刀劈落，震裂大地。', src: '击败赤沙寨主' },
+  lingbo:   { name: '凌波微步', tier: 'move', glyph: '凌', type: 'move', cost: 30, cd: 22, mul: 0, color: jade, desc: '初学疾行四息，每层多零点二息。闪避不限次数，擦身伤敌，使人失衡。', src: '奇遇「水上足迹」，段公子' },
+  podao:    { name: '破军刀', tier: 'heavy', glyph: '破', type: 'saber', need: 'saber', cost: 30, cd: 11, mul: 2.0, color: [1, .5, .25], desc: '起跳一瞬可避招，滞空仍会受伤。抓住空门一刀劈落，震裂大地。', src: '击败赤沙寨主' },
   xuefeng:  { name: '血刀旋风', tier: 'mid', glyph: '旋', type: 'saber', need: 'saber', cost: 36, cd: 14, mul: .36, color: [1, .25, .2], desc: '人刀合一旋身疾斩，每次命中吸取气血。', src: '支线「血刀残谱」，老陈' },
   xianglong:{ name: '降龙掌', tier: 'heavy', glyph: '龙', type: 'fist', cost: 42, cd: 14, mul: 1.85, color: gold, desc: '亢龙有悔，龙形掌劲横贯而出，沿途之敌尽被掀飞。', src: '支线「伏虎试掌」，知客弟子' },
   jinzhong: { name: '金钟罩', tier: 'mid', glyph: '钟', type: 'guard', cost: 40, cd: 28, mul: 1.2, color: gold, desc: '金钟护体六息，替你挡下一小截伤害。破碎或期满时震荡四周，使人失衡。', src: '支线「前院三问」，知客弟子' },
@@ -57,7 +57,7 @@ export const SKILL_GROW = .09;
 export const FORCE = { freeze: 8, frozen: 1.3, thaw: 6, burn: .055, burnGrow: .012 };
 /** 太极剑圈能化去几枚飞矢，金钟罩能挡气血上限的几成，凌波时两次闪避至少隔多久 */
 export const ART_RULE = { deflect: 2, deflectHeart: 3, bell: .17, bellGrow: .025, bellWide: 1.3, bellTime: 6, glide: .6 };
-/** 绝技要到击败谢孤鸿之后才领悟。gain 怒气积攒快慢，inv 起手时有几秒打不断 */
+/** 击败谢孤鸿后取得绝技总诀，须另行研习。gain 怒气积攒快慢，inv 起手时有几秒打不断 */
 export const ULT_RULE = { main: 14, gain: .55, inv: .7 };
 
 /** el: 命中附带的劲力 */
@@ -137,7 +137,7 @@ export const WEAPONS = {
   frost:   { name: '听雪剑', kind: 'sword', atk: 21, reach: .97, price: 1200, crit: .1, desc: '寒铁所铸，剑鸣如雪落。会心 +10%。' },
   heaven:  { name: '倚天', kind: 'sword', atk: 27, reach: 1.14, price: 2400, crit: .14, desc: '倚天不出，谁与争锋。会心 +14%。' },
   wild:    { name: '雁翎刀', kind: 'saber', atk: 10, reach: .74, price: 160, desc: '走镖人常用的快刀。' },
-  sand:    { name: '赤沙断岳', kind: 'saber', atk: 18, reach: .88, leech: .02, desc: '雷震天的佩刀。命中吸血 2%。' },
+  sand:    { name: '赤沙断岳', kind: 'saber', atk: 18, reach: .88, leech: .02, desc: '雷震天的佩刀。吸血 2%，挡闪后对来敌再吸 2.5%。敌人架住时不能吸血。' },
   dragon:  { name: '屠龙', kind: 'saber', atk: 31, reach: 1.08, price: 2600, leech: .04, bleed: true, desc: '武林至尊。命中吸血 4%，末刀附流血。' },
   hunt:    { name: '猎弓', kind: 'bow', atk: 5, price: 120, desc: '听竹林猎户的旧弓。远射，近身吃亏。' },
   horn:    { name: '角弓', kind: 'bow', atk: 12, price: 460, crit: .05, desc: '牛角贴胎，弦响箭到。会心 +5%。' },
@@ -160,4 +160,6 @@ export const JADES = {
   jade_frost: { name: '玄霜佩', desc: '所有伤害 +12%，会心 +6%。', dmg: .12, crit: .06, price: 900 },
 };
 /** 升到下一重要多少历练。后段更陡，免得一张图没走完就练到顶 */
-export const xpNeed = lv => Math.round(46 * lv ** 1.42 * (1 + lv * .05));
+// 主线、拆招按各地建议境界给历练，后期重复刷低重敌人的收益会逐步落后。
+export const xpNeed = lv => Math.round(46 * lv ** 1.42 * (1+lv*.05) *
+  (1+Math.min(1,Math.max(0,lv-5)/20)*.65));

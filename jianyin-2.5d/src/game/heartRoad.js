@@ -6,11 +6,6 @@ export const slots = s => PRACTICE.slots.filter(l => s.lv >= l).length;
 export const rank = (s, school) => s.hearts.art[school] || 0;
 export const wornHearts = (s, school = s.inner) => s.hearts.on[school] || [];
 
-export function shareLevels(s) {
-  const level = Math.max(1, ...Object.values(s.inners));
-  for (const school in s.inners) s.inners[school] = level;
-}
-
 export function heartLock(s, school, id) {
   const home = HEARTS[id]?.school;
   if (!s.inners[school]) return '尚未学会' + SCHOOLS[school].name + '内功';

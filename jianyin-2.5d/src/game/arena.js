@@ -1,3 +1,4 @@
+import { capOf } from '../data/training.js';
 import { challengePay, challengeWave, countdown } from './challenge.js';
 import { ARENA as A, LESSONS } from '../data/lessons.js';
 import { seasoned } from './legacy.js';
@@ -43,7 +44,7 @@ export class Arena {
     const g=this.g,a=g.arena,s=g.save;
     if(a?.ask!=='school') return;
     if(id && TRIAL.schools.includes(id)) {
-      s.inners={...s.inners,[id]:Math.max(...Object.values(s.inners))};
+      s.inners={...s.inners,[id]:Math.min(capOf(id),Math.max(...Object.values(s.inners)))};
       s.inner=id; g.flow.reset();
       g.calc();
       a.school=id;

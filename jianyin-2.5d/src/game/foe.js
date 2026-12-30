@@ -1,3 +1,4 @@
+import { resetGuard } from './counterplay.js';
 import { ROAD } from '../data/roads.js';
 import { checkPressure, clearPressure, stepPressure } from './pressure.js';
 import { flank, follow, held, pickMove, plan } from './wit.js';
@@ -13,7 +14,7 @@ import { COL } from '../data/arts.js';
 import { arc, scr, Y } from './combat.js';
 import { dust } from './skills.js';
 import { clamp, angDiff } from '../engine/common.js';
-import { FOE_RULE, PACE } from '../data/rules.js';
+import { FOE_RULE, PACE, MODE } from '../data/rules.js';
 import { stepFoePair, markSnareFired, markHeavyFired, holdingForPair, snarePlayer } from './foe_pair.js';
 
 const WARN = V.danger;
@@ -29,6 +30,7 @@ export function stepFoeCoord(g, dt) {
 
 export function stepFoe(g, f, dt) {
   stepImpact(f, dt);
+  if ((!f.aggro || f.dead || g.mode===MODE[0]) && (f.closed || f.reckless || f.counterUntil)) resetGuard(f);
   if (f.boss) stepPressure(g, f);
   const p = g.player; f.flash = Math.max(0, (f.flash || 0) - dt * 6); f.inv0 = 0;
   if (f.dummy) {

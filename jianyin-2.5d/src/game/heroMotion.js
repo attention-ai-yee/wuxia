@@ -4,7 +4,7 @@ import { T } from '../engine/fx.js';
 import { clamp, lerp, PITCH, STRETCH } from '../engine/common.js';
 import { GAIT } from '../data/rules.js';
 import { HEM } from '../data/timing.js';
-import { CUT, STRIDE, HOLD, TRAIL, LOW_SWORD } from '../data/hero-motion.js';
+import { CUT, STRIDE, HOLD, TRAIL, LOW_SWORD, DETAIL } from '../data/hero-motion.js';
 import { archeryPose, carrying, restAngle, restPose } from './heroGrip.js';
 
 const tau = 2 * Math.PI;
@@ -14,18 +14,37 @@ function ease(value) {
   return u*u*(3-2*u);
 }
 
+function strideSample(frame) {
+  const exact = Math.round(frame * DETAIL.parts) / DETAIL.parts;
+  const whole = Math.round(exact);
+  return {
+    i: whole % STRIDE.count,
+    part: (exact - whole) * DETAIL.parts + DETAIL.parts / 2,
+    sample: exact,
+  };
+}
+
+function facingView(dir,z,prev) {
+  if (dir!=='side' || Math.abs(z)<(prev?.oblique?DETAIL.turnOut:DETAIL.turnIn)) return;
+  return z>0?'toward':'away';
+}
+
+const carryView=pose=>pose.oblique ? (pose.oblique==='toward'?'front':'back') : pose.dir;
+
 // 一步只换一次支撑脚。地面位移推动相位，剩下不足一帧的距离交给脚下。
 // 折返与急停的受力过程沿用移动系统已经算好的速度，不挪角色的世界坐标。
 function travel(a, prev, dt, distance, k, tall) {
   // 攻击结束后战斗面向会保留片刻。脚步跟随实际速度，不让人物倒滑。
   const angle = a.ma ?? (a.face < 0 ? Math.PI : 0);
-  const free = a.faceHold > 0 && !a.shade && !(a.dashT > 0);
   const z = Math.sin(angle), x = Math.cos(angle);
+  // 锁定刚结束时，逻辑朝向可能还留在上一拍。纵行不能把侧面双腿压到一起。
+  const free = (a.faceHold>0 || (a.dir==='side' && Math.abs(z)>.82)) && !a.shade && !(a.dashT>0);
   const dir = free ? (Math.abs(z) < .78 ? 'side' : z > 0 ? 'front' : 'back') : a.dir || 'side';
   const side = dir === 'side', run = +(a.pose === 'run');
   const face = side ? (free ? Math.sign(x) : a.face) : 1;
   const kind = run ? 'run' : 'walk';
-  const len = side ? STRIDE[kind] : STRIDE.depthCycle[run], speed = dt ? Math.abs(distance) / dt : 0;
+  const oblique=facingView(dir,z,prev);
+  const len=DETAIL.length[run], speed=dt ? Math.abs(distance)/dt : 0;
   const cycle = Math.max(len, speed / k / GAIT[kind]);
   const start = !prev?.moving;
   const turning = !start && (prev.dir !== dir || prev.face !== face);
@@ -34,41 +53,52 @@ function travel(a, prev, dt, distance, k, tall) {
   const gain = a.shade || a.dashT > 0 ? 1 : ease(age / ramp);
   if (!a.shade && dt > 0) {
     // 起步从屈膝承重处开始。半途折返或闪避保留已经走过的相位。
-    const from = start && !a.dashT && !prev?.brake ? 2 / STRIDE.count : a.gait || 0;
+    const plant = prev?.reverse ? STRIDE.count/2 - DETAIL.stop.side : DETAIL.stop.side;
+    const from = start && !a.dashT && !prev?.brake ? (side && !oblique ? plant : DETAIL.stop.depth) / STRIDE.count :
+      start && prev?.brake && prev.sample !== undefined ? prev.sample / STRIDE.count : a.gait || 0;
     a.gait = from + distance / (cycle * k);
   }
-  const phase = loop(a.gait || 0), frame = Math.round(phase * STRIDE.count);
-  const i = frame % STRIDE.count, support = STRIDE.support[run];
-  const foot = frame % (STRIDE.count / 2);
-  const ph = phase * tau, beat = 2*ph - .18;
-  const poseBeat = frame * 2*tau / STRIDE.count - .18;
-  const y = (Math.sin(poseBeat) - Math.sin(beat)) * (side ? STRIDE.sway : STRIDE.bob)[run];
-  const moving = !a.shade && !(a.dashT > 0);
-  const reach = moving ? Math.min(len * STRIDE.extend, cycle) : len;
-  const along = support/2 - foot;
-  const projected = (along + frame - phase * STRIDE.count) * reach / STRIDE.count;
-  const raw = along * len / STRIDE.count;
-  const factor = foot <= support && moving ? 1 : 0;
-  const slope = Math.sin(PITCH) / tall;
-  const rise = side ? 0 : STRIDE.rise[run];
-  let dx = 0, dy = -rise, lean = 0;
-  if (side) {
-    const across = Math.abs(x);
-    dx = (projected * across - raw) * factor;
-    dy -= projected * z * slope * factor;
-    lean = -(1-across*gain) * STRIDE.lean[run];
-  } else {
-    dy -= (projected - raw) * (dir === 'back' ? -slope : slope) * factor;
+  // 只取当前位置的一张完整画格。以四分之一格校正支撑脚，不混合前后帧。
+  const phase=loop(a.gait||0);
+  const { i, part, sample:exact } = strideSample(phase * STRIDE.count);
+  const ph = phase*tau, beat = 2*ph+DETAIL.beat[run];
+  const poseBeat=exact*2*tau/STRIDE.count+DETAIL.beat[run];
+  const y=(Math.sin(poseBeat)-Math.sin(beat))*DETAIL.bob[run];
+  const moving=!a.shade && !(a.dashT>0);
+  const changing=prev?.moving && prev.run!==undefined && prev.run!==run;
+  const changeFor=changing ? DETAIL.transfer.duration : Math.max(0,(prev?.changeFor||0)-dt);
+  let transfer;
+  if (moving && changeFor>0) transfer={change:i};
+  else if (moving && !run && start && !prev?.brake) {
+    const stop=side && !oblique && prev?.reverse ? 1 : 0;
+    transfer={stop,part:1};
   }
+  const reach=moving ? Math.min(len*STRIDE.extend,cycle) : len;
+  const slope=Math.sin(PITCH)/tall;
+  const residual=moving ? (exact-phase*STRIDE.count)*reach/STRIDE.count : 0;
+  const expand=reach/len;
+  const across=Math.abs(x);
+  const dx=side ? residual*across : 0;
+  const dy=-residual*slope*(side ? z : dir==='back' ? -1 : 1);
+  const lean=side ? -(1-gain)*STRIDE.lean[run]*(oblique?Math.SQRT1_2:1) : 0;
+  // 斜向画格已按四十五度落好脚。只补转向中间的角差，以及冲刺多走的距离。
+  const forward=oblique ? Math.SQRT1_2 : 1;
+  const depth=oblique ? Math.sign(z)*Math.SQRT1_2 : 0;
+  const step=!moving ? null : side ?
+    [across*expand/forward-1,(depth-z*expand)*slope/forward,0] : [0,0,expand-1];
   const hem = side ? -(run ? HEM.trail : .02) - HEM.flutter * Math.sin(beat) :
     (run ? HEM.run : HEM.walk) * Math.sin(ph);
   const recover = prev?.drop ?? prev?.recover ?? 0;
-  const belt = y + (side ? 0 : STRIDE.height[run] - rise) - recover * (1-gain);
+  const belt = y-recover*(1-gain);
   // 背面握把在身前。正面换臂时握把跟随同一只手穿过远侧肩线。
-  const behind = dir === 'back' || (side ? Math.cos(ph) > .82 : Math.cos(ph + .45) < 0);
+  // 执剑手在近侧。手送到膝前才让剑首转入袖后，握把不会被衣摆吞掉。
+  const pastSleeve = a.wpn === 'sword' && oblique!=='toward' ? Math.cos(ph) < -.82 : Math.cos(ph) > .82;
+  const behind = dir === 'back' || (side ? pastSleeve : Math.cos(ph + .45) < 0);
+  const carryDir=a.wpn==='sword' ? carryView({dir,oblique}) : dir;
   return {
-    moving: true, dir, face, age, ramp, hem, recover, drive: 0, f: STRIDE[dir][run] + i,
-    pace: [dx, dy, belt, lean], carry: carrying(a.wpn, dir, run, ph), behind,
+    moving:true, dir, face, oblique, part, step, sample:exact, age, ramp, hem, recover, drive:0,
+    f:STRIDE[dir][run]+i, run, changeFor, transfer,
+    pace:[dx,dy,belt,lean], carry:carrying(a.wpn,carryDir,run,ph), behind,
   };
 }
 
@@ -118,6 +148,50 @@ function attack(a, prev) {
   },motion);
 }
 
+// 先把当下的摆动脚放回身下，再循这一侧的前后脚收手、松肩。
+function land(a, prev, dt) {
+  if (!(prev?.moving || prev?.brake) || prev.sample === undefined ||
+      prev.dir !== a.dir || (prev.dir === 'side' && prev.face !== a.face)) return;
+  const {dir, face} = prev;
+  const side = dir === 'side', half = STRIDE.count/2;
+  const stop = DETAIL.stop;
+  const time = (prev.time || 0) + dt;
+  if (time >= stop.duration) return;
+  const from = prev.stopFrom ?? prev.sample;
+  const offset = from >= half ? half : 0;
+  const at = from - offset;
+  const goal = side && !prev.oblique ? (at <= half/2 ? stop.side : half-stop.side) : stop.depth;
+  const relax=DETAIL.transfer.relax;
+  const t=ease(time/(stop.duration-relax));
+  const {i,sample,part}=strideSample(lerp(from,offset+goal,t));
+  const track=side && !prev.oblique ? (offset?2:0)+(at>half/2?1:0) : +(offset>0);
+  const reverse=side && !prev.oblique && (track===1 || track===2);
+  const closing=(time-stop.duration+relax)/relax;
+  const transfer=closing>0 ? {stop:track,part:Math.floor(closing*DETAIL.transfer.parts)} : undefined;
+  const projection = prev.projection ?? prev.step;
+  const step=projection?.map(value=>value*(1-t));
+  const lower = restAngle(a.wpn, a.wpn==='sword'?carryView(prev):dir), carryFrom = prev.carryFrom ?? prev.carry ?? lower;
+  return {
+    dir, face, oblique:prev.oblique, f:STRIDE[dir][0]+i, sample, part, step, reverse, projection, transfer,
+    stopFrom:from, brake:true, time, drive:0, hem:prev.hem*(1-t),
+    carryFrom, carry:a.wpn ? lerp(carryFrom,lower,t) : undefined, behind:dir==='back',
+  };
+}
+
+function planted(pose, prev, a) {
+  if (pose.rest && !pose.lower) {
+    pose.oblique=facingView(pose.dir,Math.sin(a.facing||0),prev);
+    if (pose.oblique && a.wpn==='sword' && !pose.trailing) {
+      pose.carry+=LOW_SWORD.angle[carryView(pose)]-LOW_SWORD.angle.side;
+    }
+  }
+  if (!pose.oblique && prev?.reverse && pose.dir==='side' && (pose.f===TRAIL.side || pose.f===LOW_SWORD.frame)) {
+    pose.part=1;
+    pose.reverse=true;
+  }
+  return pose;
+}
+
 function settle(a, prev, dt) {
   if (!prev) return;
   // 走位取消后摇的那一拍还带着出手姿势。保留支撑脚，下拍就能迈步。
@@ -138,22 +212,22 @@ function settle(a, prev, dt) {
       return { f, first: prev.first, form: prev.form, face: a.face, time, hem: .012*(1-u), drive: 0 };
     }
   } else if (prev.moving || prev.brake) {
+    if (a.wpn==='sword' || !a.wpn) return land(a,prev,dt);
     const time = (prev.time || 0) + dt;
     if (time < STRIDE.settle && prev.dir === a.dir && (!prev.brake || prev.face === a.face || prev.dir !== 'side')) {
       const u = time/STRIDE.settle;
       const { face, dir } = prev;
       const side = dir === 'side', rear = loop(a.gait || 0) >= .5;
       const f = side ? STRIDE.brake + +(u > .48) : STRIDE[dir][0] + (rear ? 8 : 0) + (u > .48 ? 4 : 3);
-      const pace = side ? null : [0, -STRIDE.rise[0], STRIDE.height[0] - STRIDE.rise[0] + ease(u)*10, 0];
       const lower = restAngle(a.wpn, dir), from = prev.from ?? prev.carry ?? lower;
       const carry = a.wpn ? lerp(from, lower, ease(u)) : undefined;
-      return { f, brake: true, face, dir, time, pace, drive: 0, hem: prev.hem*(1-u),
+      return { f, brake: true, face, dir, time, drive: 0, hem: prev.hem*(1-u),
         from, carry, behind: dir === 'back' };
     }
   }
 }
 
-export function heroMotion(a, dt, distance, k, tall, spine) {
+export function heroMotion(a, dt, distance, k, tall, sheet) {
   const prev = a.motion;
   if (dt === 0 && prev && a.sWpn === a.wpn) return prev;
   const ready=passBlade(a,dt);
@@ -161,7 +235,7 @@ export function heroMotion(a, dt, distance, k, tall, spine) {
   if (defence) return defence;
   const quiet=ready!==undefined && ready<1;
   if(quiet && a.act?.motion && !(a.dashT>0)) {
-    const sweep=waistPose(spine,a,'side',a.face,ready);
+    const sweep=waistPose(sheet,a,'side',a.face,ready);
     const wind=attack(a,prev);
     if(ready<TRAIL.reach) return {...sweep,drive:wind.drive};
     return {...wind,carry:sweep.carry,extension:sweep.extension,trailing:true};
@@ -170,32 +244,27 @@ export function heroMotion(a, dt, distance, k, tall, spine) {
   if (a.act?.motion && !a.dashT && a.pose !== 'dead') return attack(a, prev);
   if (a.pose === 'walk' || a.pose === 'run') {
     const step=travel(a,prev,dt,distance,k,tall);
-    return quiet ? waistPose(spine,a,step.dir,step.face,ready,step) : recoverStride(a,prev,step,dt);
+    if (!a.wpn) step.relaxed=true;
+    return quiet ? waistPose(sheet,a,step.dir,step.face,ready,step) : recoverStride(a,prev,step,dt);
   }
   if (a.act || (a.pose !== 'idle' && a.pose !== 'strike')) return;
   if(quiet) {
     const dir=a.dir||'side';
-    const standing=waistPose(spine,a,dir,dir==='side'?a.face:1,ready);
-    if (prev?.moving || prev?.brake) {
-      const time=(prev.time||0)+dt;
-      if (time<STRIDE.settle && dir===prev.dir) {
-        const t=ease(time/STRIDE.settle);
-        const f=STRIDE[dir][0]+(loop(a.gait||0)<.5 ? 0 : 8)+(t<.5?3:4);
-        const feet=waistPose(spine,a,dir,standing.face,ready,{...standing,f});
-        const rise=STRIDE.rise[0];
-        const pace=dir==='side' ? null : [0,-rise,STRIDE.height[0]-rise,0];
-        return {...feet,brake:true,rest:false,time,pace};
-      }
-    }
-    return standing;
+    const feet=land(a,prev,dt);
+    const oblique=feet?.oblique ?? (ready===0 ? facingView(dir,Math.sin(a.facing||0),prev) : undefined);
+    const stance=waistPose(sheet,a,dir,dir==='side'?a.face:1,ready,feet,oblique);
+    return feet || ready>0 ? stance : planted(stance,prev,a);
   }
   const end = settle(a, prev, dt);
-  if (end) return end;
-  if (a.wpn) return restPose(a, prev, dt);
-  // 开局空手也沿用直立的肩腰线，避免收步后跳回旧的侧身弓背帧。
+  if (end) {
+    if (!a.wpn && end.brake) end.relaxed=true;
+    return end;
+  }
+  if (a.wpn) return planted(restPose(a, prev, dt),prev,a);
+  // 空手与背剑共用双臂放松的行装，武器由实际装备单独绘制。
   const dir = a.dir || 'front';
-  return { f: dir==='side' ? LOW_SWORD.frame : HOLD[dir], dir, rest:true,
-    face: dir==='side' ? a.face : 1, drive:0, hem:.01*Math.sin((a.animT||0)*2) };
+  return planted({ f: TRAIL[dir], dir, rest:true,
+    face: dir==='side' ? a.face : 1, drive:0, hem:.01*Math.sin((a.animT||0)*2) },prev,a);
 }
 
 // 画面里的刃光与地面的命中弧分工。按这帧已经落下的手、剑尖和朝向画，停帧不追加粒子。

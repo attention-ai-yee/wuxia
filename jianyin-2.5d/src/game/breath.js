@@ -1,3 +1,4 @@
+import { drainScale } from '../data/innerLevels.js';
 // 余劲和长虹只跟着真正打中的一招。不能靠它们自己再触发满劲、吸取或收尾。
 import { joint } from './joint.js';
 import { HEARTS as H, SCHOOLS } from '../data/schools.js';
@@ -87,7 +88,7 @@ export function absorb(flow, f) {
   const hp = p.hp / g.stats.maxHp, dx = p.x - f.x, dz = p.z - f.z, d = Math.hypot(dx, dz);
   const close = flow.has('tiegu') && d <= sea.close;
   const qi = sea.qi * (1 + sea.low * (1 - hp)) * (close ? H.tiegu.mul : 1) *
-    (main ? flow.regen() : PRACTICE.offSchool);
+    (main ? flow.regen()*drainScale(g.save.inners.beiming||1) : PRACTICE.offSchool);
   flow.drainAt = g.time + sea.wait;
   if (main) {
     flow.road.absorb(f, d, hp <= PRACTICE.weak);

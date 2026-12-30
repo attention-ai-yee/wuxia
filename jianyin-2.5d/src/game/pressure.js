@@ -1,3 +1,4 @@
+import { answerMove } from './counterplay.js';
 import { MODE, PRESSURE as R } from '../data/rules.js';
 import { readMove } from './wit.js';
 
@@ -52,6 +53,7 @@ export function stepPressure(g, f) {
 
 // 同一轮连斩、飞刃、剑雨共用一招。挡闪后余段不能马上叠回去。
 export function checkPressure(g, f, move, blocked = false) {
+  if (move && !move.checked && !move.read) answerMove(g,f,blocked);
   readMove(g, f, move, blocked);
   if (!move || move.checked || !eligible(g, f)) return;
   clearPressure(f);

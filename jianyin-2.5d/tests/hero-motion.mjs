@@ -94,12 +94,21 @@ export function heroMotion({ J, begin, full }) {
     check(empty ? !held && !p.wpn : !!held && batch === 'wpn_'+kind && kind === p.wpn,
       g.save.weapon + ' 持械状态不同步 ' + p.pose);
     const f = Math.round((1-sp.uv[1])*m.rows-1)*m.cols + Math.round(sp.uv[0]*m.cols);
-    const [x,y,bx,by,...feet] = marks[f];
+    const cel=sp.cel;
+    const at=p.motion?.relaxed ? f+TRAIL.stride-STRIDE.side[0] : f;
+    const details=m.oblique?.[p.motion?.oblique]?.[at]??m.cels?.[at];
+    if (p.motion?.transfer) {
+      const change=p.motion.transfer;
+      const frames=m.links[p.motion.oblique||p.motion.dir][+(at<TRAIL.stride)];
+      check(cel===(change.change!==undefined?frames.change[change.change]:frames.stop[change.stop][change.part]),
+        '接步画格没有跟随肢体 '+f);
+    } else if (details) check(details.includes(cel),'没有使用主角的独立画格 '+f);
+    const [x,y,bx,by,...feet] = cel ? [...cel.axis,...cel.feet] : marks[f];
     const point = (x,y) => gripPoint(sp,[x,500-y]);
     const head = point(x,y), hip = point(bx,by);
     const tilt = Math.atan2(head[0]-hip[0], (head[1]-hip[1])*TALL)*180/Math.PI;
     const offhand = held && (p.motion?.free || p.act?.freeHand) && (m.off[f] || HOLD.off[f-86]);
-    const h = offhand || HAND.hero[f] || m.hand[f];
+    const h = offhand || cel?.hand || HAND.hero[f] || m.hand[f];
     const [u,v] = gripPoint(sp,h);
     if (held) {
       const handle = held.h*(kind === 'bow' ? .5 : .13), a = held.rot;
@@ -108,7 +117,11 @@ export function heroMotion({ J, begin, full }) {
       const dx = held.x + held.face*handle*Math.sin(a) - sp.x - sp.face*mx*K;
       const dy = held.y + handle*Math.cos(a)*STRETCH - sp.y - (my+12)*K*TALL*STRETCH;
       check(Math.hypot(dx,dy) < .0001, (mount?'剑柄偏离背带 ':'握柄偏离手心 ') + f);
-      if (kind==='sword') check((held.uv[1]===2/3)===!!mount,'剑鞘与出剑不同步 '+f);
+      if (kind==='sword') {
+        check(held.uv[3]===.25 && (held.uv[1]===.75)===!!mount,'剑鞘与出剑不同步 '+f);
+        if(cel && !mount && !offhand)
+          check(held.uv[1]===(held.dz<0?.5:0),'掌心与剑柄遮挡顺序错误 '+f);
+      }
       if (p.act?.nock && p.act.looseAt === undefined && p.act.t < p.act.wind) {
         check(!!arrow && held.bend >= 0, '搭箭时弓弦缺失');
         if (arrow) {
@@ -123,10 +136,10 @@ export function heroMotion({ J, begin, full }) {
       check(held.lightX === sp.x && held.ground === sp.ground && held.z === sp.z && held.upright && sp.upright &&
         !sp.rot, kind + ' 人物与兵器没有共用投影');
       if (mount) {
-        const dir=p.motion.dir;
-        check((held.dz>0)===(dir==='back'),'剑鞘遮挡错误');
+        const dir=p.motion.oblique||p.motion.dir;
+        check((held.dz>0)===(dir==='back'||dir==='away'),'剑鞘遮挡错误');
         const tipX=mx+(held.h-handle)*Math.sin(a)/K;
-        const across=(tipX-hip[0])*(dir==='front'?1:-1);
+        const across=(tipX-hip[0])*(dir==='front'||dir==='toward'?1:-1);
         check(across>30 && across<148 && tip/(K*TALL)>95 && tip/(K*TALL)<231,
           '鞘尾偏离腰胯 '+f+' '+Math.round(across)+' '+Math.round(tip/(K*TALL)));
         check(Math.abs(my-head[1])<59 && Math.abs(mx-head[0])>35 && Math.abs(mx-head[0])<108,
@@ -135,7 +148,7 @@ export function heroMotion({ J, begin, full }) {
       } else if (p.motion?.dir === 'back') check(held.dz < 0, kind + ' 背身时浮在衣物前');
       if (p.motion?.rest && !p.motion.trailing && p.motion.dir !== 'back') check(held.dz > 0, '正侧面待机时握把被挡');
     }
-    return { f, feet, tilt, head, hip, u, v, edge, contact, angle: held?.rot };
+    return { f, cel, details, feet, tilt, head, hip, u, v, edge, contact, angle: held?.rot };
   }
 
   // 交锋时刻和命中扇面独立取自原来的判定，不从姿势反推。
@@ -203,7 +216,9 @@ export function heroMotion({ J, begin, full }) {
       if (upright) check(Math.abs(r.tilt) < 1 && sp.face === 1, id + ' 上下跑偏向一侧');
       else check(sp.face === direction && r.tilt >= (walk ? 1 : 4) && r.tilt <= (walk ? 5 : 12), id + ' 前倾幅度或方向不对');
       if (last) check((p.gait-last.gait)*hz <= (walk ? GAIT.walk : GAIT.run)+.001, id + ' 步频超限');
-      const leg = +(i >= STRIDE.count/2), stance = i%8;
+      const sub = r.details.indexOf(r.cel)/r.details.length-.5;
+      const phase=(i+sub+STRIDE.count)%STRIDE.count;
+      const leg=+(phase>=STRIDE.count/2), stance=phase%8;
       const j = (upright ? 1-leg : leg)*2;
       const [x,y] = gripPoint(sp, [r.feet[j],500-r.feet[j+1]]);
       const ground = [p.x/K+sp.face*x,p.z/K*Math.sin(PITCH)-y*TALL];
@@ -215,7 +230,7 @@ export function heroMotion({ J, begin, full }) {
     if (trailing) {
       check(range(rows.map(r=>r.angle)) < .16,id+' 剑鞘随手臂甩动');
       check(range(rows.map(r=>r.u))+range(rows.map(r=>r.v))>16,id+' 背剑跑动时没有摆臂');
-      check(layers.size===1 && layers.has(keys==='W'?1:-1),id+' 剑鞘在衣襟前闪动');
+      check(layers.size===1 && layers.has(keys.includes('W')?1:-1),id+' 剑鞘在衣襟前闪动');
     } else check(range(rows.map(r=>r.angle)) > .08, id + ' 持械手腕僵直');
     if (!trailing && keys !== 'W') check(layers.size === 2, id + ' 手臂摆至身后没有层次变化');
     check(new Set(rows.map(r=>r.f)).size >= (hz === 30 ? 10 : 15), id + ' 跑动姿态太少');
@@ -416,6 +431,63 @@ export function heroMotion({ J, begin, full }) {
     }
   }
 
+  // 连续按方向键和松开时都量两只靴底。单看支撑脚会漏掉空中那条腿的跳变。
+  function footsteps() {
+    for (const key of ['D','A','WD','SD','WA','SA','W','S']) for (const walk of [true,false]) {
+      const p=start();
+      const id=key+(walk?' 慢行':' 常速');
+      p.combatT=0;
+      if (walk) p.chill=5;
+      for (const c of key) g.keys.add('Key'+c);
+      const frames=new Set(), supported=new Set();
+      let last, stopping=false;
+      for (let i=0; i<92; i++) {
+        if (i===68) g.keys.clear();
+        const r=sample(p,1/60);
+        check(r.cel && !p.ghosts.length,id+' 普通行走未使用单帧或出现残影');
+        if (!r.cel) continue;
+        if (i>=12 && i<68) {
+          frames.add(r.cel);
+          if (key.length===2) {
+            const dir=key[0]==='W'?'away':'toward';
+            check(p.motion.oblique===dir && sp.oblique,id+' 没有使用独立斜向画格');
+            check(Math.abs(sp.step[0])<.035 && Math.abs(sp.step[1])<.035,
+              id+' 斜向时重复压缩腿部');
+          } else {
+            const {feet,knees,axis,air}=r.cel;
+            for (const j of [0,2]) {
+              const point=[feet[j],76];
+              const [x]=gripPoint(sp,point);
+              const [bare]=gripPoint({...sp,hem:0},point);
+              check(Math.abs(x-bare)<.01,id+' 衣摆拉弯了小腿');
+              if (key==='W'||key==='S') {
+                check(Math.abs(knees[j]-feet[j])<7,id+' 膝盖偏离靴口');
+              } else if (!air[j/2] && Math.abs(feet[j])<=26) {
+                supported.add(j);
+                const error=Math.abs(knees[j]-(feet[j]+axis[2])/2);
+                check(error<(walk?10:15),id+' 脚过身下时仍屈膝 '+error.toFixed(1));
+              }
+            }
+          }
+        }
+        const pair=[0,2].map(j=>gripPoint(sp,[r.feet[j],500-r.feet[j+1]]));
+        if (last && i>=12) {
+          const d=Math.max(...pair.map(([x,y],j)=>Math.hypot(x-last[j][0],y-last[j][1])));
+          check(d<54,id+' 第 '+i+' 拍靴底跳动 '+d.toFixed(1));
+        }
+        last=pair;
+        stopping ||= p.motion.brake;
+        if (i===73) {
+          const held=p.motion;
+          g.drawWorld(0);
+          check(p.motion===held,id+' 暂停时继续收步');
+        }
+      }
+      if (key==='D'||key==='A') check(supported.size===2,id+' 两腿没有分别承重');
+      check(frames.size>=24 && stopping && p.motion.rest,id+' 走跑采样不足或收步不完整');
+    }
+  }
+
   function encounter() {
     const p=start('iron');
     p.combatT=0;
@@ -430,11 +502,11 @@ export function heroMotion({ J, begin, full }) {
       g.update(1/60);
       lifted.add(p.motion.f);
       if (!p.motion.mount && p.motion.f!==TRAIL.draw+3 && p.motion.f!==TRAIL.draw+2) {
-        const wrist=m.hand[p.motion.f][2];
+        const wrist=(sp.cel?.hand || m.hand[p.motion.f])[2];
         check(Math.abs(heading(wrist,p.sWa))<.25,'拔剑后手腕折转 '+p.motion.f);
       }
       if (p.motion.mount && p.motion.f===TRAIL.draw+2) {
-        const [x,y]=m.hand[p.motion.f];
+        const [x,y]=sp.cel?.hand || m.hand[p.motion.f];
         grasped=Math.hypot(x-p.motion.mount[0],y-p.motion.mount[1])<20;
       }
     }
@@ -454,7 +526,7 @@ export function heroMotion({ J, begin, full }) {
         const floor=(held.y-sp.ground)/STRETCH+held.h*Math.cos(r.angle);
         check(aim*sign>.20 && Math.cos(r.angle)<-.70,dir+' 持剑没有顺臂下垂');
         check(floor>.04 && floor<.21,dir+' 剑尖未靠近地面');
-        check(Math.abs(heading(m.hand[r.f][2],r.angle))<(dir==='side' ? .10 : .48),
+        check(Math.abs(heading((r.cel?.hand||m.hand[r.f])[2],r.angle))<(dir==='side' ? .10 : .48),
           dir+' 持剑偏离小臂');
       }
     }
@@ -470,7 +542,7 @@ export function heroMotion({ J, begin, full }) {
       p.dir=dir;
       g.drawWorld(1/60);
       check(p.motion.f===TRAIL[dir],dir+' 站定后没有回到背剑姿势');
-      const [, , , ,x,y,u,v]=marks[p.motion.f];
+      const [x,y,u,v]=sp.cel?.feet||marks[p.motion.f].slice(4);
       check(Math.abs(u-x)<95 && Math.abs(y-v)<16,dir+' 站立两脚过分分开');
     }
   }
@@ -493,7 +565,7 @@ export function heroMotion({ J, begin, full }) {
 
   const directions = ['D','A','W','S','WA','WD','SA','SD'];
   try {
-    for (const [w,width] of [['sword',64],['saber',96],['bow',176]]) WTEX[w] = { image: { width, height:w==='sword'?1152:768 } };
+    for (const [w,width] of [['sword',64],['saber',96],['bow',176]]) WTEX[w] = { image: { width, height:w==='sword'?1536:768 } };
     drawingLayers(check);
     equipment();
     for (const weapon of ['iron','wild','hunt']) defend(weapon);
@@ -501,6 +573,7 @@ export function heroMotion({ J, begin, full }) {
     change('wild');
     for (const hz of [30,60,120]) exchange(hz);
     upright();
+    footsteps();
     encounter();
     skills();
     for (const hz of [30,60,120]) {

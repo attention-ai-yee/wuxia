@@ -28,7 +28,10 @@ export async function starters({ J, begin, steps, until }) {
     };
     function tryArts(ids, { foes = single, stock = false, active = false, grades = {}, short = false } = {}) {
       const start = structuredClone(fresh);
-      if (Object.keys(grades).length) start.lv = 18;
+      if (Object.keys(grades).length) {
+        start.lv=18; start.silver=12000;
+        start.herb={gancao:20,sanqi:20,xuduan:20}; start.herbs=60; start.ore.niupi=20;
+      }
       if (!stock) start.gear = { n: 0, bag: [], on: {} };
       if (short) start.slots[start.slots.indexOf(fist)] = null;
       begin(start);

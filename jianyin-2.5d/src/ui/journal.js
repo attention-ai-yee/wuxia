@@ -1,3 +1,4 @@
+import { STUDY_REWARDS, materialReward } from '../data/training.js';
 import { SIDE } from '../data/side.js';
 import { MAIN, NPC } from '../data/story.js';
 import { ATLAS } from '../data/maps.js';
@@ -11,9 +12,9 @@ const endText = {
   questions:'能收得住，才叫有余力。',
   master:'七处风景看罢，余路自己走。',
   spring:'六个伤者都醒了，苏女医教了你一阳指。',
-  steps:'照着水边的脚印，学会了凌波微步。',
+  steps:'循着水边的脚印，得了凌波微步的步谱。',
   bloodsaber:'老陈补全了收势，血刀不再伤己。',
-  purple:'看过三处日出，得传紫霞神功。',
+  purple:'看过三处日出，得了紫霞神功的功谱。',
   ninefold:'残卷合一，九阴真经归你保管。',
   sugar:'桂花糖放在了竹林口小碑前，旧镖师替孩子留着念想。',
   forty8:'第四十八次试药由紫转清，花想容的方子终究成了。',
@@ -46,7 +47,7 @@ export function journal(ui) {
         ? (state.choice==='deliver' ? '迟了三年的信，终于到了苏女医手里。' : '书生亲手焚了旧信。')
         : id==='badges'
           ? (state.branch==='spare' ? '腰牌送还了朔北旧卒，城墙上不缺人守。' : '遗落的腰牌封进熟铁匣，陪葬在赤沙寨高坡下。')
-          : endText[id];
+          : endText[id] || '此事已了。';
       completed.append(row);
     } else {
       const button=document.createElement('button');
@@ -57,7 +58,9 @@ export function journal(ui) {
         g.persist(true);
         journal(ui);
       };
-      text.textContent=g.quests.detail(id);
+      text.textContent=(g.quests.ready(id)?'可交 · ':'')+g.quests.detail(id);
+      const reward=materialReward(STUDY_REWARDS[id]);
+      if(reward) text.append('　可得'+reward);
       row.append(button);
       active.append(row);
     }
@@ -66,7 +69,7 @@ export function journal(ui) {
   if (!completed.childElementCount) completed.textContent='尚无了结之事。';
   const foot=document.createElement('p');
   foot.className='dim';
-  foot.textContent='小地图上的金色标记指向主线，青环指向追踪的支线。敌人已散时，离开此地再回来。';
+  foot.textContent='找头顶有「可交」的人交差。小地图金点表示交付人，青环表示追踪目标。';
   box.append(foot);
   ui.frame('任务簿',box,'wide');
   ui.kind='journal';

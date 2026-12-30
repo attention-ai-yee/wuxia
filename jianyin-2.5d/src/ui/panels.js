@@ -28,7 +28,7 @@ import { journal } from './journal.js';
 import { openFishing, openFishKitchen, fishBagPanel } from './fishing.js';
 import { totalFish } from '../game/fishing.js';
 import { WEAPONS, JADES, reso } from '../data/arts.js';
-import { training } from '../game/growth.js';
+import { upgradeButton } from './training.js';
 import { NPC, HERO, UNLOCK, good, bountyText, MAIN, END } from '../data/story.js';
 import { FOES } from '../data/foes.js';
 import { ATLAS } from '../data/maps.js';
@@ -126,15 +126,7 @@ export class UI {
   card(glyph, col, name, desc, on) { return el(`<div class="card ${on ? 'on' : ''}">${hasIcon(glyph) ? iconHtml(glyph) : `<span class="gl" style="--c:${css(col)}">${glyph}</span>`}<div><b>${name}</b><p>${desc}</p></div></div>`); }
   // ---------- 武学 ----------
   arts() { artsPanel(this); }
-  up(kind, k) {
-    const G = this.G, { max, cost, need, ready } = training(G, kind, k);
-    const q = el('<button class="ghost"></button>');
-    q.disabled = !ready;
-    q.textContent = max ? '圆满' : need > G.save.lv ? `需 ${need} 重 · ${cost} 修为` :
-      G.save.sp < cost ? `需 ${cost} 修为` : `提升（${cost} 修为）`;
-    q.onclick = () => { if (G.upgrade(kind, k)) this.redo('arts'); };
-    return q;
-  }
+  up(kind,k) { return upgradeButton(this,kind,k); }
   // ---------- 舆图 ----------
   /** ride 为真时是在驿站选去处；平时按键打开只能看 */
   medicineGift() { takeMedicine(this.G); }

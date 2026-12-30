@@ -107,7 +107,7 @@ export const BOSS = {
   duniang: { open: '哪里来的俊俏郎君，陪姐姐玩玩？', pages: [['duniang', '你师父……也中过我的毒。他可比你能忍。']], reward: (g, from) => { g.give({ item: 'jade_heart', herbs: 2 }, from); } },
   chief: { open: '好胆！老子的刀，正缺人磨！', pages: [['chief', '痛快……刀给你。信……也给你。'], ['me', '（信上只有一行字：少室山债未清，勿念。是师父的笔迹。）']], reward: (g, from) => { g.giveWeapon('sand', from); g.learn('podao'); } },
   luohan: { open: '施主请。贫僧手重，得罪了。', pages: [['luohan', '好身手。这门「大力金刚指」，施主当得起。'], ['luohan', '再看贫僧脚下。前脚未落，后脚已起。这一式「踏水步」，能连避两招。']], reward: g => { g.learn('jingang'); g.give({ silver: 180 }); } },
-  xie: { open: '师弟，回去吧。这条路，我守着就够了。', pages: [['xie', '……你比我强。那便由你去见他。'], ['xie', '这套剑，是他清醒时教我的。现在给你。']], reward: g => { g.learn('dugu'); g.ui.scroll('领悟', '绝技', 'ult', '怒气攒满后施展。拳、剑、刀各有一式。', '按 ' + g.controls.name('ult') + ' 施展'); g.player.rage = 0; } },
+  xie: { open: '师弟，回去吧。这条路，我守着就够了。', pages: [['xie', '……你比我强。那便由你去见他。'], ['xie', '这套剑，是他清醒时教我的。现在给你。']], reward: g => { g.learn('dugu'); if (!g.save.flags.studiedUlt) g.toast('绝技总诀已解锁，请在武学中研习','gold'); } },
   master: { open: '行舟……快走……不，既然来了，就把内力留下！', pages: [['master', '行舟？……是你啊。你长高了。'], ['me', '师父。'], ['master', '北冥这门功夫，错不在它。错在我想要的太多。你拿去，替我把它练正了。'], ['master', '还有，那半块玉……替我还给酒肆的掌柜。']], reward: (g, from) => { g.learnInner('beiming'); g.give({ item: 'jade_frost' }, from); } },
 };
 function note(g, id) { const n = +id.slice(-1); g.save.flags[id] = 1; g.save.sp += n; g.toast(`修为 +${n}`, 'gold'); }

@@ -1,3 +1,4 @@
+import { heroFrame } from './heroFrames.js';
 import { TRAIL as T, STRIDE, HOLD, LOW_SWORD } from '../data/hero-motion.js';
 import { clamp, lerp } from '../engine/common.js';
 
@@ -29,7 +30,7 @@ const releaseFrames = [
   T.draw+2, T.draw+3, T.draw+4, HOLD.side+4, HOLD.side+3, HOLD.side+2, LOW_SWORD.frame,
 ];
 
-export function waistPose(spine, p, dir, face, u, walking) {
+export function waistPose(sheet, p, dir, face, u, walking, oblique=walking?.oblique) {
   const side = dir === 'side';
   const rest = walking || {
     face, dir, drive:0, hem:.006*Math.sin((p.animT||0)*2.1+p.x), rest:true,
@@ -41,19 +42,21 @@ export function waistPose(spine, p, dir, face, u, walking) {
 
   if (mounted) {
     // 与衣服共用每帧腰带和躯干中轴，避免摆臂带着鞘口上下跳。
-    const [x,y,lean] = spine[f];
-    const [dx,dy] = T.mount[dir];
+    const [x,y,lean]=heroFrame(sheet,f,walking||{oblique})?.spine??sheet.spine[f];
+    const view=oblique||dir;
+    const [dx,dy]=T.mount[view];
     const c=Math.cos(lean), s=Math.sin(lean);
     const mount=[x+dx*c+dy*s, y+dy*c-dx*s];
     const sway=walking ? Math.sin(p.gait*2*Math.PI)*T.sway : 0;
-    return { ...rest, f, trailing:true, mount, behind:dir!=='back',
-      carry:T.angle[dir]+lean+sway, extension:T.projection[dir] };
+    return { ...rest, f, oblique, trailing:true, mount, behind:dir!=='back' && oblique!=='away',
+      carry:T.angle[view]+lean+sway, extension:T.projection[view] };
   }
 
   const t = (u-T.reach)/(1-T.reach);
-  const start = T.angle[dir] + (dir==='front' ? 0 : 2*Math.PI);
-  let carry = lerp(start,LOW_SWORD.angle[dir],t);
-  let extension = lerp(T.minimum,LOW_SWORD.projection[dir],t);
+  const target=oblique ? (oblique==='toward'?'front':'back') : dir;
+  const start = T.angle[oblique||dir] + (target==='front' ? 0 : 2*Math.PI);
+  let carry = lerp(start,LOW_SWORD.angle[target],t);
+  let extension = lerp(T.minimum,LOW_SWORD.projection[target],t);
   // 主动进招用实际前摇，不能套用完整的落腕动作。
   if (side && !walking && !p.act?.motion) {
     const angles=LOW_SWORD.drawAngles;

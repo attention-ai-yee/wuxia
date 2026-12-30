@@ -1,3 +1,5 @@
+import { checkTravelWidth } from './case-axis.js';
+
 // 动作流畅检查：验证角色图集帧数密度、贴图尺寸上限、连续衣摆/躯干驱动与多帧出招过渡
 
 export function motion({ J, begin, full, steps }) {
@@ -54,6 +56,72 @@ export function motion({ J, begin, full, steps }) {
         }
       }
       canvas.width = 1;
+      const layers=A.tex.hero.userData;
+      check(A.tex.heroSteps && A.tex.heroSteps===layers.steps && m.cels,'主角独立画格没有随人物就绪');
+      check(A.tex.heroOblique && A.tex.heroOblique===layers.oblique && m.oblique && m.links,
+        '斜向与收步画格没有随人物就绪');
+      // 只在两只靴子分开时取样。沿鞋跟到前掌量成品轮廓，排除圆弧鞋尖。
+      function sole(art,frame,cell) {
+        const {feet,air,rect:[cx,bottom,,h]}=cell;
+        if (Math.abs(feet[0]-feet[2])<100) return;
+        const k=h/512;
+        for (const j of [0,2]) {
+          const left=Math.round(cx+(feet[j]-9)*k);
+          const floor=art.height-bottom-h+feet[j+1]*k;
+          const y=Math.round(floor-22*k), w=Math.round(39*k), n=Math.ceil(38*k);
+          const data=ctx.getImageData(left,y,w,n).data;
+          const edge=[];
+          for (let col=0;col<w;col++) for (let row=n-1;row>=0;row--) {
+            if (data[(row*w+col)*4+3]>127) {edge.push([col,row]);break;}
+          }
+          check(edge.length>=w-1,'主角第 '+frame+' 帧靴底不完整');
+          const mean=edge.reduce((sum,[x])=>sum+x,0)/edge.length;
+          const xx=edge.reduce((sum,[x])=>sum+(x-mean)**2,0);
+          const xy=edge.reduce((sum,[x,v])=>sum+(x-mean)*v,0);
+          const angle=Math.abs(Math.atan(xy/xx))*180/Math.PI;
+          check(angle<(air[j/2]?16:10),'主角第 '+frame+' 帧靴尖弯曲 '+angle.toFixed(1));
+          const contact=Math.max(...edge.map(([,v])=>v))+y+1;
+          if (!air[j/2]) check(Math.abs(contact-floor)<1.5,'主角第 '+frame+' 帧靴底没有踩实');
+        }
+      }
+      function verify(art,sets) {
+        check(art.width===art.height && art.width<=4096,'主角独立图集尺寸超限');
+        canvas.width=art.width;
+        canvas.height=art.height;
+        ctx.translate(0,art.height);
+        ctx.scale(1,-1);
+        ctx.drawImage(art,0,0);
+        for (const table of sets) for (const [frame,cells] of Object.entries(table)) {
+          const moving=(frame>=P.stride.side[0] && frame<P.cut.first) ||
+            (frame>=P.trail.stride && frame<P.trail.side);
+          if (moving) check(cells.length>=4,'主角第 '+frame+' 帧缺少过渡步');
+          for (const cell of cells) {
+            const {rect:[cx,bottom,r,h],hand:[dx,dy],pad=0}=cell;
+            if (moving && !pad) sole(art,frame,cell);
+            check(cx>=r && cx+r<=art.width && bottom>=0 && bottom+h<=art.height,
+              '主角第 '+frame+' 帧越出图集');
+            const k=h/(512+pad);
+            const x=cx+dx*k, y=art.height-bottom-(dy+12+pad)*k;
+            const pixels=ctx.getImageData(Math.floor(x)-1,Math.floor(y)-1,3,3).data;
+            let ink=0;
+            for (let i=3; i<pixels.length; i+=4) if (pixels[i]>127) ink++;
+            check(ink>=6 && Math.abs(cx-x)<r,'主角第 '+frame+' 帧独立画格的握点落到掌外');
+          }
+        }
+        canvas.width=1;
+      }
+      if (layers.steps && m.cels) verify(layers.steps.image,[m.cels]);
+      if (layers.oblique && m.oblique && m.links) {
+        const transitions={};
+        for(const dir of ['side','front','back','away','toward']) {
+          check(m.links[dir]?.length===2,dir+' 接步姿势缺失');
+          for (const [i,group] of m.links[dir].entries()) {
+            check(group.change.length===16 && group.stop.length>=2,dir+' 接步姿势不足');
+            transitions[dir+i]=[...group.change,...group.stop.flat()];
+          }
+        }
+        verify(layers.oblique.image,[m.oblique.away,m.oblique.toward,transitions]);
+      }
       check(P.warm?.length >= 12, `hero 持兵器走路帧数不足（${P.warm?.length}）`);
       check(P.windSeq?.length >= 3 && P.strikeSeq?.length >= 3, 'hero 空手蓄势/出击缺少多帧序列');
       for (let i = 0; i < 10; i++) {
@@ -164,5 +232,6 @@ export function motion({ J, begin, full, steps }) {
     g.keys.clear();
   }
 
+  checkTravelWidth(J(), begin, full, check);
   return bad;
 }

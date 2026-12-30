@@ -1,3 +1,4 @@
+import { borrowedPower } from '../data/innerLevels.js';
 // 流派心法。战斗代码只在命中、挨打、弹反、闪过、出招这些地方通知这里，数值见 src/data/schools.js
 import { joint } from './joint.js';
 import { SCHOOLS, HEARTS } from '../data/schools.js';
@@ -104,7 +105,7 @@ export class Flow {
     return again;
   }
   /** 这一下的威力和削韧各乘几 */
-  power() { const s = this.g.src; return { mul: s?.lent ? SCHOOLS.taijixin.mul : s?.open ? SCHOOLS.yijin.open.power : 1, poise: s?.open ? SCHOOLS.yijin.open.poise : 1, through: !!s?.open }; }
+  power() { const s = this.g.src; return { mul: s?.lent ? borrowedPower(this.g.save.inners.taijixin||1) : s?.open ? SCHOOLS.yijin.open.power : 1, poise: s?.open ? SCHOOLS.yijin.open.poise : 1, through: !!s?.open }; }
 
   hit(f, o, finish = false) {
     const g = this.g, S = this.school, src = g.src; if (!S || o.type === 'dot' || o.echo) return;

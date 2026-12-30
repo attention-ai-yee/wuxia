@@ -43,10 +43,17 @@ export function frameAxis(key, m, f) {
 
 // 在原画坐标里扶正躯干。脚下固定，过膝后逐渐跟随腰部。反侧衣袖的下沉量受限，不能把网格折回去。
 export const POSTURE = /* glsl */`
+#ifdef MAIN_HERO
+attribute vec4 aCel;
+attribute vec4 aStep;  // 步频达到上限后的步幅、进深和画幅余量
+#endif
 attribute vec4 aAxis;
 attribute vec4 aPace; // 落脚横差、纵差、腰线升降、起步前倾
 vec2 body(vec2 uv, vec2 size) {
   vec2 p=uv*vec2(640.,512.);
+#ifdef MAIN_HERO
+  p.y+=(uv.y-1.)*aStep.w;
+#endif
   float foot=aAxis.x, waist=aAxis.y, pivot=aAxis.z, turn=aAxis.w;
   float k=smoothstep(${sole}.0,pivot,p.y);
   float arm=p.x-waist, upper=max(0.,p.y-pivot);
@@ -57,8 +64,19 @@ vec2 body(vec2 uv, vec2 size) {
   // 转幅越大，衣摆能单独摆动的余地越小。发力时头和腰一同进退。
   cloth*=1.-abs(s);
   float boot=smoothstep(128.,288.,p.y);
-  if(aPace.y!=0.) cloth*=smoothstep(128.,200.,p.y);
+  bool movingFeet=aPace.y!=0.;
+#ifdef MAIN_HERO
+  // 横走时进深为零。独立画格的小腿仍要避开衣摆的横向偏移。
+  movingFeet=movingFeet||aCel.w>0.;
+#endif
+  if(movingFeet) cloth*=smoothstep(128.,200.,p.y);
   p.x+=640.*(aPup.x*cloth+${push}*aPup.y*k);
+#ifdef MAIN_HERO
+  // 画格自带朝向，只校正转向过程和速度余量。
+  float base=clamp(uv.x*640.,-160.,160.);
+  p.x+=base*aStep.x*(1.-boot);
+  p.y+=(base*aStep.y+(p.y-12.)*aStep.z)*(1.-boot);
+#endif
   p.x+=aPace.x*(1.-boot)+aPace.w*max(0.,p.y-286.)/146.;
   p.y+=mix(aPace.y,aPace.z,boot);
   p.x*=1.+aPup.z*.6;
@@ -71,22 +89,25 @@ vec2 body(vec2 uv, vec2 size) {
 export function gripPoint(sp, hand) {
   const [foot, waist, pivot, turn] = sp.axis;
   const c = Math.cos(turn), s = Math.sin(turn);
-  const u = (hand[0] / 640 + .5) * across, v = (hand[1] + 12) / 512 * rows;
+  const pad=sp.step?.[3] || 0;
+  const u = (hand[0] / 640 + .5) * across, v = (hand[1] + 12 + pad) / (512+pad) * rows;
   const l = Math.floor(u), b = Math.floor(v), fx = u - l, fy = v - b;
   let x = 0, y = 0;
   const [toe, floor, lift, lean] = sp.pace || STILL;
+  const [scale,grade,stretch] = sp.step || STILL;
   const smooth = t => t <= 0 ? 0 : t >= 1 ? 1 : t*t*(3-2*t);
   function add(i, j, weight) {
-    const px = (i / across - .5) * 640, py = j / rows * 512;
+    const px = (i / across - .5) * 640, py = j / rows * (512+pad) - pad;
     const t = Math.max(0, Math.min(1, (py - sole) / (pivot - sole)));
     const k = t * t * (3 - 2 * t), arm = px - waist, upper = Math.max(0, py - pivot);
     const cloth = Math.sin(Math.PI * Math.max(0, Math.min(1, (py - 32) / (Math.min(hem, pivot) - 32))));
     const height = py + (c - 1)*upper - Math.min(arm*s, joint*(pivot-sole))*k;
     const boot = smooth((height-128)/160);
-    const above = floor ? smooth((height-128)/72) : 1;
-    x += weight * (toe*(1-boot) + lean*Math.max(0, height-286)/146 + px - foot + (foot - waist) * k + (c - 1) * arm * k + upper * s +
+    const above = floor || sp.cel ? smooth((height-128)/72) : 1;
+    const base=Math.max(-160,Math.min(160,px));
+    x += weight * ((toe+base*scale)*(1-boot) + lean*Math.max(0, height-286)/146 + px - foot + (foot - waist) * k + (c - 1) * arm * k + upper * s +
       640 * (sp.hem * cloth * above * (1 - Math.abs(s)) + push * sp.drive * k));
-    y += weight * (height - 12 + floor*(1-boot) + lift*boot);
+    y += weight * (height - 12 + (floor+base*grade+(height-12)*stretch)*(1-boot) + lift*boot);
   }
   add(l, b, 1 - Math.max(fx, fy));
   add(l + 1, b + 1, Math.min(fx, fy));

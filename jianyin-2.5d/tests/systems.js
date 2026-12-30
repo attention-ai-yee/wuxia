@@ -1,9 +1,12 @@
+import { trainingMenu, handInMenu } from './case-training-menu.js';
+import { saberBalance, guardCases } from './case-counterplay.js';
+import { trainingCases } from './case-training.js';
 import { townLife } from './case-town-life.js';
 import { favor } from './case-favor.js';
 import { pursuit } from './case-pursuit.js';
 import { roads } from './case-roads.js';
 // 两种环境共用检查与存档样本。每项返回问题列表，空列表即通过。
-const full = (over = {}) => ({ v: 6, road:{time:0,started:false,next:0,serial:0,cart:null,power:[48,54,50],news:[],rescued:0,lost:0,passed:0,camps:{}}, hearts: { own: {}, on: {}, art: {} }, arenaRecords: {}, name: '沈行舟', lv: 12, xp: 0, sp: 9, silver: 5000, pill: 9, herbs: 6, herb: {}, ore: { shengtie: 9, shutie: 9, tuangang: 9, bintie: 9, niupi: 9, shengqi: 9, cansi: 9 }, skills: Object.fromEntries(['luohan', 'jingang', 'taiji', 'liumai', 'xianglong', 'dugu', 'podao', 'xuefeng', 'huayu', 'yiyang', 'lingbo', 'jinzhong', 'saotang', 'dianxue', 'chaoshui', 'feihuang', 'tieshan', 'qinna', 'lianzhu', 'chuanyun'].map(k => [k, 2])), inners: { chunyang: 1, yijin: 1, zixia: 1, jiuyin: 1, taijixin: 1, beiming: 1 }, inner: 'yijin', slots: ['luohan', 'jingang', 'taiji', 'liumai', 'xianglong'], weapons: { fist: 0, iron: 2, wild: 1, hunt: 1 }, weapon: 'iron', armed: true, jades: ['jade_wind'], jade: null, main: 17, mainN: 0, flags: {}, side: {}, meds: {}, gear: { n: 0, bag: [], on: {} }, secondary: null, tracked: null, escorts: 0, bounty: null, map: 'town', at: null, seen: ['town'], arenaBest: 0, best: {}, cycle: 0, book: {}, guide: null, time: 0, enc: null, fish: null, deeds: null, ...over });
+const full = (over = {}) => ({ v: 6, road:{time:0,started:false,next:0,serial:0,cart:null,power:[48,54,50],news:[],rescued:0,lost:0,passed:0,camps:{}}, hearts: { own: {}, on: {}, art: {} }, arenaRecords: {}, name: '沈行舟', lv: 12, xp: 0, sp: 9, silver: 5000, pill: 9, herbs: 6, herb: {}, ore: { shengtie: 9, shutie: 9, tuangang: 9, bintie: 9, niupi: 9, shengqi: 9, cansi: 9 }, skills: Object.fromEntries(['luohan', 'jingang', 'taiji', 'liumai', 'xianglong', 'dugu', 'podao', 'xuefeng', 'huayu', 'yiyang', 'lingbo', 'jinzhong', 'saotang', 'dianxue', 'chaoshui', 'feihuang', 'tieshan', 'qinna', 'lianzhu', 'chuanyun', 'douzhuan', 'qishang', 'jili', 'shihou', 'huagu'].map(k => [k, 2])), inners: { chunyang: 1, yijin: 1, zixia: 1, jiuyin: 1, taijixin: 1, beiming: 1 }, inner: 'yijin', slots: ['luohan', 'jingang', 'taiji', 'liumai', 'xianglong'], weapons: { fist: 0, iron: 2, wild: 1, hunt: 1 }, weapon: 'iron', armed: true, jades: ['jade_wind'], jade: null, main: 17, mainN: 0, flags: {studiedUlt:true}, side: {}, meds: {}, gear: { n: 0, bag: [], on: {} }, secondary: null, tracked: null, escorts: 0, bounty: null, map: 'town', at: null, seen: ['town'], arenaBest: 0, best: {}, cycle: 0, book: {}, guide: null, time: 0, enc: null, fish: null, deeds: null, ...over });
 const hold = ms => new Promise(r => setTimeout(r, ms));
 const until = async (f, ms = 4000) => { const t = performance.now(); while (!f()) { if (performance.now() - t > ms) return false; await hold(30); } return true; };
 
@@ -86,6 +89,11 @@ export function combatTrace(J) {
 }
 
 const cases = ({ J, begin, nearest, steps }) => ({
+  研习与突破界面: () => trainingMenu({J,begin,full}),
+  交付金签: () => handInMenu({J,begin,full}),
+  赤沙刀实战: () => saberBalance({J,begin,full}),
+  拆解守势: () => guardCases({J,begin,full}),
+  秘籍研习: () => trainingCases({J,begin,full}),
   新武学: () => newArts({ J, begin, full }),
   小兵应对: () => mobWit({ J, begin, full, steps }),
   看招与乱打: () => duels({ J, begin, full }),

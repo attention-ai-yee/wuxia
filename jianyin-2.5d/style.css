@@ -473,3 +473,42 @@ button.ghost,.x,.title nav button,.pin{box-shadow:none}
 .life-list .life-person:hover,.life-list .life-person[aria-pressed=true]{background:#d1d9bd;border-color:#52765b}
 @media(max-height:700px){.life-list .life-person{padding:.32em .5em}.life-case{padding:.5em 0}.life-label{margin:.38em 0}.road-window .road-tabs{margin-bottom:.55em}}
 @media(max-width:740px){.life-list{grid-template-columns:repeat(2,1fr)}.life-times span{display:none}}
+
+/* 功谱与突破。内功九层和全部用料在同一扇窗口里查。 */
+.arts .tile.unlocked { background:#fae6b8; border-color:#b58737; box-shadow:inset 0 0 0 2px #fff2d5 }
+.arts .tile.unlocked em,.study-link,.study-actions [data-confirm]:enabled { background:#8c3927; border-color:#652c19 }
+.arts .rank-link { padding:0 .28em; font-size:.95em; margin-left:.4em; border:0; background:transparent; color:var(--red); text-decoration:underline; text-underline-offset:.14em }
+.arts .rank-link:hover:not(:disabled) { background:#e5cb95; color:var(--ink) }
+.arts .study-link { margin-top:.45em }
+.arts-summary { gap:.75em }
+.arts-summary button { padding:.25em .7em; font-size:.95em }
+.win:has(.study-room) { width:min(63em,93vw); font-size:min(1em,2.48vh,1.57vw) }
+.win:has(.study-room) .body { padding-block:.65em }
+.study-room { padding:0 .55em }
+.study-title { display:flex; align-items:center; gap:1em; margin-bottom:.72em }
+.study-title .ic { width:4em; height:4em }
+.study-title h3 { font-size:2em; margin:0; color:#5d301f }
+.study-title small { color:var(--dim); letter-spacing:.08em }
+.study-grid { display:grid; grid-template-columns:1fr 1.02fr; gap:1.5em; align-items:start }
+.study-grid section:first-child { padding:0 .1em }
+.study-grid p { font-size:.94em; margin:0 0 .75em; line-height:1.58 }
+.study-grid .dim { color:#716044; font-size:.89em }
+.study-ranks { display:grid; grid-template-columns:repeat(var(--ranks),1fr); gap:.26em; margin:.6em 0 .95em }
+.study-ranks:empty { display:none }
+.study-ranks button { padding:.36em 0; min-width:0; font-size:.95em; white-space:nowrap }
+.study-ranks .done { color:#316251; background:#68824c17; border-color:#839275 }
+.study-ranks .chosen { background:#583b29; color:var(--paper) }
+.study-result { border-left:.23em solid #ad762c; background:#9f742210; padding:.64em .8em; color:#73471f; font-size:.95em; margin-bottom:.8em }
+.study-result strong { display:block; color:#2d5d4d; margin-top:.45em; line-height:1.75 }
+.study-result p { color:var(--dim); font-size:.89em; margin:.3em 0 0 }
+.study-cost { border-left:1px solid #b69765; padding-left:1.6em }
+.study-cost h3 { margin:0 0 .32em }
+.cost-row { display:grid; grid-template-columns:5em 1fr 6em; gap:.05em .5em; padding:.28em 0; border-bottom:1px solid #b49b684c; font-variant-numeric:tabular-nums }
+.cost-row small { grid-column:1/-1; font-size:.82em; color:#6b583c }
+.cost-row strong { text-align:right; color:#306451 }
+.cost-row.short strong,.cost-row.short span { color:#9d3225 }
+.cost-row.cost-head { font-size:.95em; color:var(--dim); border-bottom:1px solid #a58a63; padding-top:0 }
+.cost-row.cost-head strong { color:inherit }
+.study-actions { display:flex; justify-content:space-between; gap:.5em; padding-top:.8em; margin-top:.8em; border-top:3px double #b59c6e }
+.study-actions button { min-width:8em }
+@media(max-width:760px) { .win:has(.study-room){font-size:1em} .study-grid { grid-template-columns:1fr } .study-cost {border-left:none;padding:0} }

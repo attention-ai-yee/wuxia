@@ -117,3 +117,5 @@ export function depth(g, dir, running, i, lead, trail, idle = false, trailing = 
   const { hand, elbow } = hands[b];
   return { ...points(skull, hip, hand, elbow, feet), bend:hands[b].bend };
 }
+
+export const depthParts = { torso, head, hair, tail, upper, sleeve, wrist, glove, belt, flap, lining, thigh, calf, boot, halfToe, heel };

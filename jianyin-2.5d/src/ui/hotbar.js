@@ -57,7 +57,7 @@ export class Hotbar {
     }
     if (s.act === 'set') return out(INNER[v.inner].name, '内功', INNER[v.inner].desc, [['点一下打开武学', '#bfb294']]);
     if (s.act === 'arm') { const w = WEAPONS[v.armed ? v.weapon : g.fistWeapon()]; return out(w.name, '兵器', w.desc, [['点一下打开行囊', '#bfb294']]); }
-    if (s.act === 'ult') return out('绝技', '', '怒气攒满后施展。拳、剑、刀各有一式。');
+    if (s.act === 'ult') return out('绝技', '', '怒气攒满后施展。拳、剑、刀、弓各有一式。');
     const id = s.act === 'pill' ? pickHeal(v, g.stats.maxHp - g.player.hp) : v.secondary, r = REMEDIES[id];
     return r ? out(r.name, '', r.desc, [['点一下打开行囊', '#bfb294']]) : out('副药', '', '在行囊里选一种副药。');
   }

@@ -61,7 +61,8 @@ export function growthCases(ctx) {
 
   for (const [i, lv] of [3, 6, 10, 18].entries()) {
     const cost = i + 1;
-    begin(full({ map: 'town', lv: lv - 1, sp: 99, inner: 'chunyang', inners: { chunyang: cost, yijin: cost } }));
+    begin(full({ map: 'town', lv: lv - 1, sp: 99, herbs:40, herb:{sanqi:10,xuduan:10,fuling:10,huangjing:10},
+      inner: 'chunyang', inners: { chunyang: cost, yijin: cost } }));
     const save = g.save;
     check(!g.upgrade('inner', 'yijin') && save.sp === 99 && save.inners.yijin === cost,
       lv + ' 重前换一派就能绕过境界');
@@ -70,14 +71,16 @@ export function growthCases(ctx) {
     check(!g.upgrade('inner', 'chunyang') && save.sp === cost - 1, '修为不足也能练 ' + lv);
     save.sp = cost;
     check(g.upgrade('inner', 'chunyang'), lv + ' 重不能提升内功');
-    check(save.sp === 0 && Object.values(save.inners).every(n => n === cost + 1),
-      lv + ' 重花费或六派同层错误');
+    check(save.sp === 0 && save.inners.chunyang===cost+1 && save.inners.yijin===cost &&
+      save.silver===5000-[0,120,320,680][i] && save.herbs===40-[0,2,3,6][i],
+      lv+' 重用料、修为或逐门修炼错误');
   }
 
   begin(full({ lv: 3, inner: 'chunyang', inners: { chunyang: 5, yijin: 5 } }));
   g.learnInner('beiming');
-  check(Object.values(g.save.inners).every(n => n === 5) && !g.upgrade('inner', 'chunyang'),
-    '已练层数被收回或新学内功未继承');
+  check(g.save.inners.chunyang===5 && g.save.inners.yijin===5 && !g.save.inners.beiming &&
+    g.save.flags.manual_beiming && !g.studyArt('beiming') && !g.upgrade('inner','chunyang'),
+    '已练层数被收回，或领取功谱就自动学会');
   ui.close();
   begin(full({ lv: 1, xp: 0, sp: 1 }));
   g.toasts = [];
@@ -111,7 +114,8 @@ export async function growthMenu(ctx) {
 
   for (const [i, lv] of [3, 6, 10, 18].entries()) {
     const cost = i + 1;
-    begin(full({ map: 'town', lv: lv - 1, sp: 99, inner: 'chunyang', inners: { chunyang: cost, yijin: cost } }));
+    begin(full({ map: 'town', lv: lv - 1, sp: 99, herbs:40, herb:{sanqi:10,xuduan:10,fuling:10,huangjing:10},
+      inner: 'chunyang', inners: { chunyang: cost, yijin: cost } }));
     const save = g.save;
     ui.art = 'chunyang';
     ui.open('arts');
@@ -123,8 +127,13 @@ export async function growthMenu(ctx) {
     save.sp = cost;
     ui.open('arts');
     button().click();
-    check(save.sp === 0 && Object.values(save.inners).every(n => n === cost + 1),
-      lv + ' 重花费或六派同层错误');
+    if (cost>1) {
+      check(save.sp===cost && ui.kind==='training','高层未经确认直接扣费');
+      ui.win.querySelector('[data-confirm]')?.click();
+    }
+    check(save.sp === 0 && save.inners.chunyang===cost+1 && save.inners.yijin===cost &&
+      save.silver===5000-[0,120,320,680][i] && save.herbs===40-[0,2,3,6][i],
+      lv+' 重用料、修为或逐门修炼错误');
     if (lv === 18) check(button().disabled && button().textContent === '圆满', '五层还能再练');
     ui.close();
   }

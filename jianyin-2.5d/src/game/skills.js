@@ -1,3 +1,5 @@
+import { glideTime } from '../data/innerLevels.js';
+import { COUNTERPLAY } from '../data/counterplay.js';
 // 武学招式。每个函数即一门武学的全部表现与判定；共鸣（内功搭配）在招式里直接分支
 import { TECHNIQUE as V } from '../data/effects.js';
 import { T } from '../engine/fx.js';
@@ -8,7 +10,7 @@ import { isAutoAim, pickAutoTarget, pickMeleeTarget, pickRangedTarget, resolvePo
 import { CUT } from '../data/hero-motion.js';
 import { strikeCue } from './heroMotion.js';
 import { INPUT } from '../data/timing.js';
-import { AIM } from '../data/rules.js';
+import { AIM, MODE } from '../data/rules.js';
 import { crackle, gather, petals, rocks, slam, stroke } from './flair.js';
 import { brand } from './combos.js';
 import { STRIKE } from '../data/combos.js';
@@ -125,13 +127,14 @@ export const CAST = {
   },
   lingbo(g, p, r) {
     const cold = r && p.inner === 'jiuyin', drain = r && p.inner === 'beiming', tripped = new Set();
-    g.buff('lingbo', 4, '凌波微步'); g.audio.play('lingbo', p); g.zone({ life: 4, every: .07, follow: p, tick(z) { p.ghosts.push({ x: p.x, z: p.z, air: p.air || 0, face: p.face, pose: p.pose, dir: p.dir, dist: p.dist, gait: p.gait, t: 0, tint: [.45, .95, .8, 0] }); if (p.pose !== 'idle') g.fx.spawn({ type: T.RING, x: p.x, y: p.gy + .05, z: p.z, w: .5, grow: 3, life: .5, color: COL.jade, a: .4 }); if (cold) snowTrail(g, p, z); const now = z.t; g.area(p.x, p.z, 1, f => { if ((f.lingT || -9) + .8 < now || (f.lingT || 0) > now) { f.lingT = now; const hit = g.hitFoe(f, { mul: .55, type: 'move', kb: 2, dir: p.aim, color: COL.jade, elx: cold ? LINK.trail.chill : 1 });
+    const life=glideTime(p.skills.lingbo||1);
+    g.buff('lingbo', life, '凌波微步'); g.audio.play('lingbo', p); g.zone({ life, every: .07, follow: p, tick(z) { p.ghosts.push({ x: p.x, z: p.z, air: p.air || 0, face: p.face, pose: p.pose, dir: p.dir, dist: p.dist, gait: p.gait, t: 0, tint: [.45, .95, .8, 0] }); if (p.pose !== 'idle') g.fx.spawn({ type: T.RING, x: p.x, y: p.gy + .05, z: p.z, w: .5, grow: 3, life: .5, color: COL.jade, a: .4 }); if (cold) snowTrail(g, p, z); const now = z.t; g.area(p.x, p.z, 1, f => { if ((f.lingT || -9) + .8 < now || (f.lingT || 0) > now) { f.lingT = now; const hit = g.hitFoe(f, { mul: .55, type: 'move', kb: 2, dir: p.aim, color: COL.jade, elx: cold ? LINK.trail.chill : 1 });
       // 走着擦过去才带得人失衡，一次施展对每人只算一回
       if (hit && p.pose !== 'idle' && !tripped.has(f) && !(f.mark?.t > 0 && !f.mark.spent)) { tripped.add(f); brand(g, f, 'off'); } if (drain) { p.qi = Math.min(g.stats.maxQi, p.qi + 3); g.heal(2, true); } } }); } });
   },
   podao(g, p, r) {
     const pull = r && p.inner === 'taijixin', flame = r && p.inner === 'zixia';
-    const tg = resolvePointAim(g, 6.5), dx = tg.x - p.x, dz = tg.z - p.z; p.aim = tg.angle; g.act({ dur: .78, wind: .4, a0: -.9, a1: 2.1, super: true, aimLock: true, leap: { dx, dz, t: .42, h: 2.6 }, inv: .4 }); g.audio.play('dash', p, { rate: .85 }); gather(g, p, COL.fire, 12, .34);
+    const tg = resolvePointAim(g, 6.5), dx = tg.x - p.x, dz = tg.z - p.z; p.aim = tg.angle; g.act({ dur: .78, wind: .4, a0: -.9, a1: 2.1, super: true, aimLock: true, leap: { dx, dz, t: .42, h: 2.6 }, inv: g.mode===MODE[0]?COUNTERPLAY.leisureJump:COUNTERPLAY.jump }); g.audio.play('dash', p, { rate: .85 }); gather(g, p, COL.fire, 12, .34);
     const strike = strikeCue(p.act, 2, true);
     g.after(.42, () => { strike(); const [x, z] = spin(p.x, p.z, p.aim, 1.2), gy = p.gy; g.audio.play('swing_heavy', p); g.audio.play('burst', p); g.freeze = .08; g.fx.spawn({ type: T.CRACK, x, y: gy + .06, z, w: 8, life: 1.6, color: [1, .5, .2] }); g.fx.spawn({ type: T.RING, x, y: gy + .15, z, w: 1.5, grow: 5, life: .4, color: COL.fire }); arc(g, p, p.aim, 3.4, COL.fire, { life: .3 }); stroke(g, p, p.aim, 4.6, 3, [1, .62, .3], { life: .36, y: 1.6, tilt: p.face > 0 ? -.75 : .75, flip: p.face < 0 }); slam(g, x, z, [1, .6, .3], 1.7); crackle(g, x, gy + .7, z, 3.4, COL.fire, .2); dust(g, x, z, 14); g.flashLight(x, z, COL.fire, 2, 7); g.area(x, z, 3.5, f => g.hitFoe(f, { mul: g.sk('podao'), type: 'saber', dir: Math.atan2(f.z - z, f.x - x), kb: 10, color: COL.fire, poise: 60, pierce: true }));
       if (pull) aftershock(g, x, z, g.sk('podao'));

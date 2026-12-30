@@ -154,7 +154,8 @@ export class Hud {
     // 目标方向
     const mk = G.marker();
     if (!G.ui.dlg) this.slots(G, u, W, H);   // 对话框正压在技能栏上，露出半截图标很乱
-    this.mini(G, u, W, mk);
+    const deliveries=G.quests.handIns();
+    this.mini(G, u, W, mk, deliveries);
     field.keep(0, 0, 400 * u, (G.arena || G.rematch ? 192 : 142) * u);
     if (m || s.bounty || s.tracked) field.keep(0, qy, 368 * u, (s.bounty && s.tracked ? 110 : s.tracked || s.bounty ? 86 : 62) * u);
     field.keep(W - 212 * u, 0, 212 * u, 238 * u);
@@ -200,7 +201,7 @@ export class Hud {
     enemyBars(this, G, G.paused ? 0 : dt);
     floating(this, G);
     drawNames(this, G);
-    landmarks(this, G);
+    landmarks(this, G, deliveries);
     this.hotbar.update(this, G, dt);
     g.restore();
   }
@@ -325,7 +326,7 @@ export class Hud {
     coin(g, W - 32 * u - g.measureText(`银两 ${s.silver}`).width, H - 27.5 * u, 7 * u);
     menuKeys(this, G, nx - 55 * u);
   }
-  mini(G, u, W, mk) {
+  mini(G, u, W, mk, deliveries) {
     const g = this.g, m = G.map, T = G.view.ter, S = 168 * u, x = W - S - 22 * u, y = 22 * u, p = G.player; if (this.mm !== m) { this.mm = m; const c = this.mc = document.createElement('canvas'); c.width = T.nx; c.height = T.nz; const q = c.getContext('2d'), im = q.createImageData(T.nx, T.nz), sp = T.canvas.getContext('2d').getImageData(0, 0, T.canvas.width, T.canvas.height).data, fx = T.canvas.width / T.nx, fz = T.canvas.height / T.nz, wy = m.water ? m.water.y : -.8; for (let j = 0; j < T.nz; j++) for (let i = 0; i < T.nx; i++) { const k = (j * T.nx + i) * 4, o = ((j * fz | 0) * T.canvas.width + (i * fx | 0)) * 4, h = T.H[j * T.nx + i], sl = Math.abs(h - T.H[j * T.nx + Math.min(i + 1, T.nx - 1)]) + Math.abs(h - T.H[Math.min(j + 1, T.nz - 1) * T.nx + i]); let c3 = h < wy ? (m.water ? [118, 158, 150] : [214, 222, 222]) : sp[o] > 128 ? [203, 187, 156] : sp[o + 1] > 128 ? [184, 190, 142] : sp[o + 2] > 128 ? [160, 176, 132] : [219, 202, 164]; if (m.snow && h >= wy) c3 = c3.map(v => v * .4 + 145); const d = sl > .5 ? .72 : 1; im.data[k] = c3[0] * d; im.data[k + 1] = c3[1] * d; im.data[k + 2] = c3[2] * d; im.data[k + 3] = 255; } q.putImageData(im, 0, 0); const X = a => (a - T.x0) * 2, Z = a => (a - T.z0) * 2; for (const r of m.props) { if (r.w > 7.5 && r.k !== 'hills' && !['bank', 'rail', 'lanterns'].includes(r.k)) { q.fillStyle = '#6d5a48'; q.fillRect(X(r.x - r.w * .45), Z(r.z - 3.4), r.w * .9 * 2, 7); } else if (/pine|ginkgo|bamboo|peach|willow|maple|camphor/.test(r.k)) { q.fillStyle = r.k === 'peach' ? 'rgba(206,120,130,.75)' : r.k === 'maple' ? 'rgba(190,84,50,.75)' : 'rgba(84,110,72,.7)'; q.beginPath(); q.arc(X(r.x), Z(r.z), 3, 0, 7); q.fill(); } } for (const d of m.decks) { q.fillStyle = '#a98c62'; const w = d.axis === 'x' ? d.len : d.wid, h = d.axis === 'x' ? d.wid : d.len; q.fillRect(X(d.c[0] - w / 2), Z(d.c[1] - h / 2), w * 2, h * 2); } }
     const sc = S / (m.w > 140 ? 64 : 54), cx = x + S / 2, cy = y + S / 2; g.save(); g.beginPath(); g.arc(cx, cy, S / 2, 0, 7); g.fillStyle = '#d9ceb0'; g.fill(); g.clip(); g.drawImage(this.mc, cx + (T.x0 - p.x) * sc, cy + (T.z0 - p.z) * sc, T.W * sc, T.D * sc); const dot = (a, b, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(cx + (a - p.x) * sc, cy + (b - p.z) * sc, r * u, 0, 7); g.fill(); }; drawTrail(g, G, u, cx, cy, sc, S / 2); for (const e of m.exits) dot(e.x, e.z, 5, '#3f8f7c');
     for (const s of m.stones) {
@@ -335,7 +336,13 @@ export class Hud {
     }
     const site = reprisePoint(G);
     if (site) dot(site.x, site.z, 4.4, '#ffe6a3');
-    for (const n of G.npcs) if (n.talk) dot(n.x, n.z, 3.2, '#2f6fa0'); for (const h of G.herbs) if (h.on) dot(h.x, h.z, 2.4, '#3f9a4a'); for (const f of G.foes) if (!f.dead) dot(f.x, f.z, f.boss || f.elite ? 5.5 : 3, f.dummy ? '#b89a64' : f.wanted ? '#9942a5' : '#b8372b'); const side = G.quests.target();
+    for (const n of G.npcs) if (n.talk) {
+      if (deliveries.has(n.talk)) {
+        dot(n.x,n.z,5,'#513418');
+        dot(n.x,n.z,3.6,'#ffcf52');
+      } else dot(n.x,n.z,3.2,'#2f6fa0');
+    }
+    for (const h of G.herbs) if (h.on) dot(h.x, h.z, 2.4, '#3f9a4a'); for (const f of G.foes) if (!f.dead) dot(f.x, f.z, f.boss || f.elite ? 5.5 : 3, f.dummy ? '#b89a64' : f.wanted ? '#9942a5' : '#b8372b'); const side = G.quests.target();
     if (side) {
       const dx = (side.x - p.x) * sc, dz = (side.z - p.z) * sc;
       const k = Math.min(1, (S/2 - 11*u) / (Math.hypot(dx,dz) || 1));

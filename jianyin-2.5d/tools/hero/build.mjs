@@ -117,3 +117,4 @@ const updated=samples.slice(0,first)+'[\n    '+lines.join(',\n    ')+'\n  ]'+sam
 JSON.parse(updated);
 fs.writeFileSync(sampleFile,updated);
 console.log('主角图集 ' + atlas.width + '×' + atlas.height + '，新增 ' + marks.length + ' 帧');
+await import('./detail.mjs');

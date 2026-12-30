@@ -1,4 +1,5 @@
-import { SKILL_MAX, INNER_OPEN, SKILLS } from '../data/arts.js';
+import { TRAINING_XP } from '../data/training.js';
+export { training } from './training.js';
 import { foeScale } from '../data/foes.js';
 import { LEVEL, xpFade } from '../data/rules.js';
 
@@ -13,18 +14,9 @@ export function foeXp(g, foe) {
   if (foe.boss) return foe.xp;
   const base = foe.xp * foeScale(foe.lv).xp;
   if (g.arena) return base;
+  const over=Math.max(0,g.save.lv-foe.lv-LEVEL.slack);
+  const rate=foe.lv<TRAINING_XP.first || foe.elite || foe.site || foe.wanted ? 1 :
+    TRAINING_XP.crowd*(over>0?TRAINING_XP.oldFoe:1);
   const opening = !g.save.cycle && !g.escort && g.map.id === 'grove';
-  return base * xpFade(foe.lv, g.save.lv) * (opening ? LEVEL.opening : 1);
-}
-
-// 只限制下一层。已经练成的内功和新学内功继承的层数都保留。
-export function training(g, kind, id) {
-  const inner = kind === 'inner', s = g.save;
-  const levels = inner ? s.inners : s.skills;
-  const cost = levels[id], max = cost >= SKILL_MAX;
-  // 入门拳脚的第二层随时可学。新增余劲和追击后，沿用内功的境界要求。
-  const gated = inner || (cost >= 2 && SKILLS[id]?.levels);
-  const need = gated && !max ? INNER_OPEN[cost] : 0;
-  const ready = !!cost && !max && s.sp >= cost && (!inner || !g.arena) && s.lv >= need;
-  return { levels, cost, max, need, ready };
+  return rate * base * xpFade(foe.lv, g.save.lv) * (opening ? LEVEL.opening : 1);
 }
