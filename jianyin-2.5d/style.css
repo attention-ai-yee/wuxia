@@ -522,3 +522,16 @@ button.ghost,.x,.title nav button,.pin{box-shadow:none}
 .study-actions { display:flex; justify-content:space-between; gap:.5em; padding-top:.8em; margin-top:.8em; border-top:3px double #b59c6e }
 .study-actions button { min-width:8em }
 @media(max-width:760px) { .win:has(.study-room){font-size:1em} .study-grid { grid-template-columns:1fr } .study-cost {border-left:none;padding:0} }
+
+/* 九层变化和逐层数值放在一起，保留八格装配区的高度。 */
+.arts .info .ninth {
+  display:block; width:100%; text-align:left; font-size:.84em; padding:.26em .3em;
+  background:#f4e3bd; color:#5f432a; border:1px solid #ccb079; line-height:1.38;
+}
+.arts .ninth b,.study-grid .ninth-detail b { color:#8d3422 }
+.arts .ninth.learned { background:#d8e0c4; border-color:#a1aa7b; color:#294d3c }
+.arts .ninth.learned b { color:#235646 }
+.arts .ninth:hover:not(:disabled) { background:#f4d498 }
+.arts .info-in:has(.ninth) .layers { margin-block:.36em }
+.arts .inner:has(.ninth) .layers :is(th,td) { padding-block:.14em }
+.study-grid .ninth-detail { color:#543719; border-top:1px solid #ba9767; padding-top:.45em; margin:0 }

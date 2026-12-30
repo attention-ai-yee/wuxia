@@ -1,3 +1,4 @@
+import { NINTH, perfect } from '../data/ninth.js';
 import { studyLink, trainingRoom } from './training.js';
 import { waiting } from '../game/training.js';
 import { capOf, NUM } from '../data/training.js';
@@ -132,6 +133,11 @@ function detail(ui, k, act) {
     const target=e.target.closest('[data-level]');
     if (target) trainingRoom(ui,k,+target.dataset.level);
   };
+  const last=NINTH[k];
+  if (last) {
+    const gain=add(`<button class="ninth${perfect(k,lv)?' learned':''}" data-ninth="${k}" title="${last.desc}"><b>九层 · ${last.name}</b> ${last.hint}</button>`);
+    gain.onclick=()=>trainingRoom(ui,k,capOf(k));
+  }
   if (role) add(`<p class="rs role"><b class="${role.mark || ''}">${role.kind}</b>${role.text}</p>`);
   const row = (name, ids) => {
     if (!ids.length) return;

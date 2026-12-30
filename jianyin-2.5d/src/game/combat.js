@@ -1,4 +1,5 @@
-import { answerAttack, guarded as inGuard } from './counterplay.js';
+import { swordReturn } from './ninth.js';
+import { answerAttack, braced, frontGuard, guarded as inGuard } from './counterplay.js';
 import { COUNTERPLAY } from '../data/counterplay.js';
 import { ultimateKnown } from './training.js';
 import { EXCHANGE } from '../data/exchange.js';
@@ -52,7 +53,7 @@ export const Combat = {
     if (f.stagger > 0) d *= 1.35; if (f.frozen > 0 || f.bind > 0) d *= 1.25; if (f.armor && !(f.stagger > 0) && !o.pierce && !(f.sunder > 0)) d *= .72;
     if (f.elite) d *= eliteGuard(this,f,o); d *= this.mode.dealt;
     const guard=answerAttack(this,f,o);
-    d*=guard;
+    d*=guard*frontGuard(this,f,o,link);
     if (f.boss) d *= resistance(this, f) * softened(this, f, o, link);
     // 致命一击只显示实际扣掉的气血。练习木桩仍显示整招威力。
     d = Math.max(1, Math.round(d));
@@ -96,7 +97,7 @@ export const Combat = {
     const soft = o.mul < .5 ? -4 : 0; this.audio.play({ sword: 'hit_blade', saber: 'hit_blade', blade: 'hit_blade', finger: 'hit_qi', hidden: 'hit_dart', bow: 'hit_dart' }[o.type] || 'hit_fist', f, { v: soft }); if (crit || o.mul > 1.4) this.audio.play('hit_heavy', f);
   },
   applyEl(f, el, o) {
-    if (!el) return; const p = this.player, lv = p.inners[p.inner];
+    if (!el || (el==='chill' && braced(this,f))) return; const p = this.player, lv = p.inners[p.inner];
     if (el === 'burn') { f.burn = burnTime(lv); f.burnD = Math.max(f.burnD || 0, this.stats.atk * burnPower(lv) * (o.elx || 1)); }
     else if (el === 'chill') { if (f.thawAt > this.time) return; f.chill = (f.chill || 0) + (o.elx || 1); f.chillT = 4; if (f.chill >= FORCE.freeze) { const bound = this.flow.chillBoss(f); f.chill = 0; if (!bound) { f.frozen = freezeTime(lv); f.act = null; } f.thawAt = this.time + (bound ? SCHOOLS.jiuyin.thaw : f.frozen + FORCE.thaw); this.school.frozen(f); this.audio.play('freeze', f); this.fx.spawn({ type: T.RING, x: f.x, y: f.gy + .1, z: f.z, w: 1, grow: 3.4, life: .4, color: COL.ice }); this.text(f.x, f.gy + 3, f.z, bound ? '寒缚' : '冻结', { c: '#a8e4ff' }); } }
     else if (el === 'force') { if (!(f.stagger > 0)) f.poiseV -= forcePoise(lv) * (f.steady > 0 ? PACE[f.boss ? 'boss' : 'foe'].firm : 1) * grit(f).take; } else if (el === 'poison') { f.poison = 5; f.poisonD = this.stats.atk * .14; }
@@ -171,6 +172,7 @@ export const Combat = {
       if (G.yield) { from.act = null; from.hurt = .5; from.kx = Math.cos(dir + Math.PI) * 5; from.kz = Math.sin(dir + Math.PI) * 5; }
       if (from.poiseV <= 0) openUp(this, from, .6);
     }
+    if (from && !from.practice && !this.guide.active) swordReturn(this);
     return 'parry';
   },
   flashLight(x, z, c, k = 1.2, r = 5, life = .25) { this.glows.push({ x, z, c, k, r, t: 0, life }); },

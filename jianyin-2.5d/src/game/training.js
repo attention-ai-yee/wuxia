@@ -1,3 +1,4 @@
+import { NINTH, perfect } from '../data/ninth.js';
 import { INNER, SKILLS, ULT_RULE, RESO } from '../data/arts.js';
 import { capOf, manualArt, rankPrice, studyPrice } from '../data/training.js';
 import { ORES, HERBS } from '../data/materials.js';
@@ -74,7 +75,8 @@ export function improve(g,kind,id,expected) {
   if (!plan.ready || (expected!==undefined && expected!==plan.level)) return false;
   pay(g.save,plan);
   plan.levels[id]=plan.level+1;
-  return finish(g,(INNER[id]||SKILLS[id]).name+' · '+(plan.level+1)+' 层');
+  const extra=perfect(id,plan.level+1)?' · '+NINTH[id].name:'';
+  return finish(g,(INNER[id]||SKILLS[id]).name+' · '+(plan.level+1)+' 层'+extra);
 }
 
 export function studyManual(g,id) {

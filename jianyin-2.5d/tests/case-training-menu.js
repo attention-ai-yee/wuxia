@@ -31,9 +31,12 @@ export async function trainingMenu({J,begin,full}) {
       !g.hasUlt(),'待研习秘籍和绝技入口未分清');
     const snapshot=JSON.stringify([s.inners,s.skills,s.sp,s.silver,s.herb,s.ore]);
     pick('.tile[data-k="jiuyin"]');
+    check(find('[data-ninth="jiuyin"]')?.textContent.includes('寒封经脉'),'未得到秘籍前看不到九层新效果');
     const high=find('.info [data-level="9"]');
     check(high?.textContent.includes('1.84息'),'未得九阴真经，不能直接看到九层冻结效果');
     pick('.info [data-level="9"] button');
+    checkBox('九阴九层');
+    check(find('.ninth-detail')?.textContent.includes('换重招碎冰'),'九阴预览未写明触发方法');
     check(find('[data-rank="9"].chosen') && find('[data-confirm]').disabled &&
       find('.study-cost').textContent.includes('5200'),'未得功谱时不能看九层用料，或直接能学');
     pick('[data-return]');
@@ -75,6 +78,7 @@ export async function trainingMenu({J,begin,full}) {
     pick('.tile[data-k="taijixin"]');
     pick('[data-train="taijixin"]');
     checkBox('九层');
+    check(find('.ninth-detail')?.textContent.includes('回风步'),'太极心法第九层未标出新能力');
     check(find('.study-room').querySelectorAll('[data-rank]').length===9 &&
       find('[data-confirm]').disabled && find('.study-cost').textContent.includes('缺 2') &&
       find('.study-cost').textContent.includes('悬赏'),'雪莲不足时未显示缺口或没有给出来源');
@@ -82,7 +86,7 @@ export async function trainingMenu({J,begin,full}) {
     s.herbs+=2; s.herb.xuelian+=2;
     pick('.rank-link');
     pick('[data-confirm]');
-    check(s.inners.taijixin===9 && s.silver===220 && s.sp===8 && !s.herbs &&
+    check(find('[data-ninth="taijixin"].learned') && s.inners.taijixin===9 && s.silver===220 && s.sp===8 && !s.herbs &&
       find('[data-train="taijixin"]').disabled,'突破九层未扣正确费用或仍可突破');
   } finally {
     ui.close(); ui.set.scale=scale; ui.size();

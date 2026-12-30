@@ -1,3 +1,4 @@
+import { throughSeal } from './ninth.js';
 import { glideTime } from '../data/innerLevels.js';
 import { COUNTERPLAY } from '../data/counterplay.js';
 // 武学招式。每个函数即一门武学的全部表现与判定；共鸣（内功搭配）在招式里直接分支
@@ -96,7 +97,10 @@ export const CAST = {
     const bei = r && p.inner === 'beiming', n = bei ? 12 : 6, gap = bei ? .055 : .085; g.act({ dur: .2 + n * gap, wind: .06, walk: .5 });
     const cs = [[.5, .88, 1], [.62, .95, .95], [.72, .9, 1], [.5, .82, .95], [.66, .97, 1], [.86, .96, 1]];
     for (let i = 0; i < n; i++) g.after(.08 + i * gap, () => { const aim = resolveRangedAim(g, 13, .45); p.aim = aim.angle; const [x, z] = hand(p), a = aim.angle + (i % 2 ? 1 : -1) * (.12 + (i >> 1) * .13), c = cs[i % 6]; g.audio.play('liumai', p); g.fx.spawn({ type: T.STAR, x, y: p.gy + 1.3, z, w: 1.1, life: .12, up: 1, color: c });
-      g.shoot({ team: 'p', x, z, vx: Math.cos(a) * 19, vz: Math.sin(a) * 19, homing: 5.5, target: aim.target, life: 1.1, color: c, lamp: 2.6, o: { mul: g.sk('liumai'), type: 'finger', color: c, kb: 2, elx: r && p.inner === 'jiuyin' ? 2 : 1 }, onHit() { if (bei) p.qi = Math.min(g.stats.maxQi, p.qi + 1.1); },
+      g.shoot({ team: 'p', x, z, vx: Math.cos(a) * 19, vz: Math.sin(a) * 19, homing: 5.5, target: aim.target, life: 1.1, color: c, lamp: 2.6, o: { mul: g.sk('liumai'), type: 'finger', color: c, kb: 2, elx: r && p.inner === 'jiuyin' ? 2 : 1 }, onHit(f, shot, hit) {
+          if (bei) p.qi = Math.min(g.stats.maxQi, p.qi + 1.1);
+          throughSeal(g,f,shot,hit);
+        },
         draw(s, fx) { const d = Math.atan2(s.vz, s.vx); const r2 = scr(Math.cos(d), Math.sin(d)); fx.put(T.WISP, s.x - Math.cos(d) * 1.3, s.wy, s.z - Math.sin(d) * 1.3, 3, .5, { up: 1, rot: r2, color: c, a: .7, seed: i, t: .6 }); fx.put(T.BEAM, s.x - Math.cos(d) * .7, s.wy, s.z - Math.sin(d) * .7, 2.2, .34, { up: 1, rot: r2, color: c }); fx.put(T.SWORD, s.x, s.wy, s.z, 1.3, .34, { up: 1, rot: r2, color: c, a: .9 }); } }); });
   },
   huayu(g, p, r) {

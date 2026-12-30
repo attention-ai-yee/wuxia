@@ -1,4 +1,4 @@
-import { resetGuard } from './counterplay.js';
+import { resetGuard, movePower } from './counterplay.js';
 import { ROAD } from '../data/roads.js';
 import { checkPressure, clearPressure, stepPressure } from './pressure.js';
 import { flank, follow, held, pickMove, plan } from './wit.js';
@@ -120,7 +120,18 @@ function slide(g, f, dt) { if (Math.abs(f.kx) + Math.abs(f.kz) > .05) { g.move(f
 function go(g, f, dx, dz, sp, dt, dead) { const l = Math.hypot(dx, dz); if (l < dead) { f.pose = 'idle'; return true; } const ok = g.move(f, dx / l * sp * dt, dz / l * sp * dt); f.dist += sp * dt; f.pose = sp > 2.6 ? 'run' : 'walk'; if (Math.abs(dx) > .1) f.face = dx > 0 ? 1 : -1; f.dir = Math.abs(dz) > Math.abs(dx) * 1.6 ? (dz > 0 ? 'front' : 'back') : 'side'; return ok; }
 
 function begin(g, f, m, ang) { f.act = { m, t: 0, ang, n: 0, wind: Math.max(FOE_RULE.wind, m.wind * (f.phase ? .82 : .95)), super: f.armor || f.boss }; f.face = Math.cos(ang) >= 0 ? 1 : -1; f.dir = 'side'; if (m.t === 'rain') f.act.pts = Array.from({ length: m.n }, (_, i) => ({ d: i * .22 })); plan(g, f, f.act); if (m.t === 'heal') g.text(f.x, f.gy + 3, f.z, '运功疗伤', { c: '#b8f09a' }); }
-const end = (g, f, rest = .7) => { const a = f.act; f.act = null; f.rest = rest * (f.boss ? (f.phase ? .4 : .65) : PACE.foe.rest) + Math.random() * .4; follow(g, f, a); };
+function end(g,f,rest=.7) {
+  const a=f.act;
+  // 最后一段落雨命中时，弹反或金钟震荡可能已经打断了这招。
+  if (!a || f.dead) {
+    f.link=null;
+    f.chained=false;
+    return;
+  }
+  f.act=null;
+  f.rest=rest*(f.boss ? (f.phase ? .4 : .65) : PACE.foe.rest)+Math.random()*.4;
+  follow(g,f,a);
+}
 function sector(fx, f, dir, r, half, t) {
   const w = (r + REACH.meleePad) * 2;
   fx.put(T.CONE, f.x, f.gy + .06, f.z, w, w, { rot: dir, angle: half, t, color: WARN, a: .83, add: .15 });
@@ -146,7 +157,7 @@ function cue(g, f, a) {
 }
 
 function stepAct(g, f, dt, d, ang) {
-  const a = f.act, m = a.m, p = g.player, fx = g.fx; a.t += held(a, dt); const w = a.wind, wt = clamp(a.t / w, 0, 1), dmg = f.atkV * (m.dmg || 1), y = f.gy + .06, col = f.kind === 'master' || f.kind === 'blood' ? COL.blood : V[f.wpn] || (f.wpn ? V.blade : COL.gold);
+  const a = f.act, m = a.m, p = g.player, fx = g.fx; a.t += held(a, dt); const w = a.wind, wt = clamp(a.t / w, 0, 1), dmg = movePower(g,f) * (m.dmg || 1), y = f.gy + .06, col = f.kind === 'master' || f.kind === 'blood' ? COL.blood : V[f.wpn] || (f.wpn ? V.blade : COL.gold);
   // 挥刀到命中有延迟。只把出手时的闪避留给这一刀，后续追斩另算。
   const start = f.boss && p.dashT > 0 ? p.dashFrom : null;
   const connects = (center, r, height = Infinity, half, dir) => {

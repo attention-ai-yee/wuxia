@@ -23,7 +23,7 @@ export function drawPressure(hud, game, center, u) {
   const stance=closed?'守势':soon?'将转守':'';
   const label=[pressureText,stance].filter(Boolean).join(' · ') || '将反扑';
   const advice=!forbidden(game) && healingBlocked(game)?'退开再服药':
-    closed && f.overreach?'先挡闪再出刀':closed && game.kind()==='bow'?'退开远射':'挡闪可破';
+    closed && f.overreach?'将反击，挡闪':closed && game.kind()==='bow'?'退开远射':'挡闪可破';
   hud.text(label, x+12*u, y+19*u, 16*u, color);
   hud.text(advice, x+w-12*u, y+19*u, 16*u, '#fff2d3', {al:'right'});
   g.restore();

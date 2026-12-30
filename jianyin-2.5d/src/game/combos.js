@@ -1,3 +1,4 @@
+import { finalMove } from './ninth.js';
 // 破绽与连环。命中属于哪门武学由 game.src 标明：施展时记下，延时、飞行物和场地都会带着它
 import { detonate } from './embers.js';
 import { T } from '../engine/fx.js';
@@ -116,6 +117,7 @@ export function finish(g, f, o) {
   // 内力和冷却的好处一招只给一次，不按人头算
   if (!src.paid) {
     src.paid = true;
+    finalMove(g, f, src.id);
     for (const k in p.cds) if (MAKE[k]) p.cds[k] = Math.max(0, p.cds[k] - PAYOFF.trim);
     if (!level || level.extra) {
       const impact = PAYOFF.mul * (level?.extra[src.id] ?? F.mul);

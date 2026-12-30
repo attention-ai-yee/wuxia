@@ -1,3 +1,4 @@
+import { NINTH, perfect } from '../data/ninth.js';
 import { INNER, SKILLS, INNER_SRC } from '../data/arts.js';
 import { NUM, SUPPLY, ULT_STUDY, capOf, rankPrice, studyPrice, manualArt } from '../data/training.js';
 import { HERBS, ORES } from '../data/materials.js';
@@ -53,12 +54,18 @@ export function trainingRoom(ui,id,preview) {
     n!==next?'须逐层修炼':!offer.ready?'条件未满足':'';
   const title=id==='ult'?'兵器绝技　待研习':(inner?'内功':'武学')+'　'+(current?levelName(current):locked?'未学会':'待研习')+' / '+levelName(cap);
   const desc=id==='ult'?'击败谢孤鸿后得到总诀。先研习，再积怒气。':(INNER[id]||SKILLS[id]).desc;
+  const hint=id==='ult'?'拳、剑、刀、弓共用这一本总诀。':
+    locked?'来历　'+source:learning?'确认后才会扣除右侧用料。研习后自行装配。':
+    '点层数可预览效果与花费。确认突破才扣除用料。';
+  const note=perfect(id,n)?
+    `<p class="ninth-detail"><b>九层 · ${NINTH[id].name}</b>　${NINTH[id].desc}</p>`:
+    `<p class="dim">${hint}</p>`;
   const box=tag(`<article class="study-room" data-study="${id}">
     <div class="study-title">${iconHtml(id)}<div><small>${title}</small><h3>${nameOf(id)}</h3></div></div>
     <div class="study-grid"><section><p>${desc}</p>
     <div class="study-ranks" style="--ranks:${cap}"></div><div class="study-result">${id==='ult'?'研习所得':levelName(n)+'效果'}
       ${row}<strong>${benefit(game,id,n)}</strong></div>
-    <p class="dim">${id==='ult'?'拳、剑、刀、弓共用这一本总诀。':locked?'来历　'+source:learning?'确认后才会扣除右侧用料。研习后自行装配。':'点层数可预览效果与花费。确认突破才扣除用料。'}</p></section>
+    ${note}</section>
     <section class="study-cost"><h3>${n===1?'研习':levelName(n)+'突破'}所需</h3>
       <div class="cost-row cost-head"><b>名目</b><span>已有 / 所需</span><strong>缺口</strong></div>${cost}</section></div>
     <div class="study-actions"><button class="ghost" data-return>返回武学</button>

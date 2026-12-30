@@ -1,3 +1,4 @@
+import { ninthCases } from './case-ninth.js';
 import { trainingMenu, handInMenu } from './case-training-menu.js';
 import { saberBalance, guardCases } from './case-counterplay.js';
 import { trainingCases } from './case-training.js';
@@ -92,6 +93,7 @@ const cases = ({ J, begin, nearest, steps }) => ({
   研习与突破界面: () => trainingMenu({J,begin,full}),
   交付金色感叹号: () => handInMenu({J,begin,full}),
   赤沙刀实战: () => saberBalance({J,begin,full}),
+  九层变化: () => ninthCases({J,begin,full}),
   拆解守势: () => guardCases({J,begin,full}),
   秘籍研习: () => trainingCases({J,begin,full}),
   新武学: () => newArts({ J, begin, full }),
