@@ -1,4 +1,4 @@
-// 钓鱼状态机与酒肆鱼菜效果：蓄力抛竿 → 听水候漂 → 瞬息提竿 → 游鱼控势与抖竿破劲
+// 钓鱼状态机与酒肆鱼菜效果：蓄力抛竿 → 听水候漂 → 瞬息提竿 → 收放线与抖竿破劲
 import { FISH, FISH_SPOTS, FISH_DISHES, FISHING_RULE as R, fishOfMap, formatWeight } from '../data/fishing.js';
 import { COL } from '../data/arts.js';
 import { T } from '../engine/fx.js';
@@ -84,7 +84,7 @@ export function rollFish(mapId, rng = Math.random, rareChance = R.rareChance) {
  * 1. cast  — 按住蓄力，松手落竿，金区触发「落竿如针」
  * 2. wait  — 听水候漂，偶有轻啄试探
  * 3. bite  — 咬钩瞬间提竿，前 0.55 秒触发「神钩破水」
- * 4. reel  — 横向游鱼控势：按住右移、松手回落，套中鱼影蓄内劲，满劲右键/E「抖竿破劲」
+ * 4. reel  — 鱼不挣扎时按住收线，水花预兆时放线卸力，内劲满时右键/E 抖竿
  */
 export class FishingSession {
   constructor(g, spot, fishOverride) {
@@ -107,18 +107,15 @@ export class FishingSession {
     this.progress = 0;
     this.tension = 0;
     this.qi = 0;
-    this.zoneWidth = R.zoneMax;
-    this.zonePos = 48;
-    this.zoneVel = 0;
     this.fishPos = 50;
     this.fishVel = 0;
     this.fishTarget = 64;
     this.moveT = .5;
-    this.lurkRest = false;
     this.surging = false;
+    this.resistance = 'calm';
+    this.tugT = R.calmFirst;
     this.stunT = 0;
     this.focusT = 0;
-    this.inZone = true;
     this.onTime = 0;
     this.reelTime = 0;
     this.castFx = 0;
@@ -178,32 +175,28 @@ export class FishingSession {
     }
     if (this.phase !== 'bite') return false;
     this.perfectBite = this.biteElapsed <= R.perfectBite;
-    const diff = this.fish?.diff || 1;
     this.phase = 'reel';
     this.progress = R.start + (this.perfectCast ? R.perfectCastBonus : 0) + (this.perfectBite ? R.perfectBiteBonus : 0);
     this.tension = 0;
     this.qi = this.perfectBite ? 42 : (this.perfectCast ? 20 : 0);
-    this.zoneWidth = Math.max(R.zoneMin, R.zoneMax - (diff - .85) * 8);
-    this.zonePos = 48;
-    this.zoneVel = 0;
     this.fishPos = 50;
     this.fishVel = 0;
     this.fishTarget = 64;
     this.moveT = .5;
-    this.lurkRest = false;
     this.surging = false;
+    this.resistance = 'calm';
+    this.tugT = R.calmFirst;
     this.stunT = 0;
     this.focusT = 0;
-    this.inZone = true;
     this.onTime = 0;
     this.reelTime = 0;
     this.joltFx = 0;
     if (this.perfectBite) {
       this.emitCallout('神钩破水', 'gold');
-      this.note = '神钩破水！按住右移控鱼';
+      this.note = '神钩破水！按住收线';
       this.g.audio.play('parry', this.spot);
     } else {
-      this.note = '中钩！按住右移，松手回落';
+      this.note = '中钩！鱼挣扎时松手';
       this.g.audio.play('pluck', this.spot);
     }
     return true;
@@ -215,6 +208,8 @@ export class FishingSession {
     this.qi = 0;
     this.stunT = R.joltStun;
     this.surging = false;
+    this.resistance = 'calm';
+    this.tugT = R.calmDuration[1];
     this.progress = Math.min(100, this.progress + R.joltProgress);
     this.tension = Math.max(0, this.tension - R.joltEase);
     this.joltFx = 1;
@@ -280,116 +275,74 @@ export class FishingSession {
       return;
     }
 
-    // reel：横向游鱼控势
+    // 鱼并非沿仪表上的轨道游动，而是交替挣扎、换气。水面先有预兆，
+    // 强收才会拉紧线；及时松手卸力。保留鱼种差异、收线时间、内劲与鱼获规则。
     this.reelTime += dt;
     const diff = this.fish?.diff || 1;
     const style = this.fish?.style || 'calm';
-    const halfW = this.zoneWidth * .5;
-
-    // 控鱼气圈：反向给 1.75 倍加速度并带水阻阻尼，既跟手又不震荡过冲
-    const dir = holding ? 1 : -1;
-    const reversing = this.zoneVel !== 0 && Math.sign(this.zoneVel) !== dir;
-    const accel = (holding ? R.zoneAccel : R.zoneDrag) * (reversing ? 1.75 : 1);
-    this.zoneVel = (this.zoneVel + dir * accel * dt) * Math.exp(-2.6 * dt);
-    this.zoneVel = Math.max(-R.zoneMaxV, Math.min(R.zoneMaxV, this.zoneVel));
-    this.zonePos += this.zoneVel * dt;
-    if (this.zonePos < halfW) {
-      this.zonePos = halfW;
-      this.zoneVel = Math.max(0, this.zoneVel * -.18);
-    } else if (this.zonePos > 100 - halfW) {
-      this.zonePos = 100 - halfW;
-      this.zoneVel = Math.min(0, this.zoneVel * -.18);
-    }
-
-    // 游鱼性格 AI（禁止连续两次冲刺，冲刺后必有一段滑行换气）
-    const speedBase = Math.sqrt(diff);
-    let maxFishV = 22 * speedBase;
+    const randomRange = ([a,b]) => a + (b-a)*Math.random();
     if (this.stunT > 0) {
-      this.stunT = Math.max(0, this.stunT - dt);
+      this.stunT = Math.max(0,this.stunT-dt);
       this.surging = false;
       this.fishVel *= Math.pow(.05, dt);
     } else {
-      this.moveT -= dt;
-      if (this.moveT <= 0) {
-        const sign = this.fishPos > 76 ? -1 : this.fishPos < 24 ? 1 : (Math.random() < .5 ? -1 : 1);
-        const canSurge = !this.surging;
-        if (style === 'calm') {
-          const span = 14 + Math.random() * 12;
-          this.fishTarget = Math.max(10, Math.min(90, this.fishPos + sign * span));
-          this.surging = canSurge && Math.random() < .12;
-          this.moveT = 1.1 + Math.random() * .6;
-        } else if (style === 'dart') {
-          const span = 20 + Math.random() * 14;
-          this.fishTarget = Math.max(10, Math.min(90, this.fishPos + sign * span));
-          this.surging = canSurge && Math.random() < .26;
-          this.moveT = .75 + Math.random() * .5;
-        } else if (style === 'lurk') {
-          this.lurkRest = !this.lurkRest;
-          if (this.lurkRest) {
-            this.fishTarget = Math.max(12, Math.min(88, this.fishPos + (Math.random() - .5) * 10));
-            this.surging = false;
-            this.moveT = .85 + Math.random() * .4;
-          } else {
-            const span = 24 + Math.random() * 14;
-            this.fishTarget = Math.max(10, Math.min(90, this.fishPos + sign * span));
-            this.surging = true;
-            this.moveT = .7 + Math.random() * .35;
-          }
+      this.tugT -= dt;
+      if(this.tugT<=0) {
+        if(this.resistance==='calm') {
+          this.resistance='warning';
+          this.tugT=R.warning;
+          this.g.audio.play('step_water',this.spot);
+        } else if(this.resistance==='warning') {
+          this.resistance='surge';
+          this.tugT=randomRange(R.surgeDuration);
+          this.g.audio.play('cue',this.spot);
         } else {
-          // king：冲刺与滑行交替
-          this.surging = canSurge && Math.random() < .32;
-          if (this.surging) {
-            const span = 22 + Math.random() * 14;
-            this.fishTarget = Math.max(10, Math.min(90, this.fishPos + sign * span));
-            this.moveT = .7 + Math.random() * .35;
-          } else {
-            const span = 16 + Math.random() * 12;
-            this.fishTarget = Math.max(10, Math.min(90, this.fishPos + sign * span));
-            this.moveT = .95 + Math.random() * .5;
-          }
+          this.resistance='calm';
+          this.tugT=randomRange(R.calmDuration)/(style==='king'?1.13:1);
         }
+        this.moveT=0;
       }
-      maxFishV = (style === 'calm' ? 22 : style === 'dart' ? 29 : style === 'lurk' ? (this.surging ? 34 : 16) : (this.surging ? 32 : 28)) * speedBase;
-      if (this.surging) maxFishV *= 1.18;
-      const delta = this.fishTarget - this.fishPos;
-      const wantV = Math.max(-maxFishV, Math.min(maxFishV, delta * 3.2));
-      const lerp = 1 - Math.exp(-dt * (this.surging ? 7.5 : 5.2));
-      this.fishVel += (wantV - this.fishVel) * lerp;
+      this.surging=this.resistance==='surge';
+      this.moveT-=dt;
+      if(this.moveT<=0) {
+        const sign=this.fishPos>76?-1:this.fishPos<24?1:Math.random()<.5?-1:1;
+        const span=(style==='calm'?16:style==='dart'?25:style==='lurk'?this.surging?35:8:30);
+        this.fishTarget=Math.max(10,Math.min(90,this.fishPos+sign*(span+Math.random()*9)));
+        this.moveT=this.surging?.55:1.1;
+      }
+      const maxV=(style==='calm'?22:style==='dart'?29:style==='lurk'?this.surging?34:12:32)*Math.sqrt(diff)*(this.surging?1.2:1);
+      const wantV=Math.max(-maxV,Math.min(maxV,(this.fishTarget-this.fishPos)*3.2));
+      this.fishVel+=(wantV-this.fishVel)*(1-Math.exp(-dt*(this.surging?7.5:5.2)));
     }
+    this.fishPos=Math.max(7,Math.min(93,this.fishPos+this.fishVel*dt));
 
-    this.fishPos += this.fishVel * dt;
-    if (this.fishPos < 7) { this.fishPos = 7; this.fishVel = Math.abs(this.fishVel) * .3; }
-    else if (this.fishPos > 93) { this.fishPos = 93; this.fishVel = -Math.abs(this.fishVel) * .3; }
-
-    // 套圈判定与进度/线力/内劲更新
-    this.inZone = Math.abs(this.fishPos - this.zonePos) <= halfW + 3.2;
-    if (this.inZone) {
-      this.onTime += dt;
-      this.focusT = Math.min(3, this.focusT + dt);
-      const rate = (R.pullBase + (this.focusT / 3) * R.pullStreakMax) / Math.pow(diff, .32);
-      this.progress = Math.min(100, this.progress + rate * dt);
-      this.tension = Math.max(0, this.tension - R.ease * dt);
-      this.qi = Math.min(100, this.qi + R.qiFill * dt);
+    const strong=this.surging && this.stunT<=0;
+    if(holding && !strong) {
+      this.onTime+=dt;
+      this.focusT=Math.min(3,this.focusT+dt);
+      const rate=(R.pullBase+(this.focusT/3)*R.pullStreakMax)/Math.pow(diff,.32);
+      this.progress=Math.min(100,this.progress+rate*dt*(this.resistance==='warning'?.6:1));
+      this.tension=Math.min(100,this.tension+(R.strainBase+R.strainDiff*diff)*dt);
+      this.qi=Math.min(100,this.qi+R.qiFill*dt);
+    } else if(holding) {
+      this.focusT=0;
+      this.tension=Math.min(100,this.tension+(R.strainSurge+R.strainDiff*diff)*dt);
     } else {
-      this.focusT = Math.max(0, this.focusT - 2.4 * dt);
-      this.progress = Math.max(0, this.progress - R.loseProgress * dt);
-      const strain = R.strainBase + R.strainDiff * diff + (this.surging ? R.strainSurge : 0);
-      this.tension = Math.min(100, this.tension + strain * dt);
+      this.focusT=Math.max(0,this.focusT-2.4*dt);
+      this.tension=Math.max(0,this.tension-R.ease*dt);
+      this.progress=Math.max(0,this.progress-(strong||this.resistance==='warning'?R.loseProgress*.16:R.loseProgress)*dt);
     }
-
-    // 状态短句提示
-    if (this.stunT > 0) this.note = '抖竿破劲！趁势收线';
-    else if (this.qi >= 100) this.note = '内劲已满！右键或 E 抖竿定鱼';
-    else if (this.tension > 70) this.note = '鱼线过紧！快跟住鱼影';
-    else if (this.inZone) this.note = this.focusT > 1.2 ? '势如破竹，稳住收线' : '套住鱼影，顺势拉近';
-    else this.note = this.fishPos > this.zonePos ? '鱼往深水窜，按住跟上！' : '鱼往岸边回，松手回落！';
+    if(this.stunT>0) this.note='抖竿破劲！趁势收线';
+    else if(this.surging||this.resistance==='warning'||this.tension>70) this.note='鱼在挣扎！松手放线';
+    else if(this.qi>=100) this.note='内劲已满，按 E 抖竿';
+    else this.note='鱼已缓劲，按住收线';
 
     if (this.tension >= 100) {
       this.g._fishStreak = 0;
-      this.end('snapped', '力道失衡，鱼线崩断');
+      this.end('snapped', '强拉时鱼线崩断');
     } else if (this.progress <= 0) {
       this.g._fishStreak = 0;
-      this.end('escaped', '脱钩跑远了');
+      this.end('escaped', '放线太久，鱼脱钩了');
     } else if (this.progress >= 100) {
       this.land();
     }

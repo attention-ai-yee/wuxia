@@ -1,4 +1,4 @@
-// 钓鱼深墨水景画布界面、行囊鱼篓页签与酒肆烹鱼卖鱼窗口
+// 实景垂钓、行囊鱼篓页签与酒肆烹鱼卖鱼窗口
 import { FISH, FISH_DISHES, FISHING_RULE as R, STYLE_LABEL, fishOfMap, formatWeight } from '../data/fishing.js';
 import { ATLAS } from '../data/maps.js';
 import { FishingSession, ensureFish, totalFish, sellFish, fishForDish, cookFishDish } from '../game/fishing.js';
@@ -96,18 +96,20 @@ export function fishBagPanel(ui) {
   ui.frame('行囊', b, 'wide');
 }
 
-/** 垂钓：取景实际江湖水面。四阶段控件共用同一张宣纸面板。 */
+/** 就地垂钓：镜头切入近景，水面本身就是操作区域。 */
 export function openFishing(ui, spot, fishOverride) {
   const g=ui.G, sess=g.fishing=new FishingSession(g,spot,fishOverride);
   const box=el(`<div class="fish-ui">
-    <div class="fish-meta"><span class="fish-loc">${ATLAS[spot.map][2]}</span><div class="fish-phases" aria-label="垂钓阶段"><span data-phase="cast">抛竿</span><span data-phase="wait">候漂</span><span data-phase="bite">提竿</span><span data-phase="reel">收线</span></div><span class="fish-meta-r"><em class="fish-streak" hidden></em><b class="fish-bag-cnt"></b></span></div>
-    <div class="fish-stage"><canvas class="fish-canvas" aria-label="实景垂钓水面"></canvas><div class="fish-water-hint" hidden>提竿！</div></div>
+    <div class="fish-stage"><canvas class="fish-canvas" aria-label="实景垂钓水面"></canvas><div class="fish-water-hint" hidden></div></div>
+    <div class="fish-meta"><div class="fish-place"><small>${ATLAS[spot.map][2]} · 垂钓</small><h2>${spot.name}</h2></div><span class="fish-meta-r"><em class="fish-streak" hidden></em><b class="fish-bag-cnt"></b></span></div>
     <div class="fish-panel">
-      <div class="fish-status"><strong class="fish-state"></strong><span class="fish-note"></span></div>
+      <div class="fish-status"><strong class="fish-state"></strong><span class="fish-note" aria-live="polite"></span></div>
       <div class="fish-readout">
-        <div class="fish-cast-control"><div class="fish-meter-label"><span>抛竿力度</span><b class="fish-cast-num"></b></div><div class="fish-meter fish-cast-meter"><i class="fish-sweet"></i><i class="fish-cast-mark"></i></div><div class="fish-scale"><span>浅滩</span><span>深潭</span></div></div>
-        <div class="fish-wait-control" hidden><div class="fish-wait-rings"><i></i><i></i><i></i></div><span class="fish-wait-text"></span></div>
-        <div class="fish-reel-control" hidden><div class="fish-stats"><div><span>收线</span><b class="fish-progress-num"></b><div class="fish-meter"><i class="fish-progress-fill"></i></div></div><div><span>线力</span><b class="fish-tension-num"></b><div class="fish-meter"><i class="fish-tension-fill"></i></div></div><div><span>内劲</span><b class="fish-qi-num"></b><div class="fish-meter"><i class="fish-qi-fill"></i></div></div></div><div class="fish-track" aria-label="游鱼控势"><i class="fish-zone"></i><span class="fish-target">${fishSvg('slim',false)}</span></div><div class="fish-scale"><span>松手回落</span><span>按住右移</span></div></div>
+        <div class="fish-cast-control"><span>抛竿力度 <b class="fish-cast-num"></b></span><span class="fish-cast-good">看水面金圈</span></div>
+        <div class="fish-wait-control" hidden><span class="fish-wait-text"></span></div>
+        <div class="fish-reel-control" hidden>
+          <div class="fish-stats"><div><span>收线</span><b class="fish-progress-num"></b><div class="fish-meter"><i class="fish-progress-fill"></i></div></div><div><span>线力</span><b class="fish-tension-num"></b><div class="fish-meter"><i class="fish-tension-fill"></i></div></div></div>
+        </div>
         <div class="fish-result" hidden></div>
       </div>
       <div class="fish-bar-act"><button class="fish-act"></button><button class="fish-jolt" hidden disabled>抖竿破劲</button><button class="ghost fish-leave">收竿离开</button></div>
@@ -116,6 +118,7 @@ export function openFishing(ui, spot, fishOverride) {
   </div>`);
   const $=q=>box.querySelector(q), stage=$('.fish-stage'), noteEl=$('.fish-note'), resultEl=$('.fish-result'), actBtn=$('.fish-act'), joltBtn=$('.fish-jolt');
   const view=new FishingScene(g,spot,$('.fish-canvas'));
+  box.dataset.controlsSide=view.bg.waterX<.46?'right':'left';
   let pointerHeld=false,keyHeld=false,raf=0,last=performance.now(),ended=0,resultShown=false,closed=false;
   const holding=()=>pointerHeld||keyHeld;
   const pct=v=>Math.max(0,Math.min(100,v));
@@ -124,34 +127,26 @@ export function openFishing(ui, spot, fishOverride) {
   const stateLabels={cast:'抛竿',wait:'候漂',bite:'提竿',reel:'收线',caught:'起鱼',escaped:'鱼已逃脱',snapped:'鱼线崩断'};
   const render=()=>{
     const phase=sess.phase,reel=phase==='reel',done=sess.done,hold=holding();
-    const mood=reel?(sess.stunT>0?'stun':sess.tension>70?'danger':sess.inZone?'go':'no'):phase;
+    const loose=sess.surging||sess.resistance==='warning'||sess.tension>70;
+    const mood=reel?(sess.stunT>0?'stun':loose?'danger':'go'):phase;
     box.dataset.phase=phase;box.dataset.mood=mood;stage.dataset.mood=mood;
     $('.fish-state').textContent=stateLabels[phase]||'垂钓';noteEl.textContent=sess.note;
     $('.fish-bag-cnt').textContent=`鱼篓 ${totalFish(g.save)} 尾`;
     const streak=$('.fish-streak');streak.hidden=(sess.streak||0)<2;streak.textContent=`连中 ${sess.streak||0}`;
-    const phases=['cast','wait','bite','reel'],idx=done?4:phases.indexOf(phase);
-    for(const step of box.querySelectorAll('[data-phase]')){
-      const i=phases.indexOf(step.dataset.phase);step.classList.toggle('on',i===idx);step.classList.toggle('past',i<idx);
-    }
-    $('.fish-water-hint').hidden=phase!=='bite';
+    const hint=$('.fish-water-hint'),prompt=phase==='bite'?'提竿！':reel?(loose?'松手放线':'按住收线'):phase==='cast'&&sess.casting?(sess.castPower>=R.castSweet[0]&&sess.castPower<=R.castSweet[1]?'松手抛竿':''):'';
+    hint.hidden=!prompt;hint.textContent=prompt;
     $('.fish-cast-control').hidden=phase!=='cast';$('.fish-wait-control').hidden=phase!=='wait'&&phase!=='bite';
     $('.fish-reel-control').hidden=!reel;resultEl.hidden=!done;
     $('.fish-cast-num').textContent=Math.floor(sess.castPower)+'%';
-    $('.fish-cast-mark').style.left=pct(sess.castPower)+'%';
-    const sweet=$('.fish-sweet');sweet.style.left=R.castSweet[0]+'%';sweet.style.width=(R.castSweet[1]-R.castSweet[0])+'%';
     $('.fish-wait-text').textContent=phase==='bite'?'浮漂沉下，立即提竿':'静候浮漂沉下';
     if(reel){
       pctText('.fish-progress-num',sess.progress);width('.fish-progress-fill',sess.progress);
       pctText('.fish-tension-num',sess.tension);width('.fish-tension-fill',sess.tension);
-      pctText('.fish-qi-num',sess.qi);width('.fish-qi-fill',sess.qi);
-      const zone=$('.fish-zone'),l=pct(sess.zonePos-sess.zoneWidth*.5),r=pct(sess.zonePos+sess.zoneWidth*.5);
-      zone.style.left=l+'%';zone.style.width=(r-l)+'%';
-      $('.fish-target').style.left=pct(sess.fishPos)+'%';
     }
     const ready=reel&&sess.qi>=100;joltBtn.hidden=!reel;joltBtn.disabled=!ready;joltBtn.classList.toggle('ready',ready);
-    joltBtn.textContent=ready?'抖竿破劲！':'抖竿破劲';
+    joltBtn.textContent=ready?'抖竿破劲！':`内劲 ${Math.floor(sess.qi)}%`;
     actBtn.classList.toggle('down',hold&&(reel||phase==='cast'));
-    actBtn.textContent=done?'再抛一竿':phase==='cast'?(sess.casting?'松手抛竿':'按住蓄力'):phase==='wait'?'静候咬钩':phase==='bite'?'提竿！':hold?'控鱼中 · 松手回落':'按住右移控鱼';
+    actBtn.textContent=done?'再抛一竿':phase==='cast'?(sess.casting?'松手抛竿':'按住蓄力'):phase==='wait'?'静候咬钩':phase==='bite'?'提竿！':loose?'松手放线':hold?'正在收线':'按住收线';
     if(done&&!resultShown){
       ended=performance.now();resultShown=true;
       if(phase==='caught'){
@@ -183,9 +178,16 @@ export function openFishing(ui, spot, fishOverride) {
   joltBtn.onclick=jolt;$('.fish-leave').onclick=()=>{cleanup();ui.close();};
   addEventListener('pointerup',onPointerUp);addEventListener('pointercancel',onPointerUp);addEventListener('blur',onBlur);addEventListener('keydown',onKeyDown,true);addEventListener('keyup',onKeyUp,true);
   const w=ui.frame(spot.name,box,'fish-win');w.classList.add('fish-shade');ui.onClose=cleanup;
-  w.querySelector('.x').onclick=()=>{cleanup();ui.close();};w.onpointerdown=e=>{if(e.target===w){cleanup();ui.close();}};
-  const loop=now=>{if(closed||!box.isConnected){cleanup();return;}const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;if(!location.hash.includes('manual'))sess.step(dt,holding());render();view.draw(sess,dt);raf=requestAnimationFrame(loop);};
-  render();view.draw(sess,0);raf=requestAnimationFrame(loop);return sess;
+  w.querySelector('.x').onclick=()=>{cleanup();ui.close();};w.onpointerdown=null;
+  const draw=(dt)=>{
+    const point=view.draw(sess,dt,holding()),hint=$('.fish-water-hint');
+    const w=stage.clientWidth,h=stage.clientHeight,fw=Math.min(w,h*16/9),fh=Math.min(h,w*9/16);
+    const x=(w-fw)/2+fw*Math.max(.13,Math.min(.87,point.x));
+    const y=(h-fh)/2+fh*Math.max(.18,Math.min(.69,point.y-.07));
+    hint.style.left=x+'px';hint.style.top=y+'px';
+  };
+  const loop=now=>{if(closed||!box.isConnected){cleanup();return;}const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;if(!location.hash.includes('manual'))sess.step(dt,holding());render();draw(dt);raf=requestAnimationFrame(loop);};
+  render();draw(0);raf=requestAnimationFrame(loop);return sess;
 }
 
 /** 酒肆烹鱼与卖鱼窗口 */
