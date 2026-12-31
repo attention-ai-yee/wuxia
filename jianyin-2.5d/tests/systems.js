@@ -228,6 +228,15 @@ const cases = ({ J, begin, nearest, steps }) => ({
       const ok = (o, r = 2) => { for (let x = -r; x <= r; x += S) for (let z = -r; z <= r; z += S) if (seen.has(key(o.x + x, o.z + z))) return true; };
       for (const [map,x,z,title] of J().TRACES) if (map===id && (!g.walkable(x,z) || !ok({x,z},1))) bad.push(id+' 旧迹 '+title);
       for (const n of g.map.rests) if (!ok(n, 1)) bad.push(id+' 歇脚 '+n.name);
+      if (id === 'wudang') {
+        // 整片空地须真的能走：测横纵多条线，不把石桥和临崖轻功算进去。
+        for (const [x, z, dx, dz] of [[-22,19,18,0],[-22,24,18,0],[-22,29,18,0],[-20,19,0,10],[-13,19,0,10],[-6,19,0,10]]) {
+          const actor = { x, z, rad: .4 };
+          if (!g.walkable(x,z) || !ok(actor, .5)) { bad.push('武当演武坪起点不可达 '+x+','+z); continue; }
+          g.move(actor, dx, dz);
+          if (Math.hypot(actor.x-x-dx, actor.z-z-dz)>.2) bad.push('武当演武坪不能连续走位 '+x+','+z);
+        }
+      }
       const road = J().SIDE['road_' + id];
       if (!road || !g.npcs.some(n => n.talk === road.npc)) bad.push(id+' 缺少引路人');
       for (const st of road?.steps || []) {
