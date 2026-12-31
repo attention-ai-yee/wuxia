@@ -54,14 +54,22 @@ export async function fishing({ J, begin, full, steps }) {
       steps(2);
       check(g.near?.t === 'fish' && g.near.o.id === sp.id, `${sp.id} 站到钓点未出现下竿提示`);
       const savedZoom=g.view.cam.zoom,savedFocus=g.view.focus.clone(),savedProjection=g.view.cam.projectionMatrix.clone();
-      const sess=ui.openFishing(sp);
+      const originalLook=g.view.look,originalRender=g.view.render;
+      let calls=0,sess;
+      g.view.look=function(...args){calls++;return originalLook.apply(this,args);};
+      g.view.render=function(...args){calls++;return originalRender.apply(this,args);};
+      try { sess=ui.openFishing(sp); J().tick(1/60); } finally {g.view.look=originalLook;g.view.render=originalRender;}
+      check(calls===0,`${sp.id} 水墨钓场打开与推进不应调用主地图取景或绘制`);
       const cv=ui.win?.querySelector('.fish-canvas'), box=ui.win?.querySelector('.win')?.getBoundingClientRect();
-      check(cv?.dataset.scene==='world' && cv.width>=880 && cv.height>=396,`${sp.id} 未取到地图实景`);
-      check(cv?.dataset.shore==='visible'&&Number(cv.dataset.wet)>3,`${sp.id} 近景未同时看到角色与水域`);
+      check(cv?.dataset.scene==='ink' && cv.dataset.paint===m && cv.width>=880 && cv.height>=396,`${sp.id} 未显示独立水墨钓场`);
+      const paint=new Image();paint.src='assets/fishing/water-'+m+'.webp';
+      try {await paint.decode();}catch{}
+      await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+      check(paint.naturalWidth>=880&&paint.naturalHeight>=396&&cv.dataset.paintReady==='true',`${sp.id} 水墨画本未完整载入`);
       check(ui.win?.querySelector('.fish-ui')?.dataset.phase==='cast' && !ui.win.querySelector('.fish-cast-control').hidden,`${sp.id} 未显示抛竿操作`);
       check(box && box.left>=0 && box.right<=innerWidth+1 && box.top>=0 && box.bottom<=innerHeight+1,`${sp.id} 垂钓窗口超出视口`);
       check(box&&box.width>=innerWidth-1&&box.height>=innerHeight-1,`${sp.id} 未进入全屏水岸`);
-      check(Math.abs(g.view.cam.zoom-savedZoom)<.001&&g.view.focus.distanceTo(savedFocus)<.1&&g.view.cam.projectionMatrix.equals(savedProjection),`${sp.id} 取景改变原地图镜头`);
+      check(Math.abs(g.view.cam.zoom-savedZoom)<.001&&g.view.focus.distanceTo(savedFocus)<.1&&g.view.cam.projectionMatrix.equals(savedProjection),`${sp.id} 进入独立钓场改变原地图镜头`);
       ui.close();
       check(!g.fishing && sess.phase==='cast',`${sp.id} 关闭后仍推进垂钓`);
     }

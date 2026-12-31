@@ -243,37 +243,37 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 .arts .info .lesson-action:hover{background:#9c482d}
 .arts .bar .sl { min-width: 0; padding: .4em .12em; font-size: .96em; }
 
-/* 独立水岸近景：全屏水面，只有轻量状态和按键浮层 */
-.shade.fish-shade{background:#14201d;display:block}
-.win.fish-win{width:100vw;height:100vh;max-height:none;border:0;outline:0;box-shadow:none!important;background:#13221d;color:#f7ecd2;animation:none;position:relative}
+/* 独立水墨钓场：画本水域与主地图分离，鱼漂和竹竿是视觉中心。 */
+.shade.fish-shade{background:#d8dbc9;display:block}
+.win.fish-win{width:100vw;height:100vh;max-height:none;border:0;outline:0;box-shadow:none!important;background:#d8dbc9;color:#34493e;animation:none;position:relative}
 .win.fish-win>header{position:absolute;inset:.85em 1em auto auto;padding:0;border:0;background:none;z-index:3}
 .win.fish-win>header h2{display:none}
-.win.fish-win>header .x{background:#1b2c25d9;border:1px solid #e1d4aa66;color:#f8eaca;padding:.35em .6em;font-size:1em}
+.win.fish-win>header .x{background:#f1e9d5df;border:1px solid #928b74aa;color:#405246;padding:.35em .6em;font-size:1em}
 .win.fish-win>.body{position:absolute;inset:0;padding:0;overflow:hidden}
 .fish-ui{position:absolute;inset:0;min-width:0;user-select:none}
-.fish-stage{position:absolute;inset:0;background:#263d35;cursor:pointer;touch-action:none;overflow:hidden;display:grid;place-items:center;isolation:isolate}
+.fish-stage{position:absolute;inset:0;background:#d3d9c8;cursor:pointer;touch-action:none;overflow:hidden;display:grid;place-items:center;isolation:isolate}
 .fish-canvas{display:block;width:100%;height:100%;object-fit:contain;aspect-ratio:16/9}
-.fish-stage::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#101d14a6,transparent 25%,transparent 65%,#101b15b0);pointer-events:none}
-.fish-meta{position:absolute;inset:1em 4.6em auto 2em;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;text-shadow:0 1px 4px #15231b}
-.fish-place small{color:#ddd7b9;font-size:.83em;letter-spacing:.16em}
-.fish-place h2{font-size:2.25em;line-height:1.2;color:#fff2cf;text-shadow:0 2px 10px #18271d}
-.fish-meta-r{display:flex;align-items:center;gap:1em;padding:.5em .85em;border-bottom:1px solid #d6cda578;background:#20372bb0;color:#f7edcf;font-size:.86em}
-.fish-streak{color:#f3d28b;font-style:normal}
+.fish-stage::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#17382b25,transparent 28%);pointer-events:none}
+.fish-meta{position:absolute;inset:1em 4.6em auto 2em;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;text-shadow:none}
+.fish-place{padding:.45em .8em .5em;background:linear-gradient(90deg,#f6eddbdd,#f6eddb32);border-left:2px solid #ad7957}.fish-place small{color:#646c54;font-size:.8em;letter-spacing:.18em}
+.fish-place h2{font-size:2.25em;line-height:1.2;color:#314a3d;text-shadow:0 1px 0 #f4ead0a0}
+.fish-meta-r{display:flex;align-items:center;gap:1em;padding:.5em .85em;border-bottom:1px solid #a19b7c;background:#f3ead5db;color:#465b45;font-size:.86em}
+.fish-streak{color:#9e5839;font-style:normal}
 .fish-water-hint{position:absolute;z-index:2;transform:translate(-50%,-50%);padding:.18em .75em;background:#1b332bdd;color:#fff4ce;border:1px solid #e1d2a682;font:400 1.5em Brush,KaiTi,serif;pointer-events:none;text-shadow:0 2px 3px #14271b;box-shadow:0 3px 14px #11251b65;white-space:nowrap}
 .fish-ui[data-mood=danger] .fish-water-hint,.fish-ui[data-mood=bite] .fish-water-hint{background:#743828e8;border-color:#ffdda1;color:#fff1c6}
-.fish-panel{position:absolute;left:2vw;bottom:3.1vh;width:min(34em,43vw);padding:.55em 1em .65em;display:grid;gap:.38em;background:linear-gradient(140deg,#1c332be8,#172c25e5);border:1px solid #d8caa270;box-shadow:0 6px 24px #101d1566;color:#f8edcf;text-align:center}
+.fish-panel{position:absolute;left:2vw;bottom:3.1vh;width:min(34em,43vw);padding:.55em 1em .65em;display:grid;gap:.38em;background:linear-gradient(140deg,#f7eddaec,#e8decae8);border:1px solid #a39573;box-shadow:0 6px 22px #28483b33;color:#344c3e;text-align:center}
 .fish-ui[data-controls-side="right"] .fish-panel{left:auto;right:2vw}
 .fish-status{display:flex;align-items:baseline;justify-content:center;gap:.7em}
-.fish-state{font:400 1.65em Brush,KaiTi,serif;color:#f4d69c}
-.fish-note{font-size:.92em;color:#f2e7c9}
+.fish-state{font:400 1.65em Brush,KaiTi,serif;color:#385746}
+.fish-note{font-size:.92em;color:#495747}
 .fish-readout{display:grid;gap:.4em}
 .fish-ui [hidden]{display:none!important}
-.fish-cast-control,.fish-wait-control{display:flex;justify-content:center;align-items:center;gap:1.3em;font-size:.86em;color:#e4d9b9}
-.fish-cast-good{color:#dbbd83}
+.fish-cast-control,.fish-wait-control{display:flex;justify-content:center;align-items:center;gap:1.3em;font-size:.86em;color:#656c57}
+.fish-cast-good{color:#94703e}
 .fish-stats{display:grid;grid-template-columns:1fr 1fr;gap:1.2em;text-align:left}
-.fish-stats>div{display:grid;grid-template-columns:1fr auto;align-items:center;font-size:.8em;color:#eae0c1}
-.fish-meter{grid-column:1/-1;height:.5em;margin:.2em 0 .1em;background:#082119;border:1px solid #ccbd9270;position:relative;border-radius:2px;overflow:hidden}
-.fish-meter i{position:absolute;inset:0 auto 0 0;background:#9dc6ac}
+.fish-stats>div{display:grid;grid-template-columns:1fr auto;align-items:center;font-size:.8em;color:#52614f}
+.fish-meter{grid-column:1/-1;height:.5em;margin:.2em 0 .1em;background:#c8c7af;border:1px solid #a39f82;position:relative;border-radius:2px;overflow:hidden}
+.fish-meter i{position:absolute;inset:0 auto 0 0;background:#628d70}
 .fish-tension-fill{background:linear-gradient(90deg,#c6b276,#d66b42)!important}
 .fish-ui[data-mood=danger] .fish-tension-num{color:#ffb09b}
 .fish-result{display:flex;align-items:center;gap:.8em;text-align:left;padding:.65em .7em;border:1px solid #d6c39770;background:#eeebd9;color:#243e32}
@@ -320,16 +320,16 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 @media(max-width:700px){.fish-ui[data-phase=caught] .fish-panel,.fish-ui[data-phase=caught][data-controls-side="right"] .fish-panel{width:min(25em,92vw);left:4vw;right:auto}.fish-catch-art{height:5.5em}.fish-result.caught .fr-note{line-height:1.4}}
 @media(prefers-reduced-motion:reduce){.fish-ui[data-phase=caught] .fish-panel{animation:none}}
 .fish-bar-act{display:flex;gap:.55em;align-items:center}
-.fish-act{flex:1;min-width:0;touch-action:none;background:#e1d5af;color:#233b2d;border:1px solid #f4e7c0;font-weight:700;padding:.52em .65em}
-.fish-act:hover:not(:disabled){background:#f1e3b9;color:#233b2d}
-.fish-act.down{background:#a9c3a2;box-shadow:inset 0 2px 6px #10271e66}
+.fish-act{flex:1;min-width:0;touch-action:none;background:#415e48;color:#f8edd0;border:1px solid #354d3a;font-weight:700;padding:.52em .65em}
+.fish-act:hover:not(:disabled){background:#55785c;color:#fff6dd}
+.fish-act.down{background:#658565;box-shadow:inset 0 2px 6px #10271e66}
 .fish-ui[data-mood=danger] .fish-act,.fish-ui[data-mood=bite] .fish-act{background:#b66543;color:#fff4d2;border-color:#e6af79}
-.fish-jolt{flex:none;min-width:6.5em;padding:.5em .6em;border:1px solid #a9a17e;background:#334c3b;color:#e1d3ab}
+.fish-jolt{flex:none;min-width:6.5em;padding:.5em .6em;border:1px solid #9e9b7f;background:#b9c1a7;color:#4c5e4d}
 .fish-jolt.ready{background:#e7c277;color:#342a1f;border-color:#b59345;opacity:1}
-.fish-leave{flex:none;font-size:.86em;color:#ece6c5!important;border-color:#bdb49690!important;padding:.5em .6em!important}
+.fish-leave{flex:none;font-size:.86em;color:#4d604b!important;border-color:#a4997d!important;padding:.5em .6em!important}
 .fish-leave:hover:not(:disabled){background:#56664d!important;color:#fff7de!important}
-.fish-how{display:flex;justify-content:center;gap:1em;font-size:.72em;color:#d8d0b6;line-height:1.2}
-.fish-how kbd{margin-right:.23em;background:#40564a;border:1px solid #c0b68a8c;color:#fff0cd;padding:.06em .36em}
+.fish-how{display:flex;justify-content:center;gap:1em;font-size:.72em;color:#757366;line-height:1.2}
+.fish-how kbd{margin-right:.23em;background:#d5cbb2;border:1px solid #a59c83;color:#4a5d49;padding:.06em .36em}
 @media(max-height:640px){.fish-meta{inset:.7em 4em auto 1.5em}.fish-place h2{font-size:1.85em}.fish-panel{bottom:1.8vh;padding:.45em .7em;gap:.28em}.fish-state{font-size:1.35em}.fish-water-hint{font-size:1.25em}}
 @media(max-width:700px){.fish-meta{inset:.65em 3.9em auto 1em}.fish-place h2{font-size:1.55em}.fish-how{gap:.5em}.fish-ui .fish-panel,.fish-ui[data-controls-side="right"] .fish-panel{left:3vw;right:auto;width:94vw}.fish-jolt{min-width:0}.fish-water-hint{font-size:1.2em}}
 .fish-kitchen h3{margin-top:.7em}

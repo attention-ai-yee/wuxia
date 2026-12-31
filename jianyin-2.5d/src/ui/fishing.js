@@ -1,4 +1,4 @@
-// 实景垂钓、行囊鱼篓页签与酒肆烹鱼卖鱼窗口
+// 水墨垂钓、行囊鱼篓页签与酒肆烹鱼卖鱼窗口
 import { FISH, FISH_DISHES, FISHING_RULE as R, STYLE_LABEL, fishOfMap, formatWeight } from '../data/fishing.js';
 import { ATLAS } from '../data/maps.js';
 import { FishingSession, ensureFish, totalFish, sellFish, fishForDish, cookFishDish } from '../game/fishing.js';
@@ -97,12 +97,12 @@ export function fishBagPanel(ui) {
   ui.frame('行囊', b, 'wide');
 }
 
-/** 就地垂钓：镜头切入近景，水面本身就是操作区域。 */
+/** 水墨垂钓：独立的画本水面，不取景主地图。 */
 export function openFishing(ui, spot, fishOverride) {
   const g=ui.G, sess=g.fishing=new FishingSession(g,spot,fishOverride);
   const box=el(`<div class="fish-ui">
-    <div class="fish-stage"><canvas class="fish-canvas" aria-label="实景垂钓水面"></canvas><div class="fish-water-hint" hidden></div></div>
-    <div class="fish-meta"><div class="fish-place"><small>${ATLAS[spot.map][2]} · 垂钓</small><h2>${spot.name}</h2></div><span class="fish-meta-r"><em class="fish-streak" hidden></em><b class="fish-bag-cnt"></b></span></div>
+    <div class="fish-stage"><canvas class="fish-canvas" aria-label="水墨垂钓水面"></canvas><div class="fish-water-hint" hidden></div></div>
+    <div class="fish-meta"><div class="fish-place"><small>${ATLAS[spot.map][2]} · 水墨垂钓</small><h2>${spot.name}</h2></div><span class="fish-meta-r"><em class="fish-streak" hidden></em><b class="fish-bag-cnt"></b></span></div>
     <div class="fish-panel">
       <div class="fish-status"><strong class="fish-state"></strong><span class="fish-note" aria-live="polite"></span></div>
       <div class="fish-readout">
@@ -118,8 +118,8 @@ export function openFishing(ui, spot, fishOverride) {
     </div>
   </div>`);
   const $=q=>box.querySelector(q), stage=$('.fish-stage'), noteEl=$('.fish-note'), resultEl=$('.fish-result'), actBtn=$('.fish-act'), joltBtn=$('.fish-jolt');
-  const view=new FishingScene(g,spot,$('.fish-canvas'));
-  box.dataset.controlsSide=view.bg.waterX<.46?'right':'left';
+  const view=new FishingScene(spot,$('.fish-canvas'));
+  box.dataset.controlsSide='left';
   let pointerHeld=false,keyHeld=false,raf=0,last=performance.now(),ended=0,resultShown=false,closed=false;
   const holding=()=>pointerHeld||keyHeld;
   const pct=v=>Math.max(0,Math.min(100,v));
