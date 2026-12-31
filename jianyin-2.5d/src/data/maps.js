@@ -281,7 +281,8 @@ function wudang() {
       const wide=Math.max(old,step(1.09,.965,shape(x,z,WILDS.wudang.mainland)+rough));
       // 南麓山道绕过演武坪与临崖空地，直达东岭。
       const south=step(1.14,.96,Math.hypot((x-19)/35,(z-28)/10));
-      const east=step(1.14,.96,Math.hypot((x-32)/6,(z-8)/24));
+      // 东岭连接段避开已有临空曲栏，不把原崖沿填成平地。
+      const east=step(1.14,.96,Math.hypot((x-34)/6,(z-8)/24))*step(30.3,31.8,x);
       const land=Math.max(lerp(wide,old,nearRavine(x,z)),south,east);
       return lerp(-3.8,0,land)+1.2*step(-12,-13,z)*step(2,4,x)*land;
     } });
