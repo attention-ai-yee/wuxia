@@ -32,7 +32,7 @@ export function shapeLandscape(m) {
     ...FISH_SPOTS.filter(p=>p.map===m.id),...ALL_ENCOUNTERS.filter(p=>p.map===m.id)]
     .map(p=>[p.x,p.z,3.2,3.2]);
   for(const [,x,z,n] of m.spawns) pins.push([x,z,3+n,3.2]);
-  if(m.boss) pins.push([m.boss.x,m.boss.z,8,7]);
+  if(m.boss) pins.push([m.boss.x,m.boss.z,m.id==='snow'?25:8,m.id==='snow'?25:7]);
   if(m.falls) pins.push([m.falls.x,m.falls.z,5,4]);
   for(const p of m.props) if(STRUCTURE.has(p.k)) {
     const broad=['tavern','apothecary','escort','cottage','fortgate','winestreet','manor','herbshop','clothshop','smithy','temple','tao'].includes(p.k);
