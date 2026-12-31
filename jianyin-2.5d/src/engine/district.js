@@ -163,7 +163,7 @@ function material(keys) {
         if(vWorld.y>uWater) discard;
         vec3 image=lit(painted()*vPaint.y,.25,vec3(0.));
         if(vPaint.z>2.5) image+=vec3(.35,.15,.04);
-        gl_FragColor=vec4(fogged(image,vWorld),1.);
+        gl_FragColor=vec4(fogged(inkTone(image,.32),vWorld),1.);
         return;
       #endif
       vec3 normal=normalize(cross(dFdx(vWorld),dFdy(vWorld)));
@@ -211,7 +211,7 @@ function material(keys) {
         float flicker=1.+.036*sin(5.*uTime+vWorld.x);
         c+=vec3(1.,.43,.11)*(.42+.14*normal.z)*flicker;
       }
-      gl_FragColor=vec4(fogged(c,vWorld),1.-k*.93);
+      gl_FragColor=vec4(fogged(inkTone(c,.26),vWorld),1.-k*.93);
     }`;
   return new THREE.ShaderMaterial({ uniforms, side: THREE.DoubleSide, vertexShader, fragmentShader });
 }

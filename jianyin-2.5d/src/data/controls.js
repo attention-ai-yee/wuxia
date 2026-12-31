@@ -1,4 +1,4 @@
-import { DESKTOP } from './graphics.js';
+import { DESKTOP, cameraSize } from './graphics.js';
 
 export const ACTIONS = {
   up: ['向上','KeyW','左摇杆','ArrowUp'],
@@ -63,6 +63,8 @@ export function readSettings(raw) {
   try { saved=JSON.parse(raw); } catch { saved=null; }
   // 键位整体改版时一起重置瞄准方式，保留音量、画质等设置。
   const result = { ...DEFAULTS, ...saved, keys: defaultKeys(), combatKeys: 3 };
+  result.cameraSize=cameraSize(result.cameraSize);
+  result.inkWash=result.inkWash!==false;
   if (saved?.combatKeys !== result.combatKeys) {
     result.autoAim = DEFAULTS.autoAim;
     return result;

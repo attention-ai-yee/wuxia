@@ -167,6 +167,7 @@ varying vec2 vLighting;
 varying vec4 vCover;
 #endif
 uniform sampler2D tDeep; varying float vRelief;
+uniform vec3 uLeaves; uniform vec4 uFigureLight;
 uniform vec2 uTexel; uniform float uSnow, uDeep; uniform vec3 uBounce; uniform vec2 uShadowDir;
 #ifdef MAIN_HERO
 varying vec4 vCel;
@@ -198,6 +199,13 @@ void main(){
   }
   if(a<.02) discard;
   vec3 c=dress(t.rgb,vTint); if(vTint.a<.001) c*=vTint.rgb;
+  #ifdef PROP
+  if(uLeaves.r>0.){
+    // 用叶片与枝干的色相差分开着色，树根仍承接地面的暖反光。
+    float leaf=smoothstep(-.185,-.01,c.g-c.r)*smoothstep(.022,.16,c.g-c.b);
+    c*=mix(vec3(1.),uLeaves,leaf*smoothstep(.02,.4,vH));
+  }
+  #endif
   if(uSnow>0.){
     // 朝上的边缘积雪
     float up=SAMPLE(st+vec2(0.,px.y*7.)).a;
@@ -281,8 +289,10 @@ void main(){
     float bounce=dot(c,vec3(.299,.587,.114))/max(dot(indirect,vec3(.299,.587,.114)),.35);
     c=mix(c,bounce*indirect,.96*vLighting.y*envSh*envSh*(1.-skin*.8));
     c*=1.-envSh*.13;
+    c=max(vec3(0.),c+uShade*uFigureLight.y*envSh);
+    c=mix(c,c*uSun/max(dot(uSun,vec3(.299,.587,.114)),.35),uFigureLight.w*vLighting.y*(1.-envSh));
     // 衣料在暖阳下反光，冷天收住亮面，保留白衣上的墨线。
-    float warm=smoothstep(.04,.17,uSun.r-uSun.b);
+    float warm=smoothstep(.04,.17,uSun.r-uSun.b+uFigureLight.x);
     float dye=max(max(vTint.r,vTint.g),vTint.b)-min(min(vTint.r,vTint.g),vTint.b);
     float silk=1.-smoothstep(.12,.34,dye)*vTint.a;
     vec3 pale=vec3(.28,.35,.59)-vec3(.0,.05,.16)*smoothstep(.02,.14,vTint.b-vTint.r);
@@ -294,15 +304,21 @@ void main(){
     // 暖色路面的反光会盖住半阴处的衣纹，只在衣料暗部补淡青墨。
     if(vCel.w>0.) {
       float foldShade=smoothstep(.18,.37,envSh)*(1.-smoothstep(.56,.95,envSh))*warm*lightCloth*(1.-skin);
-      c*=1.-vec3(.32,.29,.23)*foldShade;
+      // 淡墨场景压过暖色差时，半阴处多留一点衣纹，不抹掉人物轮廓。
+      c*=1.-vec3(.32,.29,.23)*foldShade*(1.+uWash*.95);
     }
 #endif
     // 迎光微弱轮廓提气，再经高光压缩曲线压住白衣过曝，使之不冲破场景亮部也不触发泛光
     c+=uSun*rim*max(0.,-side)*.045*(1.-sh*.75);
     float l=dot(c,vec3(.299,.587,.114));
+    c+=vec3(uFigureLight.z*(1.-vLighting.y)*(1.-smoothstep(.16,.4,l)));
+    l=dot(c,vec3(.299,.587,.114));
     float knee=mix(.65,.71,uSnow), top=mix(.86,.91,uSnow);
     if(l>knee){ float o=l-knee, sp=top-knee; c*=(knee+sp*(o/(o+sp)))/l; }
   }
+  #ifdef PROP
+  c=inkTone(c,.30);
+  #endif
   c=fogged(c,vec3(vW.x,vW.y,vFoot.y));
   c=mix(c,vec3(1.,.95,.86),vFx.z*.45);
   c+=t.rgb*vGlow;
@@ -338,7 +354,7 @@ void main(){ float h=vUv.y*vH1-${FWD}/${DROP}; if(h>${WALL.height}) discard; flo
 const REFL_V = '#define MIRROR\n' + ATTRS + `uniform float uWater;
 void main(){ common_(); vec2 p=pose(); float y=uWater-(aPos.y-uWater)-p.y*${STRETCH.toFixed(5)}*.8;
   vec3 w=vec3(aPos.x+p.x+sin(y*5.+uTime*2.2)*.07, y, aPos.z+aSize.w+fallZ-deep(p)); vW=w; gl_Position=projectSprite(w); }`;
-const REFL_F = LIGHT_GLSL + VARY + RECOLOR + `void main(){ vec4 t=texture2D(map,vUv); if(t.a*vFx.w<.4) discard; gl_FragColor=vec4(fogged(lit(dress(t.rgb,vTint),.25,vec3(0.)),vW),1.); }`;
+const REFL_F = LIGHT_GLSL + VARY + RECOLOR + `void main(){ vec4 t=texture2D(map,vUv); if(t.a*vFx.w<.4) discard; gl_FragColor=vec4(fogged(inkTone(lit(dress(t.rgb,vTint),.25,vec3(0.)),.35),vW),1.); }`;
 
 /** 地面反光色，换图时更新：人物下半身会沾上脚下土地的颜色 */
 export const BOUNCE = { value: new THREE.Vector3(1, 1, 1) };
@@ -435,6 +451,7 @@ export class SpriteBatch {
     const im = tex.image || { width: 1024, height: 1024 };
     const u = { ...G, map: { value: tex }, uTexel: { value: new THREE.Vector2(1 / im.width, 1 / im.height) }, uKind: { value: opt.kind || 0 }, uBounce: BOUNCE, uLen: { value: opt.shadow ?? 1 }, tDeep: { value: opt.deep || null }, uDeep: { value: opt.deep ? DEEP : 0 } };
     u.uHero = { value: opt.hero ? 1 : 0 };
+    u.uLeaves = { value: new THREE.Vector3(...(opt.leaves || [0,0,0])) };
     if (steps) {
       this.sheets=tex.userData;
       u.tCels={value:steps};

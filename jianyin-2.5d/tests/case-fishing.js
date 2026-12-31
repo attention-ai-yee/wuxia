@@ -53,6 +53,13 @@ export async function fishing({ J, begin, full, steps }) {
       g.place(g.player, sp.x, sp.z);
       steps(2);
       check(g.near?.t === 'fish' && g.near.o.id === sp.id, `${sp.id} 站到钓点未出现下竿提示`);
+      const sess=ui.openFishing(sp);
+      const cv=ui.win?.querySelector('.fish-canvas'), box=ui.win?.querySelector('.win')?.getBoundingClientRect();
+      check(cv?.dataset.scene==='world' && cv.width>=880 && cv.height>=396,`${sp.id} 未取到地图实景`);
+      check(ui.win?.querySelector('.fish-ui')?.dataset.phase==='cast' && !ui.win.querySelector('.fish-cast-control').hidden,`${sp.id} 未显示抛竿操作`);
+      check(box && box.left>=0 && box.right<=innerWidth+1 && box.top>=0 && box.bottom<=innerHeight+1,`${sp.id} 垂钓窗口超出视口`);
+      ui.close();
+      check(!g.fishing && sess.phase==='cast',`${sp.id} 关闭后仍推进垂钓`);
     }
   }
 
@@ -65,13 +72,19 @@ export async function fishing({ J, begin, full, steps }) {
   check(sBreak.phase === 'cast', `初始应为 cast 阶段，实际 ${sBreak.phase}`);
   sBreak.releaseCast(85);
   check(sBreak.perfectCast && sBreak.phase === 'wait', '金区落竿应触发完美抛竿并进入 wait');
+  await new Promise(r=>requestAnimationFrame(r));
+  check(ui.win.querySelector('.fish-ui').dataset.phase==='wait' && !ui.win.querySelector('.fish-wait-control').hidden && ui.win.querySelector('.fish-reel-control').hidden,'候漂期显示了不相关的操作');
   sBreak.hook();
   check(sBreak.phase === 'wait', '没咬钩时按一下不该算失败');
   sBreak.wait = .05;
   sBreak.step(.1, false);
   check(sBreak.phase === 'bite', '等漂后未进入咬钩状态');
+  await new Promise(r=>requestAnimationFrame(r));
+  check(!ui.win.querySelector('.fish-water-hint').hidden,'浮漂咬钩没有及时提示');
   sBreak.hook();
   check(sBreak.phase === 'reel' && sBreak.perfectBite, '咬钩初期提竿应进入 reel 并触发神钩破水');
+  await new Promise(r=>requestAnimationFrame(r));
+  check(!ui.win.querySelector('.fish-reel-control').hidden && !ui.win.querySelector('.fish-track').hidden && ui.win.querySelector('.fish-cast-control').hidden,'收线期控鱼操作不完整');
   for (let i = 0; i < 400 && !sBreak.done; i++) {
     if (sBreak.fishPos > 55) { sBreak.fishPos = 18; sBreak.fishTarget = 18; }
     sBreak.step(.05, true);

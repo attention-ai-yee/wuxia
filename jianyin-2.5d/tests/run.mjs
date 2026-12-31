@@ -73,23 +73,35 @@ if (browser.length) {
   await withBrowser(async (instance, url) => {
     // 同一台机器同时只开一页。关闭该页的上下文之后才开始下一项。
     for (const name of browser) await check(name, async () => {
-      const page = await instance.newPage({ viewport: { width: 640, height: 360 } });
-      const errors = [];
-      try {
-        await page.addInitScript(v => { window.__buildVersion = v; }, version);
-        await page.exposeFunction('__setViewport', (width, height) => page.setViewportSize({ width, height }));
-        page.on('pageerror', e => errors.push('脚本报错：' + String(e.stack || e).slice(0, 400)));
-        page.on('console', m => { if (m.text().startsWith('脚步')) console.log(m.text()); });
-        await page.goto(url);
-        await page.waitForFunction('window.__jy', null, { timeout: 120000 });
-        const result = await page.evaluate(async ([n, reference]) =>
-          (await import('/systems.js')).tests[n](reference), [name, name === '战斗对照' ? expected : null]);
-        // 软件渲染会攒下没画完的帧。等它画完再关页，不拖住下一项的打开。
-        await page.evaluate(() => { const gl = window.__jy.view.r.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); });
-        return [...result, ...errors];
-      } finally {
-        await page.close();
+      // 人物采样保留原近景的像素密度和原阈值。每档独立建页，不沿用上档行迹和天气。
+      const views = name === '人物融入'
+        ? [80, 90, 100].map(percent => ({ percent, width: Math.round(64000 / percent), height: Math.round(36000 / percent) }))
+        : [{ width: 640, height: 360 }];
+      const bad = [];
+      for (const { percent, width, height } of views) {
+        // 远景阴影中的衣身样本稀疏。提高远景采样的实际像素密度，不降低人物像素数下限。
+        const deviceScaleFactor = percent === 80 ? 1.25 : 1;
+        const page = await instance.newPage({ viewport: { width, height }, deviceScaleFactor });
+        const errors = [];
+        if (percent != null) console.log(`人物融入：${percent}% 镜头，${width}×${height}，DPR ${deviceScaleFactor}`);
+        try {
+          await page.addInitScript(v => { window.__buildVersion = v; }, version);
+          await page.exposeFunction('__setViewport', (width, height) => page.setViewportSize({ width, height }));
+          page.on('pageerror', e => errors.push('脚本报错：' + String(e.stack || e).slice(0, 400)));
+          page.on('console', m => { if (m.text().startsWith('脚步')) console.log(m.text()); });
+          await page.goto(url);
+          await page.waitForFunction('window.__jy', null, { timeout: 120000 });
+          const result = await page.evaluate(async ([n, reference]) =>
+            (await import('/systems.js')).tests[n](reference), [name, name === '战斗对照' ? expected : (percent ?? null)]);
+          // 软件渲染会攒下没画完的帧。等它画完再关页，不拖住下一项的打开。
+          await page.evaluate(() => { const gl = window.__jy.view.r.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); });
+          bad.push(...[...result, ...errors].map(m => percent == null ? m : `${percent}%：${m}`));
+          if (percent != null) console.log(`人物融入：${percent}% ${result.length + errors.length ? '未通过' : '通过'}`);
+        } finally {
+          await page.close();
+        }
       }
+      return bad;
     });
   });
   console.log('浏览器合计 ' + elapsed(from) + ' 秒');

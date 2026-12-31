@@ -15,6 +15,7 @@ import { readSettings } from '../src/data/controls.js';
 import { FOES } from '../src/data/foes.js';
 import { TIERS } from '../src/data/gear.js';
 import { SKILLS, INNER, RESO } from '../src/data/arts.js';
+import { POST } from '../src/data/post.js';
 import { makeMap, cover } from '../src/data/maps.js';
 import * as RULES from '../src/data/rules.js';
 import * as SUMMIT from '../src/data/summit.js';
@@ -136,7 +137,7 @@ function makeSession(name) {
   game.controls = new LogicControls(game, ui);
   return {
     game, ui, view, NEW, rng, angDiff, closerChoices, makeFoe, makeMap, cover, FOES, TIERS, SKILLS, INNER, RESO,
-    RULES, SCHOOL, SUMMIT, COMBOS, LORE, SIDE, TRACES, T, A, DANGER: story.DANGER, STORY: { ...scenes, ...story },
+    RULES, SCHOOL, SUMMIT, COMBOS, LORE, SIDE, TRACES, T, A, POST, DANGER: story.DANGER, STORY: { ...scenes, ...story },
   };
 }
 
