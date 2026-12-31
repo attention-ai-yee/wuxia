@@ -167,7 +167,7 @@ varying vec2 vLighting;
 varying vec4 vCover;
 #endif
 uniform sampler2D tDeep; varying float vRelief;
-uniform vec3 uLeaves;
+uniform vec3 uLeaves; uniform vec4 uFigureLight;
 uniform vec2 uTexel; uniform float uSnow, uDeep; uniform vec3 uBounce; uniform vec2 uShadowDir;
 #ifdef MAIN_HERO
 varying vec4 vCel;
@@ -289,8 +289,10 @@ void main(){
     float bounce=dot(c,vec3(.299,.587,.114))/max(dot(indirect,vec3(.299,.587,.114)),.35);
     c=mix(c,bounce*indirect,.96*vLighting.y*envSh*envSh*(1.-skin*.8));
     c*=1.-envSh*.13;
+    c=max(vec3(0.),c+uShade*uFigureLight.y*envSh);
+    c=mix(c,c*uSun/max(dot(uSun,vec3(.299,.587,.114)),.35),uFigureLight.w*vLighting.y*(1.-envSh));
     // 衣料在暖阳下反光，冷天收住亮面，保留白衣上的墨线。
-    float warm=smoothstep(.04,.17,uSun.r-uSun.b);
+    float warm=smoothstep(.04,.17,uSun.r-uSun.b+uFigureLight.x);
     float dye=max(max(vTint.r,vTint.g),vTint.b)-min(min(vTint.r,vTint.g),vTint.b);
     float silk=1.-smoothstep(.12,.34,dye)*vTint.a;
     vec3 pale=vec3(.28,.35,.59)-vec3(.0,.05,.16)*smoothstep(.02,.14,vTint.b-vTint.r);
@@ -308,6 +310,8 @@ void main(){
     // 迎光微弱轮廓提气，再经高光压缩曲线压住白衣过曝，使之不冲破场景亮部也不触发泛光
     c+=uSun*rim*max(0.,-side)*.045*(1.-sh*.75);
     float l=dot(c,vec3(.299,.587,.114));
+    c+=vec3(uFigureLight.z*(1.-vLighting.y)*(1.-smoothstep(.16,.4,l)));
+    l=dot(c,vec3(.299,.587,.114));
     float knee=mix(.65,.71,uSnow), top=mix(.86,.91,uSnow);
     if(l>knee){ float o=l-knee, sp=top-knee; c*=(knee+sp*(o/(o+sp)))/l; }
   }

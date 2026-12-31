@@ -78,10 +78,12 @@ export function actorSampler(g, view) {
     const q = gl.width / view.w;
     const c = view.project(actor.x, actor.gy, actor.z);
     const h = view.project(actor.x, actor.gy + 2.4 * (actor.scale || 1), actor.z);
+    // 以旧的 640×360 近景为基准，保持同一世界范围，不因镜头或窗口大小改变周围取样。
+    const zoom = view.cam.zoom * view.h / 360;
     const y0 = Math.max(0, Math.round((view.h - c.y) * q));
     const y1 = Math.min(gl.height - 1, Math.round((view.h - h.y) * q));
-    const x0 = Math.max(0, Math.round((c.x - 42) * q));
-    const x1 = Math.min(gl.width - 1, Math.round((c.x + 42) * q));
+    const x0 = Math.max(0, Math.round((c.x - 42 * zoom) * q));
+    const x1 = Math.min(gl.width - 1, Math.round((c.x + 42 * zoom) * q));
     const bodyLo = y0 + (y1 - y0) * 0.14;
     const bodyHi = y0 + (y1 - y0) * 0.92;
     const torsoLo = y0 + (y1 - y0) * 0.30;
@@ -109,8 +111,8 @@ export function actorSampler(g, view) {
       }
     }
 
-    const sx0 = Math.max(0, Math.round((c.x - 125) * q));
-    const sx1 = Math.min(gl.width - 1, Math.round((c.x + 125) * q));
+    const sx0 = Math.max(0, Math.round((c.x - 125 * zoom) * q));
+    const sx1 = Math.min(gl.width - 1, Math.round((c.x + 125 * zoom) * q));
     const sy0 = Math.max(0, Math.round(y0 - (y1 - y0) * 0.3));
     const sy1 = Math.min(gl.height - 1, Math.round(y1 + (y1 - y0) * 0.5));
     for (let y = sy0; y <= sy1; y += 2) {

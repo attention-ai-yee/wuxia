@@ -362,7 +362,10 @@ const cases = ({ J, begin, nearest, steps }) => ({
     });
     g.hurtPlayer = real; return bad;
   },
-  人物融入() { return blend({ J, begin, full }); },
+  人物融入(percent) {
+    if (percent != null) J().ui.set.cameraSize = percent;
+    return blend({ J, begin, full });
+  },
   场景规范() {
     const bad = [], { game: g, view, THREE, RULES: { SCENE_RULE: R } } = J(), gl = document.getElementById('gl'), ctx = gl.getContext('webgl2'); void THREE;
     const shot = () => { view.render(); const d = new Uint8Array(gl.width * gl.height * 4); ctx.readPixels(0, 0, gl.width, gl.height, ctx.RGBA, ctx.UNSIGNED_BYTE, d); return d; };

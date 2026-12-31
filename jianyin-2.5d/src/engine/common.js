@@ -28,6 +28,7 @@ export const G = {
   uSnow: { value: 0 },
   uHaze: { value: 0 },
   uWind: { value: 1 },
+  uFigureLight: { value: new THREE.Vector4() },
   uWater: { value: -99 },
 };
 

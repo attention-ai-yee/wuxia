@@ -9,7 +9,7 @@ import { buildTerrain, buildWater, buildDeck, deckHeight, buildStairs, stairHeig
 import { Fx } from './fx.js';
 import { occlude } from './occlusion.js';
 import { SCENERY_BOUNDS, REACH } from '../data/visibility.js';
-import { QUALITY, DESKTOP, FOOT, CAMERA, cameraSize, LEAVES, TREE_SHADOW } from '../data/graphics.js';
+import { QUALITY, DESKTOP, FOOT, CAMERA, cameraSize, LEAVES, TREE_SHADOW, FIGURE_LIGHT } from '../data/graphics.js';
 import { DOWN, LENS, finish } from './optics.js';
 import { attachSets, updateSets, detachSets } from './district.js';
 import { sceneryVisibility } from './visibility.js';
@@ -178,6 +178,7 @@ export class View {
     }
     this.unload(); this.map = map; const L = map.light || {}, set = (u, v) => v && u.value.set(...v);
     set(G.uSun, L.sun || [1, .95, .84]); set(G.uShade, L.shade || [.5, .54, .66]); set(G.uFog, L.fog || [.86, .84, .76]); set(G.uFogRange, L.fogRange || [9, 34, .85, 0]);
+    set(G.uFigureLight, FIGURE_LIGHT[map.id] || [0,0,0,0]);
     set(G.uShadowDir, L.dir || [.95, .5]); G.uSnow.value = map.snow || 0; G.uWind.value = L.wind ?? 1; G.uWater.value = map.water ? map.water.y : -99;
     set(this.grade.uLift, L.lift || [.02, .02, .035]); set(this.grade.uGain, L.gain || [1.04, 1, .95]); this.grade.uSat.value = L.sat ?? 1;
     this.baseLight = {

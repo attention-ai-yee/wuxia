@@ -18,3 +18,10 @@ export const LEAVES = {
   x0:[.75,.955,1.01], w5:[.81,1,1.08], x3:[.79,.99,1.10],
 };
 export const TREE_SHADOW = { pine:.92, bamboo:1.01, bamboo2:1.01, willow:.94, peach:.86, maple:.92, camphor:.92, ginkgo:.92 };
+
+// 衣料受光：晴日衣纹、阴影反光、深色敌人反光、晴日暖光。与场景调色分开。
+export const FIGURE_LIGHT = {
+  town:[.125,0,0,0], grove:[.12,-.065,0,0],
+  fort:[0,0,.045,.1],
+  wudang:[0,.16,0,0], snow:[0,.07,0,0],
+};
