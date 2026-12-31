@@ -220,6 +220,82 @@ const cases = ({ J, begin, nearest, steps }) => ({
   绕路() { return detour({ J, begin, full, steps }); },
   共鸣() { return resonance({ J, begin, full, steps, until }); },
   // 从入口真实行走能否到达每个人物、出口、草药、木匣、首领
+  旧行迹落脚() {
+    const g=J().game,bad=[];
+    for(const [map,at] of [['temple',[-25,-35]],['temple',[38,-35]],['grove',[6,-32]],['wudang',[64,40]],['wudang',[99,14]],['wudang',[131,14]]]) {
+      begin(full({ map, at, main:17, lv:22, silver:1234, flags:{legacyMark:true} }));
+      const p=g.player;
+      if(g.map.id!==map||!g.walkable(p.x,p.z)||g.save.lv!==22||g.save.silver!==1234||!g.save.flags.legacyMark)
+        bad.push(map+' 旧行迹不能安全落脚或进度变化 '+at.join(','));
+      if(map==='temple'||map==='grove') {
+        if(Math.hypot(p.x-at[0],p.z-at[1])<.1) bad.push(map+' 失效旧位置未调整');
+      }
+      // 真实移动网格，至少能到达一个原地界的可用道路节点或固定人物。
+      const goals=[...g.map.exits,...g.map.npcs.filter(n=>n.id!=='walker')], seen=new Set(), q=[[p.x,p.z]];let found=false;
+      while(q.length&&!found) {
+        const [x,z]=q.pop(),k=Math.round(x)+','+Math.round(z);if(seen.has(k))continue;seen.add(k);
+        if(goals.some(n=>Math.hypot(n.x-x,n.z-z)<2)){found=true;break;}
+        for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const actor={x,z,rad:p.rad};g.move(actor,dx,dz);if(Math.hypot(actor.x-x-dx,actor.z-z-dz)<.3)q.push([actor.x,actor.z]);}
+      }
+      if(!found) bad.push(map+' 旧行迹落脚点仍不通路');
+    }
+    begin(full({map:'town',at:[-15,2.5],main:3}));
+    if(Math.hypot(g.player.x+15,g.player.z-2.5)>.1) bad.push('仍然有效的存档位置被改动');
+    return bad;
+  },
+  入口缓冲() {
+    const { game: g, makeMap, POST, STORY } = J(), bad = [];
+    const ids = Object.keys(POST.at), maps = ids.map(makeMap);
+    for (const m of maps) {
+      const main = Math.max(0, STORY.MAIN.findIndex(q => q.type === 'boss' && q.map === m.id));
+      const [x,z] = POST.at[m.id];
+      const points = [m.start || m.exits[0].at0 || [m.exits[0].x,m.exits[0].z],
+        ...maps.flatMap(o => o.exits.filter(e=>e.to===m.id).map(e=>e.at)), [x+.4,z+1.6]];
+      for (const at of points) {
+        begin(full({ map:m.id, main, at, lv:20 }));
+        const p=g.player, hp=p.hp, label=m.id+' '+at.join(',');
+        if (Math.hypot(p.x-at[0],p.z-at[1])>3) bad.push(label+' 落点偏移');
+        const enemies=()=>g.foes.filter(f=>!f.dead&&!f.dummy);
+        if (enemies().some(f=>Math.hypot(f.x-p.x,f.z-p.z)<12))
+          bad.push(label+' 入口十二米内有敌人');
+        let danger=false;
+        steps(480,()=>{ if(p.hp<hp || enemies().some(f=>f.aggro)) danger=true; });
+        if (danger || p.hp<hp || enemies().some(f=>f.aggro)) bad.push(label+' 原地八秒仍自动交战');
+      }
+    }
+    return bad;
+  },
+  山地连通() {
+    const g=J().game,bad=[];
+    for (const [id, main, minArea, landmarks] of [
+      ['wudang',13,11000,[[-14,24],[-11,-13],[16,-5],[42,5],[68,0],[98,26],[132,26],[131,50]]],
+      ['temple',11,17000,[[0,28],[0,4],[-48,-10],[-70,22],[-96,67],[-12,74]]],
+    ]) {
+      begin(full({ map:id, main }));
+      const m=g.map,p=g.player,key=(x,z)=>x+','+z;
+      // 不把悬桥算作陆地。每个网格仍用游戏的碰撞与移动判定。
+      const solid=(x,z)=>m.height(x,z)>=-.7 && !m.decks.some(k=>Math.abs(x-k.c[0])<(k.axis==='x'?k.len:k.wid)/2 && Math.abs(z-k.c[1])<(k.axis==='z'?k.len:k.wid)/2) && g.walkable(x,z);
+      const start=[Math.round(p.x),Math.round(p.z)],seen=new Set([key(...start)]),q=[start];
+      while(q.length) {
+        const [x,z]=q.pop();
+        for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+          const a=x+dx,b=z+dz,k=key(a,b);
+          if(seen.has(k)||!solid(a,b)) continue;
+          const [px,pz]=g.tryPos({rad:.4},a,b);
+          if(Math.hypot(px-a,pz-b)>.15) continue;
+          const actor={x,z,rad:.4};g.move(actor,dx,dz);
+          if(Math.hypot(actor.x-a,actor.z-b)>.2) continue;
+          seen.add(k);q.push([a,b]);
+        }
+      }
+      if(seen.size<minArea) bad.push(id+' 不过桥可连续走过的山地太少 '+seen.size);
+      for(const [x,z] of landmarks) {
+        const near=[-1,0,1].some(dx=>[-1,0,1].some(dz=>seen.has(key(x+dx,z+dz))));
+        if(!near) bad.push(id+' 山路不连贯 '+x+','+z);
+      }
+    }
+    return bad;
+  },
   地图可达() {
     const bad = [], g = J().game;
     for (const [id, main] of [['town', 0], ['grove', 4], ['valley', 7], ['fort', 9], ['temple', 11], ['wudang', 13], ['snow', 15]]) {
