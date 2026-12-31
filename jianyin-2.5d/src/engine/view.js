@@ -131,6 +131,7 @@ export class View {
   setQuality(q, options = this.options) {
     const profile = QUALITY[q], rt = this.rtMain;
     const { dof, bloom, atmosphere, scenery, dim } = this.options = options;
+    G.uWash.value = options.inkWash===false ? 0 : 1;
     const depth = dof && profile.dof > 0;
     if (rt.samples !== profile.samples || depth !== !!rt.depthTexture) {
       rt.dispose();

@@ -56,7 +56,7 @@ export async function profileCheck({ J, begin, full }) {
     }
     click('画面');
     const setting = id => ui.win.querySelector('[data-setting="'+id+'"]');
-    const prefs = ['q','fps','scenery','dof','bloom','atmosphere','cameraSize'];
+    const prefs = ['q','fps','scenery','dof','bloom','atmosphere','cameraSize','inkWash'];
     check(prefs.every(k=>setting(k)) && body.scrollWidth<=body.clientWidth+1 && body.scrollHeight<=body.clientHeight+1,
       '画面设置缺项或小窗口被遮挡');
     const select = (id,value) => {
@@ -65,6 +65,14 @@ export async function profileCheck({ J, begin, full }) {
       el.dispatchEvent(new Event('change'));
     };
     const v=g.view;
+    if(setting('inkWash')){
+      const wash=v.ter.mesh.material.uniforms.uWash;
+      check(ui.set.inkWash===true && wash.value===1,'默认画风不是淡彩水墨');
+      select('inkWash',false);
+      check(wash.value===0 && ui.set.inkWash===false,'没有恢复原画色彩');
+      select('inkWash',true);
+      check(wash.value===1 && ui.set.inkWash===true,'没有切回水墨');
+    }
     if (setting('cameraSize')) {
       check(ui.set.cameraSize===80 && v.cam.zoom===.8,'默认镜头没有采用八成比例');
       const p=g.player;

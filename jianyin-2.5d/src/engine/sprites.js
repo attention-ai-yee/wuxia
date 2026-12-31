@@ -304,7 +304,8 @@ void main(){
     // 暖色路面的反光会盖住半阴处的衣纹，只在衣料暗部补淡青墨。
     if(vCel.w>0.) {
       float foldShade=smoothstep(.18,.37,envSh)*(1.-smoothstep(.56,.95,envSh))*warm*lightCloth*(1.-skin);
-      c*=1.-vec3(.32,.29,.23)*foldShade;
+      // 淡墨场景压过暖色差时，半阴处多留一点衣纹，不抹掉人物轮廓。
+      c*=1.-vec3(.32,.29,.23)*foldShade*(1.+uWash*.95);
     }
 #endif
     // 迎光微弱轮廓提气，再经高光压缩曲线压住白衣过曝，使之不冲破场景亮部也不触发泛光
@@ -315,6 +316,9 @@ void main(){
     float knee=mix(.65,.71,uSnow), top=mix(.86,.91,uSnow);
     if(l>knee){ float o=l-knee, sp=top-knee; c*=(knee+sp*(o/(o+sp)))/l; }
   }
+  #ifdef PROP
+  c=inkTone(c,.30);
+  #endif
   c=fogged(c,vec3(vW.x,vW.y,vFoot.y));
   c=mix(c,vec3(1.,.95,.86),vFx.z*.45);
   c+=t.rgb*vGlow;
@@ -350,7 +354,7 @@ void main(){ float h=vUv.y*vH1-${FWD}/${DROP}; if(h>${WALL.height}) discard; flo
 const REFL_V = '#define MIRROR\n' + ATTRS + `uniform float uWater;
 void main(){ common_(); vec2 p=pose(); float y=uWater-(aPos.y-uWater)-p.y*${STRETCH.toFixed(5)}*.8;
   vec3 w=vec3(aPos.x+p.x+sin(y*5.+uTime*2.2)*.07, y, aPos.z+aSize.w+fallZ-deep(p)); vW=w; gl_Position=projectSprite(w); }`;
-const REFL_F = LIGHT_GLSL + VARY + RECOLOR + `void main(){ vec4 t=texture2D(map,vUv); if(t.a*vFx.w<.4) discard; gl_FragColor=vec4(fogged(lit(dress(t.rgb,vTint),.25,vec3(0.)),vW),1.); }`;
+const REFL_F = LIGHT_GLSL + VARY + RECOLOR + `void main(){ vec4 t=texture2D(map,vUv); if(t.a*vFx.w<.4) discard; gl_FragColor=vec4(fogged(inkTone(lit(dress(t.rgb,vTint),.25,vec3(0.)),.35),vW),1.); }`;
 
 /** 地面反光色，换图时更新：人物下半身会沾上脚下土地的颜色 */
 export const BOUNCE = { value: new THREE.Vector3(1, 1, 1) };

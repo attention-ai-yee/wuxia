@@ -62,7 +62,7 @@ export function settings(ui) {
     input.onchange=()=>{
       s[k]=entries[input.selectedIndex][0];
       if(k==='cameraSize') ui.G.view.setDistance(s[k]);
-      if(['q','scenery','dof','bloom','atmosphere','dim','weather'].includes(k)) ui.applySet();
+      if(['q','scenery','dof','bloom','atmosphere','dim','weather','inkWash'].includes(k)) ui.applySet();
       else ui.applySet2();
     };
     row.append(input);
@@ -80,6 +80,7 @@ export function settings(ui) {
     select(left,'立体布景','scenery',[[true,'立体'],[false,'原画']]);
     select(left,'天气','weather',WEATHER_CHOICES);
     select(right,'镜头距离','cameraSize',CAMERA_SIZES);
+    select(right,'画风','inkWash',[[true,'淡彩水墨'],[false,'原画色彩']]);
     const extra=[
       select(right,'景深','dof',choices),
       select(right,'泛光','bloom',choices),

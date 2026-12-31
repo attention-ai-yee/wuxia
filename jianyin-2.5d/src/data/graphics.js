@@ -10,7 +10,7 @@ export const FOOT = { offset: .119, width: 1.21, depth: 1.43 };
 export const CAMERA_SIZES = [[80,'远景 · 80%'],[90,'中景 · 90%'],[100,'近景 · 100%']];
 export const CAMERA = { size:80, reframe:.08, speed:8 };
 export const cameraSize = n => CAMERA_SIZES.some(([size])=>size===n) ? n : CAMERA.size;
-export const DESKTOP = { cameraSize:CAMERA.size, scenery: true, dof: true, bloom: true, atmosphere: true, fps: 60 };
+export const DESKTOP = { cameraSize:CAMERA.size, inkWash:true, scenery: true, dof: true, bloom: true, atmosphere: true, fps: 60 };
 
 // 墨竹和垂柳的黄绿色只落在叶面。银杏、枫叶和桃花保留各自的季节色。
 export const LEAVES = {

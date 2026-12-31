@@ -27,6 +27,7 @@ export const G = {
   uNoise: { value: null },
   uSnow: { value: 0 },
   uHaze: { value: 0 },
+  uWash: { value: 1 },
   uWind: { value: 1 },
   uFigureLight: { value: new THREE.Vector4() },
   uWater: { value: -99 },
@@ -50,7 +51,7 @@ vec3 pointLight(vec3 w,vec3 normal){
 `;
 
 export const LIGHT_GLSL = /* glsl */`
-uniform float uTime, uHaze; uniform vec3 uSun, uShade, uFog, uFocus; uniform vec4 uFogRange;
+uniform float uTime, uHaze, uWash; uniform vec3 uSun, uShade, uFog, uFocus; uniform vec4 uFogRange;
 uniform sampler2D uShadowTex, uLightTex, uNoise;
 const vec4 VIEW = vec4(${VIEW_W.toFixed(1)}, ${VIEW_N.toFixed(1)}, ${VIEW_S.toFixed(1)}, 0.);
 vec2 viewUv(vec2 xz){ return vec2((xz.x-uFocus.x)/VIEW.x+.5, 1.-(xz.y-uFocus.z+VIEW.y)/(VIEW.y+VIEW.z)); }
@@ -78,12 +79,23 @@ vec3 lit(vec3 c, float sh, vec3 lamp){
   vec3 r=mix(c,vec3(g),sh*.12)*k;
   return r+c*lamp;
 }
+// 淡墨压住杂色，纸色偏青灰，朱砂和暖色灯火仍作点缀。这里只调景物与远景。
+vec3 inkTone(vec3 c,float weight){
+  float l=dot(c,vec3(.299,.587,.114));
+  float red=smoothstep(.08,.23,c.r-max(c.g,c.b));
+  return mix(c,vec3(l)*vec3(.97,1.005,1.025),weight*(1.-red*.82)*uWash);
+}
 vec3 fogged(vec3 c, vec3 w){
   float d=uFocus.z-w.z;
   float f=smoothstep(uFogRange.x,uFogRange.y,d)*uFogRange.z;
   f=max(f,uFogRange.w*smoothstep(1.2,-1.5,w.y));
   f+=uHaze*smoothstep(2.8,17.,d)*(1.-f);
-  return mix(c,uFog,f);
+  // 远处淡墨和薄雾逐层叠开，脚下与交锋范围仍保留原来的清楚层次。
+  c=inkTone(c,.52*smoothstep(5.,29.,d));
+  float paper=smoothstep(10.,37.,d)*.20*uWash;
+  f=1.-(1.-f)*(1.-paper);
+  vec3 fog=mix(uFog,vec3(dot(uFog,vec3(.299,.587,.114)))*vec3(.99,1.,1.01),uWash*.4);
+  return mix(c,fog,f);
 }
 float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 float noise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);

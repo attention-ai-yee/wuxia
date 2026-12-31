@@ -64,6 +64,7 @@ export function readSettings(raw) {
   // 键位整体改版时一起重置瞄准方式，保留音量、画质等设置。
   const result = { ...DEFAULTS, ...saved, keys: defaultKeys(), combatKeys: 3 };
   result.cameraSize=cameraSize(result.cameraSize);
+  result.inkWash=result.inkWash!==false;
   if (saved?.combatKeys !== result.combatKeys) {
     result.autoAim = DEFAULTS.autoAim;
     return result;

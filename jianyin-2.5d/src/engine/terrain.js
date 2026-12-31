@@ -21,11 +21,14 @@ void main(){
   float big=fbm(p*.13), mid=fbm(p*.55+9.);
   // 换一处取样来打散重复；换处的界线收得很窄，两张图叠在一起会糊成一片。第二张只左右翻，草丛不能横过来
   vec2 u2=vec2(1.-u.x,u.y)*.87+vec2(.37,.21); float pick=fbm(p*.33+44.)+(fbm(p*1.7+3.)-.5)*.3;
-  #define TWO(t) mix(texture2D(t,u,-.6).rgb,texture2D(t,u2,-.6).rgb,smoothstep(.48,.52,pick))
+  float away=smoothstep(4.,26.,uFocus.z-vW.z);
+  float grain=mix(-.6,.36+1.05*away,uWash);
+  #define TWO(t) mix(texture2D(t,u,grain).rgb,texture2D(t,u2,grain).rgb,smoothstep(.48,.52,pick))
   vec3 dirt=TWO(tDirt)*cDirt, grass=TWO(tGrass)*cGrass, moss=TWO(tMoss)*cMoss;
   // 石板按块换取样位置并带一点冷暖，接缝处压进泥苔，大片铺地看不出同一张图在重复
   vec2 su=p*vec2(.125,.105); float cut=fbm(p*.16+71.)+(fbm(p*.9+13.)-.5)*.16, seam=smoothstep(.016,.0,abs(cut-.5))*smoothstep(.35,.6,mid);
-  vec3 slab=(cut>.5?texture2D(tSlab,su,-.5).rgb:texture2D(tSlab,vec2(1.-su.x,su.y)*1.13+vec2(.37,.61),-.5).rgb)*cSlab;
+  float stone=mix(-.5,.52+1.12*away,uWash);
+  vec3 slab=(cut>.5?texture2D(tSlab,su,stone).rgb:texture2D(tSlab,vec2(1.-su.x,su.y)*1.13+vec2(.37,.61),stone).rgb)*cSlab;
   slab*=(cut>.5?vec3(1.03,1.,.95):vec3(.95,.98,1.02))*(.86+.28*fbm(p*.33+5.));
   slab=mix(slab,mix(dirt,moss,.4)*.8,seam*.5);
   float e=(mid-.5)*.5;
@@ -60,6 +63,7 @@ void main(){
   // 地面退后一步：色淡一点、反差小一点，人物和房屋才站得出来
   c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.8); c=mix(c,vec3(.52,.49,.42),.1);
   c=lit(c,sh*.95,lampAt(p));
+  c=inkTone(c,mix(.08,.23,away));
   gl_FragColor=vec4(fogged(c,vW),1.);
 }`;
 
@@ -170,16 +174,19 @@ export function buildWater(map, ter) {
     float line=ripple(path-f*t*.72,vec2(.46,1.38),0.)+ripple(path-f*t+3.7,vec2(.73,2.1),5.)*.48;
     float glint=1.-smoothstep(.04,.14,length(fwidth(p)));
     float veil=smoothstep(.56,.85,eddy+n2*.14);
-    c+=line*(.15+veil*.095)*(1.-sh*.75)*vec3(.86,1.,.96);
+    c+=line*(.15+veil*.095)*(1.-sh*.75)*vec3(.86,1.,.96)*mix(1.,.61,uWash);
     c+=vec3(.065,.075,.067)*veil;
     float foam=1.-smoothstep(.018,.28,dep-.09*sin(uTime*1.25+n1*9.));
     c=mix(c,vec3(.86,.95,.91),foam*(.14+.32*n2));
     float spark=smoothstep(.83,.96,noise(p*vec2(3.4,8.)+vec2(uTime*.46,-uTime*.32)))*smoothstep(.51,.77,n1);
-    c+=spark*.24*glint*(1.-sh)*uSun;
+    c+=spark*.24*glint*(1.-sh)*uSun*mix(1.,.42,uWash);
     c=mix(c,vec3(.8,.88,.94)*(.86+n1*.25),uIce*smoothstep(.2,.6,n1+.25));
     vec3 lamp=lampAt(p+vec2(sin(p.y*6.+uTime*3.)*.25,-1.2));
     c=lit(c,max(sh*.8,cloudAt(p)*.55),vec3(0.))+lamp*.48;
     c=mix(c,c*vec3(.61,.79,.85),bed.b*.74);
+    // 水色由青碧收成淡墨，保留深浅、桥影、倒影及零星白浪。
+    c=inkTone(c,.78);
+    c=mix(c,c*mix(vec3(1.025,1.018,1.015),vec3(.89,.96,1.01),depth),uWash*.7);
     gl_FragColor=vec4(fogged(c,vW),mix(.68,.85,smoothstep(0.,1.2,dep))+uIce*.12);
   }` });
   const g = new THREE.PlaneGeometry(ter.W, ter.D).rotateX(-Math.PI / 2).translate(ter.x0 + ter.W / 2, w.y, ter.z0 + ter.D / 2);
@@ -266,5 +273,5 @@ function stoneMat(wood) {
       if(vK<1.5) c=mix(c,vec3(.9,.93,.97),uSnow*smoothstep(.4,.6,fbm(vW.xz))*.85);
       c*=.9+.2*fbm(vW.xz*.9);
       if(vK<.5) c*=1.-contactAt(vW.xz)*vec3(.74,.71,.64);
-      c=lit(c,max(shadowAt(vW.xz,2.)*.9,cloudAt(vW.xz)),lampAt(vW.xz)); gl_FragColor=vec4(fogged(c,vW),1.); }` });
+      c=lit(c,max(shadowAt(vW.xz,2.)*.9,cloudAt(vW.xz)),lampAt(vW.xz)); c=inkTone(c,.24); gl_FragColor=vec4(fogged(c,vW),1.); }` });
 }
