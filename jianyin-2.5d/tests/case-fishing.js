@@ -1,4 +1,4 @@
-// 钓鱼检查：四处水边共八个钓点均可到达；蓄力抛竿、黄金提竿、游鱼控势、抖竿破劲与断线；酒肆卖鱼烹菜与存档保留
+// 钓鱼检查：四处水边共八个钓点均可到达；蓄力抛竿、黄金提竿、收放线、抖竿破劲与断线；酒肆卖鱼烹菜与存档保留
 
 function reachable(g, tx, tz) {
   const S = .8, C = g.paths, p = g.player;
@@ -53,21 +53,33 @@ export async function fishing({ J, begin, full, steps }) {
       g.place(g.player, sp.x, sp.z);
       steps(2);
       check(g.near?.t === 'fish' && g.near.o.id === sp.id, `${sp.id} 站到钓点未出现下竿提示`);
-      const sess=ui.openFishing(sp);
+      const savedZoom=g.view.cam.zoom,savedFocus=g.view.focus.clone(),savedProjection=g.view.cam.projectionMatrix.clone();
+      const originalLook=g.view.look,originalRender=g.view.render;
+      let calls=0,sess;
+      g.view.look=function(...args){calls++;return originalLook.apply(this,args);};
+      g.view.render=function(...args){calls++;return originalRender.apply(this,args);};
+      try { sess=ui.openFishing(sp); J().tick(1/60); } finally {g.view.look=originalLook;g.view.render=originalRender;}
+      check(calls===0,`${sp.id} 水墨钓场打开与推进不应调用主地图取景或绘制`);
       const cv=ui.win?.querySelector('.fish-canvas'), box=ui.win?.querySelector('.win')?.getBoundingClientRect();
-      check(cv?.dataset.scene==='world' && cv.width>=880 && cv.height>=396,`${sp.id} 未取到地图实景`);
+      check(cv?.dataset.scene==='ink' && cv.dataset.paint===m && cv.width>=880 && cv.height>=396,`${sp.id} 未显示独立水墨钓场`);
+      const paint=new Image();paint.src='assets/fishing/water-'+m+'.webp';
+      try {await paint.decode();}catch{}
+      await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+      check(paint.naturalWidth>=880&&paint.naturalHeight>=396&&cv.dataset.paintReady==='true',`${sp.id} 水墨画本未完整载入`);
       check(ui.win?.querySelector('.fish-ui')?.dataset.phase==='cast' && !ui.win.querySelector('.fish-cast-control').hidden,`${sp.id} 未显示抛竿操作`);
       check(box && box.left>=0 && box.right<=innerWidth+1 && box.top>=0 && box.bottom<=innerHeight+1,`${sp.id} 垂钓窗口超出视口`);
+      check(box&&box.width>=innerWidth-1&&box.height>=innerHeight-1,`${sp.id} 未进入全屏水岸`);
+      check(Math.abs(g.view.cam.zoom-savedZoom)<.001&&g.view.focus.distanceTo(savedFocus)<.1&&g.view.cam.projectionMatrix.equals(savedProjection),`${sp.id} 进入独立钓场改变原地图镜头`);
       ui.close();
       check(!g.fishing && sess.phase==='cast',`${sp.id} 关闭后仍推进垂钓`);
     }
   }
 
-  // 3. 四步流程：蓄力抛竿 → 候漂 → 提竿 → 游鱼控势/抖竿破劲与断线
+  // 3. 四步流程：蓄力抛竿 → 候漂 → 提竿 → 收放线/抖竿破劲与断线
   begin(full({ map: 'town', main: 17, silver: 200 }));
   const spot = g.fishSpots[0];
 
-  // 3a. 死按不放导致气圈锁在右侧、鱼游离后必然断线
+  // 3a. 不理会挣扎预兆，持续强收应断线
   const sBreak = ui.openFishing(spot, { id: 'town_perch', ...F.FISH.town_perch });
   check(sBreak.phase === 'cast', `初始应为 cast 阶段，实际 ${sBreak.phase}`);
   sBreak.releaseCast(85);
@@ -84,15 +96,14 @@ export async function fishing({ J, begin, full, steps }) {
   sBreak.hook();
   check(sBreak.phase === 'reel' && sBreak.perfectBite, '咬钩初期提竿应进入 reel 并触发神钩破水');
   await new Promise(r=>requestAnimationFrame(r));
-  check(!ui.win.querySelector('.fish-reel-control').hidden && !ui.win.querySelector('.fish-track').hidden && ui.win.querySelector('.fish-cast-control').hidden,'收线期控鱼操作不完整');
+  check(!ui.win.querySelector('.fish-reel-control').hidden && !ui.win.querySelector('.fish-track') && ui.win.querySelector('.fish-cast-control').hidden && !ui.win.querySelector('.fish-water-hint').hidden,'收线期控鱼操作不完整');
   for (let i = 0; i < 400 && !sBreak.done; i++) {
-    if (sBreak.fishPos > 55) { sBreak.fishPos = 18; sBreak.fishTarget = 18; }
     sBreak.step(.05, true);
   }
-  check(sBreak.phase === 'snapped', `一直死拉脱圈未断线（状态 ${sBreak.phase}）`);
+  check(sBreak.phase === 'snapped', `一直死拉未断线（状态 ${sBreak.phase}）`);
   ui.close();
 
-  // 3b. 完美落竿 + 神钩破水 + 控鱼蓄满内劲抖竿破劲 → 起鱼、纪录与界面校验
+  // 3b. 完美落竿 + 神钩破水 + 稳收蓄满内劲抖竿破劲 → 起鱼、纪录与界面校验
   const sWin = ui.openFishing(spot, { id: 'town_crucian', ...F.FISH.town_crucian });
   check(!!ui.win?.querySelector('.fish-canvas') && !!ui.win?.querySelector('.fish-jolt'), '垂钓界面缺少水墨画布或抖竿按钮');
   sWin.releaseCast(85);
@@ -102,9 +113,9 @@ export async function fishing({ J, begin, full, steps }) {
   let jolted = false;
   for (let i = 0; i < 400 && !sWin.done; i++) {
     if (!jolted && sWin.qi >= 100) jolted = sWin.jolt();
-    if (!sWin.done) sWin.step(.05, sWin.fishPos > sWin.zonePos + 1);
+    if (!sWin.done) sWin.step(.05, sWin.resistance==='calm' && sWin.tension<70);
   }
-  check(sWin.phase === 'caught', `控制气圈收线未能起鱼（状态 ${sWin.phase}，进度 ${sWin.progress.toFixed(0)}）`);
+  check(sWin.phase === 'caught', `合理收放线未能起鱼（状态 ${sWin.phase}，进度 ${sWin.progress.toFixed(0)}）`);
   check(jolted, '未能蓄满内劲并触发抖竿破劲');
   check(sWin.weight > 0 && (g.save.fish?.best?.town_crucian || 0) === sWin.weight, '起鱼后未记录斤两与最重纪录');
   check((g.save.fish?.bag?.town_crucian || 0) >= 1, '钓上的鱼未入鱼篓');
@@ -113,6 +124,18 @@ export async function fishing({ J, begin, full, steps }) {
   await new Promise(r => requestAnimationFrame(r));
   const resText = ui.win?.querySelector('.fish-result')?.textContent || '';
   check(resText.includes(F.FISH.town_crucian.name) && resText.includes(F.formatWeight(sWin.weight)) && resText.includes(F.FISH.town_crucian.note), '起鱼结果卡未显示鱼名、斤两与说明');
+  const art=ui.win.querySelector('.fish-catch-art img');
+  try { await art?.decode(); } catch {}
+  check(art?.naturalWidth>100 && art?.naturalHeight>30,'鱼获画稿未正常显示');
+  for(const shape of ['broad','slim','long','perch','king']){
+    const image=new Image();image.src='assets/fishing/'+shape+'.webp';
+    try {await image.decode();}catch{}
+    check(image.naturalWidth>100&&image.naturalHeight>30,shape+' 鱼形画稿缺失');
+  }
+
+  // 浏览鱼获时点水面不应误开下一竿，只有明确的再抛操作才重开。
+  ui.win.querySelector('.fish-stage').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,button:0}));
+  check(g.fishing===sWin&&sWin.phase==='caught','点水面意外关闭鱼获');
   const retryBtn = ui.win?.querySelector('.fish-act');
   retryBtn?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0 }));
   check(g.fishing && g.fishing !== sWin && g.fishing.phase === 'cast', '点击再抛一竿未能立即开启新一轮');
@@ -137,27 +160,26 @@ export async function fishing({ J, begin, full, steps }) {
   );
   ui.close();
 
-  // 3c. 二十种鱼平衡校验：带 0.18 秒延迟的跟随控鱼（不靠抖竿）均应在 2.0–15.0 秒内起鱼
+  // 3c. 二十种鱼仍应在 2–15 秒内起鱼。分别按真实预兆延迟 0.18、0.5 秒操作，
+  // 不借抖竿、不调低要求；连续按住或一直放手都不能轻易成功。
   const bag = JSON.stringify(g.save.fish), silver = g.save.silver, streak0 = g._fishStreak;
   for (const [id, f] of Object.entries(F.FISH)) {
-    const s = new S.FishingSession(g, spot, { id, ...f });
-    s.releaseCast(60);
-    s.wait = .01;
-    s.step(.02, false);
-    s.biteElapsed = .7;
-    s.hook();
-    const dt = .05;
-    const hist = [];
-    let t = 0;
-    while (!s.done && t < 20) {
-      hist.push(s.fishPos);
-      const seen = hist.length > 4 ? hist[hist.length - 4] : hist[0];
-      const hold = seen > s.zonePos + 1.5;
-      s.step(dt, hold);
-      t += dt;
+    for(const delay of [.18,.5]){
+      const s = new S.FishingSession(g, spot, { id, ...f });
+      s.releaseCast(60);s.wait=.01;s.step(.02,false);s.biteElapsed=.7;s.hook();
+      const dt=.05,hist=[];let t=0;
+      while(!s.done&&t<20){
+        hist.push(s.resistance==='calm'&&s.tension<70);
+        const hold=hist[Math.max(0,hist.length-1-Math.round(delay/dt))];
+        s.step(dt,hold);t+=dt;
+      }
+      check(s.phase==='caught'&&t>2&&t<15,`「${f.name}」延迟 ${delay} 秒收放线：${s.phase}，用 ${t.toFixed(1)} 秒`);
     }
-    check(s.phase === 'caught' && t > 2.0 && t < 15.0, `「${f.name}」延迟控鱼结果 ${s.phase}，用了 ${t.toFixed(1)} 秒`);
   }
+  const slack=new S.FishingSession(g,spot,{id:'town_crucian',...F.FISH.town_crucian});
+  slack.releaseCast(60);slack.wait=.01;slack.step(.02,false);slack.hook();
+  for(let i=0;i<500&&!slack.done;i++)slack.step(.05,false);
+  check(slack.phase==='escaped','中钩后一直松手不收线，应脱钩');
   g.save.fish = JSON.parse(bag); g.save.silver = silver; g._fishStreak = streak0;
 
   // 见闻录里能看到钓过的鱼、最重纪录和一句习性

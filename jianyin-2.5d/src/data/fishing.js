@@ -10,19 +10,18 @@ export const FISHING_RULE = {
   start: 24,            // 普通提竿初始起鱼进度
   perfectCastBonus: 10, // 落竿如针初始进度加成
   perfectBiteBonus: 16, // 神钩破水初始进度加成
-  zoneMax: 28,          // 简单鱼控鱼气圈宽度（0-100 轨）
-  zoneMin: 21,          // 最难鱼王控鱼气圈宽度
-  zoneAccel: 220,       // 按住向右控竿加速度
-  zoneDrag: 205,        // 松手向左回落加速度
-  zoneMaxV: 76,         // 控鱼气圈最大移速
-  pullBase: 20,         // 套中鱼影时基础每秒起鱼进度
-  pullStreakMax: 7,     // 连续套中额外增速上限
-  loseProgress: 5.5,    // 脱出气圈时进度缓慢回落
-  strainBase: 12,       // 脱出气圈基础线力增长
-  strainDiff: 8,        // 难度线力系数
-  strainSurge: 11,      // 鱼猛冲且脱圈时额外线力
-  ease: 44,             // 套中鱼时线力回落速度
-  qiFill: 34,           // 套中鱼时内劲蓄积速度（满 100 可抖竿破劲）
+  calmFirst: .7,        // 起鱼后先给一段可收线的时间
+  warning: .46,         // 爆发前的可见水花预兆
+  surgeDuration: [1.12, 1.28], // 鱼挣扎持续，强拉必断
+  calmDuration: [1.18, 1.65],  // 两次挣扎间可收线
+  pullBase: 24,         // 按住收线时的进度
+  pullStreakMax: 6,     // 连续稳收额外增速
+  loseProgress: 5.5,    // 无谓放线会让鱼重新游远
+  strainBase: 7,        // 稳收同样有少量线力
+  strainDiff: 5,
+  strainSurge: 105,     // 鱼猛冲时强收极易断线
+  ease: 50,             // 放线卸力
+  qiFill: 34,           // 稳收时内劲蓄积速度（满 100 可抖竿破劲）
   joltProgress: 16,     // 抖竿破劲立即推进的起鱼进度
   joltEase: 36,         // 抖竿破劲卸去的线力
   joltStun: 1.25,       // 抖竿破劲定鱼秒数

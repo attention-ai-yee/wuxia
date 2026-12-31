@@ -84,7 +84,7 @@ function main() {
     const raw = Math.min(.1, (now - last) / 1000); last = now;
     // 抹平逐帧时间的细小抖动，欠下的时间慢慢补上，移动和镜头更匀
     let dt = raw; if (Math.abs(raw - sm) < .006) { sm += (raw - sm) * .12; debt += raw - sm; const c = debt * .1; debt -= c; dt = sm + c; } else { sm = raw; debt = 0; }
-    if (game.paused) upload(view.r, 1);
+    if (game.paused && !game.fishing) upload(view.r, 1);
     tick(dt); if (!game.paused && document.hasFocus()) pace(raw);
   };
   /** 跑不满五十帧时逐级降低内部分辨率；降了没有用（例如屏幕本身只有三十赫兹）就退回去，不再尝试 */
@@ -93,7 +93,8 @@ function main() {
     if (best && avg > best.avg * .93) { view.auto = best.auto; view.fixed = true; view.resize(); return; }
     if (view.auto <= .55) return; best = { avg, auto: view.auto }; view.auto = Math.max(.55, view.auto - .15); view.resize();
   };
-  const tick = dt => { game.controls.poll(dt); if (!game.map || ui.title) return; game.update(dt); view.render(); hud.draw(game, dt); if (!game.paused) { auto += dt; if (auto > 60) { auto = 0; if (game.player.hp > 0) game.persist(true); } } };
+  // 水墨垂钓有独立画布。全屏覆盖期间暂停背后的主地图绘制。
+  const tick = dt => { game.controls.poll(dt); if (!game.map || ui.title || game.fishing) return; game.update(dt); view.render(); hud.draw(game, dt); if (!game.paused) { auto += dt; if (auto > 60) { auto = 0; if (game.player.hp > 0) game.persist(true); } } };
   if (!location.hash.includes('manual')) requestAnimationFrame(frame);
   // 贴图取齐之后才放出来，检查和调试拿到的总是完整的游戏
   const expose = () => { window.__jy = { T, Cloud, HERB_KINDS: Object.keys(HERBS), game, view, ui, hud, tick, A, THREE, HAND, POSE, FOES, TIERS, SKILLS, INNER, RESO, COMBOS, makeMap, cover, TRACES, SIDE, LESSONS, ARENA, SCHOOL, SUMMIT, POST, DANGER: story.DANGER, RULES, SOUNDS, AMBIENT, SOUND_RULE, makeFoe, STORY: { ...scenes, ...story }, ENCOUNTERS, ENC_SYS, FISHING, FISH_SYS, DEED_DATA, DEED_SYS, CHATTER, LORE, ZONE_DATA, ZONE_SYS, WEATHER_DATA }; };
