@@ -1,5 +1,6 @@
 // 垂钓使用本地图实景而非另一张卡通图。取景一次，水纹和浮漂按实际水面坐标绘制，不推进世界时间。
 import { FISHING_RULE as R } from '../data/fishing.js';
+import { fishArt, preloadFishArt } from './fishArt.js';
 const W=1120,H=630;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -34,7 +35,7 @@ export function captureFishingScene(g,spot) {
   const p=g.player,near=Math.hypot(p.x-spot.x,p.z-spot.z)<2.5;
   const shore=near?p:{x:spot.x,z:spot.z,gy:v.ground(spot.x,spot.z)};
   const dx=center.x-spot.x,dz=center.z-spot.z,length=Math.hypot(dx,dz)||1;
-  let frame=null, project=null, line=null,cast=[],waterPoints=[],hand=null,tip=null;
+  let frame=null, project=null, line=null,cast=[],waterPoints=[],hand=null,tip=null,actorHeight=84;
   try {
     // 让岸边人物和真实的水域一起进入画面，避免在狭窄河岸把视线移到陆地。
     // 钓鱼用独立近景，优先水面占比大；南岸等朝向不同的钓点自动退一档，
@@ -80,7 +81,9 @@ export function captureFishingScene(g,spot) {
         }
         line=best?.ends;
       }
-      hand=project(shore.x,(shore.gy??v.ground(shore.x,shore.z))+1.05,shore.z);
+      const base=shore.gy??v.ground(shore.x,shore.z);
+      hand=project(shore.x,base+1.05,shore.z);
+      actorHeight=Math.abs(project(shore.x,base+1.75,shore.z).y-project(shore.x,base,shore.z).y);
       tip=project(shore.x+dx/length*2.8,(shore.gy??0)+2.75,shore.z+dz/length*2.8);
     }
   } catch {/* 图形设备临时不可用时保留水面操作，不影响垂钓状态机。 */}
@@ -90,7 +93,7 @@ export function captureFishingScene(g,spot) {
     v.cam.updateProjectionMatrix();v.look(previous.x,previous.y,previous.z,0,true);v.occlude([p],0,true);
   }
   const defaultPoint={x:W*.53,y:H*.52};
-  return {frame,cast,line,waterX:cast.length?cast.reduce((sum,p)=>sum+p.x,0)/cast.length/W:.5,hand:hand||{x:W*.92,y:H*.78},tip:tip||{x:W*.69,y:H*.32},point(s){
+  return {frame,cast,line,actorHeight,waterX:cast.length?cast.reduce((sum,p)=>sum+p.x,0)/cast.length/W:.5,hand:hand||{x:W*.92,y:H*.78},tip:tip||{x:W*.69,y:H*.32},point(s){
     if(s.phase==='reel'&&line&&waterPoints.length) {
       // 收线过程中鱼往最近的实际水面靠岸，仍能横向挣扎；不沿陆地或无关水面插值。
       const k=clamp(s.fishPos/100,0,1),inward=clamp(s.progress/110,0,.88);
@@ -123,25 +126,39 @@ function paintFloat(ctx,x,y,active,t) {
   ctx.strokeStyle='#dfc798';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(0,-19);ctx.lineTo(0,-15);ctx.stroke();ctx.restore();
 }
 
-// 鱼的体型、比例与鳍形按图鉴区分。仅在起鱼时出水，不把鱼画成操作图标。
-function leapingFish(ctx,fish,x,y,size,angle) {
-  const slender=['slim','long'].includes(fish?.shape),body=slender?.23:.37;
-  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(size,size);
-  const g=ctx.createLinearGradient(0,-15,0,15);
-  g.addColorStop(0,fish?.rare?'#c8a65c':'#38574e');g.addColorStop(.48,'#8fa99b');g.addColorStop(1,'#f5e8bd');
-  ctx.fillStyle='#758e76';ctx.strokeStyle='#334e43';ctx.lineWidth=1.5;
-  ctx.beginPath();ctx.moveTo(-19,0);ctx.lineTo(-37,-13);ctx.lineTo(-32,0);ctx.lineTo(-37,13);ctx.closePath();ctx.fill();ctx.stroke();
-  ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,0,27,27*body,0,0,Math.PI*2);ctx.fill();ctx.stroke();
-  ctx.fillStyle='#678271';ctx.beginPath();ctx.moveTo(-13,-27*body*.75);ctx.lineTo(-3,-15);ctx.lineTo(11,-27*body*.8);ctx.fill();
-  ctx.strokeStyle='#e7dfac';ctx.lineWidth=.8;for(let i=-18;i<13;i+=6){ctx.beginPath();ctx.arc(i,1,5,-1.1,1.1);ctx.stroke();}
-  ctx.fillStyle='#ece3c4';ctx.beginPath();ctx.arc(17,-3,3.8,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#1e332e';ctx.beginPath();ctx.arc(18,-3,1.8,0,Math.PI*2);ctx.fill();ctx.restore();
+// 鱼嘴为鱼线连接点。抛出水面后自然朝下悬垂，尾部单独弯动；不放大成图标。
+function leapingFish(ctx,fish,mouthX,mouthY,length,angle,t) {
+  const image=fishArt(fish?.shape),ready=image.complete&&image.naturalWidth>0;
+  ctx.save();ctx.translate(mouthX,mouthY);ctx.rotate(angle);
+  if(ready){
+    const h=length*image.naturalHeight/image.naturalWidth,iw=image.naturalWidth,ih=image.naturalHeight;
+    const cut=Math.round(iw*.30),tail=length*cut/iw,body=length-tail;
+    ctx.drawImage(image,cut,0,iw-cut,ih,-body,-h*.5,body,h);
+    // 沿画稿尾部连接处摆动，不改变鱼的整体长度。
+    ctx.save();ctx.translate(-body,0);ctx.rotate(Math.sin(t*26)*.26);
+    ctx.drawImage(image,0,0,cut,ih,-tail,-h*.5,tail+.15,h);ctx.restore();
+  }else{
+    ctx.globalAlpha=.8;ctx.fillStyle='#839488';
+    ctx.beginPath();ctx.ellipse(-length*.45,0,length*.43,length*.15,0,0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();
+}
+function catchSplash(ctx,x,y,t){
+  const duration=.78;
+  if(t>=duration)return;
+  const k=t/duration,alpha=1-k;
+  ellipse(ctx,x,y,8+k*60,2+k*18,'#f7ecda',alpha*.8,1.8);
+  ellipse(ctx,x,y,5+k*39,2+k*13,'#e5e3cf',alpha*.4,1.2);
+  ctx.save();ctx.fillStyle='#f3ecd4';for(let i=0;i<14;i++){
+    const a=(i*2.4+.2),speed=19+(i%5)*5,px=x+Math.cos(a)*speed*k,py=y+Math.sin(a)*speed*k*.32-32*Math.sin(k*Math.PI)*(1+(i%3)*.23);
+    ctx.globalAlpha=alpha*(.5+(i%4)*.1);ctx.beginPath();ctx.ellipse(px,py,1.1+(i%3)*.45,2.1+(i%2)*.7,a,0,Math.PI*2);ctx.fill();
+  }ctx.restore();
 }
 
 /** 取景画面铺满屏幕，操作的主要反馈就在水面。 */
 export class FishingScene {
   constructor(g,spot,cv) {
-    this.bg=captureFishingScene(g,spot);
+    preloadFishArt();this.bg=captureFishingScene(g,spot);
     cv.dataset.scene=this.bg.frame?'world':'fallback';
     const hand=this.bg.hand;cv.dataset.shore=hand.x>10&&hand.x<W-10&&hand.y>10&&hand.y<H-10?'visible':'outside';cv.dataset.wet=String(this.bg.cast.length);
     this.ctx=cv.getContext('2d');
@@ -169,7 +186,7 @@ export class FishingScene {
     y+=s.phase==='bite'?17+shift:shift*(s.nibbleFx>0?2:1);
     const {hand,tip}=bg,tension=clamp(s.tension/100,0,1);
     const load=s.phase==='cast'&&holding?s.castPower/100:0,throwT=s.phase==='wait'?clamp(since/.38,0,1):1;
-    const lift=s.phase==='caught'?Math.sin(Math.min(1,since/.8)*Math.PI)*33:reel&&holding?10:0;
+    const lift=s.phase==='caught'?Math.sin(Math.min(1,since/1.2)*Math.PI)*28:reel&&holding?10:0;
     let tx=tip.x+(reel?Math.sin(this.t*13)*(danger?5:1.5):0);
     let ty=tip.y+(reel?tension*34:0)-lift-load*45;
     if(s.phase==='wait'&&throwT<1)ty-=Math.sin(throwT*Math.PI)*50;
@@ -211,11 +228,17 @@ export class FishingScene {
       }
     }
     if(s.joltFx>0)ellipse(ctx,x,y,15+(1-s.joltFx)*75,5+(1-s.joltFx)*24,'#fff3b9',s.joltFx,3);
-    if(s.phase==='caught'&&since<1.05){
-      const p=this.landed||{x,y},k=clamp(since/.85,0,1),fx=mix(p.x,hand.x,k),fy=mix(p.y,hand.y,k)-Math.sin(k*Math.PI)*120;
-      ellipse(ctx,p.x,p.y,12+since*85,4+since*32,'#f8efd0',1-since/1.05,2.8);
-      leapingFish(ctx,s.fish,fx,fy,1+Math.sin(k*Math.PI)*.45,Math.sin(k*8)*.7);
-      ctx.strokeStyle='#f5ecd2';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(fx,fy);ctx.stroke();
+    if(s.phase==='caught'&&since<1.3){
+      const p=this.landed||{x,y},k=clamp(since/.95,0,1),eased=k*k*(3-2*k);
+      const fishLength=clamp(bg.actorHeight*(.15+.06*Math.sqrt(Math.max(1,s.weight))),18,56);
+      // 从最后的实际水面跃起，线头连接鱼嘴，然后小幅摆尾落向岸边。
+      const fx=mix(p.x,hand.x,eased),fy=mix(p.y,hand.y+10,eased)-Math.sin(k*Math.PI)*Math.min(58,bg.actorHeight*.67);
+      const swing=(1-eased)*.35*Math.sin(since*13)+.13*Math.sin(since*17);
+      const angle=mix(-.30,-Math.PI/2,eased)+swing;
+      catchSplash(ctx,p.x,p.y,since);
+      ctx.save();ctx.globalAlpha=1-clamp((since-1.04)/.26,0,1);
+      ctx.strokeStyle='#f6ecd3';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(fx,fy);ctx.stroke();
+      leapingFish(ctx,s.fish,fx,fy,fishLength,angle,since);ctx.restore();
     }
     return {x:x/W,y:y/H};
   }

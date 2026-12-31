@@ -116,6 +116,18 @@ export async function fishing({ J, begin, full, steps }) {
   await new Promise(r => requestAnimationFrame(r));
   const resText = ui.win?.querySelector('.fish-result')?.textContent || '';
   check(resText.includes(F.FISH.town_crucian.name) && resText.includes(F.formatWeight(sWin.weight)) && resText.includes(F.FISH.town_crucian.note), '起鱼结果卡未显示鱼名、斤两与说明');
+  const art=ui.win.querySelector('.fish-catch-art img');
+  try { await art?.decode(); } catch {}
+  check(art?.naturalWidth>100 && art?.naturalHeight>30,'鱼获画稿未正常显示');
+  for(const shape of ['broad','slim','long','perch','king']){
+    const image=new Image();image.src='assets/fishing/'+shape+'.webp';
+    try {await image.decode();}catch{}
+    check(image.naturalWidth>100&&image.naturalHeight>30,shape+' 鱼形画稿缺失');
+  }
+
+  // 浏览鱼获时点水面不应误开下一竿，只有明确的再抛操作才重开。
+  ui.win.querySelector('.fish-stage').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,button:0}));
+  check(g.fishing===sWin&&sWin.phase==='caught','点水面意外关闭鱼获');
   const retryBtn = ui.win?.querySelector('.fish-act');
   retryBtn?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0 }));
   check(g.fishing && g.fishing !== sWin && g.fishing.phase === 'cast', '点击再抛一竿未能立即开启新一轮');

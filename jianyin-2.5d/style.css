@@ -285,6 +285,40 @@ h1,h2,h3{font-family:Brush,KaiTi,serif;font-weight:400;margin:0}.dim{color:var(-
 .fish-result p{margin:.08em 0 0;font-size:.8em;line-height:1.35}
 .fish-result .fr-meta{color:#695331}
 .fish-result .fr-note{color:#5f6352}
+/* 鱼获小卷：出水动作在原景内完成，右侧或左侧展开写实鱼形小卷，不弹出大模态框。 */
+.fish-ui[data-phase=caught] .fish-panel{
+  width:min(25em,36vw);padding:.8em 1em .65em;gap:.55em;text-align:left;color:#3a493d;
+  background:linear-gradient(145deg,#f5edda,#ebe0c5);border:1px solid #cbb68c;
+  outline:1px solid #e9d8b5a0;outline-offset:4px;box-shadow:0 .5em 2.1em #162d2470;
+  animation:fish-catch-in .48s .42s both
+}
+@keyframes fish-catch-in{from{opacity:0;transform:translateY(8px);clip-path:inset(12% 0 0)}to{opacity:1;transform:none;clip-path:inset(0)}}
+.fish-ui[data-phase=caught] .fish-status{display:none}
+.fish-result.caught,.fish-result.caught.rare{display:grid;gap:.45em;background:none;border:0;padding:0;color:#334638}
+.fish-catch-header{display:flex;justify-content:space-between;align-items:center;color:#696a56;font-size:.78em;letter-spacing:.15em;border-bottom:1px solid #b9a78085;padding:0 0 .48em}
+.fish-catch-header em{display:grid;place-content:center;font:400 1.06em Brush,KaiTi,serif;color:#e9dabe;background:#a44336;border:1px double #f0dfb9;padding:.23em .28em;letter-spacing:.1em}
+.fish-catch-art{display:grid;place-items:center;position:relative;isolation:isolate;margin:0;height:clamp(6.3em,19vh,10em);background:radial-gradient(ellipse at center,#fcf6e5 0,#eee6d110 73%);overflow:hidden}
+.fish-catch-art::before,.fish-catch-art::after{content:"";position:absolute;border-radius:100%;border:1px solid #77918730;width:80%;height:23%;left:10%;bottom:5%;transform:rotate(-2deg);z-index:-1}
+.fish-catch-art::after{width:61%;height:14%;left:20%;bottom:10%}
+.fish-catch-art img{display:block;max-width:94%;max-height:94%;object-fit:contain;filter:drop-shadow(0 .28em .18em #3a493022)}
+.fish-catch-name{display:flex;align-items:baseline;justify-content:space-between;gap:.4em;padding:0 .1em}
+.fish-catch-name b{font:400 2.05em/1.1 Brush,KaiTi,serif;letter-spacing:.03em;color:#263f36}
+.fish-catch-name strong{font:400 1.43em/1 Brush,KaiTi,serif;color:#9b6636;white-space:nowrap}
+.fish-catch-tags{display:flex;gap:.25em;min-height:1.1em}
+.fish-catch-tags .fish-tag{background:transparent;border:1px solid #9b7657;color:#8a533a;margin:0;padding:.06em .4em;letter-spacing:.05em}
+.fish-catch-tags .fish-tag.rare{background:#bd8e481a;border-color:#b88a3c;color:#8b6228}
+.fish-result.caught .fr-note{font-size:.86em;line-height:1.65;color:#555b4c;margin:0 .1em}
+.fish-result.caught .fr-meta{display:flex;align-items:center;justify-content:space-between;gap:.5em;font-size:.82em;color:#786b50;padding:.5em .1em 0;border-top:1px solid #b9a78085}
+.fish-result.caught .fr-meta b{display:inline;font-size:inherit;color:#554c36}
+.fish-ui[data-phase=caught] .fish-act{background:#344f40;border-color:#2f483a;color:#f8ebcf;font-weight:500;letter-spacing:.1em}
+.fish-ui[data-phase=caught] .fish-act:hover{background:#436654;color:#fff4d8}
+.fish-ui[data-phase=caught] .fish-leave{color:#566454!important;border-color:#9a9275!important}
+.fish-ui[data-phase=caught] .fish-leave:hover{color:#fff4d2!important;background:#697b62!important}
+.fish-ui[data-phase=caught] .fish-how{color:#72745f}
+.fish-ui[data-phase=caught] .fish-how kbd{background:#d6c9ad;color:#58513f;border-color:#a9a186}
+@media(max-height:640px){.fish-ui[data-phase=caught] .fish-panel{width:min(24em,38vw);padding:.6em .8em .5em;gap:.38em}.fish-result.caught{gap:.30em}.fish-catch-art{height:clamp(5.3em,17vh,8em)}.fish-catch-name b{font-size:1.75em}.fish-catch-name strong{font-size:1.25em}.fish-result.caught .fr-note{font-size:.8em}}
+@media(max-width:700px){.fish-ui[data-phase=caught] .fish-panel,.fish-ui[data-phase=caught][data-controls-side="right"] .fish-panel{width:min(25em,92vw);left:4vw;right:auto}.fish-catch-art{height:5.5em}.fish-result.caught .fr-note{line-height:1.4}}
+@media(prefers-reduced-motion:reduce){.fish-ui[data-phase=caught] .fish-panel{animation:none}}
 .fish-bar-act{display:flex;gap:.55em;align-items:center}
 .fish-act{flex:1;min-width:0;touch-action:none;background:#e1d5af;color:#233b2d;border:1px solid #f4e7c0;font-weight:700;padding:.52em .65em}
 .fish-act:hover:not(:disabled){background:#f1e3b9;color:#233b2d}

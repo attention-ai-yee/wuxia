@@ -4,6 +4,7 @@ import { ATLAS } from '../data/maps.js';
 import { FishingSession, ensureFish, totalFish, sellFish, fishForDish, cookFishDish } from '../game/fishing.js';
 import { tabs } from './gear.js';
 import { FishingScene } from './fishingScene.js';
+import { fishArtUrl } from './fishArt.js';
 
 const el = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 
@@ -157,7 +158,7 @@ export function openFishing(ui, spot, fishOverride) {
         if(sess.isFirstCatch)tags.push('<em class="fish-tag new">初获</em>');
         if(sess.isNewRecord&&!sess.isFirstCatch)tags.push('<em class="fish-tag rec">新纪录</em>');
         resultEl.className='fish-result caught'+(f.rare||sess.grade==='king'?' rare':'');
-        resultEl.innerHTML=`<span class="fish-ic${f.rare?' rare':''}">${fishSvg(f.shape,f.rare)}</span><div><b>${f.name} · ${formatWeight(sess.weight)} ${tags.join(' ')}</b><p class="fr-meta">市价 ${f.price} 两 · ${STYLE_LABEL[f.style]||'稳游'} · 鱼篓已有 ${have} 尾</p><p class="fr-note">${f.note}</p></div>`;
+        resultEl.innerHTML=`<div class="fish-catch-header"><span>${ATLAS[f.map][2]} · 鱼获</span><em>收竿</em></div><figure class="fish-catch-art"><img src="${fishArtUrl(f.shape)}" alt="${f.name}" draggable="false"></figure><div class="fish-catch-name"><b>${f.name}</b><strong>${formatWeight(sess.weight)}</strong></div><div class="fish-catch-tags">${tags.join(' ')}</div><p class="fr-note">${f.note}</p><div class="fr-meta"><span>市价 <b>${f.price}</b> 两</span><span>${STYLE_LABEL[f.style]||'稳游'}</span><span>鱼篓已有 ${have} 尾</span></div>`;
       }else{resultEl.className='fish-result miss';resultEl.innerHTML=`<div><b>${phase==='snapped'?'鱼线崩断':'鱼已逃脱'}</b><p class="fr-note">${sess.note}</p></div>`;}
     }
   };
@@ -174,7 +175,7 @@ export function openFishing(ui, spot, fishOverride) {
     if(isAct(e)){e.preventDefault();e.stopPropagation();if(!e.repeat)press(true);}
   };
   const onKeyUp=e=>{if(isAct(e)){if(keyHeld&&sess.phase==='cast'&&sess.casting)sess.releaseCast();keyHeld=false;}};
-  for(const target of [actBtn,stage]){target.addEventListener('pointerdown',e=>{if(e.button===2){e.preventDefault();jolt();return;}if(e.button!==0)return;e.preventDefault();press(false);});target.addEventListener('contextmenu',e=>e.preventDefault());}
+  for(const target of [actBtn,stage]){target.addEventListener('pointerdown',e=>{if(e.button===2){e.preventDefault();jolt();return;}if(e.button!==0||(sess.done&&target===stage))return;e.preventDefault();press(false);});target.addEventListener('contextmenu',e=>e.preventDefault());}
   joltBtn.onclick=jolt;$('.fish-leave').onclick=()=>{cleanup();ui.close();};
   addEventListener('pointerup',onPointerUp);addEventListener('pointercancel',onPointerUp);addEventListener('blur',onBlur);addEventListener('keydown',onKeyDown,true);addEventListener('keyup',onKeyUp,true);
   const w=ui.frame(spot.name,box,'fish-win');w.classList.add('fish-shade');ui.onClose=cleanup;
