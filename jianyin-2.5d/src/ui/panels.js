@@ -5,7 +5,7 @@ import { addRoadButton, showRoad } from './roadNews.js';
 import { askingPrice, market } from '../game/roadState.js';
 import { cloudWin } from './cloud.js';
 import { at } from '../engine/files.js';
-import { posted, postBlock, ride as rideTo } from '../game/post.js';
+import { posted, atlasBlock, ride as rideTo } from '../game/post.js';
 import { pinZone } from '../game/directions.js';
 import { ZONES } from '../data/zones.js';
 import { REVIEW } from '../data/summit.js';
@@ -133,7 +133,7 @@ export class UI {
   medicineGift() { takeMedicine(this.G); }
   roadNews(fromKeeper=false) { if (fromKeeper) askKeeper(this.G); else showRoad(this); }
   atlas(ride = false) {
-    const G = this.G, s = G.save, b = el(`<div class="atlas"><img src="${at('assets/ui/map.webp')}" alt=""></div>`), m = MAIN[s.main], safe = !G.guide.active && !G.foes.some(f => f.aggro && !f.dead) && !G.arena && !G.escort && !G.rematch;
+    const G = this.G, s = G.save, b = el(`<div class="atlas"><img src="${at('assets/ui/map.webp')}" alt=""></div>`), m = MAIN[s.main], note = el('<p class="atlas-say" role="status"></p>');
     for (const k in ATLAS) {
       const [x, y, n] = ATLAS[k], open = s.main >= UNLOCK[k], here = G.map.id === k;
       const pend = mapPending(G, k), tags = [];
@@ -142,10 +142,12 @@ export class UI {
       if (pend.guard) tags.push(`强敌 ${pend.guard}`);
       if (pend.chest) tags.push(`木匣 ${pend.chest}`);
       const meta = tags.length ? tags.join(' · ') : '已清';
-      const q = el(`<button class="pin ${here ? 'here' : ''} ${m?.map === k ? 'goal' : ''}" data-map="${k}" style="left:${x}%;top:${y}%" ${ride && open && safe && !postBlock(G, k) ? '' : 'disabled'}>${n}<small>${here ? '身在此处' : !open ? '谢孤鸿把守' : posted(s, k) ? '驿站已通' : '驿站未到'}</small><span class="pin-meta">${meta}</span>${realmTag(s, k) ? `<span class="pin-realm">${realmTag(s, k)}</span>` : ''}</button>`);
-      q.onclick = () => { this.close(); ride && rideTo(G, k); };
+      const why = atlasBlock(G, k, ride);
+      const q = el(`<button class="pin ${here ? 'here' : ''} ${m?.map === k ? 'goal' : ''}" data-map="${k}" style="left:${x}%;top:${y}%" aria-disabled="${!!why}">${n}<small>${here ? '身在此处' : !open ? '谢孤鸿把守' : posted(s, k) ? '驿站已通' : '驿站未到'}</small><span class="pin-meta">${meta}</span>${realmTag(s, k) ? `<span class="pin-realm">${realmTag(s, k)}</span>` : ''}</button>`);
+      q.onclick = () => { if (why) { note.textContent = why; this.audio.play('deny'); return; } this.close(); rideTo(G, k); };
       b.append(q);
     }
+    b.append(note);
     const zones = ZONES[G.map.id] || [];
     if (zones.length) {
       const bar = el('<div class="atlas-local"></div>');

@@ -1,5 +1,6 @@
 // 驿站：走近就打通，找驿夫选去处
 import { POST } from '../data/post.js';
+import { UNLOCK } from '../data/story.js';
 
 export const posted = (s, id) => !!s.posts?.[id];
 /** 走到驿站跟前，记下这一处 */
@@ -13,6 +14,17 @@ export function stepPost(g) {
 export function postBlock(g, id) {
   if (id === g.map.id) return '身在此处';
   return posted(g.save, id) ? '' : '驿站还没走到过';
+}
+/** 舆图上点了去不了的地方，说给玩家听的原因。能去就返回空 */
+export function atlasBlock(g, id, atPost) {
+  if (id === g.map.id) return '你就在此处';
+  if (g.save.main < UNLOCK[id]) return '后山有白衣剑谢孤鸿守着，胜过他才能过去';
+  const first = posted(g.save, id) ? '' : `${POST.name[id]}还没走到过，要先步行去一趟`;
+  if (!atPost) return first || '远行请到驿站，找驿夫送你过去';
+  if (g.foes.some(f => f.aggro && !f.dead)) return '身边还有敌人，先脱身再上路';
+  if (g.escort) return '正在护镖，走完这趟再上路';
+  if (g.guide.active || g.arena || g.rematch) return '眼下有事在身，了结了再上路';
+  return first;
 }
 export function ride(g, id) {
   if (postBlock(g, id)) return;
