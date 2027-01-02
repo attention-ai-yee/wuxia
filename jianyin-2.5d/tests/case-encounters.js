@@ -1,4 +1,4 @@
-// 奇遇检查：18 件一次性奇遇 + 6 件可反复奇遇（每次进图至多 1 位）；
+// 奇遇检查：十三件，都只遇一次（每次进图至多一位）；每件都有选择留下的后果或前后相接；
 // 全部位于远离大路、首领、怪堆与营地的清静路侧；逐件触发与全选项验证、读档去重、首领战隐身
 
 function segDist(px, pz, pts) {
@@ -42,17 +42,15 @@ export function encounters({ J, begin, full, steps }) {
   const wildMaps = ['grove', 'valley', 'fort', 'temple', 'wudang', 'snow'];
 
   // 1. 数量、分布、后续、人数与报酬规范
-  check(E.ENCOUNTER_RULE.perVisit === 1, `每次进图奇遇上限应为 1，实际 ${E.ENCOUNTER_RULE.perVisit}`);
-  check(E.ENCOUNTERS.length === 18, `一次性奇遇应为 18 件，实际 ${E.ENCOUNTERS.length}`);
-  check(E.REPEAT_ENCOUNTERS.length === 6, `可反复奇遇应为 6 件，实际 ${E.REPEAT_ENCOUNTERS.length}`);
-  for (const m of wildMaps) {
-    const n = E.ENCOUNTERS.filter(e => e.map === m).length;
-    const rn = E.REPEAT_ENCOUNTERS.filter(e => e.map === m).length;
-    check(n === 3 && rn === 1, `${m} 奇遇应为 3 一次 + 1 可反复，实际 ${n}+${rn}`);
+  check(E.ENCOUNTERS.length === 13, `奇遇应为 13 件，实际 ${E.ENCOUNTERS.length}`);
+  for (const m of wildMaps) check(E.ENCOUNTERS.some(e => e.map === m), `${m} 没有奇遇`);
+  // 没有后果、也没有前因后续的事不该留在路上。
+  for (const e of E.ENCOUNTERS) {
+    check(!e.repeat, `${e.id} 又成了反复遇上的事`);
+    check(e.followOf || e.choices.some(c => c.flag), `${e.id} 做完没有留下什么`);
+    if (e.followOf) check(E.ENCOUNTER_BY_ID[e.followOf]?.choices.some(c => c.flag), `${e.id} 的前因 ${e.followOf} 已经没有了`);
   }
-  const followUps = E.ENCOUNTERS.filter(e => e.followOf);
-  check(followUps.length >= 8, `带后续奇遇不足 8 件（只有 ${followUps.length} 件）`);
-  for (const e of E.ALL_ENCOUNTERS) {
+  for (const e of E.ENCOUNTERS) {
     const cap = E.ENCOUNTER_RULE.capByMap[e.map] || 200;
     check(!!J().A.meta.char[e.sprite], `${e.id} 使用了不存在的立绘表 ${e.sprite}`);
     check(e.choices.length >= 2, `${e.id} 选项不足 2 个`);
@@ -65,11 +63,11 @@ export function encounters({ J, begin, full, steps }) {
     }
   }
 
-  // 2. 24 处奇遇位置可达性 + 远离大路、首领、怪堆、营地、桥头、出口、固定人物
+  // 2. 各处奇遇位置可达性 + 远离大路、首领、怪堆、营地、桥头、出口、固定人物
   for (const m of wildMaps) {
     begin(full({ map: m, main: 17 }));
     check(g.encounters.length <= 1, `${m} 进图刷出了超过 1 位奇遇人物（${g.encounters.length}）`);
-    const list = E.ALL_ENCOUNTERS.filter(e => e.map === m);
+    const list = E.ENCOUNTERS.filter(e => e.map === m);
     for (const def of list) {
       const a = S.spawnEncounter(g, def);
       check(g.walkable(a.x, a.z), `${m}/${def.id} 落点 (${a.x.toFixed(1)},${a.z.toFixed(1)}) 不可行走`);
@@ -106,7 +104,7 @@ export function encounters({ J, begin, full, steps }) {
     }
   }
 
-  // 3. 18 件一次性奇遇逐件触发、每个选项全部走一遍
+  // 3. 奇遇逐件触发、每个选项全部走一遍
   const drainDlg = () => {
     for (let i = 0; i < 20 && ui.dlg; i++) ui.dlgNext?.();
   };
@@ -134,7 +132,7 @@ export function encounters({ J, begin, full, steps }) {
     }
   }
 
-  // 4. 读档后已做奇遇不再出现；可反复奇遇按 repeatGap 间隔重出
+  // 4. 读档后已做奇遇不再出现；全部遇过以后不再来人
   {
     begin(full({ map: 'grove', main: 17, silver: 500, pill: 10, herbs: 10 }));
     g.foes = [];
@@ -154,19 +152,7 @@ export function encounters({ J, begin, full, steps }) {
       map: 'grove', main: 17,
       enc: { done: Object.fromEntries(E.ENCOUNTERS.filter(e => e.map === 'grove').map(e => [e.id, { choice: 0, at: 1 }])), rep: {}, visits: 0, chain: {} },
     }));
-    const repActor = g.encounters.find(e => e.enc.repeat);
-    check(!!repActor, '一次性做完后未刷出可反复奇遇');
-    if (repActor) {
-      const repId = repActor.id, gap = E.ENCOUNTER_RULE.repeatGap;
-      S.pickEncounterChoice(g, repActor, 0);
-      drainDlg();
-      for (let i = 1; i < gap; i++) {
-        g.enter('grove');
-        check(!g.encounters.some(e => e.id === repId), `可反复奇遇隔 ${i} 次进图就重出了`);
-      }
-      g.enter('grove');
-      check(g.encounters.some(e => e.id === repId), `可反复奇遇隔满 ${gap} 次进图后未重新出现`);
-    }
+    for (let i = 0; i < 5; i++) { check(!g.encounters.length, '奇遇都做完了还有人拦路'); g.enter('grove'); }
   }
 
   // 5. 战斗、首领、押镖、比试时不触发奇遇且首领/押镖期间退场隐身；救货郎后镇上杂货摊九折

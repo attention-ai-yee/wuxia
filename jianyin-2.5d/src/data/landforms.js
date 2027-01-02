@@ -1,7 +1,7 @@
 // 原街坊、山门、河道与道路不迁位。按各地地貌给野地加连续可走的自然缓坡，避免远处只有贴图和大片平地。
 import { smooth } from '../engine/common.js';
 import { FISH_SPOTS } from './fishing.js';
-import { ALL_ENCOUNTERS } from './encounters.js';
+import { ENCOUNTERS } from './encounters.js';
 
 const RELIEF = {
   // 冲积河街外侧是田园与低丘，不在商街上架山。
@@ -29,7 +29,7 @@ export function shapeLandscape(m) {
   }
   // 路口、地标、怪堆与互动点周围维持原坡度，树木按新的地面高度重新落脚。
   const pins=[...m.npcs,...m.exits,...m.herbs,...m.chests,...m.rests,...m.camps,...m.guards,
-    ...FISH_SPOTS.filter(p=>p.map===m.id),...ALL_ENCOUNTERS.filter(p=>p.map===m.id)]
+    ...FISH_SPOTS.filter(p=>p.map===m.id),...ENCOUNTERS.filter(p=>p.map===m.id)]
     .map(p=>[p.x,p.z,3.2,3.2]);
   for(const [,x,z,n] of m.spawns) pins.push([x,z,3+n,3.2]);
   if(m.boss) pins.push([m.boss.x,m.boss.z,m.id==='snow'?25:8,m.id==='snow'?25:7]);
