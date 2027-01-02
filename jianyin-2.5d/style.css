@@ -578,3 +578,23 @@ button.ghost,.x,.title nav button,.pin{box-shadow:none}
 .arts .info-in:has(.ninth) .layers { margin-block:.36em }
 .arts .inner:has(.ninth) .layers :is(th,td) { padding-block:.14em }
 .study-grid .ninth-detail { color:#543719; border-top:1px solid #ba9767; padding-top:.45em; margin:0 }
+
+/* 江湖风声：事件在上，三家在下 */
+.realm-head{display:flex;align-items:baseline;justify-content:space-between;gap:1em}
+.realm-head small{color:var(--dim)}
+.realm-events{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8em;margin:.6em 0 1em}
+.realm-events article{display:flex;align-items:center;justify-content:space-between;gap:.8em;padding:.6em .8em;background:#fff8e459;border:1px solid #b1966366}
+.realm-events h4{color:#983624}
+.realm-events small{color:#715a40}
+.realm-events button{flex:none;white-space:nowrap}
+.road-news .realm-stay{color:#725638}
+.realm-houses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.1em;margin-bottom:.9em}
+.realm-houses h4,.realm-houses b{color:var(--house)}
+.realm-houses b{float:right;font:600 .62em/2.2 Noto,sans-serif}
+.realm-houses i,.realm-houses i span{display:block;height:.35em;background:#39271020}
+.realm-houses i{margin-bottom:.35em}
+.realm-houses i span{background:var(--house)}
+.realm-houses button{margin-top:.4em;font-size:.85em}
+.road-tabs button:nth-child(4){order:-1}
+.pin .pin-realm{font:600 .44em Noto,sans-serif;color:#bfe0cb;white-space:nowrap}
+@media(max-width:800px){.realm-events{grid-template-columns:1fr}}

@@ -12,9 +12,9 @@ export const FAVOR = {
 };
 export function relations(s) {
   const r=s.road,f=s.flags,returned=f.recoveredLoads||0,paid=f.waybillPaid||0;
-  const escort=r.rescued*2+returned+(s.escorts||0)*2+paid;
-  const herbs=r.rescued+returned*2+(s.escorts||0);
-  const heat=Math.max(0,r.rescued+returned*2+paid-(f.huntersBeaten||0)*FAVOR.vendetta);
+  const escort=r.rescued*2+returned+(s.escorts||0)*2+paid+(s.realm?.bond.escort||0);
+  const herbs=r.rescued+returned*2+(s.escorts||0)+(s.realm?.herb||0);
+  const heat=Math.max(0,r.rescued+returned*2+paid-(f.huntersBeaten||0)*FAVOR.vendetta+(s.realm?.grudge.fort||0));
   return {escort,herbs,heat};
 }
 

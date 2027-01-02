@@ -1,5 +1,6 @@
 // 行囊里的药材、锻材清单，铁匠铺、药铺和杂货摊里的买料
 import { HERBS, ORES, ORE_SHOP, SMELT } from '../data/materials.js';
+import { campPrice } from '../game/realm.js';
 import { REMEDIES, readyRecipe } from '../data/medicine.js';
 import { GROCER_STOCK } from '../data/town.js';
 import { addHerb, addOre, herbOf, lacking, loose, oreOf, smelt } from '../game/materials.js';
@@ -55,7 +56,7 @@ export function herbShop(ui) {
   const p = document.createElement('p'); p.className = 'dim'; p.textContent = `银两 ${s.silver}`; b.append(p);
   for (const [id, h] of Object.entries(HERBS)) {
     if (h.rare) continue;
-    const c = ui.card('herb_' + id, 0, `${h.name}　有 ${herbOf(s, id)}`, h.note), cost = Math.round(h.price * 1.5);
+    const c = ui.card('herb_' + id, 0, `${h.name}　有 ${herbOf(s, id)}`, h.note), cost = Math.round(h.price * 1.5 * campPrice(s, 'herb'));
     c.append(button(cost + ' 两', s.silver < cost, () => { s.silver -= cost; addHerb(s, id); ui.audio.play('coins'); g.persist(true); herbShop(ui); })); b.append(c);
   }
   ui.frame('药材', b, 'narrow');
@@ -69,8 +70,8 @@ export function oreRows(ui, box) {
   c.append(button(SMELT.silver + ' 两', s.silver < SMELT.silver || Object.entries(SMELT.need).some(([id, n]) => oreOf(s, id) < n), () => { if (smelt(s)) { ui.audio.play('forge'); again(); } })); box.append(c);
   for (const [id, gate] of ORE_SHOP) {
     if (s.main < gate) continue;
-    const o = ORES[id], q = ui.card('ore_' + id, 0, `${o.name}　有 ${oreOf(s, id)}`, o.note);
-    q.append(button(o.price + ' 两', s.silver < o.price, () => { s.silver -= o.price; addOre(s, id); ui.audio.play('coins'); again(); })); box.append(q);
+    const o = ORES[id], cost = Math.round(o.price * campPrice(s, 'ore')), q = ui.card('ore_' + id, 0, `${o.name}　有 ${oreOf(s, id)}`, o.note);
+    q.append(button(cost + ' 两', s.silver < cost, () => { s.silver -= cost; addOre(s, id); ui.audio.play('coins'); again(); })); box.append(q);
   }
 }
 
@@ -83,7 +84,7 @@ export function grocerShop(ui) {
   const herbs = GROCER_STOCK.filter(([kind, , gate]) => kind === 'herb' && s.main >= gate);
   if (ores.length) b.append(title('锻材'));
   for (const [, id] of ores) {
-    const o = ORES[id], cost = Math.max(1, Math.round(o.price * disc)), c = ui.card('ore_' + id, 0, `${o.name}　有 ${oreOf(s, id)}`, o.note);
+    const o = ORES[id], cost = Math.max(1, Math.round(o.price * disc * campPrice(s, 'ore'))), c = ui.card('ore_' + id, 0, `${o.name}　有 ${oreOf(s, id)}`, o.note);
     c.append(button(cost + ' 两', s.silver < cost, () => {
       s.silver -= cost; addOre(s, id); ui.audio.play('coins'); g.persist(true); grocerShop(ui);
     }));
@@ -91,7 +92,7 @@ export function grocerShop(ui) {
   }
   if (herbs.length) b.append(title('药材'));
   for (const [, id] of herbs) {
-    const h = HERBS[id], cost = Math.max(1, Math.round(h.price * 1.4 * disc)), c = ui.card('herb_' + id, 0, `${h.name}　有 ${herbOf(s, id)}`, h.note);
+    const h = HERBS[id], cost = Math.max(1, Math.round(h.price * 1.4 * disc * campPrice(s, 'herb'))), c = ui.card('herb_' + id, 0, `${h.name}　有 ${herbOf(s, id)}`, h.note);
     c.append(button(cost + ' 两', s.silver < cost, () => {
       s.silver -= cost; addHerb(s, id); ui.audio.play('coins'); g.persist(true); grocerShop(ui);
     }));
