@@ -57,14 +57,14 @@ export async function hudCheck({ J, begin, full }) {
     const counts = { town: 2, grove: 6, valley: 5, fort: 5, temple: 7, wudang: 7, snow: 7 };
     for (const [id, n] of Object.entries(counts)) {
       const info = ui.win.querySelector('.pin[data-map="' + id + '"] .pin-meta')?.textContent || '';
-      if (id === 'town' && !info.includes('支线 17')) bad.push('舆图青溪镇未标出支线 ' + info);
+      if (id === 'town' && !info.includes('支线 16')) bad.push('舆图青溪镇未标出支线 ' + info);
       if (!info.split(' · ').includes('木匣 ' + n)) bad.push('舆图 ' + id + ' 应有木匣 ' + n + '，实际显示 ' + info);
     }
     ui.close();
     g.learn('jili');
     ui.open('map');
     const afterTea = ui.win.querySelector('.pin[data-map="town"] .pin-meta')?.textContent || '';
-    if (!afterTea.split(' · ').includes('支线 16')) bad.push('已有铁蒺藜后仍计入私茶旧账 ' + afterTea);
+    if (!afterTea.split(' · ').includes('支线 15')) bad.push('已有铁蒺藜后仍计入私茶旧账 ' + afterTea);
     ui.close();
   }
 

@@ -1,16 +1,14 @@
-// 路上的事（奇遇）：六张野外地图各三件一次性奇遇（共十八件，含九组跨图因果链），另有六件可反复遇上（每图一件）。
+// 路上的事（奇遇）：六张野外地图共十三件，都只遇一次。收进来的事要留下后果，或者交代一个人、一段江湖。
 // 全部放在清静路侧，远离大路、首领、怪堆与营地；不给武学与内功，报酬不超过同图一只木匣的两倍。
 
 export const ENCOUNTER_RULE = {
-  perVisit: 1,     // 每次进图最多出现几件
-  repeatGap: 4,    // 可反复奇遇至少隔几次进图再出
   maxFoes: 4,      // 奇遇开打最多几人
   capByMap: { grove: 180, valley: 160, fort: 240, temple: 240, wudang: 300, snow: 360 },
 };
 
-/** 18 件一次性奇遇（每张野外图 3 件），完整保留 9 组跨图因果事件 */
+/** 六组前后相接，其余各自成事 */
 export const ENCOUNTERS = [
-  // ================= 听竹林（3） =================
+  // ================= 听竹林 =================
   {
     id: 'g_escort', map: 'grove', x: -35, z: 9, minMain: 0,
     sprite: 'escort', name: '受伤的镖师', title: '竹林伤镖',
@@ -30,53 +28,15 @@ export const ENCOUNTERS = [
     intro: ['竹林边翻倒一只货担，货郎缩在担子后头，两名混混正伸手抢他的药包。', '「救命啊！这是送回青溪镇的货！」'],
     choices: [
       { text: '出手救下货郎', fight: { foes: [['thug', 2.2, .6], ['thug', -2, 1.1]] }, flag: ['peddler_saved', 'yes'], reward: { silver: 70, pill: 1 },
-        say: ['混混骂咧咧地亮出短刀：「哪来的多管闲事！」'], after: ['货郎连连作揖：「恩公日后去青溪镇杂货摊，报我名号一律九折！到了回春谷我再好好谢你。」'] },
+        say: ['混混骂咧咧地亮出短刀：「哪来的多管闲事！」'], after: ['货郎连连作揖：「恩公日后去青溪镇杂货摊，报我名号一律九折！」'] },
       { text: '掏二十两替他打发混混', need: { silver: 20 }, flag: ['peddler_saved', 'paid'], reward: { herbs: 2, ore: { shutie: 1 } },
         say: ['混混掂了掂银子转身走远。货郎感激涕零，塞给你几株药材，承诺镇上杂货摊往后给你九折。'] },
       { text: '趁乱捡两包散落的草药就走', flag: ['peddler_saved', 'looted'], reward: { herbs: 2, silver: 25 },
         say: ['你顺手抄起地上两包草药离开，背后只剩货郎的叹息。'] },
     ],
   },
-  {
-    id: 'g_chess', map: 'grove', x: 1, z: -6, minMain: 1,
-    sprite: 'scholar', dye: [.88, .92, .84, 0], name: '石上棋客', title: '竹林残局',
-    intro: ['一名青衫棋客坐在扁石前，面前摆着一盘只剩七子的围棋残局。', '「黑棋气紧，白棋虎口已成。少侠若肯落一子，输赢都有彩头。」'],
-    choices: [
-      { text: '弃边取中，扑入白棋眼位', flag: ['chess_met', 'sharp'], reward: { silver: 65, sp: 1 },
-        say: ['棋客抚掌大笑：「好一招倒脱靴！少侠眼力过人，这局算我输。日后武当云台若再相逢，必请你续下全盘。」'] },
-      { text: '稳守角地，先求活棋', flag: ['chess_met', 'steady'], reward: { silver: 45, pill: 1 },
-        say: ['棋客颔首：「不贪不躁，倒像练内家拳的性子。这瓶药和碎银拿去润喉。」'] },
-    ],
-  },
 
-  // ================= 回春谷（3） =================
-  {
-    id: 'v_peddler_gift', map: 'valley', x: -13, z: 8, minMain: 2, followOf: 'g_peddler',
-    sprite: 'porter', dye: [.86, .84, .96, 0], name: '来谷进药的货郎', title: '货郎重逢',
-    intro: g => {
-      const st = g.save.enc?.chain?.peddler_saved;
-      if (st === 'yes' || st === 'paid') return ['正是先前在听竹林救下的那位货郎，挑着满担药草朝你笑。', '「恩公又见面啦！我收了批好料，一直留着想报答你。」'];
-      if (st === 'looted') return ['挑着药担的货郎认出了你，脸色微变：「那天竹林里顺走我草药的，不就是你么？」'];
-      return ['一名过路货郎在坡边歇脚，担子里装着药草与熟铁：「少侠要换点路上用的物件么？」'];
-    },
-    choices: [
-      { text: '接下他的谢礼 / 买一份行囊药包', reward: { silver: 65, herbs: 2, ore: { shutie: 1 } },
-        say: ['货郎爽快地塞给你一包好药材与碎银：「青溪镇杂货摊随时欢迎少侠！」'] },
-      { text: '让他把多出的药草送去苏女医草庐', reward: { silver: 45, sp: 1 },
-        say: ['货郎竖起大拇指：「少侠仁义！我这就送去草庐，这番心意老天都记着。」'] },
-    ],
-  },
-  {
-    id: 'v_herb_thief', map: 'valley', x: -4, z: 26, minMain: 1,
-    sprite: 'youth', dye: [.76, .86, .68, 0], name: '抱药篮的采药童', title: '灵猴盗药',
-    intro: ['草坡边一名采药童气喘吁吁地指着树影：「一只灰毛猴儿叼走了我两株忍冬，还把药篮踹翻了！」'],
-    choices: [
-      { text: '拿一株草药引猴儿放下药包', need: { herbs: 1 }, flag: ['monkey_fed', 'kind'], reward: { silver: 55, herbs: 3 },
-        say: ['那猴儿嗅了嗅草药，乖乖把药包放下，临走冲你作了个揖，跃进桃林。采药童把多采的药分给你。'] },
-      { text: '纵步追赶吓跑猴儿夺回药包', flag: ['monkey_fed', 'chased'], reward: { silver: 75, pill: 1 },
-        say: ['你疾步截住去路，猴儿丢下药包吱吱逃走。采药童连声道谢，送你银两与伤药。'] },
-    ],
-  },
+  // ================= 回春谷 =================
   {
     id: 'v_monk_fake', map: 'valley', x: 14, z: 14, minMain: 3,
     sprite: 'hero', dye: [.92, .72, .36, 1], name: '化缘的胖和尚', title: '真假化缘',
@@ -91,7 +51,7 @@ export const ENCOUNTERS = [
     ],
   },
 
-  // ================= 赤沙寨（3） =================
+  // ================= 赤沙寨 =================
   {
     id: 'f_escort_map', map: 'fort', x: -37, z: 12, minMain: 5, followOf: 'g_escort',
     sprite: 'escort', name: '候在坡边的周平', title: '镖师报恩',
@@ -132,22 +92,7 @@ export const ENCOUNTERS = [
     ],
   },
 
-  // ================= 少室山（3） =================
-  {
-    id: 's_monkey_fruit', map: 'temple', x: -29, z: 29, minMain: 8, followOf: 'v_herb_thief',
-    sprite: 'picker', dye: [.8, .9, .78, 0], name: '看猴的采药僧', title: '灵猴衔草',
-    intro: g => {
-      const st = g.save.enc?.chain?.monkey_fed;
-      if (st === 'kind') return ['山道林畔，一只灰毛猴儿冲你吱吱叫个不停，嘴里竟衔着一包雪白药根。', '旁边僧人笑道：「这猴儿认得你！刚才从崖边采了药专等你呢。」'];
-      return ['一名山道僧人指着树梢：「那只淘气猴儿不知从哪衔来几株山药，谁靠近它就扔松果。」'];
-    },
-    choices: [
-      { text: '伸手接过猴儿衔来的药草', reward: { silver: 80, herbs: 4 },
-        say: ['猴儿把药包放到你掌心，翻了两个跟头窜上银杏树。'] },
-      { text: '把药草分一半给山寺药房', reward: { silver: 60, pill: 2, sp: 1 },
-        say: ['僧人合十致谢，回赠两瓶少林金创药。'] },
-    ],
-  },
+  // ================= 少室山 =================
   {
     id: 's_monk_repent', map: 'temple', x: -12, z: 23, minMain: 8, followOf: 'v_monk_fake',
     sprite: 'hero', dye: [.9, .74, .42, 1], name: '扫阶的新僧', title: '浪子回头',
@@ -175,22 +120,7 @@ export const ENCOUNTERS = [
     ],
   },
 
-  // ================= 武当云台（3） =================
-  {
-    id: 'w_chess_rematch', map: 'wudang', x: -35, z: 13, minMain: 10, followOf: 'g_chess',
-    sprite: 'scholar', dye: [.88, .92, .84, 0], name: '云台棋客', title: '云海续局',
-    intro: g => {
-      const st = g.save.enc?.chain?.chess_met;
-      if (st) return ['云台松下，当年听竹林那位棋客正对着云海摆棋。', '「真有缘！竹林那盘残局，今天可算能续完了。」'];
-      return ['松树石桌边坐着一名青衫棋客，邀你对弈一局：「云海起落，正好听子。」'];
-    },
-    choices: [
-      { text: '凝神破局，直指大龙', reward: { silver: 150, sp: 1 },
-        say: ['棋客收子叹服：「数月不见，少侠杀气更收放自如了。这袋银两与几句心法感悟，请笑纳。」'] },
-      { text: '以和棋收官，品茶论剑', reward: { silver: 110, pill: 2, ore: { bintie: 1 } },
-        say: ['棋客微笑举杯：「和而不争，倒是武当真意。这块压棋谱的镔铁归你了。」'] },
-    ],
-  },
+  // ================= 武当云台 =================
   {
     id: 'w_deserter_kin', map: 'wudang', x: -16, z: 5, minMain: 10, followOf: 'f_deserter',
     sprite: 'granny', dye: [.86, .9, .96, 0], name: '望山的阿婆', title: '云台候信',
@@ -221,7 +151,7 @@ export const ENCOUNTERS = [
     ],
   },
 
-  // ================= 寒山雪岭（3） =================
+  // ================= 寒山雪岭 =================
   {
     id: 'n_box_owner', map: 'snow', x: -24, z: 27, minMain: 13, followOf: 'f_box_dispute',
     sprite: 'guard', dye: [.74, .82, .94, 0], name: '雪道寻匣客', title: '雪岭旧匣',
@@ -271,63 +201,4 @@ export const ENCOUNTERS = [
   },
 ];
 
-/** 6 件可反复遇上的奇遇（每张野外图 1 件，至少隔四次进图再出） */
-export const REPEAT_ENCOUNTERS = [
-  {
-    id: 'r_g_vendor', map: 'grove', x: 24, z: 67, minMain: 1, repeat: true,
-    sprite: 'elder', dye: [.86, .92, .84, 0], name: '过路的游方郎中', title: '林间行医',
-    intro: ['游方郎中背着药箱在竹庐旁歇脚：「少侠气色不错，要拿草药换伤药，还是打听林中动静？」'],
-    choices: [
-      { text: '以两株草药换一瓶金创药和碎银', need: { herbs: 2 }, reward: { pill: 1, silver: 35 }, say: ['郎中仔细验过药草，爽快换给你新炼的金创药。'] },
-      { text: '讨教一招调息诀窍', reward: { silver: 25, herbs: 1 }, say: ['郎中笑着递上一株宁神草：「常走竹林，莫忘调匀呼吸。」'] },
-    ],
-  },
-  {
-    id: 'r_v_picker', map: 'valley', x: -21, z: -9, minMain: 2, repeat: true,
-    sprite: 'picker', dye: [.92, .96, .84, 0], name: '谷口采药人', title: '以银换草',
-    intro: ['采药人满载而归：「谷里草药旺，少侠若赶时间，二十两银子我匀你两株新鲜的。」'],
-    choices: [
-      { text: '花二十两买两株草药', need: { silver: 20 }, reward: { herbs: 2 }, say: ['采药人利索地包好两株鲜草递给你。'] },
-      { text: '帮他赶开附近游荡的毒蛇', reward: { silver: 35, herbs: 1 }, say: ['采药人连声道谢，塞给你一株草药与些许零钱。'] },
-    ],
-  },
-  {
-    id: 'r_f_merchant', map: 'fort', x: 39, z: 7, minMain: 6, repeat: true,
-    sprite: 'porter', dye: [.9, .82, .7, 0], name: '过路的铁匠学徒', title: '沙寨换铁',
-    intro: ['一名挑着废铁的学徒缩在石后：「山寨外捡了不少好铁料，三十两银子换一块团钢，少侠要不？」'],
-    choices: [
-      { text: '花三十两换一块团钢', need: { silver: 30 }, reward: { ore: { tuangang: 1 } }, say: ['学徒掂了掂银子，递给你一块沉甸甸的团钢。'] },
-      { text: '提醒他赶紧下山避开寨兵', reward: { silver: 40, ore: { shengtie: 1 } }, say: ['学徒道谢离开，顺手留下一块生铁。'] },
-    ],
-  },
-  {
-    id: 'r_s_monk', map: 'temple', x: 15, z: 24, minMain: 7, repeat: true,
-    sprite: 'hero', dye: [.94, .76, .42, 1], name: '云游化缘僧', title: '山道结缘',
-    intro: ['云游僧双手合十：「施主行色匆匆，若舍得一株草药或十两香火，老衲赠你一瓶自炼药膏。」'],
-    choices: [
-      { text: '施舍十两香火换伤药', need: { silver: 10 }, reward: { pill: 2 }, say: ['僧人微笑奉上两瓶金创药：「善哉善哉。」'] },
-      { text: '合十问安，讨一句禅偈', reward: { silver: 35, herbs: 1 }, say: ['僧人赠你一株清心草：「步稳则心安。」'] },
-    ],
-  },
-  {
-    id: 'r_w_taoist', map: 'wudang', x: 59, z: 19, minMain: 10, repeat: true,
-    sprite: 'elder', dye: [.76, .88, .98, 0], name: '采风的云游道人', title: '云台论道',
-    intro: ['云游道人拂尘一甩：「山上云深，少侠若有兴致，切磋两式或交换丹药皆可。」'],
-    choices: [
-      { text: '以武会友过两招', fight: { foes: [['disciple', 2.4, 0]] }, reward: { silver: 145, pill: 2 }, say: ['道人挥袖应招：「请！」'], after: ['道人抚须大笑，赠你丹药与盘缠。'] },
-      { text: '聊半盏茶功夫道家养气', reward: { silver: 65, herbs: 2 }, say: ['道人听得投机，赠你两株山上采的草药。'] },
-    ],
-  },
-  {
-    id: 'r_n_hunter', map: 'snow', x: -3, z: -5, minMain: 12, repeat: true,
-    sprite: 'guard', dye: [.82, .86, .94, 0], name: '烤火的雪山猎户', title: '雪原烤火',
-    intro: ['雪岭猎户在石背烤火：「雪大路滑，少侠烤会儿火再走？我这儿还有多出来的暖身药和铁料。」'],
-    choices: [
-      { text: '花四十两换两瓶金创药和一块熟铁', need: { silver: 40 }, reward: { pill: 2, ore: { shutie: 1 } }, say: ['猎户乐呵呵地递上药瓶与熟铁：「雪山上可别省着药！」'] },
-      { text: '坐下烤火，帮他添几把枯枝', reward: { silver: 85, herbs: 2 }, say: ['火光暖融融的，猎户临别送你两株雪地草药和碎银。'] },
-    ],
-  },
-];
-
-export const ALL_ENCOUNTERS = [...ENCOUNTERS, ...REPEAT_ENCOUNTERS];
-export const ENCOUNTER_BY_ID = Object.fromEntries(ALL_ENCOUNTERS.map(e => [e.id, e]));
+export const ENCOUNTER_BY_ID = Object.fromEntries(ENCOUNTERS.map(e => [e.id, e]));

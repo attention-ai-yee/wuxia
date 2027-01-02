@@ -2,7 +2,7 @@ import { markSites } from './districts.js';
 import { stones } from './pilgrimage.js';
 // 七处江湖地界。单位为米，x 向东、z 向南；视线始终由南向北，所以屋舍坐北朝南，河道在南侧最好看
 import { FISH_SPOTS } from './fishing.js';
-import { ALL_ENCOUNTERS } from './encounters.js';
+import { ENCOUNTERS } from './encounters.js';
 import { POST } from './post.js';
 import { rng, pathDist, smooth, lerp } from '../engine/common.js';
 import { BYWAYS, openByway } from './byways.js';
@@ -335,7 +335,7 @@ export function cover(m, p) {
   return { deck, wet: wet / n, root };
 }
 // 人、药丛、箱子、钓点、奇遇和出口南边几步之内不栽树，否则正好挡住
-const MEET = [...FISH_SPOTS, ...ALL_ENCOUNTERS];
+const MEET = [...FISH_SPOTS, ...ENCOUNTERS];
 const blocks = (m, p) => { const h = (p.h || TALL[p.k][0]) * (p.s || 1); return p.z < m.oz + m.d / 2 && [...m.npcs, ...m.herbs, ...m.chests, ...m.exits, ...MEET.filter(q => q.map === m.id)].some(q => Math.abs(q.x - p.x) < h * (q.to || q.map ? .4 : .3) && p.z - q.z > .2 && p.z - q.z < (q.to || q.map ? h * 1.6 : 5)); };
 // 新路接在既有树林里。给镜头留出从人物脚下到前景树冠的一段视线。
 function inView(m, p) {

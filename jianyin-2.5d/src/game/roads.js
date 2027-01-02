@@ -1,4 +1,5 @@
 import { drawActor } from './actor.js';
+import { raidShift } from './realm.js';
 import { closeBill, dispatch, stepHunt } from './favor.js';
 import { hasAid, FAVOR } from '../data/favor.js';
 import { retreat, signal, stepPursuit } from './pursuit.js';
@@ -17,7 +18,7 @@ function depart(g,w) {
   const max=clamp(50+guard,R.minLife,R.maxLife);
   // 每次发车独立确定局势，离开或重读行迹不重掷，也不消耗战斗随机数。
   const relief=clamp(guard-bandits+R.relief.base,R.relief.min,R.relief.max);
-  const count=bandits>=R.hard ? 3 : bandits<=R.weak ? 1 : 2;
+  const count=Math.max(1,(bandits>=R.hard ? 3 : bandits<=R.weak ? 1 : 2)+raidShift(g.save));
   w.cart={id:w.serial,x,z,i:1,phase:'travel',hp:max,max,dist:0,age:0,
     help:guard-bandits>=R.relief.guaranteed || (w.serial>1 && (w.serial*37+23)%100<relief), lives:Array(count).fill(1),kills:0};
   if(g.save.flags.messageCart===w.serial) {

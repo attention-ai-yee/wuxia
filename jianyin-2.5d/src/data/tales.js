@@ -1,4 +1,4 @@
-// 第二轮新增十件支线（听竹林、回春谷、赤沙寨、少室山、武当云台各两件）。
+// 第二轮新增的八件支线。
 // 每件四至五步，至少一处选择改变结果，至少一次非战斗环节；不奖励武学与内功。
 
 const visit = (npc, text, lines, extra = {}) => ({ type: 'talk', npc, text, lines, ...extra });
@@ -6,7 +6,7 @@ const hunt = (map, kind, n, text) => ({ type: 'kill', map, kind, n, text });
 const spot = (map, x, z, title, text, say) => ({ type: 'place', map, x, z, title, text, say });
 
 export const TALES = {
-  // ================= 听竹林（2） =================
+  // ================= 听竹林 =================
   tale_bamboo_flute: {
     title: '竹笛遗音', npc: 'keeper', gate: 4, reward: { silver: 55, sp: 1 },
     intro: [
@@ -62,34 +62,7 @@ export const TALES = {
     ],
   },
 
-  // ================= 回春谷（2） =================
-  tale_bitter_root: {
-    title: '苦根试汤', npc: 'doctor', gate: 7, reward: { silver: 75, herbs: 2 },
-    intro: [
-      '毒娘子留下的旧药田里，有一种根须发黑的苦草，熬出来极苦，却能压住陈年寒痹。',
-      '只是药性太烈，我拿不准该缓熬还是猛煎。你先替我去谷东石畔采些样本，再带给白老掌眼。',
-    ],
-    steps: [
-      spot('valley', 28, -14, '谷东石畔', '去回春谷东侧石畔查看苦根长势',
-        '阴湿石缝里钻出一簇紫黑草根，切口泛出清苦药香，根须纠缠在溪水冲出的砂石里。'),
-      { type: 'herbs', npc: 'doctor', n: 4, text: '凑齐四株草药交给苏女医作药引',
-        lines: ['药引齐了。我把苦根晒干切了片，你带去青溪镇上街问问白老郎中，看用哪路火候最稳。'] },
-      visit('elder', '请白老郎中定夺苦根煎法', [
-        '这味苦根性子倔得很。缓熬十个时辰能去火毒，猛火快煎则药效峻烈。少侠怎么看？',
-      ], {
-        pick: [
-          { text: '用文火缓熬，宁慢勿伤经脉', key: 'slow', bonus: { sp: 1, herbs: 2 },
-            say: ['白老抚须微笑：「正合医理。治病如练功，最忌急功近利。」他分给你两株上好药草。'] },
-          { text: '用武火急煎，专攻顽疾沉疴', key: 'fast', bonus: { silver: 50, ore: { shengqi: 1 } },
-            say: ['白老叹道：「猛药去沉疴，险是险些，倒也干脆。」他另赠你一罐封药坛用的生漆与银两。'] },
-        ],
-      }),
-      visit('doctor', '回回春草庐把定好的方子告诉苏女医', [
-        '有白老和少侠一起把关，这味苦根总算能派上正用场了。',
-      ]),
-    ],
-  },
-
+  // ================= 回春谷 =================
   tale_wine_jar: {
     title: '桃下埋坛', npc: 'duan', gate: 9, reward: { silver: 80, ore: { shengqi: 1 } },
     intro: [
@@ -115,33 +88,7 @@ export const TALES = {
     ],
   },
 
-  // ================= 赤沙寨（2） =================
-  tale_salt_cart: {
-    title: '盐车归途', npc: 'escortmaster', gate: 9, reward: { silver: 110, sp: 1 },
-    intro: [
-      '早先有一辆运官盐的木车陷在赤沙寨西道，车夫逃回青溪镇，车轴却折在那里。',
-      '如今寨里松动了不少，少侠若去赤沙寨，顺道看看那辆车还能不能拉回来。',
-    ],
-    steps: [
-      spot('fort', -32, 6, '赤沙西道', '去赤沙寨西道查看陷落的盐车',
-        '盐袋早被风沙吹散一半，车底那根熟铁包芯的车轴却还结实，只被几名赤沙悍匪拿来当练力石墩。'),
-      hunt('fort', 'brute', 2, '击退赤沙寨霸占盐车的悍匪'),
-      visit('smith', '把卸下的铁车轴带回铁匠铺请老陈看', [
-        '好一根熟铁包钢的大轴，可惜弯了寸许。要拆了重锻，还是敲直了还给盐商，少侠定吧。',
-      ], {
-        pick: [
-          { text: '敲直车轴，原样送还商号', key: 'restore', bonus: { silver: 80 },
-            say: ['老陈连敲二十锤将车轴校正，商号掌柜喜出望外，另补上一笔重谢银两。'] },
-          { text: '回炉拆炼，打成两块好团钢', key: 'smelt', bonus: { ore: { tuangang: 2 } },
-            say: ['炉火旺烧半个时辰，老陈夹出两块雪亮团钢递给你：「废车变好钢，痛快！」'] },
-        ],
-      }),
-      visit('escortmaster', '回威远镖局向沈镖头复命', [
-        '车夫总算能向东家交代了。江湖上走货，最讲究有始有终。',
-      ]),
-    ],
-  },
-
+  // ================= 赤沙寨 =================
   tale_banner_ash: {
     title: '旧旗灰烬', npc: 'smith', gate: 10, reward: { silver: 120, ore: { tuangang: 1 } },
     intro: [
@@ -167,7 +114,7 @@ export const TALES = {
     ],
   },
 
-  // ================= 少室山（2） =================
+  // ================= 少室山 =================
   tale_bell_crack: {
     title: '裂钟余响', npc: 'monk', gate: 11, reward: { silver: 140, learn: 'qishang' },
     intro: [
@@ -222,7 +169,7 @@ export const TALES = {
     ],
   },
 
-  // ================= 武当云台（2） =================
+  // ================= 武当云台 =================
   tale_cloud_ink: {
     title: '云台题壁', npc: 'taoist', gate: 13, reward: { silver: 160, learn: 'huagu' },
     intro: [

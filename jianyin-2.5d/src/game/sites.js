@@ -1,4 +1,5 @@
 import { secured } from './roadState.js';
+import { campPlan, campFell, holder, friendly } from './realm.js';
 import { guardHearts } from './heartRoad.js';
 // 野地里的营地、守关强敌和歇脚处。布置在 data/wilds.js，数值在 data/rules.js 的 SITE
 import { LEVEL, SITE, foeLevel } from '../data/rules.js';
@@ -19,17 +20,26 @@ export function depth(m) {
 
 const book = s => (s.sites ??= { trips: 0, camp: {}, guard: {} });
 /** 营地清过之后，要再出几趟远门才会被占回去 */
-export const campBack = (s, id) => { const at = book(s).camp[id]; return at === undefined || book(s).trips - at >= SITE.back; };
+export const campBack = (s, id) => { if (holder(s, id)) return true; const at = book(s).camp[id]; return at === undefined || book(s).trips - at >= SITE.back; };
+
+const spawner = g => (kind, x, z, lv, over = {}) => { const f = makeFoe(kind, x, z, lv, over); seasoned(g.save, f); g.place(f, x, z); f.hx0 = f.x; f.hz0 = f.z; g.foes.push(f); return f; };
+/** 布好一处营地的守军。中途接下攻寨的差事，友方营地也走这里 */
+export function openCamp(g, at, c = campPlan(g, at) || at) {
+  const s = g.save, lv = g.foeLv() + LEVEL.camp, put = spawner(g);
+  const site = { ...c, type: 'camp', first: book(s).camp[c.id] === undefined }, tag = { site: c.id, ...c.skin };
+  for (const [kind, dx, dz, n] of c.foes) for (let i = 0; i < n; i++) put(kind, c.x + dx + (i - (n - 1) / 2) * 1.7, c.z + dz + (i % 2) * 1.1, lv, tag);
+  const boss = put(c.chief[0], c.x, c.z - 2.2, lv, tag); promote(boss, c.chief[1], c.chief[2]);
+  site.n = g.foes.filter(f => f.site === c.id).length; g.sites.push(site);
+}
 
 export function enterSites(g) {
   const s = g.save, m = g.map; g.sites = []; if (m.safe || g.escort) return;
   book(s).trips++; const base = foeLevel(m.lv || 1, s.cycle);
-  const put = (kind, x, z, lv, over = {}) => { const f = makeFoe(kind, x, z, lv, over); seasoned(s, f); g.place(f, x, z); f.hx0 = f.x; f.hz0 = f.z; g.foes.push(f); return f; };
+  const put = spawner(g);
   for (const c of m.camps) {
-    if (!campBack(s, c.id)) continue;
-    const site = { ...c, type: 'camp', first: book(s).camp[c.id] === undefined }, tag = { site: c.id };
-    for (const [kind, dx, dz, n] of c.foes) for (let i = 0; i < n; i++) put(kind, c.x + dx + (i - (n - 1) / 2) * 1.7, c.z + dz + (i % 2) * 1.1, base + LEVEL.camp, tag);
-    const boss = put(c.chief[0], c.x, c.z - 2.2, base + LEVEL.camp, tag); promote(boss, c.chief[1], c.chief[2]); site.n = g.foes.filter(f => f.site === c.id).length; g.sites.push(site);
+    const plan = campPlan(g, c);
+    if (plan === null || plan === undefined && !campBack(s, c.id)) continue;
+    openCamp(g, c, plan);
   }
   for (const c of m.guards) {
     if (book(s).guard[c.id]) continue;
@@ -52,6 +62,7 @@ export function stepSites(g) {
     if (c.type === 'camp') book(s).camp[c.id] = book(s).trips; else { book(s).guard[c.id] = 1; guardHearts(g, c.id); }
     g.banner = { name: c.type === 'camp' ? '营地拔除' : '守关已破', sub: c.name, t: 0 }; g.audio.play('good'); g.give(loot); g.gainXp((SITE.xp.base + g.foeLv() * SITE.xp.lv) * k);
     if (k === 1) { s.sp += c.type === 'camp' ? SITE.sp.camp : SITE.sp.guard; g.toast(`修为 +${c.type === 'camp' ? SITE.sp.camp : SITE.sp.guard}`, 'gold'); drop(g, SITE.gear[c.type], c.lastFall || c); }
+    if (c.type === 'camp') campFell(g, c.id);
     g.persist(true);
   }
 }
@@ -62,4 +73,4 @@ export function restAt(g, r) {
   g.rest(true);
 }
 /** 某图还剩几处营地和强敌，给舆图用 */
-export const sitesLeft = (s, m) => ({ camp: m.camps.filter(c => campBack(s, c.id)).length, guard: m.guards.filter(c => !book(s).guard[c.id]).length });
+export const sitesLeft = (s, m) => ({ camp: m.camps.filter(c => campBack(s, c.id) && !(holder(s, c.id) && friendly(s, holder(s, c.id)))).length, guard: m.guards.filter(c => !book(s).guard[c.id]).length });

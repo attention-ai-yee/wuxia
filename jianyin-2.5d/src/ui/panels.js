@@ -1,5 +1,6 @@
 import { takeMedicine } from '../game/favor.js';
 import { askKeeper } from '../game/pursuit.js';
+import { realmTag } from './realm.js';
 import { addRoadButton, showRoad } from './roadNews.js';
 import { askingPrice, market } from '../game/roadState.js';
 import { cloudWin } from './cloud.js';
@@ -141,7 +142,7 @@ export class UI {
       if (pend.guard) tags.push(`强敌 ${pend.guard}`);
       if (pend.chest) tags.push(`木匣 ${pend.chest}`);
       const meta = tags.length ? tags.join(' · ') : '已清';
-      const q = el(`<button class="pin ${here ? 'here' : ''} ${m?.map === k ? 'goal' : ''}" data-map="${k}" style="left:${x}%;top:${y}%" ${ride && open && safe && !postBlock(G, k) ? '' : 'disabled'}>${n}<small>${here ? '身在此处' : !open ? '谢孤鸿把守' : posted(s, k) ? '驿站已通' : '驿站未到'}</small><span class="pin-meta">${meta}</span></button>`);
+      const q = el(`<button class="pin ${here ? 'here' : ''} ${m?.map === k ? 'goal' : ''}" data-map="${k}" style="left:${x}%;top:${y}%" ${ride && open && safe && !postBlock(G, k) ? '' : 'disabled'}>${n}<small>${here ? '身在此处' : !open ? '谢孤鸿把守' : posted(s, k) ? '驿站已通' : '驿站未到'}</small><span class="pin-meta">${meta}</span>${realmTag(s, k) ? `<span class="pin-realm">${realmTag(s, k)}</span>` : ''}</button>`);
       q.onclick = () => { this.close(); ride && rideTo(G, k); };
       b.append(q);
     }

@@ -1,4 +1,5 @@
 import { showTownLife } from './townLife.js';
+import { showRealm } from './realm.js';
 import { FAVOR as F, relations, owing } from '../data/favor.js';
 import { HOUSES, REGIONS } from '../data/roads.js';
 import { takeBill, canTake } from '../game/favor.js';
@@ -48,8 +49,8 @@ export function addFavorTab(ui,sheet) {
   while(sheet.firstChild)body.append(sheet.firstChild);
   const nav=document.createElement('nav');
   nav.className='road-tabs';
-  nav.innerHTML='<button>商路消息</button><button>江湖人情</button><button>青溪百态</button>';
-  const town=document.createElement('div'), pages=[body,people,town];
+  nav.innerHTML='<button>商路消息</button><button>江湖人情</button><button>青溪百态</button><button>江湖风声</button>';
+  const town=document.createElement('div'), realm=document.createElement('div'), pages=[body,people,town,realm];
   const select=index=>{
     pages.forEach((page,i)=>{
       page.hidden=i!==index;
@@ -57,9 +58,12 @@ export function addFavorTab(ui,sheet) {
     });
     if(index===1)showFavor(ui,people);
     if(index===2)showTownLife(ui,town);
+    if(index===3)showRealm(ui,realm);
     sheet.closest('.body')?.scrollTo(0,0);
   };
   for(const [i,button] of Array.from(nav.children).entries())button.onclick=()=>select(i);
   sheet.append(nav,...pages);
-  select(0);
+  // 药车正遇袭时先看商路，平时先看这一旬的风声。
+  const w=ui.G.save.road;
+  select(w.cart?.phase==='raid' || ui.G.save.flags.stolenLoad || !ui.G.save.realm?.events.length ? 0 : 3);
 }

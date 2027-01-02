@@ -1,5 +1,5 @@
 // 野外奇遇运行时：进图按进度挑选出现，无战斗/无首领/非押镖比试时可交互，支持分支、开打与存档去重
-import { ENCOUNTERS, REPEAT_ENCOUNTERS, ENCOUNTER_RULE } from '../data/encounters.js';
+import { ENCOUNTERS, ENCOUNTER_RULE } from '../data/encounters.js';
 import { ORES } from '../data/materials.js';
 import { COL } from '../data/arts.js';
 import { T } from '../engine/fx.js';
@@ -12,9 +12,8 @@ import { addMedicine } from './medicine.js';
 const leave = ['暂不理会', null];
 
 export function ensureEnc(s) {
-  s.enc ??= { done: {}, rep: {}, visits: 0, chain: {} };
+  s.enc ??= { done: {}, visits: 0, chain: {} };
   s.enc.done ??= {};
-  s.enc.rep ??= {};
   s.enc.chain ??= {};
   s.enc.visits ??= 0;
   return s.enc;
@@ -54,7 +53,7 @@ export function spawnEncounter(g, def) {
   return actor;
 }
 
-/** 进图时按进度挑一两件未做的奇遇（或冷却满的可反复奇遇）出现 */
+/** 进图时按进度挑一件没遇过的奇遇，遇完就没有了 */
 export function enterEncounters(g) {
   g.encounters = [];
   g.activeEnc = null;
@@ -69,19 +68,7 @@ export function enterEncounters(g) {
     const bf = b.followOf && enc.done[b.followOf] ? 1 : 0;
     return bf - af;
   });
-  const reps = REPEAT_ENCOUNTERS.filter(e =>
-    e.map === id && main >= (e.minMain || 0) &&
-    (enc.visits - (enc.rep[e.id] ?? -99)) >= ENCOUNTER_RULE.repeatGap,
-  );
-  const picked = [];
-  if (oneTime.length) {
-    picked.push(oneTime[0]);
-    if (oneTime.length > 1 && picked.length < ENCOUNTER_RULE.perVisit) picked.push(oneTime[1]);
-  }
-  if (picked.length < ENCOUNTER_RULE.perVisit && reps.length) {
-    picked.push(reps[enc.visits % reps.length]);
-  }
-  g.encounters = picked.map(def => spawnEncounter(g, def));
+  g.encounters = oneTime.slice(0, 1).map(def => spawnEncounter(g, def));
 }
 
 function canPay(s, need) {
@@ -119,8 +106,7 @@ function grantReward(g, r) {
 
 function finishEncounter(g, actor, ch, idx) {
   const enc = ensureEnc(g.save), def = actor.enc;
-  if (def.repeat) enc.rep[def.id] = enc.visits;
-  else enc.done[def.id] = { choice: idx, at: enc.visits };
+  enc.done[def.id] = { choice: idx, at: enc.visits };
   if (ch.flag) enc.chain[ch.flag[0]] = ch.flag[1];
   actor.resolved = true;
   actor.fighting = false;

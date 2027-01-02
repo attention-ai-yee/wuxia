@@ -24,6 +24,8 @@ import * as COMBOS from '../src/data/combos.js';
 import * as story from '../src/data/story.js';
 import * as scenes from '../src/data/scenes.js';
 import * as LORE from '../src/data/heart_lore.js';
+import * as REALM_DATA from '../src/data/realm.js';
+import * as REALM_SYS from '../src/game/realm.js';
 import { SIDE, TRACES } from '../src/data/side.js';
 import { createTests } from './systems.js';
 
@@ -137,7 +139,7 @@ function makeSession(name) {
   game.controls = new LogicControls(game, ui);
   return {
     game, ui, view, NEW, rng, angDiff, closerChoices, makeFoe, makeMap, cover, FOES, TIERS, SKILLS, INNER, RESO,
-    RULES, SCHOOL, SUMMIT, COMBOS, LORE, SIDE, TRACES, T, A, POST, DANGER: story.DANGER, STORY: { ...scenes, ...story },
+    REALM: { ...REALM_DATA, ...REALM_SYS }, RULES, SCHOOL, SUMMIT, COMBOS, LORE, SIDE, TRACES, T, A, POST, DANGER: story.DANGER, STORY: { ...scenes, ...story },
   };
 }
 

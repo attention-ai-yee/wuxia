@@ -34,7 +34,7 @@ export function side({J,begin,full,steps}, menu = false) {
   // 学武学、内功的五条支线，从没学过的存档一步步走完
   const FAR=['ironshoulder','hunter','hundred','spring','steps','bloodsaber','purple','ninefold','sixveins','dragonpalm','taijisword'];
   const STORIES=['sugar','forty8','badges','stair'];
-  const TALES=['tale_bamboo_flute','tale_tea_smuggle','tale_bitter_root','tale_wine_jar','tale_salt_cart','tale_banner_ash','tale_bell_crack','tale_night_sutra','tale_cloud_ink','tale_sword_sheath',
+  const TALES=['tale_bamboo_flute','tale_tea_smuggle','tale_wine_jar','tale_banner_ash','tale_bell_crack','tale_night_sutra','tale_cloud_ink','tale_sword_sheath',
     'road_town', 'road_grove', 'road_valley', 'road_fort', 'road_temple', 'road_wudang', 'road_snow'];
   function far() {
     for(const id of FAR) expect(!g.quests.available(id),id+' 已学会还能接');

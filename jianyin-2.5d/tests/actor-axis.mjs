@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { NPC } from '../src/data/story.js';
-import { ALL_ENCOUNTERS } from '../src/data/encounters.js';
+import { ENCOUNTERS } from '../src/data/encounters.js';
 import { TOWN_FOLK } from '../src/data/town.js';
 import { fall } from '../src/game/impact.js';
 import { STRIDE, CUT, TRAIL, HOLD, LOW_SWORD } from '../src/data/hero-motion.js';
@@ -83,7 +83,7 @@ function checkActors({ A, FOES }, check) {
   const roles = ['sword', 'saber', 'bow'].map(wpn => ({ sheet: 'hero', wpn }));
   roles.push({ sheet: 'escort', wpn: 'saber' }, ...Object.values(FOES),
     ...Object.values(NPC), ...TOWN_FOLK.map(n => ({ sheet: n.sprite })),
-    ...ALL_ENCOUNTERS.map(n => ({ sheet: n.sprite || 'porter' })),
+    ...ENCOUNTERS.map(n => ({ sheet: n.sprite || 'porter' })),
     ...Object.keys(A.meta.char).map(sheet => ({ sheet })));
   let sp, held;
   const sink = {

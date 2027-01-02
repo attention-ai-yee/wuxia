@@ -5,6 +5,7 @@ import { saberBalance, guardCases } from './case-counterplay.js';
 import { trainingCases } from './case-training.js';
 import { townLife } from './case-town-life.js';
 import { favor } from './case-favor.js';
+import { realmBalance, realmEvents, realmPanel } from './case-realm.js';
 import { pursuit } from './case-pursuit.js';
 import { roads } from './case-roads.js';
 // 两种环境共用检查与存档样本。每项返回问题列表，空列表即通过。
@@ -113,6 +114,9 @@ const cases = ({ J, begin, nearest, steps }) => ({
     const { wildCase } = await import('./wildlife.mjs');
     return wildCase({ J, begin, full });
   },
+  争营推演() { return realmBalance({J,full}); },
+  江湖事件() { return realmEvents({J,begin,full,steps}); },
+  江湖风声() { return realmPanel({J,begin,full}); },
   势力人情() { return favor({J,begin,full}); },
   商路追赃() { return pursuit({J,begin,full}); },
   商路风闻() { return roads({J,begin,full}); },

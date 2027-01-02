@@ -27,6 +27,8 @@ import * as ENCOUNTERS from './data/encounters.js';
 import * as ENC_SYS from './game/encounters.js';
 import * as FISHING from './data/fishing.js';
 import * as FISH_SYS from './game/fishing.js';
+import * as REALM_DATA from './data/realm.js';
+import * as REALM_SYS from './game/realm.js';
 import * as DEED_DATA from './data/deeds.js';
 import * as DEED_SYS from './game/deeds.js';
 import * as CHATTER from './data/chatter.js';
@@ -97,5 +99,5 @@ function main() {
   const tick = dt => { game.controls.poll(dt); if (!game.map || ui.title || game.fishing) return; game.update(dt); view.render(); hud.draw(game, dt); if (!game.paused) { auto += dt; if (auto > 60) { auto = 0; if (game.player.hp > 0) game.persist(true); } } };
   if (!location.hash.includes('manual')) requestAnimationFrame(frame);
   // 贴图取齐之后才放出来，检查和调试拿到的总是完整的游戏
-  const expose = () => { window.__jy = { T, Cloud, HERB_KINDS: Object.keys(HERBS), game, view, ui, hud, tick, A, THREE, HAND, POSE, FOES, TIERS, SKILLS, INNER, RESO, COMBOS, makeMap, cover, TRACES, SIDE, LESSONS, ARENA, SCHOOL, SUMMIT, POST, DANGER: story.DANGER, RULES, SOUNDS, AMBIENT, SOUND_RULE, makeFoe, STORY: { ...scenes, ...story }, ENCOUNTERS, ENC_SYS, FISHING, FISH_SYS, DEED_DATA, DEED_SYS, CHATTER, LORE, ZONE_DATA, ZONE_SYS, WEATHER_DATA }; };
+  const expose = () => { window.__jy = { T, Cloud, HERB_KINDS: Object.keys(HERBS), game, view, ui, hud, tick, A, THREE, HAND, POSE, FOES, TIERS, SKILLS, INNER, RESO, COMBOS, makeMap, cover, TRACES, SIDE, LESSONS, ARENA, SCHOOL, SUMMIT, POST, DANGER: story.DANGER, RULES, SOUNDS, AMBIENT, SOUND_RULE, makeFoe, STORY: { ...scenes, ...story }, ENCOUNTERS, ENC_SYS, FISHING, FISH_SYS, REALM: { ...REALM_DATA, ...REALM_SYS }, DEED_DATA, DEED_SYS, CHATTER, LORE, ZONE_DATA, ZONE_SYS, WEATHER_DATA }; };
 }
